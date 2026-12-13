@@ -132,6 +132,9 @@ public class OutlinesTest
 
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
+        // The pointer left over the cover would highlight it (yellow edges); take it off the case.
+        runner.SimulateMouseMove(new Vector2(4, 475));
+        await runner.AwaitInputProcessed();
         var after = await Capture(runner);
         AssertOutlinedAllRound(after, runner);
     }

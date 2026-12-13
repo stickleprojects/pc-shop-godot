@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using GdUnit4;
 using static GdUnit4.Assertions;
 
@@ -9,11 +10,21 @@ namespace PcShop.Tests;
 public class SmokeTest
 {
     [TestCase]
-    public void Main_scene_loads_and_takes_a_key()
+    public async Task Main_scene_loads_and_takes_a_key()
     {
         var runner = ISceneRunner.Load("res://scenes/main.tscn");
-        AssertThat(runner.Scene()).IsNotNull();
-        runner.SimulateKeyPress(Godot.Key.Escape);
-        AssertThat(runner.Scene()).IsNotNull();
+        var tree = runner.Scene().GetTree();
+        try
+        {
+            AssertThat(runner.Scene()).IsNotNull();
+            runner.SimulateKeyPress(Godot.Key.Escape);
+            await runner.AwaitInputProcessed();
+            AssertThat(tree.Paused).IsTrue();
+        }
+        finally
+        {
+            // The Esc menu pauses the tree, which outlives this scene: leave it running for the next suite.
+            tree.Paused = false;
+        }
     }
 }

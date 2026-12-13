@@ -46,6 +46,7 @@ public partial class Bench : Node3D
 
         var outlines = GetNode<Outlines>("Outlines");
         outlines.Watch(_camera);
+        GetNode<PartPicker>("PartPicker").Setup(this, _camera, GetNode<Hud>("Hud"), outlines);
     }
 
     /// <summary>Reads the case model's view limits again and gives them to the camera.</summary>

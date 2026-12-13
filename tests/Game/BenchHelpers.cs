@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -14,6 +15,10 @@ internal static class BenchHelpers
     public static Bench BenchOf(ISceneRunner runner) => (Bench)runner.Scene();
 
     public static CameraRig CameraOf(ISceneRunner runner) => (CameraRig)runner.FindChild("Camera");
+
+    public static PartPicker PickerOf(ISceneRunner runner) => (PartPicker)runner.FindChild("PartPicker");
+
+    public static Hud HudOf(ISceneRunner runner) => (Hud)runner.FindChild("Hud");
 
     /// <summary>The world box of one mesh node (not its children).</summary>
     public static Aabb OwnBox(MeshInstance3D mesh) => mesh.GlobalTransform * mesh.GetAabb();
@@ -64,6 +69,41 @@ internal static class BenchHelpers
         await runner.AwaitInputProcessed();
         runner.SimulateMouseButtonRelease(button);
         await runner.AwaitInputProcessed();
+    }
+
+    /// <summary>Turns the case by about <paramref name="degrees"/> with a left drag (0.4 degrees a pixel), then lets the view settle.</summary>
+    public static async Task TurnBy(ISceneRunner runner, float degrees)
+    {
+        var from = new Vector2(320, 240);
+        await Drag(runner, MouseButton.Left, from, from + new Vector2(degrees / 0.4f, 0));
+        await runner.SimulateFrames(2);
+    }
+
+    /// <summary>The world positions of the centres of every triangle of the meshes at or under <paramref name="root"/>.</summary>
+    public static List<Vector3> TriangleCentres(Node root)
+    {
+        var centres = new List<Vector3>();
+        var meshes = new List<MeshInstance3D>();
+        if (root is MeshInstance3D own)
+        {
+            meshes.Add(own);
+        }
+
+        foreach (var node in root.FindChildren("*", "MeshInstance3D", true, false))
+        {
+            meshes.Add((MeshInstance3D)node);
+        }
+
+        foreach (var mesh in meshes)
+        {
+            var faces = mesh.Mesh.GetFaces();
+            for (var i = 0; i + 2 < faces.Length; i += 3)
+            {
+                centres.Add(mesh.GlobalTransform * ((faces[i] + faces[i + 1] + faces[i + 2]) / 3f));
+            }
+        }
+
+        return centres;
     }
 
     public static async Task Click(ISceneRunner runner, Control control)

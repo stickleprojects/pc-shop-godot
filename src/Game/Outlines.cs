@@ -51,6 +51,60 @@ public partial class Outlines : Node
         {
             SetVisible(!_camera.Dragging);
         }
+
+        if (Highlighted is not null && IsInstanceValid(Highlighted))
+        {
+            // The case turns, so the part's transform changes from frame to frame.
+            ApplyHighlightBox(EnsureMaterial(), Highlighted);
+        }
+    }
+
+    /// <summary>The part whose edges are drawn in the highlight colour, or null.</summary>
+    public Node3D? Highlighted { get; private set; }
+
+    /// <summary>Draws the edges round <paramref name="part"/> (and the meshes under it) in the highlight colour; null for none.</summary>
+    public void SetHighlight(Node3D? part)
+    {
+        Highlighted = part;
+        var material = EnsureMaterial();
+        material.SetShaderParameter("highlight_on", part is not null);
+        if (part is not null)
+        {
+            ApplyHighlightBox(material, part);
+        }
+    }
+
+    // The part's box in its own space (the union of its meshes' boxes), and the transform into that
+    // space; the shader colours the edge pixels that lie inside it.
+    private static void ApplyHighlightBox(ShaderMaterial material, Node3D part)
+    {
+        var inverse = part.GlobalTransform.AffineInverse();
+        var meshes = new System.Collections.Generic.List<MeshInstance3D>();
+        if (part is MeshInstance3D own)
+        {
+            meshes.Add(own);
+        }
+
+        foreach (var node in part.FindChildren("*", "MeshInstance3D", true, false))
+        {
+            meshes.Add((MeshInstance3D)node);
+        }
+
+        Aabb? box = null;
+        foreach (var mesh in meshes)
+        {
+            var local = (inverse * mesh.GlobalTransform) * mesh.GetAabb();
+            box = box is { } b ? b.Merge(local) : local;
+        }
+
+        if (box is not { } union)
+        {
+            return;
+        }
+
+        material.SetShaderParameter("highlight_to_local", new Projection(inverse));
+        material.SetShaderParameter("highlight_min", union.Position);
+        material.SetShaderParameter("highlight_max", union.End);
     }
 
     /// <summary>Switches the edges on or off.</summary>

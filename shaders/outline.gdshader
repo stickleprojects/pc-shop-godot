@@ -15,6 +15,15 @@ uniform bool enabled = true;
 uniform float jump = 0.03; // how much nearer (as a fraction of the distance) a neighbour must be
 uniform float bend = 0.12; // tan of half the angle a surface may turn within one pixel
 uniform vec4 outline_colour : source_color = vec4(0.02, 0.02, 0.03, 1.0);
+// The hovered part: its edges are drawn in `highlight_colour`. The part is a box in its own space
+// (`highlight_min` to `highlight_max`, reached through `highlight_to_local`), widened by `highlight_margin`
+// metres so the pixel just outside its silhouette counts.
+uniform bool highlight_on = false;
+uniform mat4 highlight_to_local = mat4(1.0);
+uniform vec3 highlight_min = vec3(0.0);
+uniform vec3 highlight_max = vec3(0.0);
+uniform float highlight_margin = 0.004;
+uniform vec4 highlight_colour : source_color = vec4(1.0, 0.85, 0.2, 1.0);
 
 // Compatibility stores depth as 0..1 across OpenGL's -1..1 clip range.
 vec3 view_position(vec2 uv, mat4 inv_proj) {
@@ -50,6 +59,22 @@ void fragment() {
 	if (!(silhouette || crease)) {
 		discard;
 	}
-	ALBEDO = outline_colour.rgb;
+	vec3 colour = outline_colour.rgb;
+	if (highlight_on) {
+		// An edge pixel belongs to the nearer of its neighbours when it lies outside a silhouette.
+		vec3 on = c;
+		if (silhouette) {
+			on = l;
+			if (r.z > on.z) { on = r; }
+			if (u.z > on.z) { on = u; }
+			if (d.z > on.z) { on = d; }
+		}
+		vec3 local = (highlight_to_local * INV_VIEW_MATRIX * vec4(on, 1.0)).xyz;
+		float margin = highlight_margin * max(1.0, dist);
+		if (all(greaterThan(local, highlight_min - margin)) && all(lessThan(local, highlight_max + margin))) {
+			colour = highlight_colour.rgb;
+		}
+	}
+	ALBEDO = colour;
 	ALPHA = 1.0; // keeps the pass in the transparent queue, after the depth buffer is complete
 }
