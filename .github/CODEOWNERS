@@ -1,0 +1,3 @@
+# Code owners approve PRs when branch protection runs in team mode.
+# The agent never counts as a code owner.
+* @stickleprojects
