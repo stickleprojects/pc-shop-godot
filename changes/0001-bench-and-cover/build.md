@@ -2,7 +2,7 @@
 
 - **Change:** `changes/0001-bench-and-cover/` ([spec](spec.md), [plan](plan.md))
 - **Branch:** `build/0001-bench-and-cover`
-- **Built against:** `origin/main` at `db32718` (2026-12-14)
+- **Built against:** `origin/main` at `9252e35` (2026-12-14; first written against `db32718`, updated for #9's spec and plan changes, which change only M7's notes)
 - **Coverage:** `make coverage`, run by `make local-check`; `PcShop.Core`: 90% lines, 80% branches (coverlet). The Godot layer (`src/Game/`) has no line coverage: a descope approved in plan.md. M1 adds the target.
 - **First demo:** after M3: the case on the bench, turnable and zoomable with the mouse, with an Esc menu.
 - **Locked tests:** none
