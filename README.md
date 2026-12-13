@@ -21,7 +21,7 @@ A repair game rests on the player knowing what they're looking at. Every part sh
 The game should feel like its era while staying easy to read:
 
 - **640×480 internal resolution.** The 3D scene is drawn at 640×480 and scaled up crisp to the window, by whole multiples, with no blur. Text and labels must stay readable at that resolution.
-- **A rich but limited palette.** Colour is held to a limited palette or posterised, so the picture looks like a 1990s SVGA game. Whether that means a fixed 256-colour palette or posterised colour with more shades is an open question.
+- **A rich but limited palette.** Colour is held to a limited palette or posterised, so the picture looks like a 1990s SVGA game. Both are built behind one project setting, `pc_shop/look/colour_mode`: `palette` (every colour snapped to the 256-colour table in `assets/palette/palette.gpl`) or `posterise` (each channel cut to `pc_shop/look/posterise_levels` levels, 6 by default). The default is `palette` for now; the product owner chooses from the comparison frames `make frames` writes to `reports/frames/` (`closed_case_palette.png` and `closed_case_posterise.png`).
 - **Real lighting and shadows.** A fixed key light and a fill. The case casts a shadow on the bench, and parts shadow each other.
 - **Textured models.** Vents, screws, labels, slot covers, connectors and chips are modelled or painted in, not left as flat-coloured boxes.
 - **Black edge outlines** on parts, so each object's shape reads clearly against the others. They're drawn on still frames, and may be skipped while the view is being dragged.
@@ -120,7 +120,7 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 | Engine | Godot 4.7 |
 | Language | C# on the Godot .NET build, formatted and checked with `dotnet format` and the .NET analysers. A plain core (`src/Core`, no Godot references) under a thin Godot layer (`src/Game`); see ADR 0001 |
 | Tests | The core: xUnit with coverlet (90% lines, 80% branches). In engine: GdUnit4Net 5.1.0-rc7 with its test adapter 3.2.0, run headless (stable 5.0.0 does not build against Godot 4.7.2) |
-| Look | A 640×480 viewport, stretch mode `viewport` with integer scaling and nearest-neighbour filtering; lighting, shadows, an outline pass and a palette or posterise pass |
+| Look | The Compatibility (OpenGL 3) renderer. A 640×480 viewport, stretch mode `viewport` with integer scaling and nearest-neighbour filtering, and a window never smaller than 1280×960; a key light with shadows and a fill light; an inverted-hull outline pass (`shaders/outline.gdshader`); a post-process pass (`shaders/retro_post.gdshader`) for the palette or posterise mode |
 | Models | Blender, exported to glTF (`.glb`) |
 | CI | GitHub Actions through claude-sdlc. The Godot .NET build runs headless on Linux runners. With no GPU there, frame checks render in software, and their reference images are made in CI or compared with a tolerance |
 | Platforms | Linux and Windows desktop exports |
@@ -132,10 +132,11 @@ You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Ma
 ```
 make setup     # download the Godot .NET build into .tools/, restore, build and import the project headless
 make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites, headless
+make frames    # the frame suites: real rendering (Mesa software GL under xvfb); writes reports/frames/. Heavy: run through ~/.local/bin/heavy
 make coverage  # the core suite alone, with coverlet's 90% line and 80% branch floor
 make lint      # dotnet format --verify-no-changes
 make fmt       # dotnet format
-make check     # everything CI runs
+make check     # everything CI runs (lint, test, frames, validate)
 ```
 
 To play, open the project in the Godot .NET editor (from Rider or VS Code, with the Godot .NET build as the debugger target) and press F5, or run the .NET build with `--path .`.
@@ -148,9 +149,11 @@ scenes/            game scenes (main.tscn for now)
 src/Core/          the plain C# core: rules, state and maths, no Godot references
 src/Game/          the Godot layer (nodes and scenes' scripts)
 tests/Core/        xUnit suites for the core
-tests/Game/        in-engine GdUnit4Net suites
+tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames)
 assets/models/     models.blend and its exported .glb files
-tools/             Blender scripts (build models.blend, export glTF) and fetch_godot.sh
+shaders/           the outline and post-process shaders
+assets/palette/    palette.gpl (our 256 colours) and the lookup texture made from it
+tools/             Blender scripts (build models.blend, export glTF), the palette scripts and fetch_godot.sh
 docs/              the concept graphic, the roadmap, and design notes as they come
 changes/           the claude-sdlc change folders (intent, spec, plan, build)
 ```

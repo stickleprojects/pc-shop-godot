@@ -24,6 +24,9 @@ public partial class CameraRig : Camera3D
     /// <summary>Where the eye is and how the case is turned; null until <see cref="Configure"/> is called.</summary>
     public OrbitView? View { get; private set; }
 
+    /// <summary>True while a mouse button that moves the view (left or right) is held.</summary>
+    public bool Dragging => _leftHeld || _rightHeld;
+
     /// <summary>The point the camera looks at: on the turntable's axis, at the middle of the case.</summary>
     public Vector3 Target => _target;
 

@@ -32,6 +32,14 @@ window/stretch/scale_mode="integer"
 
 import/blender/enabled=false
 
+[pc_shop]
+
+look/colour_mode="palette"
+look/posterise_levels=6
+
 [rendering]
 
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=0

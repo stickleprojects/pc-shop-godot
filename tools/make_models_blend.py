@@ -128,7 +128,9 @@ class Builder:
     ) -> None:
         """A box. `hidden` names faces that lie inside another part ("+y", "-z", ...): they are
         left out, because no view from outside can see them and each one costs drawing time."""
-        geom = bmesh.ops.create_cube(self.bm, size=1.0)
+        # calc_uvs: each face maps the whole texture (without it every UV is (0, 1) and a textured
+        # part draws as one flat colour).
+        geom = bmesh.ops.create_cube(self.bm, size=1.0, calc_uvs=True)
         verts = geom["verts"]
         for v in verts:
             v.co = Vector(
@@ -168,6 +170,7 @@ class Builder:
         geom = bmesh.ops.create_cone(
             self.bm,
             cap_ends=True,
+            calc_uvs=True,
             segments=segments,
             radius1=radius,
             radius2=radius,
@@ -219,6 +222,7 @@ def textured_material(name: str) -> bpy.types.Material:
     tree = mat.node_tree
     assert tree is not None
     bsdf = tree.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 1.0  # type: ignore[attr-defined]
     tex = tree.nodes.new("ShaderNodeTexImage")
     tex.image = image  # type: ignore[attr-defined]
     tex.interpolation = "Closest"  # type: ignore[attr-defined]
@@ -234,6 +238,15 @@ def material(ramp: str) -> bpy.types.Material:
         mat = bpy.data.materials.new(ramp)
         r, g, b = RAMPS[ramp]
         mat.diffuse_color = (r, g, b, 1.0)  # type: ignore[assignment]
+        # The glTF export reads the Principled BSDF, not the viewport colour: set the colour there,
+        # and keep it matte (no shiny highlight) for the retro look.
+        if mat.node_tree is None:  # Blender before 5 needs nodes switched on
+            mat.use_nodes = True
+        tree = mat.node_tree
+        assert tree is not None
+        bsdf = tree.nodes["Principled BSDF"]
+        bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)  # type: ignore[attr-defined]
+        bsdf.inputs["Roughness"].default_value = 1.0  # type: ignore[attr-defined]
     return mat
 
 

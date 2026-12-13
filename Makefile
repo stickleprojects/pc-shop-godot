@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test test-core test-game coverage validate check
+.PHONY: setup fmt lint test test-core test-game frames coverage validate check
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -40,13 +40,22 @@ coverage:
 
 # In-engine GdUnit4Net suites (tests/Game) in headless Godot. The runner builds Debug itself, without
 # its project references, so build those first.
+# The frame suites (tests/Game/Frames) draw for real, so they are left out here and run by `make frames`.
 test-game:
 	dotnet build PcShop.csproj -c Debug
-	dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings $(if $(FILTER),--filter $(FILTER))
+	dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings --filter "$(if $(FILTER),$(FILTER),FullyQualifiedName!~PcShop.Tests.Frames)"
+
+# The frame suites: the same in-engine runner, but with a real renderer, OpenGL 3 on Mesa's software
+# GL (llvmpipe) inside an X display large enough for the biggest window (3x). Comparison frames go to
+# reports/frames/. Heavy: run it through ~/.local/bin/heavy on the laptop.
+FRAMES_DISPLAY := -screen 0 2048x1536x24
+frames:
+	dotnet build PcShop.csproj -c Debug
+	xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings.frames --filter "FullyQualifiedName~PcShop.Tests.Frames"
 
 test: coverage test-game
 
 validate:
 	@$(SDLC) check
 
-check: lint test validate exec-bits
+check: lint test frames validate exec-bits

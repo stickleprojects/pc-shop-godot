@@ -20,7 +20,8 @@ Bug path: fast
 | `make fmt` / `make lint` | `dotnet format`, and `dotnet format --verify-no-changes`, on our C# |
 | `make coverage` | The core's xUnit suite with coverlet: 90% lines and 80% branches, or it fails |
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
-| `make check` | lint, test, validate, exec-bits: what CI runs |
+| `make frames` | The frame suites (`tests/Game/Frames`): real rendering, OpenGL 3 on Mesa software GL under `xvfb-run` (a 2048x1536 display); comparison frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
+| `make check` | lint, test, frames, validate, exec-bits: what CI runs |
 | One core suite | `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~ModelNamesTests` |
 | One in-engine suite | `make test-game FILTER=...`, or `dotnet build PcShop.csproj && dotnet test PcShop.csproj --no-build --settings .runsettings --filter FullyQualifiedName~ModelsTest` with `GODOT_BIN` set |
 
@@ -32,4 +33,4 @@ Bug path: fast
 
 ## The shared laptop
 
-Several Claude sessions share this laptop, and Kieron playtests on it. Headless Godot runs (`make test`, `make check`, imports) are heavy: run them through `~/.local/bin/heavy`, and check `$XDG_RUNTIME_DIR/cpu-quiet` first. A live Godot window or a recording is exclusive (the global CLAUDE.md has the rules).
+Several Claude sessions share this laptop, and Kieron playtests on it. Headless Godot and xvfb runs (`make test`, `make frames`, `make check`, imports) are heavy: run them through `~/.local/bin/heavy`, and check `$XDG_RUNTIME_DIR/cpu-quiet` first. A live Godot window or a recording is exclusive (the global CLAUDE.md has the rules).
