@@ -31,7 +31,7 @@ This plan switches the stack, then builds the bench, the look, the hover labels,
   - `ModelNames` maps Godot's underscore names to the dotted names (`screw_M3_01` ↔ `screw.M3.01`).
   - `ModelData` parses and validates the extras as plain C# values. It returns clear errors for missing or malformed data.
   - `OrbitView` holds yaw, elevation and zoom with their clamps, and the eye position.
-  - `ScrewState` holds hold progress (1.0 s), keeps it on release, and knows when the screw is out.
+  - `ScrewState` holds hold progress over a configured duration (1.0 s by default, kept between 0.8 s and 1.2 s), with the screw's turn and withdrawal growing as it goes; it keeps progress on release, and knows when the screw is out.
   - `Tray` holds the count, from 0 to 5.
   - `CoverState` is the state machine: `Locked`, then `On` (slides up to `cover.travel`), then `Aside`, and back.
   - `PartLabels`, and the palette maths used by the LUT test.
@@ -116,15 +116,15 @@ This plan switches the stack, then builds the bench, the look, the hover labels,
 | AC4 | `OrbitViewTests.cs::LimitsFromData` (fixture) + `tests/Core/NoLiteralsTests.cs` | the clamp follows the fixture; no literal limits in the `.cs` files |
 | AC5 | `CameraTest.cs::Zoom*` | wheel, `+`/`-` and right-drag move the zoom and clamp at both limits; faces the case throughout |
 | AC6 | `tests/Game/PauseMenuTest.cs` | Esc pauses and shows Resume and Quit; Esc or Resume unpauses; Quit asks the tree to quit |
-| AC7 | `tests/Game/LookTest.cs` + `tests/Game/Frames/ScalingTest.cs` (`make frames`) | 640×480, integer scale, minimum 1280×960; exact 2×2 blocks at 1280×960 |
+| AC7 | `tests/Game/LookTest.cs` + `tests/Game/Frames/ScalingTest.cs` (`make frames`) | minimum window 1280×960; at 1280×960 and at 1920×1440 the viewport is 640×480 and the scale is an integer, nearest-neighbour; exact 2×2 blocks at 1280×960 and exact 3×3 blocks at 1920×1440 |
 | AC8 | `Frames/ColourModesTest.cs` | palette mode: ≤ 256 colours, all in the table; posterise mode: ≤ levels per channel; one setting switches |
 | AC9 | `Frames/ColourModesTest.cs` | `reports/frames/closed_case_palette.png` and `…_posterise.png` uploaded by CI |
 | AC10 | `LookTest.cs` + `Frames/ShadowsTest.cs` | one shadowed key and one fill; the case's shadow on the bench and the cover-edge shadow darker than the lit area beside them |
 | AC11 | `tests/Game/ModelsTest.cs` + `Frames/TexturesTest.cs` | `.glb` files reference images; vents, slot covers, screw heads and the sticker each show more than one colour |
 | AC12 | `Frames/OutlinesTest.cs` | near-black silhouette pixels when still; outlines off during a drag and back after |
-| AC13 | `tests/Game/HoverTest.cs` + `Frames/LabelTest.cs` | every listed part named in all three states; hidden over the bench; glyphs ≥ 8 px; contrast ≥ 4.5:1 |
+| AC13 | `tests/Game/HoverTest.cs` + `Frames/LabelTest.cs` | in each of the three states (no tool, screwdriver, after the Esc menu), every listed part's highlight hull is on and its name shown while hovered, and both go off when the pointer leaves; hidden over the bench; glyphs ≥ 8 px; contrast ≥ 4.5:1 |
 | AC14 | `tests/Game/ToolbarTest.cs` | tool bar top left; with the screwdriver, a screw highlights and the case body doesn't |
-| AC15 | `tests/Game/ScrewsTest.cs` + `tests/Core/ScrewStateTests.cs` | with the screwdriver, a 1.0 s hold undoes the screw and the tray goes up by 1; a half hold keeps its progress; with no tool, a hold does nothing |
+| AC15 | `tests/Game/ScrewsTest.cs` + `tests/Core/ScrewStateTests.cs` | the configured hold is between 0.8 s and 1.2 s (1.0 s by default); with the screwdriver, the screw's rotation and withdrawal increase at points during the hold, and a full hold undoes it and the tray goes up by 1; a half hold keeps its progress; with no tool, a hold does nothing |
 | AC16 | `ToolbarTest.cs::Tray` | tray bottom right; count 0–5 |
 | AC17 | `tests/Game/CoverTest.cs::Locked` + `tests/Core/CoverStateTests.cs` | no net move; shake started; click played |
 | AC18 | `CoverTest.cs::SlideOff` | follows the drag; ends at `place.cover_aside`, clear of the case |
