@@ -1,0 +1,147 @@
+# Roadmap
+
+<!-- The format is described in .sdlc/docs/roadmap-format.md. The order is the product owner's:
+the pipeline reads it and never reorders it. Sections that aren't `## M<n>:` aren't checked. -->
+
+The plan for the first release: the 1986–95 career (README, *Eras*), built so that a thin version of the shop loop can be played straight after the bench, and each later milestone adds depth to that loop.
+
+## M1: The bench and the cover · `draft`
+
+**Goal:** the case sits on the bench in the game's retro look, and the player can turn it, zoom in and take the cover off by hand. It comes first because everything after it builds on the bench, the look and the tool interaction, and because the old version showed that parts must be recognisable before anything else works (README, *History: why Godot*).
+
+**Scope**
+- The bench scene: turning the case, eye height on an arc, zoom (README, *Controls on the bench*).
+- The retro look: 640×480 scaled up crisp, a limited palette or posterised colour, key and fill lights with shadows, textured models, black edge outlines, hover labels (README, *A deliberately retro look*).
+- The tool bar with the screwdriver, the five cover screws, the screw tray, and sliding the cover off and back on along its rails (README, *The cover and screws*).
+- Settles the README's open questions: a 256-colour palette or posterised colour, whether hover labels are always on, the cover-click sound.
+
+**Exit criteria**
+- [ ] The scene renders at 640×480 and scales to the window by whole multiples with nearest-neighbour filtering.
+- [ ] Left-drag turns the case and raises or lowers the eye within the limits set on the case's model. The wheel, `+`/`-` and right-drag zoom.
+- [ ] The part under the pointer is highlighted and named.
+- [ ] With the screwdriver, holding on a screw for about 1 s undoes it into the tray, and progress is kept if the button is let go early.
+- [ ] The cover won't move while any screw is in. With all five out it slides off, and it goes back on and screws up the same way.
+- [ ] Screw positions come from the model's named points, not from code.
+- [ ] Runs at 60 fps or better on a desktop GPU at the supported window sizes.
+
+### Changes
+
+| Change | Summary | Status |
+|---|---|---|
+
+## M2: The first customer · `draft`
+
+**Goal:** a thin version of the whole shop loop can be played from start to finish: take a job, find the fault, fix it, hand the machine back and get paid. It comes straight after M1 so the game is a game early, and every later milestone deepens a loop that already works, instead of building layers no one can play yet.
+
+**Scope**
+- One customer, one machine and one kind of fault (for example a dead card), on a simple job board.
+- Power on: the machine fails to boot in a way that points at the fault (a beep or a POST code).
+- Open the case, pull the faulty part and fit a working one from stock. Only what this one fault needs: the full inside of the machine is M3.
+- Power on again: it boots. Hand back, and the money goes up.
+- Deliberately thin: no deadlines, reputation, damage or ordering in parts yet.
+
+**Exit criteria**
+<!-- To be agreed before the milestone is. -->
+
+### Changes
+
+| Change | Summary | Status |
+|---|---|---|
+
+## M3: Inside the machine · `draft`
+
+**Goal:** the open machine is fully hands-on: every major part can be seen, named, picked up, turned and refitted.
+
+**Scope**
+- The motherboard, power supply, drive cage, drives and cards, all recognisable and labelled.
+- Pick up a part into the hand view in front of a blurred background, turn it on X, Y and Z, look closely (README, *Hands-on 3D*).
+- Cards screwed to their brackets, screw thread state (loose, tight, stripped), heat sinks clipped on.
+- Cables and connectors that fit only one way round, except where the real ones didn't (AT P8/P9, floppy cables).
+- More tools: flat and Phillips screwdrivers, pliers, the IC puller, the anti-static strap.
+
+**Exit criteria**
+<!-- To be agreed before the milestone is. -->
+
+### Changes
+
+| Change | Summary | Status |
+|---|---|---|
+
+## M4: Power and diagnosis · `draft`
+
+**Goal:** faults are electrical and logical state, and the player finds them by measuring, the way a 1990 technician would (README, *Diagnostic equipment*).
+
+**Scope**
+- A fault model: power rails, shorts, bad parts, giving the same readings on every tool.
+- The power-on sequence: POST, beeps, boot.
+- The multimeter (volts DC on the rails, resistance), the POST card, the inline current adapter.
+- More fault kinds for M2's loop to draw on.
+
+**Exit criteria**
+<!-- To be agreed before the milestone is. -->
+
+### Changes
+
+| Change | Summary | Status |
+|---|---|---|
+
+## M5: Configuration puzzles · `draft`
+
+**Goal:** the jobs of the AT and 486 years that come from setting a machine up, not just from broken parts.
+
+**Scope**
+- Jumpers and DIP switches, IRQ and DMA conflicts, SIMMs and memory settings.
+- Loopback plugs and the diagnostic floppy.
+- Upgrade and build-to-order jobs ("too slow for this new game", "build me a 486"): choosing parts from stock and ordering them in.
+
+**Exit criteria**
+<!-- To be agreed before the milestone is. -->
+
+### Changes
+
+| Change | Summary | Status |
+|---|---|---|
+
+## M6: The career, 1986–95 · `draft`
+
+**Goal:** the first release's career is complete: enough machines, parts, faults and customers to fill the AT and 486 years.
+
+**Scope**
+- Deadlines and budgets, reputation, complaints when a fix fails.
+- Unlocks: better tools, more bench space, moving from the 286/386 years into the 486 years.
+- Damage on by default (static, stripped screws, forced cards, P8/P9 the wrong way round), and the forgiving setting (README, *Damage*).
+- The machines and parts of 1986–95 (README, *Eras*).
+
+**Exit criteria**
+<!-- To be agreed before the milestone is. -->
+
+### Changes
+
+| Change | Summary | Status |
+|---|---|---|
+
+## M7: First release · `draft`
+
+**Goal:** the game can be installed and played start to finish on Linux and Windows.
+
+**Scope**
+- The sandbox bench, unlocked by finishing the first era.
+- Saving and loading, a menu and settings.
+- Linux and Windows desktop exports.
+
+**Exit criteria**
+<!-- To be agreed before the milestone is. -->
+
+### Changes
+
+| Change | Summary | Status |
+|---|---|---|
+
+---
+
+## Later, not yet ordered
+
+- **The bench's surroundings and camera angles.** Dress the bench as a real retro repair workbench (tools, spare parts, test kit, lighting) and review the camera angles used to show work on it. A reference for the feel: Jan Beta's retro-computer repair videos on YouTube. Inspiration only: everything we make is our own design. It could join M1's look or become its own change once the bench exists.
+- **1981–85:** the 8088 XT, MFM drives, CGA and Hercules, DIP switches that set the memory size.
+- **1996–99:** Pentium and K6, ATX power and the PSU tester, EDO and SDRAM, AGP.
+- **Torx screws** on some branded machines.

@@ -145,13 +145,15 @@ test/              gdUnit4 test suites
 assets/models/     models.blend and its exported .glb files
 tools/             Blender scripts: build models.blend, export glTF
 addons/gdUnit4/    the test framework (vendored)
-docs/              the concept graphic, and design notes as they come
+docs/              the concept graphic, the roadmap, and design notes as they come
 changes/           the claude-sdlc change folders (intent, spec, plan, build)
 ```
 
 ## Development process
 
 Work runs on the claude-sdlc pipeline. It arrives as numbered changes (`changes/NNNN-name/`), each going intent → spec → plan → build, through pull requests with CI and a Claude review. Kieron is the product owner and the engineer. The commands are `/sdlc-intent`, `/sdlc-plan`, `/sdlc-build`, `/sdlc-pr` and `/sdlc-next`.
+
+The milestones up to the first release are in [docs/roadmap.md](docs/roadmap.md): the bench and the cover first, then a thin playable version of the shop loop, then depth.
 
 **The first change** delivers:
 - the bench scene, with free turning, eye height and zoom;
@@ -162,8 +164,7 @@ Open questions it will settle:
 - a fixed 256-colour palette, or posterised colour;
 - whether hover labels are always on, or shown on request;
 - whether this change includes the inside of the case;
-- the cover-click sound;
-- the milestones of a first roadmap.
+- the cover-click sound.
 
 ## History: why Godot
 
