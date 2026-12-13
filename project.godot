@@ -13,7 +13,11 @@ config_version=5
 config/name="PC Shop"
 config/description="A PC repair and build shop game with a readable retro look."
 run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.7")
+config/features=PackedStringArray("4.7", "C#")
+
+[dotnet]
+
+project/assembly_name="PcShop"
 
 [display]
 

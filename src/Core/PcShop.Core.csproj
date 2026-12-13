@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The core: rules, state and maths. It must never reference Godot (ADR 0001, NoGodotReferenceTests). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PcShop.Core</RootNamespace>
+    <AssemblyName>PcShop.Core</AssemblyName>
+  </PropertyGroup>
+</Project>

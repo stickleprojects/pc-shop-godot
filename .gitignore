@@ -27,3 +27,13 @@ htmlcov/
 .claude/settings.local.json
 .DS_Store
 Thumbs.db
+
+# Godot .NET build and C# output
+.tools/
+.artifacts/
+bin/
+obj/
+.mono/
+*.user
+TestResults/
+gdunit4_testadapter_v5/

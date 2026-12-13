@@ -1,0 +1,37 @@
+using GdUnit4;
+using Godot;
+using static GdUnit4.Assertions;
+
+namespace PcShop.Tests;
+
+/// <summary>The retro look: the game draws at 640x480 and scales up by whole multiples, crisp.</summary>
+[TestSuite]
+[RequireGodotRuntime]
+public class ProjectSettingsTest
+{
+    [TestCase]
+    public void Internal_resolution_is_640x480()
+    {
+        AssertThat((int)ProjectSettings.GetSetting("display/window/size/viewport_width")).IsEqual(640);
+        AssertThat((int)ProjectSettings.GetSetting("display/window/size/viewport_height")).IsEqual(480);
+    }
+
+    [TestCase]
+    public void Scales_up_crisp_by_whole_multiples()
+    {
+        AssertThat((string)ProjectSettings.GetSetting("display/window/stretch/mode")).IsEqual("viewport");
+        AssertThat((string)ProjectSettings.GetSetting("display/window/stretch/scale_mode")).IsEqual("integer");
+        // 0 is nearest-neighbour filtering: no blur when scaled up
+        AssertThat((int)ProjectSettings.GetSetting("rendering/textures/canvas_textures/default_texture_filter")).IsEqual(0);
+    }
+
+    [TestCase]
+    public void Main_scene_loads()
+    {
+        var scene = GD.Load<PackedScene>((string)ProjectSettings.GetSetting("application/run/main_scene"));
+        AssertThat(scene).IsNotNull();
+        var main = scene.Instantiate();
+        AssertThat(main).IsNotNull();
+        main.Free();
+    }
+}

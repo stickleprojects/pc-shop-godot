@@ -116,35 +116,39 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 | Part | Choice |
 |---|---|
 | Engine | Godot 4.7 |
-| Language | GDScript, formatted with gdformat and checked with gdlint (gdtoolkit 4) |
-| Tests | gdUnit4 (vendored in `addons/gdUnit4`), run headless |
+| Language | C# on the Godot .NET build, formatted and checked with `dotnet format` and the .NET analysers. A plain core (`src/Core`, no Godot references) under a thin Godot layer (`src/Game`); see ADR 0001 |
+| Tests | The core: xUnit with coverlet (90% lines, 80% branches). In engine: GdUnit4Net 5.1.0-rc7 with its test adapter 3.2.0, run headless (stable 5.0.0 does not build against Godot 4.7.2) |
 | Look | A 640×480 viewport, stretch mode `viewport` with integer scaling and nearest-neighbour filtering; lighting, shadows, an outline pass and a palette or posterise pass |
 | Models | Blender, exported to glTF (`.glb`) |
-| CI | GitHub Actions through claude-sdlc. Godot runs headless on Linux runners. With no GPU there, frame checks render in software, and their reference images are made in CI or compared with a tolerance |
+| CI | GitHub Actions through claude-sdlc. The Godot .NET build runs headless on Linux runners. With no GPU there, frame checks render in software, and their reference images are made in CI or compared with a tolerance |
 | Platforms | Linux and Windows desktop exports |
 
 ## Building and testing
 
-You need Godot 4.7, gdtoolkit 4 (`pipx install "gdtoolkit==4.*"`) and GNU Make.
+You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Make, and the Godot 4.7.2 **.NET** build. The plain Godot build cannot run C#. `make setup` downloads the .NET build into `.tools/` (git-ignored), checked against `SHA512-SUMS.txt`, and `GODOT` defaults to it. To use another .NET build, run `make GODOT=/path/to/godot-mono ...`.
 
 ```
-make setup     # install gdtoolkit if missing; import the project headless
-make test      # run every gdUnit4 suite under test/, headless (reports in reports/)
-make lint      # gdformat --check and gdlint on our GDScript
+make setup     # download the Godot .NET build into .tools/, restore, build and import the project headless
+make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites, headless
+make coverage  # the core suite alone, with coverlet's 90% line and 80% branch floor
+make lint      # dotnet format --verify-no-changes
+make fmt       # dotnet format
 make check     # everything CI runs
 ```
 
-To play, open the project in the Godot editor and press F5, or run `godot --path .`.
+To play, open the project in the Godot .NET editor (from Rider or VS Code, with the Godot .NET build as the debugger target) and press F5, or run the .NET build with `--path .`.
 
 ## Repository layout
 
 ```
 project.godot      the Godot project (640×480 viewport, crisp scaling)
 scenes/            game scenes (main.tscn for now)
-test/              gdUnit4 test suites
+src/Core/          the plain C# core: rules, state and maths, no Godot references
+src/Game/          the Godot layer (nodes and scenes' scripts)
+tests/Core/        xUnit suites for the core
+tests/Game/        in-engine GdUnit4Net suites
 assets/models/     models.blend and its exported .glb files
-tools/             Blender scripts: build models.blend, export glTF
-addons/gdUnit4/    the test framework (vendored)
+tools/             Blender scripts (build models.blend, export glTF) and fetch_godot.sh
 docs/              the concept graphic, the roadmap, and design notes as they come
 changes/           the claude-sdlc change folders (intent, spec, plan, build)
 ```
