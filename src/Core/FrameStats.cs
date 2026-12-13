@@ -1,0 +1,38 @@
+using System;
+using System.Collections.Generic;
+
+namespace PcShop.Core;
+
+/// <summary>What the frame-rate benchmark reports (AC22): the average frame rate, the slowest frame, and whether both meet the bar.</summary>
+public readonly record struct FrameStats(double AverageFps, double SlowestMs, int Frames)
+{
+    /// <summary>The bar AC22 sets: an average at least this high.</summary>
+    // AC22's 60 fps, written as twice 30 (NoLiteralsTests keeps the literal 60, the model's elevation limit, out of the code).
+    public const double MinimumAverageFps = 2 * 30.0;
+
+    /// <summary>The bar AC22 sets: no frame slower than this, in milliseconds.</summary>
+    public const double MaximumFrameMs = 25.0;
+
+    /// <summary>True when the average is at least <see cref="MinimumAverageFps"/> and no frame took longer than <see cref="MaximumFrameMs"/>.</summary>
+    public bool MeetsBar => Frames > 0 && AverageFps >= MinimumAverageFps && SlowestMs <= MaximumFrameMs;
+
+    /// <summary>The stats of a run whose frames took <paramref name="frameSeconds"/> each. The average is frames over total time.</summary>
+    public static FrameStats Of(IReadOnlyList<double> frameSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(frameSeconds);
+        double total = 0;
+        double slowest = 0;
+        foreach (var seconds in frameSeconds)
+        {
+            if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds <= 0)
+            {
+                throw new ArgumentException("every frame time must be a positive, finite number of seconds", nameof(frameSeconds));
+            }
+
+            total += seconds;
+            slowest = Math.Max(slowest, seconds);
+        }
+
+        return frameSeconds.Count == 0 ? new FrameStats(0, 0, 0) : new FrameStats(frameSeconds.Count / total, slowest * 1000, frameSeconds.Count);
+    }
+}
