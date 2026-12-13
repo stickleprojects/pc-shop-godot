@@ -43,7 +43,7 @@ Success is that someone new to the game, shown the bench, can name the main outs
 ## Constraints
 
 - Godot 4.7, GDScript (gdformat and gdlint), gdUnit4 tests run headless.
-- An original game: models and textures are made in Blender, never bought or downloaded; no brands, names or art from existing games.
+- An original game: assets are made by us (models and textures in Blender) or sourced from the internet under a licence that allows their use in the game, with the source, author and licence recorded; no brands, names or art from existing games (product owner, 14 Dec 2026).
 - Reference images for frame checks are made in CI's software renderer or compared with a tolerance, never taken from a local GPU.
 - Linux and Windows desktop.
 - Out of scope for this change: the inside of the case (M3), any customer or job (M2), other tools, damage, saving.
@@ -53,6 +53,6 @@ Success is that someone new to the game, shown the bench, can name the main outs
 ## Open questions
 
 - **Palette:** a fixed 256-colour palette (every pixel snapped to one shared table, like VGA) or posterised colour (each channel cut to a few levels: more shades, a less strict era feel). The product owner asked for the spec to settle it, with frames of both to compare.
-- **The cover-click sound:** what it sounds like, and how it's made as our own (recorded, or synthesised).
+- **The cover-click sound:** what it sounds like, and whether it's made for the project (recorded or synthesised) or sourced under a suitable licence.
 - **What counts as "the window sizes the game supports"** for the 60 fps check (for example 1280×960 and 1920×1440, the 2× and 3× multiples).
 - **Which parts get hover labels** on the closed case: the README's list (expansion slot covers, drive bays, the power supply's fan and vents, the screws, the cover) or more.
