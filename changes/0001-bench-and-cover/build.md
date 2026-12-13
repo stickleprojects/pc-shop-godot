@@ -41,15 +41,15 @@ None.
 
 ### M3. Bench scene, camera and Esc menu
 
-- **Status:** reopened (the default Quit action, `tree.Quit()`, has no test; see Deviations. Was: done 4c63ad1, 82 tests)
+- **Status:** done (8f7a7f8, 2026-12-14; 83 tests: 55 xUnit, 28 in-engine; coverage PcShop.Core 100% lines and 100% branches against 90/80; Game layer none, approved descope)
 - **Goal:** the case on the bench with an orbit camera driven by model data, and the Esc menu.
 - **Plan steps:** 4, 5
 - **Acceptance criteria:** AC1, AC2, AC3, AC4, AC5, AC6
 - **Demo:** run the game: turn the case with the mouse, zoom with the wheel, press Esc for Resume and Quit.
 - **Done when:**
   - `make local-check`
-  - `BenchSceneTest`, `CameraTest`, `PauseMenuTest`, `OrbitViewTests` and `NoLiteralsTests`
-- **Notes:** `OrbitView` (core) holds yaw, elevation and distance with their clamps; `CameraRig` (Godot) turns the `Turntable` node and sits the camera on the arc, looking at a point on the turntable's axis half way up the case; `Bench` (main scene root) reads `case_origin`, fits `cover.glb` under the case body and one `screw_m3.glb` under each `screw_M3_*` point, and gives the camera the limits from the case's `view.closed` (`ApplyModelData` reads them again). Controls: left-drag right turns, left-drag down raises the eye; wheel up, `+` and right-drag up zoom in. The camera starts midway (geometric mean) between the zoom limits, and the field of view is 45 degrees so the zoom-out limit shows the whole bench. `PauseMenu.QuitGame` is a settable action (default `tree.Quit()`), so the test can check Quit without ending the run. `NoLiteralsTests` reads the five `view.closed` numbers from the case `.glb` and fails if any appears as a literal in `src/**/*.cs`; M6 extends it to screw coordinates (AC21).
+  - `BenchSceneTest`, `CameraTest`, `PauseMenuTest`, `QuitProcessTest`, `OrbitViewTests` and `NoLiteralsTests`
+- **Notes:** `OrbitView` (core) holds yaw, elevation and distance with their clamps; `CameraRig` (Godot) turns the `Turntable` node and sits the camera on the arc, looking at a point on the turntable's axis half way up the case; `Bench` (main scene root) reads `case_origin`, fits `cover.glb` under the case body and one `screw_m3.glb` under each `screw_M3_*` point, and gives the camera the limits from the case's `view.closed` (`ApplyModelData` reads them again). Controls: left-drag right turns, left-drag down raises the eye; wheel up, `+` and right-drag up zoom in. The camera starts midway (geometric mean) between the zoom limits, and the field of view is 45 degrees so the zoom-out limit shows the whole bench. `PauseMenu.QuitGame` is a settable action (default `tree.Quit()`), so the test can check Quit without ending the run; `QuitProcessTest` runs the default action for real, starting `tests/Game/quit_driver.tscn` in its own headless Godot process (Esc, then Quit pressed) and requiring exit code 0 within 30 s (it fails, by timeout, if the default stops quitting). `NoLiteralsTests` reads the five `view.closed` numbers from the case `.glb` and fails if any appears as a literal in `src/**/*.cs`; M6 extends it to screw coordinates (AC21).
 
 ### M4. The look and the frame checks
 
@@ -122,7 +122,7 @@ None.
 - **Tests run on the installed .NET 10 runtime** (`RollForward=Major` in `Directory.Build.props`) though the projects target net8.0, since the laptop has only the .NET 10 SDK and runtime. Engineer decides: no.
 - **`ModelNames` (plan step 3) was added in M1** so the core has real code and tests for the coverage floor, and the ported `ModelsTest` uses it. M2 adds the rest of the core's model data. Engineer decides: no.
 
-- **`PauseMenu.QuitGame` is a settable action** (default `tree.Quit()`) so the test can check Quit without ending the run. The default itself was not exercised by a test, which leaves AC6's "Quit asks the tree to quit" untested on the real path (scope.md). Decided by Claude overnight (engineering decision delegated by Kieron, 14 Dec 2026): keep the settable action, and add a test that starts the game in its own headless Godot process, opens the Esc menu, presses Quit and checks that the process exits by itself (exit code 0, within a timeout). M3 reopened for it. Engineer decides: no.
+- **`PauseMenu.QuitGame` is a settable action** (default `tree.Quit()`) so the test can check Quit without ending the run. The default itself was not exercised by a test, which leaves AC6's "Quit asks the tree to quit" untested on the real path (scope.md). Decided by Claude overnight (engineering decision delegated by Kieron, 14 Dec 2026): keep the settable action, and add a test that starts the game in its own headless Godot process, opens the Esc menu, presses Quit and checks that the process exits by itself (exit code 0, within a timeout). M3 reopened for it, and repaired with `QuitProcessTest`. Engineer decides: no.
 
 ## Flaky tests
 
@@ -135,3 +135,4 @@ None.
 - 2026-12-14: M2 done: labelled, textured models and core `ModelData`; `make local-check` green.
 - 2026-12-14: merged `origin/main` (#9: sourced assets allowed; R19, AC23 and the plan's click approach reworded, approved by Kieron in #9). Only M7's notes change; M1 and M2 are unaffected.
 - 2026-12-14: M3 done: bench scene, orbit camera and Esc menu; `make local-check` green.
+- 2026-12-14: M3 reopened (the default Quit action had no test), then repaired: `QuitProcessTest` plus a driver scene run the real Quit in a separate headless Godot; `make local-check` green.
