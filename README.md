@@ -105,8 +105,10 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 
 ## Content pipeline (Blender)
 
+- **Where assets come from:** each asset (model, texture, sound, font) is either made for the project or sourced from the internet under a licence that allows its use in the game. A sourced asset is committed with its source URL, author and licence recorded beside it. Nothing is taken from an existing game.
+
 - **One Blender file for now:** all models live in `assets/models/models.blend`, at real-world scale. This may be split later; until then, everything is modelled in the one file and we export the parts we want.
-- `tools/make_models_blend.py` builds `models.blend` from code (run inside Blender). Models are made with the Blender MCP: original, generic designs with no brands, text or downloaded assets. Textures are modelled or painted in Blender too.
+- `tools/make_models_blend.py` builds `models.blend` from code (run inside Blender). Models are made with the Blender MCP: generic designs with no brands or text. Textures are modelled or painted in Blender too.
 - `tools/export_gltf.py` exports each top-level model to its own `.glb` in `assets/models/` (`blender -b assets/models/models.blend --python tools/export_gltf.py -- assets/models`). The `.glb` files are committed, so building and testing never needs Blender.
 - **Named empties mark the points the game uses,** for example `screw.M3.01`, `slot.ISA.03`, `conn.P8`, `jumper.JP4`, `socket.SIMM.0`. The game reads behaviour from these names, so modellers need no code. Godot doesn't allow dots in node names, so in the imported scene they read with underscores (`screw_M3_01`); the game maps them back.
 - **What's there now:** a generic late-1980s desktop AT case (the chassis), its U-shaped cover, an M3 screw, the five screw points `screw.M3.01`–`05` on the cover's back lip, and the workbench.

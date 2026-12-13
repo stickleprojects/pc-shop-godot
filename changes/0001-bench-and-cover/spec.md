@@ -29,7 +29,7 @@ The game gets its first playable scene: the AT desktop case on the bench, drawn 
 - R16. With the screwdriver chosen, a left-drag on empty space still turns the view.
 - R17. Screw positions come from the model's named points `screw.M3.01` to `screw.M3.05`, and the eye limits from data on the case's model; neither is hard-coded in the C# code.
 - R18. The bench scene runs at 60 frames per second or better on an ordinary desktop PC with a GPU, at the supported window sizes (1280×960 and 1920×1440).
-- R19. The click when the cover is dragged against a screw is an original sound, made for this project (recorded or synthesised), not taken from elsewhere.
+- R19. The click when the cover is dragged against a screw is either made for this project (recorded or synthesised) or sourced from the internet under a licence that allows its use in the game, and not taken from an existing game.
 
 ## Acceptance criteria
 
@@ -55,10 +55,10 @@ The game gets its first playable scene: the AT desktop case on the bench, drawn 
 - AC20 (R16): with the screwdriver chosen, a test injects a left-drag starting on empty bench: the view turns as in AC2. A drag starting on a screw does not turn the view.
 - AC21 (R17): a test reads the five named points `screw.M3.01` to `screw.M3.05` from the case model and checks that the screws sit at those positions; moving a point in a fixture model moves the screw, and `grep` finds no literal screw coordinates in the `.cs` files.
 - AC22 (R18): a benchmark run on a machine with a GPU, over a scripted orbit and zoom at 1280×960 and at 1920×1440, averages 60 fps or more with no frame slower than 25 ms; reported, not run in CI's software renderer.
-- AC23 (R19): the sound file is in the repository with a note of how it was made (recorded or synthesised, by whom), and a test confirms it plays when AC17's drag happens and is under 1 s long.
+- AC23 (R19): the sound file is in the repository with a note of where it came from (made for the project: how and by whom; or sourced: source URL, author and licence), and a test confirms it plays when AC17's drag happens and is under 1 s long.
 - AC24 (R1–R19): `make check` exits 0.
 - Untestable (R18): "60 frames per second or better on an ordinary desktop PC with a GPU" cannot be proved on CI's GPU-less runners; AC22 is a benchmark a person runs on a real GPU, so it is a human check.
-- Untestable (R19): "an original sound" cannot be judged by a test beyond the recorded provenance in AC23; the product owner confirms by listening.
+- Untestable (R19): whether the sound is right, and whether a sourced sound's licence allows its use, cannot be judged by a test beyond the provenance recorded in AC23; the product owner confirms by listening and by checking the licence.
 
 ## Policy concerns
 
@@ -78,7 +78,7 @@ Decided by Kieron, product owner, on 13 Dec 2026, in the review of this spec.
 - **Window sizes:** 1280×960 (2×) and 1920×1440 (3×), with 1280×960 the smallest window (R5, R18, AC7, AC22).
 - **Hover-labelled parts** on the closed case, at least: the README's list, plus the 3.5-inch drive bay, the front panel's controls and the back ports (R10). Parts not yet on the model are modelled in Blender in this change.
 - **The Esc menu:** Resume and Quit, with the game paused while it's open (R4).
-- **The cover-click sound:** decided during the build. The build tries options, and the product owner picks one by ear. R19 still requires it to be our own.
+- **The cover-click sound:** decided during the build. The build tries options, synthesised or sourced, and the product owner picks one by ear. A sourced sound needs a licence that allows its use in the game (product owner, 14 Dec 2026: "we can and will identify suitable assets from the internet, we may choose to build our own also").
 - **The palette:** chosen during the build from AC9's comparison frames, with the posterise levels set at the same time. The chosen mode becomes the default setting; both modes stay, as R6 requires, until a later change removes the other.
 - **Language (13 Dec 2026):** all game code is C# with the Godot .NET build, desktop first ([ADR 0001](../../docs/adr/0001-csharp-for-game-code.md)). The criteria's "in-engine" tests run inside Godot. The literal checks in AC4 and AC21 look in the `.cs` files. This replaces the intent's constraint "GDScript (gdformat and gdlint), gdUnit4 tests run headless". The plan updates CLAUDE.md and the Makefile to match.
 

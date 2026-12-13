@@ -152,4 +152,4 @@ This plan switches the stack, then builds the bench, the look, the hover labels,
 
 - Descope: no line coverage for the Godot layer (`src/Game/`) because its tests run inside Godot, where coverlet can't measure; every behaviour there is still tested in-engine, and the core has a 90% line / 80% branch floor. Approved: Kieron, 2026-12-14.
 - Human check: run `make fps` on the laptop's GPU, under the exclusive CPU lock, at 1280×960 and 1920×1440, and confirm an average of at least 60 fps with no frame over 25 ms (AC22) because CI's runners have no GPU. Approved: Kieron, 2026-12-14.
-- Human check: listen to the synthesised click candidates and pick the one that sounds right, and confirm it's our own (R19, AC23) because whether a sound is right and original can't be judged by a test. Approved: Kieron, 2026-12-14.
+- Human check: listen to the click candidates (synthesised or sourced) and pick the one that sounds right, and for a sourced one confirm its licence allows use in the game (R19, AC23) because whether a sound is right, and whether a licence fits, can't be judged by a test. Approved: Kieron, 2026-12-14.
