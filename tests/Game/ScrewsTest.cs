@@ -19,6 +19,8 @@ public class ScrewsTest
 {
     private static ScrewView ViewOf(Node3D screw) => ScrewView.Of(screw)!;
 
+    private static bool IsPartOf(Node? part, Node3D screw) => part is not null && (part == screw || screw.IsAncestorOf(part));
+
     private static Hud Hud(ISceneRunner runner) => HudOf(runner);
 
     private static async Task<(Node3D Screw, Vector2 At)> ChooseAndFind(ISceneRunner runner, int index = 0)
@@ -118,6 +120,52 @@ public class ScrewsTest
         AssertThat(Hud(runner).Tray.Tray.Count).IsEqual(1);
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
+    }
+
+    [TestCase]
+    public async Task While_a_screw_is_held_it_stays_highlighted_and_named_wherever_the_pointer_goes()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var (screw, at) = await ChooseAndFind(runner);
+        var picker = PickerOf(runner);
+        var hud = Hud(runner);
+
+        await Press(runner, at);
+        await runner.AwaitMillis(300);
+        AssertThat(IsPartOf(picker.HoveredPart, screw)).IsTrue();
+        AssertThat(picker.HoveredLabel).IsEqual("Screw");
+
+        // the pointer moves onto the cover, which the backing-out screw also leaves it over
+        var cover = BenchOf(runner).CoverControl.Cover;
+        var onCover = PointOn(runner, cover);
+        AssertThat(onCover is not null).IsTrue();
+        runner.SimulateMouseMove(onCover!.Value);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(3);
+        var under = picker.PickAt(onCover.Value, out _);
+        AssertThat(under is not null && (under == cover || cover.IsAncestorOf(under))).IsTrue();
+        AssertThat(IsPartOf(picker.HoveredPart, screw)).IsTrue();
+        AssertThat(hud.LabelVisible).IsTrue();
+        AssertThat(hud.LabelText.Text).IsEqual("Screw");
+        AssertThat(cover.FindChildren("*", "MeshInstance3D", true, false).All(m => ((MeshInstance3D)m).MaterialOverlay is null)).IsTrue();
+        AssertThat(screw.FindChildren("*", "MeshInstance3D", true, false).All(m => ((MeshInstance3D)m).MaterialOverlay is not null)).IsTrue();
+
+        // and again with the pointer on empty bench
+        runner.SimulateMouseMove(new Vector2(4, 475));
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(3);
+        AssertThat(IsPartOf(picker.HoveredPart, screw)).IsTrue();
+        AssertThat(hud.LabelVisible).IsTrue();
+
+        // when the hold ends the normal pick comes back: nothing under the pointer, so nothing is lit
+        await runner.AwaitMillis(1000);
+        runner.SimulateMouseButtonRelease(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(3);
+        AssertThat(ViewOf(screw).State.IsOut).IsTrue();
+        AssertThat(picker.Pinned).IsNull();
+        AssertThat(picker.HoveredPart).IsNull();
+        AssertThat(hud.LabelVisible).IsFalse();
     }
 
     [TestCase]

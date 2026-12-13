@@ -74,10 +74,10 @@ internal static class BenchHelpers
         await runner.AwaitInputProcessed();
     }
 
-    /// <summary>Turns the case by about <paramref name="degrees"/> with a left drag (0.4 degrees a pixel), then lets the view settle.</summary>
+    /// <summary>Turns the case by about <paramref name="degrees"/> with a left drag (0.4 degrees a pixel) that starts on empty bench (a press on the cover is the cover's), then lets the view settle.</summary>
     public static async Task TurnBy(ISceneRunner runner, float degrees)
     {
-        var from = new Vector2(320, 240);
+        var from = new Vector2(4, 475);
         await Drag(runner, MouseButton.Left, from, from + new Vector2(degrees / 0.4f, 0));
         await runner.SimulateFrames(2);
     }

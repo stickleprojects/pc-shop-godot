@@ -39,17 +39,29 @@ public sealed class ScrewState
     /// <summary>Raised once, when the hold completes and the screw leaves the case.</summary>
     public event Action? Removed;
 
+    /// <summary>Raised once, when a put-back hold completes and the screw is in the case again (R15).</summary>
+    public event Action? Refitted;
+
     /// <summary>0 for a screw fully in, 1 for one fully out.</summary>
     public double Progress { get; private set; }
 
     /// <summary>True once the screw has been taken out.</summary>
     public bool IsOut => Progress >= 1;
 
-    /// <summary>The turns made so far.</summary>
-    public double Turns => Progress * TurnsToRemove;
+    /// <summary>How far a put-back hold has got, 0 to 1. Only a screw that is out can be put back; letting go starts over.</summary>
+    public double RefitProgress { get; private set; }
 
-    /// <summary>How far the screw has backed out, in metres.</summary>
-    public double Withdrawal => Progress * WithdrawMetres;
+    /// <summary>True while a put-back hold is in progress.</summary>
+    public bool IsRefitting => RefitProgress > 0;
+
+    /// <summary>How far undone the screw looks: <see cref="Progress"/>, or the put-back winding it in from fully out.</summary>
+    public double Shown => IsRefitting ? 1 - RefitProgress : Progress;
+
+    /// <summary>The turns made so far (as shown).</summary>
+    public double Turns => Shown * TurnsToRemove;
+
+    /// <summary>How far the screw has backed out, in metres (as shown).</summary>
+    public double Withdrawal => Shown * WithdrawMetres;
 
     /// <summary>Checks a configured hold length (seconds): it must lie from 0.8 s to 1.2 s.</summary>
     public static ModelDataResult<double> ParseHold(double seconds)
@@ -77,4 +89,27 @@ public sealed class ScrewState
             Removed?.Invoke();
         }
     }
+
+    /// <summary>
+    /// Puts a screw that is out back for <paramref name="seconds"/> more of holding (R15). A screw
+    /// that is not out does nothing. When it completes the screw is fully in (progress 0).
+    /// </summary>
+    public void Refit(double seconds)
+    {
+        if (!IsOut || seconds <= 0)
+        {
+            return;
+        }
+
+        RefitProgress = Math.Min(1, RefitProgress + (seconds / _holdSeconds));
+        if (RefitProgress >= 1)
+        {
+            RefitProgress = 0;
+            Progress = 0;
+            Refitted?.Invoke();
+        }
+    }
+
+    /// <summary>Lets go of a put-back before it completes: the screw is out again, and the next try starts over.</summary>
+    public void CancelRefit() => RefitProgress = 0;
 }

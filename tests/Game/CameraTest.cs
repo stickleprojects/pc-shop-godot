@@ -15,7 +15,7 @@ public class CameraTest
 {
     private const double FacingTolerance = 2.0;
 
-    private static readonly Vector2 Start = new(320, 240);
+    private static readonly Vector2 Start = new(4, 475);
 
     private static ViewLimits LimitsOf(Bench bench) => ModelData.ParseView(ModelExtras.Of(bench.CaseBody)).Value;
 

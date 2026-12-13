@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using Godot;
 using PcShop.Core;
 
@@ -15,7 +17,17 @@ public partial class ScrewView : Node
     // The screw's axis is +Y in Blender (the way it backs out of the case's rear lip), which glTF turns into -Z.
     private static readonly Vector3 Outward = new(0, 0, -1);
 
+    /// <summary>The group the empty screw holes are in.</summary>
+    public const string HoleGroup = "screw_holes";
+
+    private const string HoleName = "ScrewHole";
+    private const string HoleLabel = "Screw hole";
+    private const float HoleRadius = 0.003f;
+    private const float HoleRise = 0.0004f;
+    private const float HoleThickness = 0.0002f;
+
     private Node3D? _screw;
+    private Node3D? _hole;
 
     /// <summary>How far the screw is undone.</summary>
     public ScrewState State { get; private set; } = null!;
@@ -23,13 +35,74 @@ public partial class ScrewView : Node
     /// <summary>The screw's model root, which turns and moves.</summary>
     public Node3D Screw => _screw!;
 
+    /// <summary>The node of the screw's model that carries its label (the picker's name for the part); it is the screw's root or a mesh under it.</summary>
+    public Node3D Labelled
+    {
+        get
+        {
+            if (ModelData.ParseLabel(ModelExtras.Of(_screw!)).IsValid)
+            {
+                return _screw!;
+            }
+
+            return _screw!.FindChildren("*", "Node3D", true, false).Cast<Node3D>()
+                .FirstOrDefault(n => ModelData.ParseLabel(ModelExtras.Of(n)).IsValid) ?? _screw;
+        }
+    }
+
+    /// <summary>Says whether the cover is fully on the case: a hole only shows then, since the screws go through the cover's lip.</summary>
+    public Func<bool> CoverClosed { get; set; } = () => true;
+
+    /// <summary>The empty hole's node (a dark disc on the lip at the screw's point), shown only while the screw is out.</summary>
+    public Node3D Hole => _hole!;
+
     /// <summary>Gives the view its screw and its state.</summary>
     public void Setup(Node3D screw, ScrewState state)
     {
         _screw = screw;
         State = state;
         Name = NodeName;
+        _hole = MakeHole();
+        screw.GetParent().AddChild(_hole);
+        _hole.Visible = false;
     }
+
+    public override void _Process(double delta) => ShowHole();
+
+    // A flat dark disc on the lip's outer face, facing outwards: where a screw that is out left a hole.
+    private static MeshInstance3D MakeHole()
+    {
+        var disc = new MeshInstance3D
+        {
+            Name = HoleName,
+            Mesh = new CylinderMesh
+            {
+                TopRadius = HoleRadius,
+                BottomRadius = HoleRadius,
+                Height = HoleThickness,
+                RadialSegments = 12,
+                Rings = 1,
+            },
+            MaterialOverride = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                AlbedoColor = new Color(0.03f, 0.03f, 0.04f),
+            },
+            // a cylinder's axis is Y; the hole faces the way the screw backs out
+            Basis = new Basis(Vector3.Right, Mathf.Pi / 2),
+            Position = Outward * HoleRise,
+        };
+        // the picker reads a part's name from its "extras", as the models' own nodes carry
+        disc.SetMeta("extras", new Godot.Collections.Dictionary { { "label", HoleLabel } });
+        disc.AddToGroup(HoleGroup);
+        return disc;
+    }
+
+    private void ShowHole() => _hole!.Visible = State.IsOut && CoverClosed();
+
+    /// <summary>The view of the screw whose empty hole is <paramref name="hole"/> (the picked part), or null when it is not a hole.</summary>
+    public static ScrewView? OfHole(Node hole) =>
+        hole.IsInGroup(HoleGroup) && hole.GetParent().GetNodeOrNull<Node3D>("Screw") is { } screw ? Of(screw) : null;
 
     /// <summary>The view of the screw whose model root is <paramref name="screw"/>, or null.</summary>
     public static ScrewView? Of(Node screw) => screw.GetNodeOrNull<ScrewView>(NodeName);
@@ -54,6 +127,7 @@ public partial class ScrewView : Node
         var angle = (float)(State.Turns * Mathf.Tau);
         _screw!.Basis = new Basis(Outward, angle);
         _screw.Position = Outward * (float)State.Withdrawal;
-        _screw.Visible = !State.IsOut;
+        _screw.Visible = State.Shown < 1;
+        ShowHole();
     }
 }

@@ -15,7 +15,7 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class LookTest
 {
-    private static readonly Vector2 Start = new(320, 240);
+    private static readonly Vector2 Start = new(4, 475);
 
     private static RetroLook LookOf(ISceneRunner runner) => (RetroLook)runner.FindChild("RetroLook");
 

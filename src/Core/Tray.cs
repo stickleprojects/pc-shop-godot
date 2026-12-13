@@ -36,4 +36,17 @@ public sealed class Tray
         Changed?.Invoke(Count);
         return true;
     }
+
+    /// <summary>Takes one screw out (to put it back in the case); false (and nothing changes) when the tray is empty.</summary>
+    public bool TryTake()
+    {
+        if (Count <= 0)
+        {
+            return false;
+        }
+
+        Count--;
+        Changed?.Invoke(Count);
+        return true;
+    }
 }

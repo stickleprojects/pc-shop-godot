@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using PcShop.Core;
 
@@ -12,11 +14,13 @@ public partial class Bench : Node3D
     private const string CasePointsName = "case_at_desktop";
     private const string CoverPath = "res://assets/models/cover.glb";
     private const string ScrewPointPrefix = "screw.M3.";
+    private const string CoverAsideName = "place.cover_aside";
     private const string ScrewPath = "res://assets/models/screw_m3.glb";
 
     private Node3D? _turntable;
     private Node3D? _caseModel;
     private CameraRig? _camera;
+    private readonly List<ScrewView> _screws = new();
 
     /// <summary>The group the cover is in.</summary>
     public const string CoverGroup = "cover";
@@ -40,7 +44,7 @@ public partial class Bench : Node3D
         var origin = (Node3D)benchModel.FindChild(ModelNames.ToGodotName("case_origin"), true, false);
         _turntable.GlobalPosition = origin.GlobalPosition;
 
-        AttachCover();
+        var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
         hud.Tray.Setup(screws);
@@ -51,6 +55,54 @@ public partial class Bench : Node3D
         var picker = GetNode<PartPicker>("PartPicker");
         picker.Setup(this, _camera, hud, outlines);
         GetNode<Screwdriver>("Screwdriver").Setup(picker, hud);
+        SetUpCover(cover, benchModel, origin, picker, hud);
+    }
+
+    /// <summary>The state and view of the cover.</summary>
+    public CoverView CoverControl => GetNode<CoverView>("CoverView");
+
+    // The cover's travel is the model's data (cover.travel), and where it goes aside is the bench's named point.
+    private void SetUpCover(Node3D cover, Node3D benchModel, Node3D origin, PartPicker picker, Hud hud)
+    {
+        var view = GetNode<CoverView>("CoverView");
+        var travel = ReadTravel(cover);
+        if (!travel.IsValid)
+        {
+            GD.PushError($"cover: {travel.Error}");
+            return;
+        }
+
+        var place = (Node3D)benchModel.FindChild(ModelNames.ToGodotName(CoverAsideName), true, false);
+        // Where the point is from the case origin, turned with the case at yaw 0, in the case body's frame.
+        var offset = place.GlobalPosition - origin.GlobalPosition;
+        var aside = CaseBody.GlobalBasis.Inverse() * (_turntable!.GlobalBasis.Inverse() * offset);
+        view.ScrewsIn = () => _screws.Count(s => !s.State.IsOut);
+        view.Setup(CaseBody, cover, travel.Value, aside, picker, _camera!, hud);
+        foreach (var screw in _screws)
+        {
+            screw.CoverClosed = () => view.State.IsClosed;
+        }
+    }
+
+    // cover.travel is on the cover model's own node (the Blender root), which is the instance's child or the instance.
+    private static ModelDataResult<double> ReadTravel(Node3D cover)
+    {
+        var result = ModelData.ParseCoverTravel(ModelExtras.Of(cover));
+        if (result.IsValid)
+        {
+            return result;
+        }
+
+        foreach (var child in cover.FindChildren("*", "Node3D", true, false))
+        {
+            var found = ModelData.ParseCoverTravel(ModelExtras.Of(child));
+            if (found.IsValid)
+            {
+                return found;
+            }
+        }
+
+        return result;
     }
 
     /// <summary>Reads the case model's view limits again and gives them to the camera.</summary>
@@ -82,12 +134,13 @@ public partial class Bench : Node3D
         return new Vector3(axis.X, (low + high) / 2, axis.Z);
     }
 
-    private void AttachCover()
+    private Node3D AttachCover()
     {
         var cover = GD.Load<PackedScene>(CoverPath).Instantiate<Node3D>();
         cover.Name = "Cover";
         cover.AddToGroup(CoverGroup);
         CaseBody.AddChild(cover);
+        return cover;
     }
 
     // One screw at every named screw point on the case (screw.M3.01, ...); returns how many.
@@ -108,6 +161,8 @@ public partial class Bench : Node3D
             instance.AddChild(view);
             view.Setup(instance, new ScrewState(hold));
             view.State.Removed += () => hud.Tray.Tray.Add();
+            view.State.Refitted += () => hud.Tray.Tray.TryTake();
+            _screws.Add(view);
             count++;
         }
 

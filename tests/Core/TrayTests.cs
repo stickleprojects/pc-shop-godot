@@ -41,4 +41,20 @@ public class TrayTests
     {
         Assert.False(new Tray(0).Add());
     }
+
+    [Fact]
+    public void Taking_one_out_counts_down_to_empty_and_raises_Changed()
+    {
+        var tray = new Tray(3);
+        tray.Add();
+        tray.Add();
+        var seen = new List<int>();
+        tray.Changed += seen.Add;
+        Assert.True(tray.TryTake());
+        Assert.True(tray.TryTake());
+        Assert.False(tray.TryTake());
+        Assert.Equal(0, tray.Count);
+        Assert.Equal("Tray: 0", tray.Text);
+        Assert.Equal(new[] { 1, 0 }, seen);
+    }
 }

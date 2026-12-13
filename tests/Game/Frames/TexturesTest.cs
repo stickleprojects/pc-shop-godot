@@ -13,7 +13,7 @@ namespace PcShop.Tests.Frames;
 [RequireGodotRuntime]
 public class TexturesTest
 {
-    private static readonly Vector2 Start = new(320, 240);
+    private static readonly Vector2 Start = new(4, 475);
     private static readonly Vector2I FrameSize = new(640, 480);
     private const double DegreesPerPixel = 0.4;
     private const float HalfTurn = 180f;

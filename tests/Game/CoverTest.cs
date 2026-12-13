@@ -1,0 +1,367 @@
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using GdUnit4;
+using Godot;
+using PcShop.Core;
+using PcShop.Game;
+using static GdUnit4.Assertions;
+using static PcShop.Tests.BenchHelpers;
+
+namespace PcShop.Tests;
+
+/// <summary>R13 to R15, R19 (AC17, AC18, AC19, AC23): the cover is locked while a screw is in (shake and click), slides off and is set aside once the screws are out, and goes back on with the screws put back from the tray.</summary>
+[TestSuite]
+[RequireGodotRuntime]
+public class CoverTest
+{
+    private static readonly Vector3 Outward = new(0, 0, -1);
+
+    private static CoverView CoverOf(ISceneRunner runner) => BenchOf(runner).CoverControl;
+
+    // Every screw out and in the tray, as holding each for a full second does (ScrewsTest holds them for real).
+    private static void TakeScrewsOut(ISceneRunner runner)
+    {
+        foreach (var screw in Screws(runner))
+        {
+            var view = ScrewView.Of(screw)!;
+            view.State.Hold(10);
+            view.Apply();
+        }
+    }
+
+    // The pointer's step, in frame pixels, for a slide of one metre along the rails at the cover's place now (as the eye sees them).
+    private static (Vector2 Direction, double PixelsPerMetre) RailsOnScreen(ISceneRunner runner)
+    {
+        var body = BenchOf(runner).CaseBody;
+        var camera = CameraOf(runner);
+        var origin = body.ToGlobal(Outward * (float)CoverOf(runner).State.Position);
+        var rails = body.GlobalBasis * Outward;
+        var a = camera.UnprojectPosition(origin);
+        var b = camera.UnprojectPosition(origin + (rails * 0.1f));
+        return ((b - a).Normalized(), System.Math.Max((b - a).Length() / 0.1, 60));
+    }
+
+    // Presses on the cover, moves the pointer as far as it takes to slide the cover by <metres> (back is positive), and lets go.
+    private static async Task DragCover(ISceneRunner runner, Vector2 pressAt, double metres)
+    {
+        runner.SimulateMouseMove(pressAt);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(2);
+        runner.SimulateMouseButtonPress(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        var steps = (int)System.Math.Ceiling(System.Math.Abs(metres) / 0.03);
+        var at = pressAt;
+        for (var i = 0; i < steps; i++)
+        {
+            var (direction, pixelsPerMetre) = RailsOnScreen(runner);
+            at += direction * (float)(pixelsPerMetre * metres / steps);
+            runner.SimulateMouseMove(at);
+            await runner.AwaitInputProcessed();
+        }
+
+        runner.SimulateMouseButtonRelease(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+    }
+
+    // Turns the case until the cover shows its length across the frame (the rails go sideways on screen), then returns a point on the cover.
+    private static async Task<Vector2> ShowCover(ISceneRunner runner)
+    {
+        await runner.SimulateFrames(3);
+        var cover = CoverOf(runner).Cover;
+        await TurnBy(runner, 90);
+        var at = await ShowScrew(runner, cover);
+        AssertThat(at is not null).IsTrue();
+        return at!.Value;
+    }
+
+    private static Aabb CaseOnlyBox(ISceneRunner runner)
+    {
+        var body = BenchOf(runner).CaseBody;
+        var meshes = body.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>()
+            .Where(m => !CoverOf(runner).Cover.IsAncestorOf(m) && !m.GetParent().IsInGroup(Bench.ScrewGroup) && !m.IsInGroup(ScrewView.HoleGroup)
+                && Screws(runner).All(s => !s.IsAncestorOf(m)))
+            .ToList();
+        var box = OwnBox(meshes[0]);
+        foreach (var mesh in meshes.Skip(1))
+        {
+            box = box.Merge(OwnBox(mesh));
+        }
+
+        return box;
+    }
+
+    [TestCase]
+    public async Task While_a_screw_is_in_a_drag_on_the_cover_shakes_it_and_clicks_but_does_not_move_it()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var at = await ShowCover(runner);
+        var cover = CoverOf(runner);
+        var home = cover.Cover.Position;
+        var yaw = CameraOf(runner).View!.Yaw;
+        AssertThat(cover.ShakeCount).IsEqual(0);
+
+        // the first move of a drag along the rails starts the shake and the click
+        runner.SimulateMouseMove(at);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(2);
+        runner.SimulateMouseButtonPress(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        runner.SimulateMouseMove(at + (RailsOnScreen(runner).Direction * 20));
+        await runner.AwaitInputProcessed();
+        AssertThat(cover.IsShaking).IsTrue();
+        AssertThat(cover.Click.Playing).IsTrue();
+        runner.SimulateMouseButtonRelease(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        await runner.AwaitMillis(450);
+        AssertThat(cover.IsShaking).IsFalse();
+
+        // and the whole drag, back and further back
+        await DragCover(runner, at, 0.3);
+
+        AssertThat(cover.State.Position).IsEqual(0.0);
+        AssertThat(cover.State.IsClosed).IsTrue();
+        AssertThat(cover.ShakeCount).IsGreater(0);
+        AssertThat(cover.IsShaking).IsTrue();
+        AssertThat(cover.ClickCount).IsEqual(cover.ShakeCount);
+        AssertThat(cover.ShakeCount).IsEqual(2);
+        AssertThat(cover.Click.Stream is not null).IsTrue();
+        // shaking is a movement of the cover's own, so the net position along the rails is what it was
+        AssertThat(cover.Cover.Position.Z).IsEqualApprox(home.Z, 0.0001f);
+        // and a press on the cover does not turn the view
+        AssertThat(CameraOf(runner).View!.Yaw).IsEqual(yaw);
+
+        await runner.AwaitMillis(450);
+        AssertThat(cover.IsShaking).IsFalse();
+        AssertThat(cover.Cover.Position).IsEqual(home);
+    }
+
+    [TestCase]
+    public async Task A_drag_on_the_cover_with_one_screw_still_in_is_just_as_locked()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var at = await ShowCover(runner);
+        var cover = CoverOf(runner);
+        var screws = Screws(runner);
+        foreach (var screw in screws.Skip(1))
+        {
+            ScrewView.Of(screw)!.State.Hold(10);
+        }
+
+        // the last one is half undone: still in
+        ScrewView.Of(screws[0])!.State.Hold(0.5);
+        await DragCover(runner, at, 0.3);
+        AssertThat(cover.State.Position).IsEqual(0.0);
+        AssertThat(cover.ShakeCount).IsEqual(1);
+    }
+
+    [TestCase]
+    public async Task With_every_screw_out_the_cover_follows_the_drag_and_past_the_end_of_the_rails_is_set_aside_clear_of_the_case()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var at = await ShowCover(runner);
+        var cover = CoverOf(runner);
+        TakeScrewsOut(runner);
+        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(5);
+
+        await DragCover(runner, at, 0.2);
+        AssertThat(cover.State.Position).IsEqualApprox(0.2, 0.01);
+        AssertThat(cover.State.IsAside).IsFalse();
+        AssertThat(cover.Cover.Position.Z).IsEqualApprox(-(float)cover.State.Position, 0.0005f);
+        AssertThat(cover.ShakeCount).IsEqual(0);
+        // still overlapping the case at this point: it is on its rails
+        await runner.SimulateFrames(2);
+        AssertThat(MeshBox(cover.Cover).Intersects(CaseOnlyBox(runner))).IsTrue();
+
+        // the press moves with the cover: take it again where it is, and pull on past the end of the rails
+        var again = await ShowScrew(runner, cover.Cover);
+        AssertThat(again is not null).IsTrue();
+        await DragCover(runner, again!.Value, 0.6);
+        AssertThat(cover.State.IsAside).IsTrue();
+        await runner.SimulateFrames(2);
+
+        // it is where the bench's place.cover_aside point says, and no longer overlaps the case
+        var bench = BenchOf(runner);
+        var place = (Node3D)bench.FindChild(ModelNames.ToGodotName("place.cover_aside"), true, false);
+        var origin = (Node3D)bench.FindChild(ModelNames.ToGodotName("case_origin"), true, false);
+        var expected = bench.Turntable.GlobalPosition + (bench.Turntable.GlobalBasis * (place.GlobalPosition - origin.GlobalPosition));
+        AssertThat(cover.Cover.GlobalPosition.DistanceTo(expected)).IsLess(0.001f);
+        AssertThat(MeshBox(cover.Cover).Intersects(CaseOnlyBox(runner))).IsFalse();
+        // the set-aside cover stays on the bench's top, at the bench's height
+        AssertThat(MeshBox(cover.Cover).Position.Y).IsEqualApprox(origin.GlobalPosition.Y, 0.002f);
+    }
+
+    [TestCase]
+    public async Task The_cover_travel_is_the_models_data()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(3);
+        var cover = CoverOf(runner);
+        var node = new[] { cover.Cover }.Concat(cover.Cover.FindChildren("*", "Node3D", true, false).Cast<Node3D>())
+            .First(n => ModelData.ParseCoverTravel(ModelExtras.Of(n)).IsValid);
+        AssertThat(cover.State.Travel).IsEqual(ModelData.ParseCoverTravel(ModelExtras.Of(node)).Value);
+    }
+
+    [TestCase]
+    public async Task Putting_the_cover_back_then_holding_on_each_empty_hole_puts_the_screws_back_and_closes_the_case()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var at = await ShowCover(runner);
+        var cover = CoverOf(runner);
+        TakeScrewsOut(runner);
+        await DragCover(runner, at, 1.0);
+        AssertThat(cover.State.IsAside).IsTrue();
+        await runner.SimulateFrames(2);
+        var tray = HudOf(runner).Tray;
+        AssertThat(tray.Tray.Count).IsEqual(5);
+        var holes = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().ToList();
+        AssertThat(holes.Count).IsEqual(5);
+        // with the cover off there is nothing to screw into
+        AssertThat(holes.Any(h => h.Visible)).IsFalse();
+
+        // drag it back on: take hold of it where it lies, and pull it towards the case
+        var aside = await ShowScrew(runner, cover.Cover);
+        AssertThat(aside is not null).IsTrue();
+        await DragCover(runner, aside!.Value, -1.0);
+        await runner.SimulateFrames(2);
+        AssertThat(cover.State.IsClosed).IsTrue();
+        AssertThat(cover.State.IsAside).IsFalse();
+        AssertThat(cover.Cover.Position.Length()).IsLess(0.0005f);
+        AssertThat(holes.All(h => h.Visible)).IsTrue();
+        AssertThat(tray.Tray.Count).IsEqual(5);
+
+        await ChooseScrewdriver(runner);
+        for (var n = 5; n > 0; n--)
+        {
+            var hole = holes.First(h => ScrewView.OfHole(h)!.State.IsOut);
+            var found = await ShowScrew(runner, hole);
+            AssertThat(found is not null).IsTrue();
+            runner.SimulateMouseMove(found!.Value);
+            await runner.AwaitInputProcessed();
+            await runner.SimulateFrames(2);
+            runner.SimulateMouseButtonPress(MouseButton.Left);
+            await runner.AwaitInputProcessed();
+            await runner.AwaitMillis(400);
+            // still out of the case, the tray not yet down, the screw winding in
+            AssertThat(ScrewView.OfHole(hole)!.State.IsRefitting).IsTrue();
+            AssertThat(tray.Tray.Count).IsEqual(n);
+            await runner.AwaitMillis(900);
+            runner.SimulateMouseButtonRelease(MouseButton.Left);
+            await runner.AwaitInputProcessed();
+            AssertThat(tray.Tray.Count).IsEqual(n - 1);
+            AssertThat(ScrewView.OfHole(hole)!.State.IsOut).IsFalse();
+            AssertThat(ScrewView.OfHole(hole)!.Screw.Visible).IsTrue();
+            AssertThat(hole.Visible).IsFalse();
+        }
+
+        // the case is closed again: no screw out, tray at 0, cover locked
+        AssertThat(tray.Tray.Count).IsEqual(0);
+        AssertThat(tray.Text.Text).IsEqual("Tray: 0");
+        AssertThat(Screws(runner).All(s => ScrewView.Of(s)!.State.Progress == 0.0)).IsTrue();
+        AssertThat(cover.State.IsClosed).IsTrue();
+        var shakes = cover.ShakeCount;
+        var again = await ShowScrew(runner, cover.Cover);
+        await DragCover(runner, again!.Value, 0.3);
+        AssertThat(cover.State.Position).IsEqual(0.0);
+        AssertThat(cover.ShakeCount).IsGreater(shakes);
+    }
+
+    [TestCase]
+    public async Task Letting_go_of_a_put_back_early_leaves_the_hole_empty_and_the_tray_as_it_was()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(3);
+        TakeScrewsOut(runner);
+        await runner.SimulateFrames(2);
+        await ChooseScrewdriver(runner);
+        var hole = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().First();
+        var found = await ShowScrew(runner, hole);
+        AssertThat(found is not null).IsTrue();
+        runner.SimulateMouseMove(found!.Value);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(2);
+        runner.SimulateMouseButtonPress(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        await runner.AwaitMillis(400);
+        runner.SimulateMouseButtonRelease(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(2);
+
+        var view = ScrewView.OfHole(hole)!;
+        AssertThat(view.State.IsOut).IsTrue();
+        AssertThat(view.State.IsRefitting).IsFalse();
+        AssertThat(view.Screw.Visible).IsFalse();
+        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(5);
+    }
+
+    [TestCase]
+    public async Task Holding_on_an_empty_hole_with_an_empty_tray_does_nothing()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(3);
+        TakeScrewsOut(runner);
+        await runner.SimulateFrames(2);
+        var tray = HudOf(runner).Tray.Tray;
+        while (tray.TryTake())
+        {
+        }
+
+        AssertThat(tray.Count).IsEqual(0);
+        await ChooseScrewdriver(runner);
+        var hole = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().First();
+        var found = await ShowScrew(runner, hole);
+        AssertThat(found is not null).IsTrue();
+        runner.SimulateMouseMove(found!.Value);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(2);
+        runner.SimulateMouseButtonPress(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        await runner.AwaitMillis(1300);
+        runner.SimulateMouseButtonRelease(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+
+        var view = ScrewView.OfHole(hole)!;
+        AssertThat(view.State.IsOut).IsTrue();
+        AssertThat(view.State.IsRefitting).IsFalse();
+        AssertThat(tray.Count).IsEqual(0);
+        AssertThat(HudOf(runner).Tray.Text.Text).IsEqual("Tray: 0");
+    }
+
+    [TestCase]
+    public async Task With_no_tool_chosen_holding_on_an_empty_hole_does_nothing()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(3);
+        TakeScrewsOut(runner);
+        await runner.SimulateFrames(2);
+        var hole = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().First();
+        var found = await ShowScrew(runner, hole);
+        AssertThat(found is not null).IsTrue();
+        runner.SimulateMouseMove(found!.Value);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(2);
+        runner.SimulateMouseButtonPress(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        await runner.AwaitMillis(1300);
+        runner.SimulateMouseButtonRelease(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(5);
+        AssertThat(ScrewView.OfHole(hole)!.State.IsOut).IsTrue();
+    }
+
+    [TestCase]
+    public void The_click_is_a_short_sound_with_its_provenance_recorded()
+    {
+        var stream = GD.Load<AudioStream>(CoverView.ClickPath);
+        AssertThat(stream is not null).IsTrue();
+        AssertThat(stream!.GetLength()).IsLess(1.0);
+        AssertThat(stream.GetLength()).IsGreater(0.0);
+
+        var readme = File.ReadAllText(ProjectSettings.GlobalizePath("res://assets/sounds/README.md"));
+        AssertThat(readme.Contains("click.wav")).IsTrue();
+        AssertThat(readme.Contains("make_click.py")).IsTrue();
+        AssertThat(readme.Contains("not from an existing game")).IsTrue();
+        AssertThat(readme.Contains("Made for this project")).IsTrue();
+        AssertThat(File.Exists(ProjectSettings.GlobalizePath("res://tools/make_click.py"))).IsTrue();
+    }
+}

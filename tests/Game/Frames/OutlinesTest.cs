@@ -18,7 +18,7 @@ public class OutlinesTest
     private const int Band = 3;
     private const int Samples = 8;
     private const float MinimumEdge = 30f;
-    private static readonly Vector2 Start = new(320, 240);
+    private static readonly Vector2 Start = new(4, 475);
     private static readonly Vector2I FrameSize = new(640, 480);
 
     private static bool IsNearBlack(Color c) => c.R8 <= NearBlack && c.G8 <= NearBlack && c.B8 <= NearBlack;

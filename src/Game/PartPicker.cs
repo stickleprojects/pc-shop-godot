@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using PcShop.Core;
 
@@ -15,6 +16,10 @@ public partial class PartPicker : Node
 {
     private static readonly Color HighlightTint = new(1f, 0.78f, 0.15f, 0.5f);
 
+    // The triangle test works in millimetres: Godot's ray test rejects a triangle whose area is below a fixed
+    // epsilon, and a screw head or a hole is a few millimetres across (about 1e-5 square metres at the largest).
+    private const float Scale = 1000f;
+
     private readonly Dictionary<ulong, Vector3[]> _faces = new();
     private readonly Dictionary<ulong, (Node3D? Part, string? Label)> _named = new();
     private readonly List<MeshInstance3D> _highlighted = new();
@@ -30,6 +35,12 @@ public partial class PartPicker : Node
 
     /// <summary>The name shown for <see cref="HoveredPart"/>, or null.</summary>
     public string? HoveredLabel { get; private set; }
+
+    /// <summary>
+    /// A part to keep highlighted and named whatever is under the pointer (the screw being held, which backs
+    /// out from under it), or null for the normal pick.
+    /// </summary>
+    public Node3D? Pinned { get; set; }
 
     /// <summary>Gives the picker what it works with (the main scene does this when it is ready).</summary>
     public void Setup(Bench bench, CameraRig camera, Hud hud, Outlines outlines)
@@ -71,7 +82,18 @@ public partial class PartPicker : Node
             return;
         }
 
-        var part = PickAt(pointer, out var label);
+        Node3D? part;
+        string? label;
+        if (Pinned is { } pinned && IsInstanceValid(pinned) && ModelData.ParseLabel(ModelExtras.Of(pinned)) is { IsValid: true } named)
+        {
+            part = pinned;
+            label = named.Value;
+        }
+        else
+        {
+            part = PickAt(pointer, out label);
+        }
+
         if (part is null || label is null)
         {
             Clear();
@@ -152,12 +174,12 @@ public partial class PartPicker : Node
         var id = mesh.GetInstanceId();
         if (!_faces.TryGetValue(id, out var faces))
         {
-            faces = mesh.Mesh?.GetFaces() ?? System.Array.Empty<Vector3>();
+            faces = (mesh.Mesh?.GetFaces() ?? System.Array.Empty<Vector3>()).Select(f => f * Scale).ToArray();
             _faces[id] = faces;
         }
 
         var inverse = mesh.GlobalTransform.AffineInverse();
-        var from = inverse * origin;
+        var from = (inverse * origin) * Scale;
         var along = inverse.Basis * direction;
         double? nearest = null;
         for (var i = 0; i + 2 < faces.Length; i += 3)
@@ -168,7 +190,7 @@ public partial class PartPicker : Node
                 continue;
             }
 
-            var t = (hit.AsVector3() - from).Dot(along) / along.LengthSquared();
+            var t = (hit.AsVector3() - from).Dot(along) / along.LengthSquared() / Scale;
             if (nearest is null || t < nearest)
             {
                 nearest = t;
