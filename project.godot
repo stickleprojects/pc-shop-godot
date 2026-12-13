@@ -35,7 +35,7 @@ import/blender/enabled=false
 [pc_shop]
 
 look/colour_mode="palette"
-look/posterise_levels=6
+look/posterise_levels=12
 
 [rendering]
 

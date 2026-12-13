@@ -140,8 +140,36 @@ class Builder:
                     centre[2] + v.co.z * size[2],
                 )
             )
+        self._orient_uvs(verts)
         self._paint(verts, ramp)
         self._drop_hidden(verts, hidden)
+
+    def _orient_uvs(self, verts: list[bmesh.types.BMVert]) -> None:
+        """Map each face's texture upright, as a person standing outside the face sees it: u runs to
+        their right and v up (the top of the image up on the sides, and towards +y on the top face).
+        create_cube's own UVs turn each face a different way."""
+        uv = self.bm.loops.layers.uv.verify()
+        # per face normal axis and sign: which coordinate is u (with its sign), which is v
+        axes = {
+            (1, -1): (0, 1.0, 2),  # front (-y): u = +x, v = z
+            (1, 1): (0, -1.0, 2),  # back (+y): u = -x, v = z
+            (0, 1): (1, 1.0, 2),  # right (+x): u = +y, v = z
+            (0, -1): (1, -1.0, 2),  # left (-x): u = -y, v = z
+            (2, 1): (0, 1.0, 1),  # top (+z): u = +x, v = y
+            (2, -1): (0, 1.0, 1),  # bottom (-z): nobody sees it
+        }
+        for f in {f for v in verts for f in v.link_faces}:
+            f.normal_update()
+            axis = max(range(3), key=lambda a: abs(f.normal[a]))
+            sign = 1 if f.normal[axis] > 0 else -1
+            ua, usign, va = axes[(axis, sign)]
+            us = [usign * loop.vert.co[ua] for loop in f.loops]
+            vs = [loop.vert.co[va] for loop in f.loops]
+            for loop, u, v in zip(f.loops, us, vs):
+                loop[uv].uv = (
+                    (u - min(us)) / max(max(us) - min(us), 1e-9),
+                    (v - min(vs)) / max(max(vs) - min(vs), 1e-9),
+                )
 
     def _drop_hidden(self, verts: list[bmesh.types.BMVert], hidden: tuple[str, ...]) -> None:
         """Delete the faces of the new part (given by its vertices) that face a hidden direction."""
@@ -205,13 +233,20 @@ class Builder:
         return obj
 
 
+def _matte(bsdf: bpy.types.Node) -> None:
+    """No specular at all. Even at full roughness a faint, broad highlight of the lights remains,
+    and across a flat wall or bench it draws rings that the palette turns into hard bands."""
+    bsdf.inputs["Specular IOR Level"].default_value = 0.0  # type: ignore[attr-defined]
+
+
 def textured_material(name: str) -> bpy.types.Material:
     """A material whose base colour is a painted pixel image, sampled nearest-neighbour."""
     pixels = TEXTURES[name]()
     h, w = len(pixels), len(pixels[0])
     image = bpy.data.images.new(name, w, h, alpha=False)
     flat: list[float] = []
-    for row in pixels:
+    # The painters draw top row first; Blender's image rows run from the bottom up.
+    for row in reversed(pixels):
         for r, g, b in row:
             flat.extend((r, g, b, 1.0))
     image.pixels = flat
@@ -223,6 +258,7 @@ def textured_material(name: str) -> bpy.types.Material:
     assert tree is not None
     bsdf = tree.nodes["Principled BSDF"]
     bsdf.inputs["Roughness"].default_value = 1.0  # type: ignore[attr-defined]
+    _matte(bsdf)
     tex = tree.nodes.new("ShaderNodeTexImage")
     tex.image = image  # type: ignore[attr-defined]
     tex.interpolation = "Closest"  # type: ignore[attr-defined]
@@ -247,6 +283,7 @@ def material(ramp: str) -> bpy.types.Material:
         bsdf = tree.nodes["Principled BSDF"]
         bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)  # type: ignore[attr-defined]
         bsdf.inputs["Roughness"].default_value = 1.0  # type: ignore[attr-defined]
+        _matte(bsdf)
     return mat
 
 

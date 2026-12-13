@@ -84,17 +84,13 @@ public class LookTest
     }
 
     [TestCase]
-    public void Every_part_of_the_case_cover_and_screws_has_the_outline_pass()
+    public void The_camera_carries_the_full_screen_outline_pass()
     {
         var runner = ISceneRunner.Load(MainScene);
-        var bench = BenchOf(runner);
-        var meshes = bench.Turntable.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToList();
-        AssertThat(meshes.Count).IsGreater(5);
-        foreach (var mesh in meshes)
-        {
-            AssertThat(mesh.MaterialOverlay).OverrideFailureMessage($"{mesh.Name} has no outline pass").IsNotNull();
-            AssertThat(((ShaderMaterial)mesh.MaterialOverlay).Shader.ResourcePath).IsEqual("res://shaders/outline.gdshader");
-        }
+        var quad = OutlinesOf(runner).Quad;
+        AssertThat(quad).IsNotNull();
+        AssertThat(quad!.GetParent()).IsEqual(CameraOf(runner));
+        AssertThat(((ShaderMaterial)quad.MaterialOverride).Shader.ResourcePath).IsEqual("res://shaders/outline.gdshader");
     }
 
     [TestCase]

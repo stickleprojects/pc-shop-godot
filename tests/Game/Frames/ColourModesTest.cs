@@ -82,4 +82,62 @@ public class ColourModesTest
         AssertThat(Convert.ToBase64String(palette.GetData())).IsNotEqual(Convert.ToBase64String(posterise.GetData()));
         AssertThat(Convert.ToBase64String(palette.GetData())).IsEqual(Convert.ToBase64String(again.GetData()));
     }
+
+    // Rectangles (in the 640x480 frame at the start view) on the surfaces that fill the screen:
+    // the backdrop, the bench and the top of the case.
+    private static readonly (string Name, Rect2I Area)[] Surfaces =
+    {
+        ("backdrop", new Rect2I(10, 20, 100, 100)),
+        ("bench", new Rect2I(20, 360, 100, 60)),
+        ("case top", new Rect2I(275, 185, 30, 20)),
+    };
+
+    private const double HueTolerance = 30.0;
+    private const float ColourfulEnough = 0.1f;
+
+    // The colour in the middle of an area: the median of each channel.
+    private static Color Typical(Image frame, Rect2I area)
+    {
+        var channels = new[] { new List<int>(), new List<int>(), new List<int>() };
+        for (var y = area.Position.Y; y < area.End.Y; y++)
+        {
+            for (var x = area.Position.X; x < area.End.X; x++)
+            {
+                var c = frame.GetPixel(x, y);
+                channels[0].Add(c.R8);
+                channels[1].Add(c.G8);
+                channels[2].Add(c.B8);
+            }
+        }
+
+        foreach (var list in channels)
+        {
+            list.Sort();
+        }
+
+        return Color.Color8((byte)channels[0][channels[0].Count / 2], (byte)channels[1][channels[1].Count / 2], (byte)channels[2][channels[2].Count / 2]);
+    }
+
+    private static double HueDifference(Color a, Color b)
+    {
+        var difference = Math.Abs(a.H - b.H) * 360.0;
+        return Math.Min(difference, 360.0 - difference);
+    }
+
+    [TestCase]
+    public async Task Each_surface_keeps_roughly_its_hue_in_both_modes()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var palette = await FrameIn(runner, ColourMode.Palette);
+        var posterise = await FrameIn(runner, ColourMode.Posterise);
+        foreach (var (name, area) in Surfaces)
+        {
+            var inPalette = Typical(palette, area);
+            var inPosterise = Typical(posterise, area);
+            AssertThat(inPalette.S).OverrideFailureMessage($"{name} is not coloured in palette mode ({inPalette})").IsGreater(ColourfulEnough);
+            AssertThat(inPosterise.S).OverrideFailureMessage($"{name} is not coloured in posterise mode ({inPosterise})").IsGreater(ColourfulEnough);
+            var difference = HueDifference(inPalette, inPosterise);
+            AssertThat(difference).OverrideFailureMessage($"{name}: hue {inPalette.H * 360:0} in palette mode but {inPosterise.H * 360:0} in posterise mode").IsLess(HueTolerance);
+        }
+    }
 }

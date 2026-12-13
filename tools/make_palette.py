@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 """Writes assets/palette/palette.gpl: our own 256-colour palette (a GIMP palette file).
 
-16 neutrals from black to white, then 15 hues, each in 16 steps (4 lightnesses x 4 saturations), so
-every hue has a few shades to light a surface with. The game's colour limit (palette mode) is this
-table; tools/make_palette_lut.py turns it into the lookup texture the post-process shader reads.
+Three parts:
+- 16 pure greys from black to white;
+- three ramps of 20 lightnesses each, in the hues of the surfaces that fill the screen: the bench's
+  tan, the case's beige and the backdrop's blue. A lit surface shades smoothly from near to far, and
+  with only a coarse grid of colours the nearest one flipped between hues (a tan bench banded into pink
+  and grey stripes); with a ramp of its own hue the shades step in lightness only;
+- 12 hues (every 30 degrees) in 15 steps (5 lightnesses x 3 saturations) for everything else.
+
+The game's colour limit (palette mode) is this table; tools/make_palette_lut.py turns it into the
+lookup texture the post-process shader reads.
 
 Usage: tools/make_palette.py [OUT.gpl]
 """
@@ -11,24 +18,33 @@ Usage: tools/make_palette.py [OUT.gpl]
 import colorsys
 import sys
 
-HUES = 15
-LIGHTNESSES = (0.22, 0.40, 0.58, 0.78)
-SATURATIONS = (0.30, 0.50, 0.70, 0.90)
-NEUTRALS = 16
+HUES = 12
+LIGHTNESSES = (0.22, 0.38, 0.54, 0.70, 0.86)
+SATURATIONS = (0.30, 0.55, 0.85)
+GREYS = 16
+# (hue in degrees, saturation) of the surfaces that fill the screen, each in RAMP_STEPS lightnesses.
+RAMPS = ((29, 0.34), (45, 0.24), (219, 0.47))
+RAMP_STEPS = 20
+RAMP_LOW, RAMP_HIGH = 0.30, 0.95
 
 
 def colours() -> list[tuple[int, int, int]]:
     table = []
-    for n in range(NEUTRALS):
-        # A slightly warm grey ramp: the case is beige, and pure greys look cold beside it.
-        v = n / (NEUTRALS - 1)
-        r, g, b = v, v * 0.98, v * 0.93 if n < NEUTRALS - 1 else v
+
+    def add(h: float, lightness: float, saturation: float) -> None:
+        r, g, b = colorsys.hls_to_rgb(h, lightness, saturation)
         table.append((round(r * 255), round(g * 255), round(b * 255)))
+
+    for n in range(GREYS):
+        v = round(n / (GREYS - 1) * 255)
+        table.append((v, v, v))
+    for hue, saturation in RAMPS:
+        for step in range(RAMP_STEPS):
+            add(hue / 360, RAMP_LOW + (RAMP_HIGH - RAMP_LOW) * step / (RAMP_STEPS - 1), saturation)
     for h in range(HUES):
         for lightness in LIGHTNESSES:
             for saturation in SATURATIONS:
-                r, g, b = colorsys.hls_to_rgb(h / HUES, lightness, saturation)
-                table.append((round(r * 255), round(g * 255), round(b * 255)))
+                add(h / HUES, lightness, saturation)
     return table
 
 

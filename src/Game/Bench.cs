@@ -46,7 +46,6 @@ public partial class Bench : Node3D
 
         var outlines = GetNode<Outlines>("Outlines");
         outlines.Watch(_camera);
-        outlines.AddTo(_turntable);
     }
 
     /// <summary>Reads the case model's view limits again and gives them to the camera.</summary>

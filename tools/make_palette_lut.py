@@ -4,7 +4,7 @@
 The post-process shader (shaders/retro_post.gdshader) snaps each screen colour to the nearest palette
 colour with one texture read. The lookup is a 1024x32 image: 32 slices of 32x32, slice = blue step,
 x within the slice = red step, y = green step, each step being a 5-bit channel value. A texel holds
-the nearest palette colour to that colour (weighted Euclidean distance, green counting most).
+the nearest palette colour to that colour (distance in luma and chroma, chroma counting double).
 
 Usage: tools/make_palette_lut.py [PALETTE.gpl [OUT.png]]
 """
@@ -16,6 +16,7 @@ import zlib
 import numpy as np
 
 STEPS = 32
+CHROMA_WEIGHT = 2.0  # chroma errors count double luma errors in the squared distance
 
 
 def read_gpl(path: str) -> np.ndarray:
@@ -30,13 +31,23 @@ def read_gpl(path: str) -> np.ndarray:
     return table
 
 
+def _luma_chroma(rgb: np.ndarray) -> np.ndarray:
+    y = rgb @ np.array([0.299, 0.587, 0.114])
+    return np.stack([y, (rgb[..., 2] - y) * 0.564, (rgb[..., 0] - y) * 0.713], axis=-1)
+
+
+def _distance(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    diff = _luma_chroma(a) - _luma_chroma(b)
+    return diff[..., 0] ** 2 + CHROMA_WEIGHT * (diff[..., 1] ** 2 + diff[..., 2] ** 2)
+
+
 def build_lut(palette: np.ndarray) -> np.ndarray:
     steps = np.arange(STEPS) * 255.0 / (STEPS - 1)
     b, g, r = np.meshgrid(steps, steps, steps, indexing="ij")  # [blue, green, red]
     wanted = np.stack([r, g, b], axis=-1).reshape(-1, 3)
-    weights = np.array([0.30, 0.59, 0.11]) ** 0.5
-    diff = (wanted[:, None, :] - palette[None, :, :]) * weights
-    nearest = np.argmin((diff**2).sum(axis=2), axis=1)
+    # Distance in luma and chroma, chroma counting more: a surface that falls between two shades
+    # keeps its hue and jumps in lightness, instead of jumping to another hue (a tan floor to pink).
+    nearest = np.argmin((_distance(wanted[:, None, :], palette[None, :, :])), axis=1)
     picked = palette[nearest].reshape(STEPS, STEPS, STEPS, 3)  # [blue, green, red, rgb]
     # slices side by side along x: [green, blue * STEPS + red]
     return np.transpose(picked, (1, 0, 2, 3)).reshape(STEPS, STEPS * STEPS, 3).astype(np.uint8)

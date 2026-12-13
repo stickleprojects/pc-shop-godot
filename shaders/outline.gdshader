@@ -1,33 +1,55 @@
-// A black edge round a part (R9). Drawn over a part (its material overlay), it draws the part's
-// faces again, each moved `pixels` screen pixels sideways in the direction it tilts and a little
-// farther from the eye. The part's own faces hide all of it except a rim round the silhouette, and
-// round any part standing out of another. It needs no back faces, which our models leave out (they
-// are drawn from outside only). `enabled` off moves it off screen (while the view is dragged).
+// A near-black edge round every part (R9), drawn as a screen-space pass. A full-screen quad in front
+// of the camera reads the depth buffer and darkens a pixel when
+//   - a neighbour (up, down, left or right) is clearly nearer: the pixel lies just outside a silhouette
+//     edge of a part, or of a part standing in front of another; or
+//   - the surface bends at the pixel (read from the positions the depth buffer gives): a crease
+//     where two surfaces meet at an angle, such as the case meeting the bench.
+// One screen pixel wide whatever the distance, because it works on the 640x480 frame itself. It needs
+// no back faces, which our models leave out, and no normals buffer, which Compatibility has not got.
+// `enabled` off draws nothing (while the view is dragged).
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
+uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 uniform bool enabled = true;
-uniform float pixels = 1.0;
-uniform float push_back = 0.001; // metres away from the eye: behind the part's own faces
+uniform float jump = 0.03; // how much nearer (as a fraction of the distance) a neighbour must be
+uniform float bend = 0.12; // tan of half the angle a surface may turn within one pixel
 uniform vec4 outline_colour : source_color = vec4(0.02, 0.02, 0.03, 1.0);
 
+// Compatibility stores depth as 0..1 across OpenGL's -1..1 clip range.
+vec3 view_position(vec2 uv, mat4 inv_proj) {
+	float d = texture(depth_texture, uv).x;
+	vec4 p = inv_proj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+	return p.xyz / p.w;
+}
+
 void vertex() {
-	vec4 view = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	vec3 normal = MODELVIEW_NORMAL_MATRIX * NORMAL;
-	vec2 tilt = normal.xy; // the way the face leans
-	// One pixel is 2 / viewport height of the clip space, times the distance from the eye.
-	float shift = pixels * 2.0 * -view.z / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); // abs: Compatibility flips the projection
-	view.xy += tilt * min(1.0 / max(length(tilt), 0.0001), 4.0) * shift;
-	// Behind the face's own surface even where it is seen at a slant (there a sideways shift
-	// changes the depth a lot): its slope, over the distance it moved.
-	float slope = length(normal.xy) / max(abs(normal.z), 0.05);
-	view.z -= push_back + 1.5 * shift * slope;
-	POSITION = PROJECTION_MATRIX * view;
-	if (!enabled) {
-		POSITION = vec4(0.0, 0.0, -2.0, 1.0);
-	}
+	POSITION = vec4(VERTEX.xy, 0.0, 1.0);
 }
 
 void fragment() {
+	if (!enabled) {
+		discard;
+	}
+	vec2 px = 1.0 / VIEWPORT_SIZE;
+	vec2 uv = SCREEN_UV;
+	vec3 c = view_position(uv, INV_PROJECTION_MATRIX);
+	vec3 l = view_position(uv - vec2(px.x, 0.0), INV_PROJECTION_MATRIX);
+	vec3 r = view_position(uv + vec2(px.x, 0.0), INV_PROJECTION_MATRIX);
+	vec3 u = view_position(uv - vec2(0.0, px.y), INV_PROJECTION_MATRIX);
+	vec3 d = view_position(uv + vec2(0.0, px.y), INV_PROJECTION_MATRIX);
+	float dist = -c.z;
+	float nearest = -max(max(l.z, r.z), max(u.z, d.z));
+	float farthest = -min(min(l.z, r.z), min(u.z, d.z));
+	bool silhouette = dist - nearest > jump * dist;
+	// Walking across the pixel, the surface turns by the angle between the two steps; the ratio of
+	// the second difference to the span is tan(half that angle), and zero on a flat surface.
+	float bend_x = length(l + r - 2.0 * c) / max(length(r - l), 0.00001);
+	float bend_y = length(u + d - 2.0 * c) / max(length(d - u), 0.00001);
+	bool crease = farthest - dist < jump * dist && max(bend_x, bend_y) > bend;
+	if (!(silhouette || crease)) {
+		discard;
+	}
 	ALBEDO = outline_colour.rgb;
+	ALPHA = 1.0; // keeps the pass in the transparent queue, after the depth buffer is complete
 }
