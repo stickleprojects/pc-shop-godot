@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to a PR cancels the run for its old head, queued or in progress (#138): on a
+# self-hosted runner that runs one job at a time, the stale run would hold up the current one.
+# A push to main gets a group of its own commit: a group keeps only one pending run, and a
+# shared one would let the next merge replace it, leaving that commit with no result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    # With SDLC_CHECK_AFTER_REVIEW on (#163), a same-repo PR's `check` waits for a clean Claude
+    # review and runs in sdlc-check-after-review.yml, which posts it as a commit status. This job
+    # is then DEFERRED: it still runs, under another name, and skips every step. Its name must
+    # never be `check` then, since that check run would count toward the required `check`
+    # (#206). It isn't skipped at the job level because GitHub doesn't evaluate a skipped job's
+    # name and would show the expression's text. Pushes to main and fork PRs run here as before.
+    name: >-
+      ${{ github.event_name == 'pull_request' &&
+      vars.SDLC_CHECK_AFTER_REVIEW != '' && vars.SDLC_CHECK_AFTER_REVIEW != 'off' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      'check: waits for the Claude review' || 'check' }}
+    # Deferred, it only prints a note, so it takes the light runner (#236); otherwise the heavy one.
+    # The deferred test is the one in DEFERRED, which already rules out forks.
+    runs-on: ${{ github.event_name == 'pull_request' && vars.SDLC_CHECK_AFTER_REVIEW != '' && vars.SDLC_CHECK_AFTER_REVIEW != 'off' && github.event.pull_request.head.repo.full_name == github.repository && (vars.SDLC_RUNNER || 'ubuntu-latest') || (vars.SDLC_RUNNER_HEAVY || vars.SDLC_RUNNER) && !github.event.issue.pull_request && (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) && (vars.SDLC_RUNNER_HEAVY || vars.SDLC_RUNNER) || 'ubuntu-latest' }}
+    env:
+      DEFERRED: >-
+        ${{ github.event_name == 'pull_request' &&
+        vars.SDLC_CHECK_AFTER_REVIEW != '' && vars.SDLC_CHECK_AFTER_REVIEW != 'off' &&
+        github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - name: make check runs after the Claude review
+        if: env.DEFERRED == 'true'
+        run: >-
+          echo "SDLC_CHECK_AFTER_REVIEW is on: make check runs in 'Check after review' once the
+          Claude review is clean, and posts the required check status."
+      - uses: actions/checkout@v7
+        if: env.DEFERRED != 'true'
+        with:
+          fetch-depth: 0  # make validate and the docs-only check compare the branch with main
+      - uses: ./.github/actions/setup-stack
+        # Needs (#239, .sdlc/docs/stack-needs.md): make check.
+        env:
+          SDLC_STACK_NEEDS: full
+        if: env.DEFERRED != 'true'
+      # Pushes to main run `make check FULL=1`, so every commit there is fully tested. With
+      # SDLC_MAIN_DOCS_SKIP=on (#240), a push that changed only docs (main-docs-only.sh) runs
+      # `make validate` instead. A PR runs the target SDLC_PR_CHECK_TARGET names (#244), `check`
+      # by default, with no FULL, so the project's own default stands: this repo's `check` skips
+      # the tests on a docs-only PR (#140). A PR that changes only docs runs SDLC_PR_DOCS_TARGET,
+      # `validate` by default, unless SDLC_PR_DOCS_SKIP is off (#343, pr-check-target.sh).
+      # Each of the three runs in its own step, so a release gate or a scheduled job can tell
+      # from the jobs API which one a run made: a step that didn't run is `skipped`. The step
+      # names are a contract (.sdlc/docs/settings.md): don't rename them.
+      - name: Which check this run makes
+        id: which
+        if: env.DEFERRED != 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+          SDLC_MAIN_DOCS_SKIP: ${{ vars.SDLC_MAIN_DOCS_SKIP }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [[ "$EVENT" != push ]]; then
+            mode=pr
+          elif [[ "$SDLC_MAIN_DOCS_SKIP" == on ]] && why="$(.sdlc/scripts/main-docs-only.sh "$BEFORE" "$AFTER")"; then
+            mode=docs
+          else
+            mode=full
+          fi
+          [[ "$SDLC_MAIN_DOCS_SKIP" == on && "$EVENT" == push ]] && echo "$why"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "This run makes: $mode"
+      - name: make check FULL=1 (push to main)
+        if: steps.which.outputs.mode == 'full' && env.DEFERRED != 'true'
+        run: make check FULL=1
+      - name: make validate (docs-only push to main)
+        if: steps.which.outputs.mode == 'docs' && env.DEFERRED != 'true'
+        run: make validate
+      - name: make check (PR, or SDLC_PR_CHECK_TARGET)
+        if: steps.which.outputs.mode == 'pr' && env.DEFERRED != 'true'
+        env:
+          SDLC_PR_CHECK_TARGET: ${{ vars.SDLC_PR_CHECK_TARGET }}
+          SDLC_PR_DOCS_SKIP: ${{ vars.SDLC_PR_DOCS_SKIP }}
+          SDLC_PR_DOCS_TARGET: ${{ vars.SDLC_PR_DOCS_TARGET }}
+        run: |
+          target="$(.sdlc/scripts/pr-check-target.sh)"
+          make "$target"
+      # A project's test reports, if it writes any to reports/ (#188): kept with the run, pass or
+      # fail, so a consumer never has to add an upload step to this synced workflow.
+      - uses: actions/upload-artifact@v7
+        if: always() && env.DEFERRED != 'true'
+        with:
+          name: reports
+          path: reports/
+          if-no-files-found: ignore
