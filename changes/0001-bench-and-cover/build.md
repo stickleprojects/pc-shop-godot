@@ -53,7 +53,7 @@ None.
 
 ### M4. The look and the frame checks
 
-- **Status:** done (cdb45e9, 2026-12-14; 129 tests: 76 xUnit, 39 in-engine headless, 14 frame tests; coverage PcShop.Core 100% lines and 97.87% branches against 90/80; Game layer none, approved descope)
+- **Status:** reopened (the frames pass but fall short of R8/R9 by eye: outlines nearly invisible, the top silhouette drawn white and the vertical side edges with none; vent, slot-cover and sticker textures rotated 90°; hard banding across the backdrop in palette mode. See Deviations. Was: done (cdb45e9, 2026-12-14; 129 tests: 76 xUnit, 39 in-engine headless, 14 frame tests; coverage PcShop.Core 100% lines and 97.87% branches against 90/80; Game layer none, approved descope))
 - **Goal:** the Compatibility renderer, 640×480 scaling, the colour modes, shadows, outlines, and the `make frames` target.
 - **Plan steps:** 6, 10 (frame suites for AC7–AC12)
 - **Acceptance criteria:** AC7, AC8, AC9, AC10, AC11 (the pixel checks), AC12
@@ -128,6 +128,9 @@ None.
 - **Outlines use the part's material overlay and a screen-space shift, not `next_pass` along the normal.** `next_pass` on the glTF materials drew nothing in Compatibility here (an overlay works), and the models are drawn from outside only (hidden faces left out), so a back-face hull has nothing to show at the silhouette. One shared overlay material also lets one switch turn all outlines off while dragging. Engineer decides: no.
 - **The palette is our own 256 colours (`tools/make_palette.py`: 16 warm neutrals and 15 hues in 16 shades), and the lookup is 5 bits a channel.** The plan names `palette.gpl` but not its colours. Engineer decides: yes (the colours are a taste choice; the product owner's comparison frames decide the mode, and the table can change by editing the script).
 - **`make check` now runs `frames` and `make test-game` leaves the frame suites out** (`FILTER` replaces the default filter). The plan said `check` gains `frames`. Engineer decides: no.
+
+- **M4 reopened by Claude overnight (engineering and low-risk product decisions delegated by Kieron, 14 Dec 2026).** Looking at `reports/frames/` after M4: (1) outlines are barely visible: the case's top silhouette is drawn as a white line, not near-black, and the vertical side edges get none, so R9 ("edge outlines") isn't met in practice though AC12's check passes; (2) the vent, slot-cover and sticker textures are rotated 90°; (3) palette mode shows hard banding across the backdrop. The repair: near-black outlines on every silhouette edge of each part, vertical sides included, at a constant pixel width; a stronger AC12 frame check that samples near-black pixels along each silhouette edge of the case (top, bottom and both sides) and fails if any edge has none; texture UVs oriented so the stripes and sticker read the right way; and a backdrop whose colour is in the palette (or a palette with its ramp) so it doesn't band. Engineer decides: no.
+- **Accepted provisionally (Claude overnight, delegated):** the outline technique (material overlay and screen-space shift instead of `next_pass`), and our own 256-colour palette from `tools/make_palette.py`, with `palette` mode and 6 posterise levels as defaults. The product owner picks the mode and levels from AC9's frames (spec). Engineer decides: yes (taste: Kieron confirms in the PR).
 
 ## Flaky tests
 
