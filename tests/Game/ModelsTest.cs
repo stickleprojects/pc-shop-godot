@@ -156,6 +156,50 @@ public class ModelsTest
     }
 
     [TestCase]
+    public void Screw_has_a_threaded_shank_behind_its_head()
+    {
+        // Playtest 14 Dec 2026: the screw had only a head. Its axis (Blender +Y) is Godot -Z: the head is 3 mm
+        // thick, and the M3 shank runs about 8 mm behind it, as a core cylinder and a helical ridge.
+        var screw = Load("res://assets/models/screw_m3.glb");
+        var meshes = screw.FindChildren("*", "MeshInstance3D", true, false);
+        var box = default(Aabb);
+        var triangles = 0;
+        foreach (MeshInstance3D mesh in meshes)
+        {
+            box = box.Size == Vector3.Zero ? mesh.GetAabb() : box.Merge(mesh.GetAabb());
+            triangles += mesh.Mesh.GetFaces().Length / 3;
+        }
+
+        screw.Free();
+        AssertThat(box.Size.Z).IsGreater(0.010f);
+        AssertThat(box.Size.Z).IsLess(0.013f);
+        AssertThat(triangles).IsGreater(200);
+    }
+
+    [TestCase]
+    public void Case_base_is_closed_on_top_so_the_feet_and_bench_do_not_show_through_with_the_cover_off()
+    {
+        // Playtest 14 Dec 2026: the base's top face was left out, so from above (cover off) the base was hollow:
+        // the bench and the insides of the feet showed through as black insets. A ray from above, straight
+        // down over the base, must hit the base's top (37 mm up), not a foot's top (12 mm) or nothing.
+        var scene = Load(CasePath);
+        var body = (MeshInstance3D)RootNode(scene, "case_at_desktop");
+        var triangles = body.Mesh.GenerateTriangleMesh();
+        var lowest = float.MaxValue;
+        foreach (var x in new[] { -0.15f, 0f, 0.15f })
+        {
+            foreach (var z in new[] { -0.1f, 0f, 0.1f })
+            {
+                var hit = triangles.IntersectRay(new Vector3(x, 1f, z), Vector3.Down);
+                lowest = Mathf.Min(lowest, hit.TryGetValue("position", out var p) ? ((Vector3)p).Y : -1f);
+            }
+        }
+
+        scene.Free();
+        AssertThat(lowest).IsGreater(0.03f);
+    }
+
+    [TestCase]
     public void Bench_has_a_backdrop_and_a_place_for_the_cover()
     {
         var bench = Load("res://assets/models/bench.glb");

@@ -17,6 +17,7 @@ This file only runs inside Blender. It came from the frozen DOS version of the g
 
 from __future__ import annotations
 
+import math
 import sys
 
 import bmesh
@@ -29,6 +30,8 @@ RAMPS = {
     "bench": (0.55, 0.38, 0.22),
     "backdrop": (0.30, 0.40, 0.55),
     "ui": (1.0, 1.0, 1.0),
+    "steel": (0.74, 0.76, 0.80),
+    "steel_dark": (0.40, 0.42, 0.47),
 }
 
 
@@ -211,6 +214,50 @@ class Builder:
         self._paint(verts, ramp)
         self._drop_hidden(verts, hidden)
 
+    def thread_y(
+        self,
+        y_top: float,
+        length: float,
+        core: float,
+        major: float,
+        pitch: float,
+        ramp: str,
+        steps_per_turn: int = 12,
+    ) -> None:
+        """A right-handed screw thread along -Y from `y_top`: a ridge that winds round the shank
+        once per `pitch`, from radius `core` out to `major`. Its flanks and crest are drawn; the
+        base lies inside the core and is left out. The ridge ends are left open (they are hidden
+        in the head and at the tip, where the ridge runs out at the core's radius)."""
+        turns = length / pitch
+        count = int(turns * steps_per_turn)
+        crest = pitch * 0.12
+        base = pitch * 0.40
+        # profile across the ridge: (radius, offset along y)
+        profile = [(core, -base), (major, -crest), (major, crest), (core, base)]
+        rings: list[list[bmesh.types.BMVert]] = []
+        for i in range(count + 1):
+            theta = 2 * math.pi * i / steps_per_turn
+            # y falls from the head: the helix starts base/2 below the top so it stays inside
+            y_c = y_top - base - pitch * theta / (2 * math.pi)
+            ring = []
+            for r, dy in profile:
+                ring.append(
+                    self.bm.verts.new(
+                        Vector((r * math.sin(theta), y_c + dy, r * math.cos(theta)))
+                    )
+                )
+            rings.append(ring)
+        index = self._slot(ramp)
+        for a, b in zip(rings, rings[1:]):
+            for k in range(3):
+                face = self.bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+                face.material_index = index
+                # point the face away from the axis
+                face.normal_update()
+                centre = face.calc_center_median()
+                if face.normal.x * centre.x + face.normal.z * centre.z < 0:
+                    face.normal_flip()
+
     def _paint(self, verts: list[bmesh.types.BMVert], ramp: str) -> None:
         index = self._slot(ramp)
         faces = {f for v in verts for f in v.link_faces}
@@ -309,25 +356,25 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     (the name the game shows). The cover (build_cover) and the screws (build_screw) are their own
     models.
 
-    The inside (floor, inner walls, drive cage) is left out for now: a face that points at the eye
-    but lies behind the cover is drawn and then covered, and measured on the 486DX2-66 settings
-    that overdraw alone costs a quarter of the frame rate. It comes with the step that takes the
-    cover off, with a way to skip it while the cover is on."""
+    The inside (floor, inner walls, drive cage) is left out for now. What is there is closed
+    wherever the cover can come off and the eye can look in: the base's top, the back panel's top
+    and inner face and the bezel's back are drawn (playtest, 14 Dec 2026: with them left out the
+    base was hollow, and you saw the feet and the bench through it as black insets). Only faces
+    that rest on another part or the bench are left out."""
     b = Builder()
     foot = FOOT
-    b.box((0, 0, foot + 0.0125), (0.50, 0.40, 0.025), "case_dark", ("-z", "+z"))
-    b.box((0, -0.2125, foot + 0.025 + 0.0625), (0.53, 0.015, 0.125), "case", ("+y",))
+    b.box((0, 0, foot + 0.0125), (0.50, 0.40, 0.025), "case_dark", ("-z",))
+    b.box((0, -0.2125, foot + 0.025 + 0.0625), (0.53, 0.015, 0.125), "case")
     # Back panel, up to the cover's lip.
     b.box(
         (0, (PANEL_IN + PANEL_OUT) / 2, (BASE_TOP + LIP_Z) / 2),
         (0.53, PANEL_OUT - PANEL_IN, LIP_Z - BASE_TOP),
         "case",
-        ("+z", "-y"),
     )
     # Feet.
     for x in (-0.22, 0.22):
         for y in (-0.15, 0.15):
-            b.box((x, y, foot / 2), (0.05, 0.035, foot), "case_dark", ("+z",))
+            b.box((x, y, foot / 2), (0.05, 0.035, foot), "case_dark", ("+z", "-z"))
     # The mains socket and switch on the back belong to the panel (no label).
     yb = PANEL_OUT
     zc = foot + 0.025 + 0.0625
@@ -415,7 +462,7 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
 def build_cover() -> bpy.types.Object:
     """The U-shaped cover: a top and two sides, and a lip over the back panel's top edge that the
     screws go through. Open at the front (the bezel), the bottom and the back. Like the chassis it
-    has its outside only (see build_case)."""
+    has all its faces, since it is seen from inside once it is set aside (see build_case)."""
     b = Builder()
     wall = 0.006
     length = PANEL_IN + 0.205  # from the bezel's back (y = -0.205) to the panel's inner face
@@ -424,21 +471,20 @@ def build_cover() -> bpy.types.Object:
         (0, mid, COVER_TOP - wall / 2),
         (0.53 - 2 * wall, length, wall),
         "tex_cover_ribs",
-        ("-y", "+y", "+x", "-x", "-z"),
+        ("-y", "+y", "+x", "-x"),
     )
-    for x, inner in ((-0.265 + wall / 2, "+x"), (0.265 - wall / 2, "-x")):
+    for x in (-0.265 + wall / 2, 0.265 - wall / 2):
         b.box(
             (x, mid, (BASE_TOP + COVER_TOP) / 2),
             (wall, length, COVER_TOP - BASE_TOP),
             "case",
-            ("-y", "+y", "-z", inner),
+            ("-y", "+y", "-z"),
         )
     # The lip over the back edge, with the screws on it.
     b.box(
         (0, (PANEL_IN + PANEL_OUT) / 2, (LIP_Z + COVER_TOP) / 2),
         (0.53, PANEL_OUT - PANEL_IN, COVER_TOP - LIP_Z),
         "case",
-        ("-z", "-y"),
     )
     obj = b.finish("cover", "Cover")
     # How far the cover slides back along its rails (+Y here) to come off, in metres.
@@ -448,14 +494,20 @@ def build_cover() -> bpy.types.Object:
 
 def build_screw() -> bpy.types.Object:
     """One M3 pan-head screw whose axis is +Y. Its origin is the underside of the head: the head
-    stands 3 mm out of the surface. There is no shank: it would sit inside the panel, where it is
-    never seen (Kieron, 13 Dec 2026). The head's top carries a painted cross."""
+    stands 3 mm out of the surface and the 8 mm shank runs into it along -Y, so as the screw turns
+    and backs out the shank comes into view (playtest, 14 Dec 2026: the first version had no shank).
+    The shank is a core cylinder with a helical thread (pitch 1 mm, a little coarser than a real
+    M3 so the turns read at 640x480) and a rounded tip. The head's top carries a painted cross."""
     b = Builder()
+    shank = 0.008
     # The head: a 6-sided pan, its underside (against the surface) left out.
     b.cylinder_y((0, 0.0015, 0), 0.005, 0.003, 6, "tex_screw_head", ("-y",))
     # The cross slot, two flat strips just proud of the head's top.
     for size in ((0.007, 0.0004, 0.001), (0.001, 0.0004, 0.007)):
         b.box((0, 0.0032, 0), size, "case_dark", ("-y", "+x", "-x", "+z", "-z"))
+    # The shank's core, closed at the tip and open at the head.
+    b.cylinder_y((0, -shank / 2, 0), 0.0019, shank, 12, "steel_dark", ("+y",))
+    b.thread_y(0.0, shank - 0.001, 0.0019, 0.0027, 0.001, "steel")
     return b.finish("screw_m3", "Screw")
 
 

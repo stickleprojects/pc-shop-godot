@@ -2,8 +2,9 @@
 // of the camera reads the depth buffer and darkens a pixel when
 //   - a neighbour (up, down, left or right) is clearly nearer: the pixel lies just outside a silhouette
 //     edge of a part, or of a part standing in front of another; or
-//   - the surface bends at the pixel (read from the positions the depth buffer gives): a crease
-//     where two surfaces meet at an angle, such as the case meeting the bench.
+//   - the surface folds inwards at the pixel (read from the positions the depth buffer gives): a
+//     valley where two surfaces meet, such as the case meeting the bench. Only valleys, and only
+//     sharp ones: a ridge gets no line, so an edge never carries a line on both of its sides.
 // One screen pixel wide whatever the distance, because it works on the 640x480 frame itself. It needs
 // no back faces, which our models leave out, and no normals buffer, which Compatibility has not got.
 // `enabled` off draws nothing (while the view is dragged).
@@ -13,7 +14,7 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shad
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 uniform bool enabled = true;
 uniform float jump = 0.03; // how much nearer (as a fraction of the distance) a neighbour must be
-uniform float bend = 0.12; // tan of half the angle a surface may turn within one pixel
+uniform float bend = 0.30; // tan of half the angle a surface must turn within one pixel to count as a valley
 uniform vec4 outline_colour : source_color = vec4(0.02, 0.02, 0.03, 1.0);
 // The hovered part: its edges are drawn in `highlight_colour`. The part is a box in its own space
 // (`highlight_min` to `highlight_max`, reached through `highlight_to_local`), widened by `highlight_margin`
@@ -55,7 +56,11 @@ void fragment() {
 	// the second difference to the span is tan(half that angle), and zero on a flat surface.
 	float bend_x = length(l + r - 2.0 * c) / max(length(r - l), 0.00001);
 	float bend_y = length(u + d - 2.0 * c) / max(length(d - u), 0.00001);
-	bool crease = farthest - dist < jump * dist && max(bend_x, bend_y) > bend;
+	// The pixel lies in a valley when it is farther than the midpoint of its neighbours' view depths.
+	float fold_x = (l.z + r.z) * 0.5 - c.z;
+	float fold_y = (u.z + d.z) * 0.5 - c.z;
+	bool valley = (fold_x > 0.0 && bend_x > bend) || (fold_y > 0.0 && bend_y > bend);
+	bool crease = farthest - dist < jump * dist && valley;
 	if (!(silhouette || crease)) {
 		discard;
 	}

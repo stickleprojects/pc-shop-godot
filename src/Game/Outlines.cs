@@ -5,7 +5,7 @@ namespace PcShop.Game;
 /// <summary>
 /// Black edges round the parts (R9): a full-screen quad in front of the camera runs
 /// shaders/outline.gdshader, which reads the depth buffer and darkens the pixels along every
-/// silhouette and crease, one pixel wide. The quad switches off while the view is being dragged
+/// silhouette and every sharp valley, one pixel wide. The quad switches off while the view is being dragged
 /// (<see cref="CameraRig.Dragging"/>) and back on after.
 /// </summary>
 public partial class Outlines : Node
