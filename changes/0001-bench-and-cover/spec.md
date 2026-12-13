@@ -33,7 +33,7 @@ The game gets its first playable scene: the AT desktop case on the bench, drawn 
 
 ## Acceptance criteria
 
-- AC1 (R1): an in-engine scene test loads `res://scenes/main.tscn` and finds the case, the cover, five screws, the bench and a camera whose view direction points at the case.
+- AC1 (R1): an in-engine scene test loads `res://scenes/main.tscn` and finds the case, the cover, five screws, the bench and a camera whose view direction points at the case; the case rests on the bench top (its lowest point within 1 mm of the bench surface), with the cover and the five screws attached to the case.
 - AC2 (R2): an in-engine input test injects horizontal left-drag events: the case node's yaw changes by an amount proportional to the drag, while the bench and backdrop transforms and the camera's position are unchanged, and the camera still faces the case after the turn.
 - AC3 (R2): an in-engine input test injects vertical left-drag events past each end: the eye elevation moves smoothly, stops at 0° and at the model's upper limit (about 60°), and the camera still faces the case at every step.
 - AC4 (R2, R17): a test changes the elevation limits in the case model's data (a fixture copy) and the camera's clamp changes to match; `grep` finds no literal elevation limit in the `.cs` files.
@@ -47,7 +47,7 @@ The game gets its first playable scene: the AT desktop case on the bench, drawn 
 - AC12 (R9): a frame test with the view still shows near-black pixels along a part's silhouette edge; a test with a drag in progress confirms outlines may be off, and they return after the drag ends.
 - AC13 (R10): an in-engine test moves the pointer over each of the listed closed-case parts (through injected mouse motion and picking): the part is highlighted and the label shows its name; over empty bench the label is hidden. This holds with no tool chosen, again with the screwdriver chosen, and again after the Esc menu has been opened and closed, with no other input needed to show the highlight and label. A frame check at 640×480 confirms the label text occupies a legible glyph height of at least 8 px.
 - AC14 (R11): a UI test finds the tool bar at the top left with a screwdriver button; after choosing it, hovering a screw highlights it and hovering the case body does not.
-- AC15 (R12): an in-engine input test holds the left button on a screw for the configured duration of about 1 s (between 0.8 s and 1.2 s): the screw's rotation and withdrawal grow during the hold; on completion the screw leaves the case and the tray count rises by one. A second test releases at half time: the progress is kept, and a further hold of the remainder finishes it.
+- AC15 (R12): an in-engine input test chooses the screwdriver, then holds the left button on a screw for the configured duration of about 1 s (between 0.8 s and 1.2 s): the screw's rotation and withdrawal grow during the hold; on completion the screw leaves the case and the tray count rises by one. A second test releases at half time: the progress is kept, and a further hold of the remainder finishes it. A third test, with no tool chosen, holds the left button on a screw for 1 s: the screw doesn't move and the tray count is unchanged.
 - AC16 (R12): a UI test checks the tray sits at the bottom right and its label shows 0 to 5 matching the number of screws out.
 - AC17 (R13): with one or more screws in, a test injects a drag on the cover: the cover's net position along its rails does not change, a shake animation is started, and the click sound is played.
 - AC18 (R14): with all five screws out, a test injects a drag along the rails: the cover follows the drag, and past the end of the rails it is placed in its set-aside position on the bench and no longer overlaps the case.
@@ -72,13 +72,15 @@ Decided by Kieron, product owner, on 13 Dec 2026, in the review of this spec.
 - **Out of scope:** accepted as listed below.
 - **The camera** must face the case after turning and at every zoom level, as well as at load and while the eye moves: added to AC2 and AC5 (review finding on R1).
 - **Labels on the models:** kept in R8, and tested in AC11's frame check. A label is our own generic design with no brand, such as the power supply's rating sticker (review finding on R8).
+- **The case rests on the bench,** with the cover and screws attached to it: checked in AC1 (review finding on R1, PR 6).
+- **Holding works only with the screwdriver chosen:** AC15 chooses it, and a hold with no tool does nothing (review finding on R12, PR 6).
 - **Hover labels always on:** tested with no tool, with the screwdriver, and after the Esc menu, in AC13 (review finding on R10).
 - **Window sizes:** 1280×960 (2×) and 1920×1440 (3×), with 1280×960 the smallest window (R5, R18, AC7, AC22).
 - **Hover-labelled parts** on the closed case, at least: the README's list, plus the 3.5-inch drive bay, the front panel's controls and the back ports (R10). Parts not yet on the model are modelled in Blender in this change.
 - **The Esc menu:** Resume and Quit, with the game paused while it's open (R4).
 - **The cover-click sound:** decided during the build. The build tries options, and the product owner picks one by ear. R19 still requires it to be our own.
 - **The palette:** chosen during the build from AC9's comparison frames, with the posterise levels set at the same time. The chosen mode becomes the default setting; both modes stay, as R6 requires, until a later change removes the other.
-- **Language (13 Dec 2026):** all game code is C# with the Godot .NET build, desktop first ([ADR 0001](../../docs/adr/0001-csharp-for-game-code.md)). The criteria's "in-engine" tests run inside Godot. The literal checks in AC4 and AC21 look in the `.cs` files. This replaces the intent's constraint "GDScript (gdformat and gdlint), gdUnit4 tests run headless".
+- **Language (13 Dec 2026):** all game code is C# with the Godot .NET build, desktop first ([ADR 0001](../../docs/adr/0001-csharp-for-game-code.md)). The criteria's "in-engine" tests run inside Godot. The literal checks in AC4 and AC21 look in the `.cs` files. This replaces the intent's constraint "GDScript (gdformat and gdlint), gdUnit4 tests run headless". The plan updates CLAUDE.md and the Makefile to match.
 
 ## Out of scope
 
