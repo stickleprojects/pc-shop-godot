@@ -65,7 +65,7 @@ This plan switches the stack, then builds the bench, the look, the hover labels,
   - The hover highlight is the same hull in a highlight colour.
 - **Picking:** each labelled mesh gets a `StaticBody3D` with a trimesh collision shape at load. The ray comes from `Camera3D.ProjectRayOrigin` and `ProjectRayNormal`, through `IntersectRay`, and walks up to the nearest node with a `label`.
 - **Camera:** a turntable node turns the case (yaw). The camera sits on `OrbitView`'s arc and calls `LookAt` on the case every frame. Turning never moves the camera.
-- **Click sound:** `tools/make_click.py` synthesises candidate WAVs with the Python standard library. Kieron picks one by ear, and only that one is committed, with a provenance note in `assets/sounds/README.md`.
+- **Click sound:** `tools/make_click.py` synthesises candidate WAVs with the Python standard library, and candidates may also be sourced from the internet under a licence that allows their use in the game. Kieron picks one by ear, and only that one is committed, with a provenance note in `assets/sounds/README.md`: how and by whom it was made, or for a sourced sound its source URL, author and licence; and that it is not from an existing game.
 - **Esc menu:** a `CanvasLayer` with `ProcessMode = Always`, offering Resume and Quit. While it's open, `GetTree().Paused` is true.
 - **Build or adopt:**
   - The orbit camera, picking, outline and post-process are each small on top of Godot's built-ins. No widely used add-on fits a fixed 640×480 scene better.
@@ -132,7 +132,7 @@ This plan switches the stack, then builds the bench, the look, the hover labels,
 | AC20 | `ScrewsTest.cs::DragEmptyTurns` | a drag on empty space turns the view; a drag from a screw doesn't |
 | AC21 | `ScrewsTest.cs::PointsFromModel` + `NoLiteralsTests.cs` | screws at the named points; a moved fixture point moves the screw; no literal coordinates |
 | AC22 | `make fps` on the laptop's GPU (human check) | average ≥ 60 fps, no frame over 25 ms, at both sizes |
-| AC23 | `CoverTest.cs::ClickSound` + `assets/sounds/README.md` | plays on the locked drag; under 1 s; provenance recorded (picked by ear: human check) |
+| AC23 | `CoverTest.cs::ClickSound` + `assets/sounds/README.md` | plays on the locked drag; under 1 s; provenance recorded (made: how and by whom; sourced: URL, author, licence) and not from an existing game (picked by ear, licence checked: human check) |
 | AC24 | `make check` | exits 0 |
 | Core rule | `tests/Core/NoGodotReferenceTests.cs` | `PcShop.Core` references no Godot assembly |
 
