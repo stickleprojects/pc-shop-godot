@@ -55,7 +55,7 @@ The game gets its first playable scene: the AT desktop case on the bench, drawn 
 - AC20 (R16): with the screwdriver chosen, a test injects a left-drag starting on empty bench: the view turns as in AC2. A drag starting on a screw does not turn the view.
 - AC21 (R17): a test reads the five named points `screw.M3.01` to `screw.M3.05` from the case model and checks that the screws sit at those positions; moving a point in a fixture model moves the screw, and `grep` finds no literal screw coordinates in the `.cs` files.
 - AC22 (R18): a benchmark run on a machine with a GPU, over a scripted orbit and zoom at 1280×960 and at 1920×1440, averages 60 fps or more with no frame slower than 25 ms; reported, not run in CI's software renderer.
-- AC23 (R19): the sound file is in the repository with a note of where it came from (made for the project: how and by whom; or sourced: source URL, author and licence), and a test confirms it plays when AC17's drag happens and is under 1 s long.
+- AC23 (R19): the sound file is in the repository with a note of where it came from (made for the project: how and by whom; or sourced: source URL, author and licence), and that the sound is not from an existing game, and a test confirms it plays when AC17's drag happens and is under 1 s long.
 - AC24 (R1–R19): `make check` exits 0.
 - Untestable (R18): "60 frames per second or better on an ordinary desktop PC with a GPU" cannot be proved on CI's GPU-less runners; AC22 is a benchmark a person runs on a real GPU, so it is a human check.
 - Untestable (R19): whether the sound is right, and whether a sourced sound's licence allows its use, cannot be judged by a test beyond the provenance recorded in AC23; the product owner confirms by listening and by checking the licence.
