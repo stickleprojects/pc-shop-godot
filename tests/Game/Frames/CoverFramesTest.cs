@@ -90,9 +90,19 @@ public class CoverFramesTest
         AssertThat(Colours(aside).Count).IsGreater(4);
         AssertThat(Screws(runner).All(s => !s.Visible)).IsTrue();
 
-        // the same from the front, where the set-aside cover lies to the right of the case
+        // the same from the front at the whole-bench zoom, where the set-aside cover lies flat to the right of the case
+        // and all of it is in the frame
         await TurnBy(runner, -60);
+        await ZoomOutFully(runner);
         await runner.SimulateFrames(2);
         Save(await Capture(runner), "cover_4_aside_front.png");
+        var camera = CameraOf(runner);
+        var seen = MeshBox(cover.Cover);
+        for (var i = 0; i < 8; i++)
+        {
+            var corner = camera.UnprojectPosition(seen.GetEndpoint(i));
+            AssertThat(corner.X).IsBetween(0f, (float)FrameSize.X);
+            AssertThat(corner.Y).IsBetween(0f, (float)FrameSize.Y);
+        }
     }
 }

@@ -300,7 +300,7 @@ VIEW_CLOSED = [0.0, 60.0, 22.0, 1.60, 0.62]
 
 
 COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
-COVER_ASIDE = (0.66, 0.0, -BASE_TOP)  # where the cover's origin goes when set aside on the bench
+COVER_ASIDE = (0.58, 0.18, -BASE_TOP)  # the cover set aside flat, top up, on the bench to the right of the case and a little behind it, so all of it is in view at the whole-bench zoom
 
 
 def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:

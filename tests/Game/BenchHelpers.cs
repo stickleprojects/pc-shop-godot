@@ -74,6 +74,18 @@ internal static class BenchHelpers
         await runner.AwaitInputProcessed();
     }
 
+    /// <summary>Zooms right out, to the whole-bench limit, with the wheel (the way the player does).</summary>
+    public static async Task ZoomOutFully(ISceneRunner runner)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            runner.SimulateMouseButtonPress(MouseButton.WheelDown);
+        }
+
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(2);
+    }
+
     /// <summary>Turns the case by about <paramref name="degrees"/> with a left drag (0.4 degrees a pixel) that starts on empty bench (a press on the cover is the cover's), then lets the view settle.</summary>
     public static async Task TurnBy(ISceneRunner runner, float degrees)
     {

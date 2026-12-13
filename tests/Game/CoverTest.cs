@@ -188,7 +188,25 @@ public class CoverTest
         AssertThat(cover.Cover.GlobalPosition.DistanceTo(expected)).IsLess(0.001f);
         AssertThat(MeshBox(cover.Cover).Intersects(CaseOnlyBox(runner))).IsFalse();
         // the set-aside cover stays on the bench's top, at the bench's height
-        AssertThat(MeshBox(cover.Cover).Position.Y).IsEqualApprox(origin.GlobalPosition.Y, 0.002f);
+        AssertThat(MeshBox(cover.Cover).Position.Y).IsEqualApprox(origin.GlobalPosition.Y, 0.001f);
+
+        // it lies flat, top up, beside the case (not tipped), and the whole of it can be seen at the whole-bench zoom
+        // (at the start distance the case alone fills most of the frame, so no cover beside it can be in view)
+        var box = MeshBox(cover.Cover);
+        AssertThat(box.Size.Y).IsLess(0.16f);
+        var apart = box.GetCenter() - CaseOnlyBox(runner).GetCenter();
+        AssertThat(new Vector2(apart.X, apart.Z).Length()).IsGreater(0.5f);
+        var camera = CameraOf(runner);
+        await ZoomOutFully(runner);
+        AssertThat(camera.View!.Distance).IsEqual(camera.View.Limits.ZoomOut);
+        var seen = MeshBox(cover.Cover);
+        for (var i = 0; i < 8; i++)
+        {
+            var corner = camera.UnprojectPosition(seen.GetEndpoint(i));
+            AssertThat(camera.IsPositionBehind(seen.GetEndpoint(i))).IsFalse();
+            AssertThat(corner.X).IsBetween(0f, 640f);
+            AssertThat(corner.Y).IsBetween(0f, 480f);
+        }
     }
 
     [TestCase]
