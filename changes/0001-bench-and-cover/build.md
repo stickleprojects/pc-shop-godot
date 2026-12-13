@@ -41,7 +41,7 @@ None.
 
 ### M3. Bench scene, camera and Esc menu
 
-- **Status:** done (4c63ad1, 2026-12-14; 82 tests: 55 xUnit, 27 in-engine; coverage PcShop.Core 100% lines and 100% branches against 90/80; Game layer none, approved descope)
+- **Status:** reopened (the default Quit action, `tree.Quit()`, has no test; see Deviations. Was: done 4c63ad1, 82 tests)
 - **Goal:** the case on the bench with an orbit camera driven by model data, and the Esc menu.
 - **Plan steps:** 4, 5
 - **Acceptance criteria:** AC1, AC2, AC3, AC4, AC5, AC6
@@ -122,7 +122,7 @@ None.
 - **Tests run on the installed .NET 10 runtime** (`RollForward=Major` in `Directory.Build.props`) though the projects target net8.0, since the laptop has only the .NET 10 SDK and runtime. Engineer decides: no.
 - **`ModelNames` (plan step 3) was added in M1** so the core has real code and tests for the coverage floor, and the ported `ModelsTest` uses it. M2 adds the rest of the core's model data. Engineer decides: no.
 
-- **`PauseMenu.QuitGame` is a settable action** (default `tree.Quit()`) so the test can check Quit without ending the run; the default itself is not exercised by a test. Engineer decides: no.
+- **`PauseMenu.QuitGame` is a settable action** (default `tree.Quit()`) so the test can check Quit without ending the run. The default itself was not exercised by a test, which leaves AC6's "Quit asks the tree to quit" untested on the real path (scope.md). Decided by Claude overnight (engineering decision delegated by Kieron, 14 Dec 2026): keep the settable action, and add a test that starts the game in its own headless Godot process, opens the Esc menu, presses Quit and checks that the process exits by itself (exit code 0, within a timeout). M3 reopened for it. Engineer decides: no.
 
 ## Flaky tests
 
