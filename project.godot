@@ -24,10 +24,10 @@ window/size/window_height_override=960
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
 
-[rendering]
-
-textures/canvas_textures/default_texture_filter=0
-
 [filesystem]
 
 import/blender/enabled=false
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
