@@ -6,19 +6,12 @@
 - **Coverage:** `make coverage`, run by `make local-check`; `PcShop.Core`: 90% lines, 80% branches (coverlet). The Godot layer (`src/Game/`) has no line coverage: a descope approved in plan.md. M1 adds the target.
 - **First demo:** after M3: the case on the bench, turnable and zoomable with the mouse, with an Esc menu.
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 2026-12-14
 
 ## Questions before approval
 
-### Q1. Where does the Godot .NET build come from?
-
-The `godot` on the laptop's PATH (`~/.local/bin/godot`, 4.7.2) is the standard build, not the .NET one, so it can't run C#. M1 needs the .NET build of 4.7.2.
-
-- **Option A (recommended):** you install the 4.7.2 .NET build somewhere (for example `~/opt/godot-mono/`) and tell me the path. `GODOT` in the Makefile points at it; `~/.local/bin/godot` stays as it is for other projects.
-- **Option B:** M1 downloads it into a git-ignored `.tools/` folder, checked against `SHA512-SUMS.txt`, the same way CI does. Nothing outside the repo changes, but it is a large download.
-
-Recommendation: B, if you are happy with the download, as it keeps every session on the same binary. Otherwise A.
+None.
 
 ## Milestones
 
@@ -32,7 +25,7 @@ Recommendation: B, if you are happy with the download, as it keeps every session
 - **Done when:**
   - `make local-check`
   - `make test` (core xUnit with the 90/80 floor, then the in-engine smoke suite that loads `main.tscn` and simulates a key)
-- **Notes:** includes pinning GdUnit4Net (5.0.0, then 5.1.0-rc7), porting the two GDScript suites, committing the `project.godot` section reorder, removing `addons/gdUnit4` and `test/*.gd`, and the CLAUDE.md and README updates. If neither GdUnit4Net version works, stop and ask.
+- **Notes:** includes pinning GdUnit4Net (5.0.0, then 5.1.0-rc7), porting the two GDScript suites, committing the `project.godot` section reorder, removing `addons/gdUnit4` and `test/*.gd`, and the CLAUDE.md and README updates. If neither GdUnit4Net version works, stop and ask. Godot .NET build: `make setup` downloads the 4.7.2 .NET build into a git-ignored `.tools/` folder, checked against `SHA512-SUMS.txt` as CI does, and `GODOT` defaults to it (Kieron, 2026-12-14: "download the .NET build into .tools"). `~/.local/bin/godot` is left alone.
 
 ### M2. Models and core model data
 
@@ -127,3 +120,5 @@ None yet.
 None.
 
 ## Session log
+
+- 2026-12-14: build plan written and approved (Kieron).
