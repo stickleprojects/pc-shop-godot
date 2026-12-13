@@ -1,0 +1,55 @@
+# A "Descope: needs approval" thread waits for a person's decision (#132). The review job checks
+# it when it posts the `claude-review` status; this re-checks when the decision can change: a
+# reply in a review thread, or a review of the PR (an approval, say). GitHub has no event for a
+# thread being resolved, so the rule reads replies only (.sdlc/scripts/descopes-decided.sh).
+# No model call.
+#
+# It only moves the status between "posted" and "a descope waits": a commit that isn't reviewed
+# yet, or whose review failed, keeps the status it has.
+name: Descope decisions
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+  pull_request_review_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  descopes:
+    # Fork PRs get a read-only token, and their review job doesn't run either. A comment from
+    # a bot (the review itself, the agent's App) can't decide a descope, and neither can a
+    # bot's review (the reviewer posts one per run, #189), so neither changes anything.
+    # A reply in a thread also submits a `commented` review with no body: the comment's own event
+    # covers it, so that review is skipped, as is one that only carries inline comments (#283).
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event_name != 'pull_request_review_comment' || github.event.comment.user.type == 'User') &&
+      (github.event_name != 'pull_request_review' || (github.event.review.user.type == 'User' &&
+      (github.event.review.state != 'commented' || github.event.review.body)))
+    # One at a time per PR, never cancelled: a cancelled job shows on the PR as a failure (#283).
+    # On the job, so a skipped run takes no turn. Each run reads the threads as they are when it
+    # starts, so the last one has the last word.
+    concurrency:
+      group: descopes-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ${{ vars.SDLC_RUNNER && !github.event.issue.pull_request && (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) && vars.SDLC_RUNNER || 'ubuntu-latest' }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # Main's copy of the scripts, never the PR's (#310, as ADR 0001 does for the review): this
+      # job can set `claude-review`, so a PR that edited descopes-status.sh or descopes-decided.sh
+      # could otherwise mark its own descopes and CI change as approved. The scripts read the
+      # PR's threads through the API and nothing from its files. The PR's copy of this workflow
+      # still runs (pull_request_review has no _target form); a change to it is a CI change.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - run: .sdlc/scripts/descopes-status.sh "$PR" "$HEAD_SHA"
