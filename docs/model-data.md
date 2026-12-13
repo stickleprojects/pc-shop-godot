@@ -31,7 +31,7 @@ Rating sticker (`psu_sticker`), Keyboard socket (`keyboard_socket`), Expansion s
 | `screw.M3.01` to `screw.M3.05` | `case_at_desktop` | Where each screw sits (the screw model's origin goes there). |
 | `bay_upper`, `bay_lower`, `floppy`, `psu_fan` | `case_at_desktop` | Attachment points for later changes. |
 | `case_origin` | `bench` | Where the case stands. |
-| `place.cover_aside` | `bench` | Where the cover's origin goes when it is set aside on the bench (resting on its sides, clear of the case). |
+| `place.cover_aside` | `bench` | Where the cover's origin goes when it is set aside on the bench (lying flat, top up, on the bench to the right of the case and a little behind it, clear of it and in view at the whole-bench zoom). |
 
 The bench top is at z = 0 in Blender; the case stands on it. `backdrop` is a child mesh of `bench`.
 
