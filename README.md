@@ -1,0 +1,177 @@
+# PC Shop (working title)
+
+A PC repair and build shop game, set in the 1980s and 1990s. Customers bring in broken machines and orders for new ones. You open the case, find the fault with real diagnostic tools, swap or fix parts, set the jumpers, close it up and hand it back. All of it is done hands-on in 3D.
+
+It's an original game in the PC-building genre. Its name, parts, brands, characters and art are our own.
+
+![Concept: the 640×480 retro look, with the case lit and outlined, a hover label naming the expansion slot covers, the tool bar and the screw tray](docs/concept.png)
+
+*A concept of the target look: drawn by hand as a goal, not a screenshot of the game.*
+
+> **Status: setting up.** The project, its tooling and its first tests are in place. The first change (the bench, the look, and the cover and screws) is next. Work goes through the claude-sdlc pipeline (see [Development process](#development-process)).
+
+## What we want
+
+### Every part recognisable at a glance
+
+A repair game rests on the player knowing what they're looking at. Every part should read as what it is without a label: the expansion slot covers, the drive bays, the power supply's fan and vents, the screws, the cover, and once it's open, the drive cage, the power supply, the motherboard and the cards. Light, shadow, texture and outlines do that work, not a high resolution.
+
+### A deliberately retro look
+
+The game should feel like its era while staying easy to read:
+
+- **640×480 internal resolution.** The 3D scene is drawn at 640×480 and scaled up crisp to the window, by whole multiples, with no blur. Text and labels must stay readable at that resolution.
+- **A rich but limited palette.** Colour is held to a limited palette or posterised, so the picture looks like a 1990s SVGA game. Whether that means a fixed 256-colour palette or posterised colour with more shades is an open question.
+- **Real lighting and shadows.** A fixed key light and a fill. The case casts a shadow on the bench, and parts shadow each other.
+- **Textured models.** Vents, screws, labels, slot covers, connectors and chips are modelled or painted in, not left as flat-coloured boxes.
+- **Black edge outlines** on parts, so each object's shape reads clearly against the others. They're drawn on still frames, and may be skipped while the view is being dragged.
+- **Hover labels.** The part under the pointer is highlighted and named ("Expansion slot covers", "5.25-inch drive bay").
+
+### Smooth and hands-on
+
+- **Free rotation everywhere:** the closed case, the open machine and a part held in your hand all turn smoothly with the mouse.
+- **60 fps or better** on an ordinary desktop PC with a GPU, at the window sizes the game supports. Speed is a check, not the design constraint.
+- **Targets:** Linux and Windows desktop.
+
+## Gameplay
+
+### The shop loop
+
+1. **Job board:** customers walk in with a job: "won't boot", "too slow for this new game", "build me a 486 for £1,200". Each has a deadline and a budget.
+2. **Inspect:** put the machine on the bench, turn it around, open the case.
+3. **Diagnose:** plug in tools and measure (see below).
+4. **Fix or build:** remove screws, pull cards, reseat RAM, set jumpers and DIP switches, swap parts from stock or order them in.
+5. **Test:** power it on, watch the POST and boot, run the diagnostic floppy.
+6. **Hand back:** get paid and earn reputation. Mistakes come back as complaints.
+
+Money and reputation unlock better tools, more bench space and later eras.
+
+**Modes:** the career comes first. Finishing the first era unlocks a **sandbox bench**: any parts, no customers, no clock.
+
+### Eras
+
+Play moves through the eras, and stock and customer demands change with them. **The first release covers 1986–1995**, the AT and 486 years, which have the best jumper, IRQ and power-connector puzzles. The other eras come later:
+
+- **1981–85 (later):** 8088 XT, MFM drives, CGA/Hercules, DIP switches set the memory size.
+- **1986–90 (first release):** 286/386 AT, EGA/VGA, IDE arrives, AT power connectors P8/P9.
+- **1991–95 (first release):** 486, VLB, early PCI, SIMMs, sound cards, CD-ROMs, IRQ/DMA conflicts.
+- **1996–99 (later):** Pentium/K6, ATX power, EDO/SDRAM, AGP.
+
+### Hands-on 3D
+
+- **Turn the machine:** drag with the mouse. A horizontal drag turns the case on the bench like a turntable; the bench and backdrop stay still.
+- **Pick up a part:** click to lift it into a "hand" view, in front of a softly blurred background. Turn it on X, Y and Z to reach the screws, jumpers or connector underneath, and look closely enough to spot a burnt chip.
+- **Tools:** choose a tool from the tool bar, then use it on a target: screwdriver (Phillips, flat; Torx for some branded machines), pliers for jumpers, IC puller, anti-static strap (forget it and parts can die).
+- **Fixings:** screws have a thread state: loose, tight, or over-tightened (stripped). Cards must be screwed to the bracket, and heat sinks clipped on.
+- **Connectors:** cables plug in only one way round, except where the real ones didn't stop you (AT P8/P9, floppy cables): that's a fault you can make.
+
+### The cover and screws (the first piece of gameplay)
+
+- Choose the screwdriver from the tool bar (top left). Screws under the pointer are highlighted.
+- Hold the left button on a screw for about 1 second to undo it. It visibly turns and backs out while you hold, keeps its progress if you let go early, and drops into the tray (bottom right), which shows the count.
+- The cover won't move while any screw is in: dragging it makes it shake and gives a short click.
+- With all five screws out, drag the cover back along its rails to take it off. It's set aside on the bench.
+- Putting it back works the other way: slide the cover on along the rails, then hold on each empty screw hole to do a screw up from the tray.
+- The screw positions come from the model's named points (`screw.M3.01`–`05`), never from code.
+
+### Controls on the bench
+
+| Input | Does |
+|---|---|
+| Left-drag sideways | Turns the case |
+| Left-drag up and down | Raises or lowers the eye on an arc round the case, from level with the bench (0°) to about 60° over it, always looking at the case. The limits are data on the case's model |
+| `+` / `-`, the mouse wheel, right-drag up and down | Zoom in and out, from the whole bench in view to a close look at a part |
+| Left button with a tool | Uses the tool on the part under the pointer (hold to unscrew) |
+| Esc | Menu or quit |
+
+With the screwdriver chosen, a drag on empty space still turns the view.
+
+### Diagnostic equipment
+
+| Tool | Use |
+|---|---|
+| Multimeter | Volts DC on the PSU rails (+5, +12, −5, −12 V); resistance for continuity and shorts |
+| Inline current adapter | Fits between a power connector (AT P8/P9 or a drive's 4-pin Molex) and the part. The multimeter reads the current on each rail, so a part drawing too much, or nothing, shows up |
+| POST card | An ISA card with a two-digit display that shows the BIOS's POST codes |
+| Loopback plugs | Serial and parallel port tests |
+| Diagnostic floppy | Our own in-game test program: memory, IRQ and disk tests |
+| PSU tester | Comes with the ATX era (later) |
+
+Faults are modelled as an electrical and logical state, not as a script. A dead +12 V rail, a short on a card or a bad SIMM gives consistent readings on every tool. Faults are found the way a 1990 technician would find them, by measuring, swapping and reading POST codes, not by guessing from a menu.
+
+### Damage
+
+On by default: static without the wrist strap, an over-tightened screw, a card forced in, or AT P8/P9 plugged in the wrong way round (which kills the board) all damage parts, and the cost comes out of your pocket. A **forgiving** setting warns you before the mistake instead.
+
+## Content pipeline (Blender)
+
+- **One Blender file for now:** all models live in `assets/models/models.blend`, at real-world scale. This may be split later; until then, everything is modelled in the one file and we export the parts we want.
+- `tools/make_models_blend.py` builds `models.blend` from code (run inside Blender). Models are made with the Blender MCP: original, generic designs with no brands, text or downloaded assets. Textures are modelled or painted in Blender too.
+- `tools/export_gltf.py` exports each top-level model to its own `.glb` in `assets/models/` (`blender -b assets/models/models.blend --python tools/export_gltf.py -- assets/models`). The `.glb` files are committed, so building and testing never needs Blender.
+- **Named empties mark the points the game uses,** for example `screw.M3.01`, `slot.ISA.03`, `conn.P8`, `jumper.JP4`, `socket.SIMM.0`. The game reads behaviour from these names, so modellers need no code. Godot doesn't allow dots in node names, so in the imported scene they read with underscores (`screw_M3_01`); the game maps them back.
+- **What's there now:** a generic late-1980s desktop AT case (the chassis), its U-shaped cover, an M3 screw, the five screw points `screw.M3.01`–`05` on the cover's back lip, and the workbench.
+
+## Tech stack
+
+| Part | Choice |
+|---|---|
+| Engine | Godot 4.7 |
+| Language | GDScript, formatted with gdformat and checked with gdlint (gdtoolkit 4) |
+| Tests | gdUnit4 (vendored in `addons/gdUnit4`), run headless |
+| Look | A 640×480 viewport, stretch mode `viewport` with integer scaling and nearest-neighbour filtering; lighting, shadows, an outline pass and a palette or posterise pass |
+| Models | Blender, exported to glTF (`.glb`) |
+| CI | GitHub Actions through claude-sdlc. Godot runs headless on Linux runners. With no GPU there, frame checks render in software, and their reference images are made in CI or compared with a tolerance |
+| Platforms | Linux and Windows desktop exports |
+
+## Building and testing
+
+You need Godot 4.7, gdtoolkit 4 (`pipx install "gdtoolkit==4.*"`) and GNU Make.
+
+```
+make setup     # install gdtoolkit if missing; import the project headless
+make test      # run every gdUnit4 suite under test/, headless (reports in reports/)
+make lint      # gdformat --check and gdlint on our GDScript
+make check     # everything CI runs
+```
+
+To play, open the project in the Godot editor and press F5, or run `godot --path .`.
+
+## Repository layout
+
+```
+project.godot      the Godot project (640×480 viewport, crisp scaling)
+scenes/            game scenes (main.tscn for now)
+test/              gdUnit4 test suites
+assets/models/     models.blend and its exported .glb files
+tools/             Blender scripts: build models.blend, export glTF
+addons/gdUnit4/    the test framework (vendored)
+docs/              the concept graphic, and design notes as they come
+changes/           the claude-sdlc change folders (intent, spec, plan, build)
+```
+
+## Development process
+
+Work runs on the claude-sdlc pipeline. It arrives as numbered changes (`changes/NNNN-name/`), each going intent → spec → plan → build, through pull requests with CI and a Claude review. Kieron is the product owner and the engineer. The commands are `/sdlc-intent`, `/sdlc-plan`, `/sdlc-build`, `/sdlc-pr` and `/sdlc-next`.
+
+**The first change** delivers:
+- the bench scene, with free turning, eye height and zoom;
+- the retro look (640×480, palette, lighting and shadows, textures, outlines, hover labels);
+- the cover and screws, as described above.
+
+Open questions it will settle:
+- a fixed 256-colour palette, or posterised colour;
+- whether hover labels are always on, or shown on request;
+- whether this change includes the inside of the case;
+- the cover-click sound;
+- the milestones of a first roadmap.
+
+## History: why Godot
+
+The game started as a DOS game for a real 486 PC, in C with its own software 3D renderer. That version was frozen on 13 Dec 2026, and the lessons shaped this one:
+
+- **Speed was never the problem for the closed case.** It turned smoothly on the emulated 486. But each new item pushed a frame-rate floor, and a fully built open machine (about 150 parts, 9,450 triangles) took 0.2–0.7 s a frame. Richer pictures would only have been slower.
+- **The real problem was recognition.** At 640×480 with flat-shaded, untextured models, the parts didn't say what they were: the expansion slot covers were just grey bars. With no shadows, and with faces that often fell on the same shade, the case could read as one flat blob.
+- **Black edge outlines helped the case read as a solid object,** but couldn't explain the parts on their own. That needs texture, light, shadow and labels, which a GPU gives cheaply.
+- **Recorded GIFs undersold the motion.** Judge motion live, or from real-frame-rate video.
+
+So this version keeps the retro feel by choice (640×480, a limited palette) and lets the GPU supply what makes parts readable. The Blender models, the named attachment points and the bench rules carried over; the DOS code did not.

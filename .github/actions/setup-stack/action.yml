@@ -1,0 +1,25 @@
+# The CI half of the stack contract (the other half is the Makefile).
+# SDLC_STACK_NEEDS (.sdlc/docs/stack-needs.md): review needs nothing of ours, spec and mention jobs
+# need only the formatter, check and evals need Godot. An unknown value means everything.
+name: Setup stack
+description: Install gdtoolkit and headless Godot, as each job needs
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GODOT_VERSION: 4.7.2-stable
+      run: |
+        case "${SDLC_STACK_NEEDS:-full}" in
+          none | validate) echo "setup-stack: nothing to install"; exit 0 ;;
+          commit) pipx install "gdtoolkit==4.*"; exit 0 ;;
+        esac
+        pipx install "gdtoolkit==4.*"
+        dir="$HOME/.local/godot"
+        mkdir -p "$dir"
+        curl -fsSL -o "$RUNNER_TEMP/godot.zip" \
+          "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+        unzip -q -o "$RUNNER_TEMP/godot.zip" -d "$dir"
+        mv "$dir/Godot_v${GODOT_VERSION}_linux.x86_64" "$dir/godot"
+        echo "$dir" >> "$GITHUB_PATH"
+        PATH="$dir:$PATH" make setup
