@@ -77,7 +77,7 @@ None.
 
 ### M6. Screwdriver, screws and tray
 
-- **Status:** todo
+- **Status:** done (10178b2, 2026-12-14; 187 tests: 108 xUnit, 56 in-engine headless, 23 frame tests; coverage PcShop.Core 100% lines and 97.88% branches against 90/80; Game layer none, approved descope)
 - **Goal:** hold a screw to undo it, and the tray counts the screws.
 - **Plan steps:** 8
 - **Acceptance criteria:** AC15, AC16, AC20, AC21
@@ -85,7 +85,7 @@ None.
 - **Done when:**
   - `make local-check`
   - `ScrewsTest`, `ScrewStateTests`, `ToolbarTest::Tray`
-- **Notes:**
+- **Notes:** `ScrewState` (core) holds a screw's progress (0 to 1) from seconds held; the hold length is the project setting `pc_shop/tools/hold_seconds` (validated 0.8 to 1.2, 1.0 set in `project.godot`; `Bench` reads it and falls back to the default with an error if it is out of range). Turns (3) and withdrawal (15 mm) are derived from the progress. `Tray` (core) counts up to the number of screws the case has (the capacity is the number of `screw.M3.*` points `Bench` found, not a literal). `ScrewView` (a node under each screw's model root) applies turn and withdrawal to that root, so the screw itself shows the progress; a screw that is out is hidden. `Screwdriver` (Game) handles the left button in `_Input`: with the screwdriver chosen, no menu and the pointer not over a HUD control, a press on a screw (picked with `PartPicker.PickAt`) starts a hold and marks the event handled, so `CameraRig` never sees it (AC20); the hold advances in `_Process` by the frame's delta until release. `TrayView` is a panel bottom right in `hud.tscn` with the label "Tray: n". `NoLiteralsTests` now reads the five `screw.M3.*` translations from the case `.glb` and fails if any of their non-zero numbers appears as a literal in `src/**/*.cs`. Tests drive the hold in real time (`AwaitMillis`), with a pointer move before every press as a hand does. `ScrewFramesTest` saves `reports/frames/screw_0_start.png`, `screw_1_mid_hold.png` and `screw_2_after_undo.png`.
 
 ### M7. The cover and the click
 
@@ -138,6 +138,11 @@ None.
 - **The tool bar button is a toggle:** pressing the screwdriver again puts it back (`ToolState.Toggle`). The plan only says it is chosen; with no way to put it back the "no tool" state of AC13 and AC15 could not be reached after choosing. Engineer decides: no.
 - **`SmokeTest` was changed:** it pressed Esc and never unpaused the tree, which went unnoticed until `ToolbarTest` ran after it and found the tree paused (a flaky-looking, in fact deterministic, order dependence). It now awaits the key, checks the pause and unpauses in `finally`. Engineer decides: no.
 
+- **The hold continues while the button is down, wherever the pointer goes (M6, Claude overnight, delegated).** The plan and spec say "holding the left button on a screw"; the press must land on a screw, but the pointer is not re-checked every frame, since the screw moves under it as it backs out and a hold that stalled at a glancing angle would be worse than one that goes on. Engineer decides: no.
+- **A drag from a screw does nothing with the screwdriver chosen; with no tool it turns the view as before (M6).** AC20 names only the screwdriver case, and AC15 says a hold with no tool does nothing to the screw. Engineer decides: no.
+- **A screw that is out is hidden, not animated into the tray (M6).** R12 says "drops into the tray"; the tray count and the screw leaving the case are what AC15 checks, and M7's "undo five screws, slide the cover off" needs no more. Product call: low risk, reversible by a later animation. Engineer decides: no.
+- **The fixture model for AC21 is the main scene with one point moved in memory (M6):** `A_moved_point_in_a_fixture_model_moves_its_screw` instantiates `main.tscn`, moves `screw_M3_03` before the scene enters the tree and checks that screw's position. It is a fixture copy of the model's node tree, as AC4's is for the view limits, not a second `.glb` file. Engineer decides: no.
+
 ## Flaky tests
 
 None.
@@ -153,3 +158,4 @@ None.
 - 2026-12-14: M4 done: the look (Compatibility renderer, colour modes, lights, outlines) and the frame suites; `make local-check` green; fixed the models' flat colours and missing UVs found by the frame checks.
 - 2026-12-14: M4 repaired and done again (1d5583c): outlines as a depth pass, texture UVs upright, palette ramps and posterise 12 levels; new frame checks for each (all failed before the fix); `make local-check` green (76 + 39 + 18 tests).
 - 2026-12-14: M5 done: hover labels with an amber highlight, the tool bar with the screwdriver, the label font; `make local-check` green (87 xUnit + 48 in-engine + 22 frame tests).
+- 2026-12-14: M6 done (10178b2): screwdriver, screws and tray; `make local-check` green (108 + 56 + 23 tests).
