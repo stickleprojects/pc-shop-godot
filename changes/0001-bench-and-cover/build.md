@@ -29,7 +29,7 @@ None.
 
 ### M2. Models and core model data
 
-- **Status:** todo
+- **Status:** done (3be9d57, 2026-12-14; 55 tests: 42 xUnit, 13 in-engine; coverage PcShop.Core 100% lines and 100% branches against 90/80; Game layer none, approved descope)
 - **Goal:** the labelled, textured models with their extras, and a validated `ModelData` in the core.
 - **Plan steps:** 2, 3
 - **Acceptance criteria:** AC11 (partial: `.glb` files reference images; the pixel checks come in M4)
@@ -37,7 +37,7 @@ None.
 - **Done when:**
   - `make local-check`
   - `tests/Core/ModelDataTests.cs` (valid and invalid fixtures) and `tests/Game/ModelsTest.cs`
-- **Notes:**
+- **Notes:** the case is split into 15 labelled child meshes (the front panel's controls, the bays, vents, back parts); labels, `cover.travel`, `place.cover_aside` and the `backdrop` child of the bench are in `docs/model-data.md`. `src/Game/ModelExtras.cs` turns a node's extras into plain values for `ModelData`. Godot puts a model's Blender root node under the scene root, so read a model's own extras from the child with its name. Godot extracts the textures next to the `.glb` files (`*_tex_*.png` and their `.import`), committed with them.
 
 ### M3. Bench scene, camera and Esc menu
 
@@ -113,6 +113,8 @@ None.
 
 ## Deviations from the plan
 
+- **Added a labelled "Rating sticker" part** (the power supply's sticker is its own mesh, so AC11's sticker check has a region). Engineer decides: no.
+
 - **In-engine suites compile in Debug, not a `Test` configuration.** GdUnit4Net's runner always runs `dotnet build --configuration Debug`, so `tests/Game` and the test packages compile into `PcShop.csproj` in every configuration except `ExportDebug` and `ExportRelease`. Exports still never contain them. Engineer decides: no.
 - **GdUnit4Net 5.1.0-rc7 with adapter 3.2.0 is pinned.** Stable 5.0.0 with adapter 3.0.0 failed on 4.7.2 (the generated runner references `GdUnit4TestRunnerHost`, which 5.0.0 lacks), as the plan's risks expected. Engineer decides: no.
 - **Core tests use coverlet.msbuild, not coverlet.collector,** because only coverlet.msbuild can fail the run below the 90/80 floor. Engineer decides: no.
@@ -128,3 +130,4 @@ None.
 
 - 2026-12-14: build plan written and approved (Kieron).
 - 2026-12-14: M1 done: stack switched to C#; `make local-check` green. Note: the very first `make setup` import after a fresh build once aborted at exit (core dump, rc 134) and did not repeat in 4 later runs, including from a deleted `.godot/`.
+- 2026-12-14: M2 done: labelled, textured models and core `ModelData`; `make local-check` green.
