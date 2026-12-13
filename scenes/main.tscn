@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://src/Game/Outlines.cs" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="8"]
 [ext_resource type="Script" path="res://src/Game/PartPicker.cs" id="9"]
+[ext_resource type="Script" path="res://src/Game/Screwdriver.cs" id="10"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -48,6 +49,9 @@ script = ExtResource("7")
 
 [node name="PartPicker" type="Node" parent="."]
 script = ExtResource("9")
+
+[node name="Screwdriver" type="Node" parent="."]
+script = ExtResource("10")
 
 [node name="Hud" parent="." instance=ExtResource("8")]
 

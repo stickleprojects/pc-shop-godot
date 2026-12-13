@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/Game/Hud.cs" id="1"]
 [ext_resource type="Script" path="res://src/Game/Toolbar.cs" id="2"]
+[ext_resource type="Script" path="res://src/Game/TrayView.cs" id="4"]
 [ext_resource type="FontFile" path="res://assets/fonts/label.fnt" id="3"]
 
 [sub_resource type="Theme" id="Theme_1"]
@@ -53,6 +54,30 @@ layout_mode = 2
 focus_mode = 0
 toggle_mode = true
 text = "Screwdriver"
+
+[node name="Tray" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -4.0
+offset_top = -4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("4")
+
+[node name="TrayText" type="Label" parent="Root/Tray"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Tray: 0"
 
 [node name="HoverPanel" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true

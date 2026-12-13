@@ -41,12 +41,16 @@ public partial class Bench : Node3D
         _turntable.GlobalPosition = origin.GlobalPosition;
 
         AttachCover();
-        AttachScrews();
+        var screws = AttachScrews();
+        var hud = GetNode<Hud>("Hud");
+        hud.Tray.Setup(screws);
         ApplyModelData();
 
         var outlines = GetNode<Outlines>("Outlines");
         outlines.Watch(_camera);
-        GetNode<PartPicker>("PartPicker").Setup(this, _camera, GetNode<Hud>("Hud"), outlines);
+        var picker = GetNode<PartPicker>("PartPicker");
+        picker.Setup(this, _camera, hud, outlines);
+        GetNode<Screwdriver>("Screwdriver").Setup(picker, hud);
     }
 
     /// <summary>Reads the case model's view limits again and gives them to the camera.</summary>
@@ -86,17 +90,45 @@ public partial class Bench : Node3D
         CaseBody.AddChild(cover);
     }
 
-    // One screw at every named screw point on the case (screw.M3.01, ...).
-    private void AttachScrews()
+    // One screw at every named screw point on the case (screw.M3.01, ...); returns how many.
+    private int AttachScrews()
     {
         var screw = GD.Load<PackedScene>(ScrewPath);
         var prefix = ModelNames.ToGodotName(ScrewPointPrefix);
+        var hud = GetNode<Hud>("Hud");
+        var hold = HoldSeconds();
+        var count = 0;
         foreach (var node in CaseBody.FindChildren(prefix + "*", "Node3D", true, false))
         {
             var instance = screw.Instantiate<Node3D>();
             instance.Name = "Screw";
             instance.AddToGroup(ScrewGroup);
             node.AddChild(instance);
+            var view = new ScrewView();
+            instance.AddChild(view);
+            view.Setup(instance, new ScrewState(hold));
+            view.State.Removed += () => hud.Tray.Tray.Add();
+            count++;
         }
+
+        return count;
+    }
+
+    // How long a full hold takes: the project setting, or the default when it is missing or out of range.
+    private static double HoldSeconds()
+    {
+        if (!ProjectSettings.HasSetting(ScrewState.HoldSetting))
+        {
+            return ScrewState.DefaultHoldSeconds;
+        }
+
+        var parsed = ScrewState.ParseHold((double)ProjectSettings.GetSetting(ScrewState.HoldSetting));
+        if (parsed.IsValid)
+        {
+            return parsed.Value;
+        }
+
+        GD.PushError(parsed.Error);
+        return ScrewState.DefaultHoldSeconds;
     }
 }

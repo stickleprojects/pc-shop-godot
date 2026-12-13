@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -62,7 +63,9 @@ internal static class BenchHelpers
     /// <summary>Presses <paramref name="button"/> at <paramref name="from"/>, moves to <paramref name="to"/> and lets go.</summary>
     public static async Task Drag(ISceneRunner runner, MouseButton button, Vector2 from, Vector2 to)
     {
-        runner.SetMousePosition(from);
+        runner.SimulateMouseMove(from);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(2);
         runner.SimulateMouseButtonPress(button);
         await runner.AwaitInputProcessed();
         runner.SimulateMouseMove(to);
@@ -113,5 +116,53 @@ internal static class BenchHelpers
         await runner.AwaitInputProcessed();
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
+    }
+
+    /// <summary>A frame position (outside the tool bar) where the eye sees <paramref name="part"/> now, or null.</summary>
+    public static Vector2? PointOn(ISceneRunner runner, Node3D part)
+    {
+        var camera = CameraOf(runner);
+        var picker = PickerOf(runner);
+        var bar = HudOf(runner).Toolbar.GetGlobalRect().Grow(8);
+        foreach (var centre in TriangleCentres(part))
+        {
+            var at = camera.UnprojectPosition(centre);
+            if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < 640 && at.Y < 480
+                && !bar.HasPoint(at) && picker.PickAt(at, out _) is { } found && (found == part || part.IsAncestorOf(found)))
+            {
+                return at;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The screws, in the order of their points.</summary>
+    public static List<Node3D> Screws(ISceneRunner runner) =>
+        runner.Scene().GetTree().GetNodesInGroup(Bench.ScrewGroup).Cast<Node3D>().ToList();
+
+    /// <summary>
+    /// Turns the case until <paramref name="screw"/> can be seen and returns where; the screw's own
+    /// screen position, or null when no turn shows it.
+    /// </summary>
+    public static async Task<Vector2?> ShowScrew(ISceneRunner runner, Node3D screw)
+    {
+        for (var turn = 0; turn < 5; turn++)
+        {
+            if (PointOn(runner, screw) is { } at)
+            {
+                return at;
+            }
+
+            await TurnBy(runner, 90);
+        }
+
+        return null;
+    }
+
+    /// <summary>Chooses the screwdriver by clicking its button.</summary>
+    public static async Task ChooseScrewdriver(ISceneRunner runner)
+    {
+        await Click(runner, HudOf(runner).Toolbar.ScrewdriverButton);
     }
 }

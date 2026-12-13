@@ -1,0 +1,110 @@
+using System;
+using PcShop.Core;
+using Xunit;
+
+namespace PcShop.Core.Tests;
+
+public class ScrewStateTests
+{
+    [Fact]
+    public void The_default_hold_is_inside_the_allowed_range()
+    {
+        Assert.InRange(ScrewState.DefaultHoldSeconds, ScrewState.MinHoldSeconds, ScrewState.MaxHoldSeconds);
+        Assert.Equal(1.0, ScrewState.DefaultHoldSeconds);
+        Assert.True(ScrewState.ParseHold(ScrewState.DefaultHoldSeconds).IsValid);
+    }
+
+    [Theory]
+    [InlineData(0.79)]
+    [InlineData(1.21)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void A_hold_outside_0_8_to_1_2_seconds_is_refused_naming_the_setting(double seconds)
+    {
+        var parsed = ScrewState.ParseHold(seconds);
+        Assert.False(parsed.IsValid);
+        Assert.Contains(ScrewState.HoldSetting, parsed.Error);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ScrewState(seconds));
+        Assert.Throws<InvalidOperationException>(() => parsed.Value);
+    }
+
+    [Theory]
+    [InlineData(0.8)]
+    [InlineData(1.2)]
+    public void The_ends_of_the_range_are_allowed(double seconds)
+    {
+        Assert.Equal(seconds, ScrewState.ParseHold(seconds).Value);
+    }
+
+    [Fact]
+    public void A_new_screw_is_fully_in()
+    {
+        var screw = new ScrewState(1.0);
+        Assert.Equal(0, screw.Progress);
+        Assert.False(screw.IsOut);
+        Assert.Equal(0, screw.Turns);
+        Assert.Equal(0, screw.Withdrawal);
+    }
+
+    [Fact]
+    public void Holding_turns_and_withdraws_in_step_with_the_hold()
+    {
+        var screw = new ScrewState(1.0);
+        screw.Hold(0.25);
+        Assert.Equal(0.25, screw.Progress, 9);
+        Assert.Equal(0.25 * ScrewState.TurnsToRemove, screw.Turns, 9);
+        Assert.Equal(0.25 * ScrewState.WithdrawMetres, screw.Withdrawal, 9);
+        screw.Hold(0.25);
+        Assert.Equal(0.5, screw.Progress, 9);
+        Assert.False(screw.IsOut);
+    }
+
+    [Fact]
+    public void A_half_hold_keeps_its_progress_and_the_rest_finishes_it()
+    {
+        var screw = new ScrewState(1.0);
+        screw.Hold(0.5);
+        // Letting go is simply not calling Hold: nothing resets.
+        Assert.Equal(0.5, screw.Progress, 9);
+        screw.Hold(0.5);
+        Assert.True(screw.IsOut);
+        Assert.Equal(1, screw.Progress);
+    }
+
+    [Fact]
+    public void The_hold_length_sets_the_speed()
+    {
+        var slow = new ScrewState(1.2);
+        var quick = new ScrewState(0.8);
+        slow.Hold(0.6);
+        quick.Hold(0.6);
+        Assert.Equal(0.5, slow.Progress, 9);
+        Assert.Equal(0.75, quick.Progress, 9);
+    }
+
+    [Fact]
+    public void Removed_is_raised_once_and_progress_stops_at_one()
+    {
+        var screw = new ScrewState(1.0);
+        var times = 0;
+        screw.Removed += () => times++;
+        screw.Hold(0.9);
+        Assert.Equal(0, times);
+        screw.Hold(0.5);
+        screw.Hold(0.5);
+        Assert.Equal(1, times);
+        Assert.Equal(1, screw.Progress);
+        Assert.Equal(ScrewState.TurnsToRemove, screw.Turns);
+    }
+
+    [Fact]
+    public void A_hold_of_no_time_or_less_changes_nothing()
+    {
+        var screw = new ScrewState(1.0);
+        screw.Hold(0);
+        screw.Hold(-0.5);
+        Assert.Equal(0, screw.Progress);
+    }
+}

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -126,5 +127,40 @@ public class ToolbarTest
         {
             AssertThat(((MeshInstance3D)node).MaterialOverlay).IsNull();
         }
+    }
+
+    [TestCase]
+    public async Task Tray()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(3);
+        var tray = HudOf(runner).Tray;
+        AssertThat(tray.IsVisibleInTree()).IsTrue();
+        var rect = tray.GetGlobalRect();
+        AssertThat(rect.End.X).IsGreater(640f - 32f);
+        AssertThat(rect.End.Y).IsGreater(480f - 32f);
+        AssertThat(rect.Position.X).IsGreater(320f);
+        AssertThat(rect.Position.Y).IsGreater(240f);
+        AssertThat(rect.End.X).IsLessEqual(640f);
+        AssertThat(rect.End.Y).IsLessEqual(480f);
+        AssertThat(tray.Text.Text).IsEqual("Tray: 0");
+
+        // the count follows the screws that are out: 0 to 5 (the case has five)
+        var screws = Screws(runner);
+        AssertThat(screws.Count).IsEqual(5);
+        var seen = new System.Collections.Generic.List<string> { tray.Text.Text };
+        foreach (var screw in screws)
+        {
+            var view = ScrewView.Of(screw)!;
+            view.State.Hold(2.0);
+            view.Apply();
+            seen.Add(tray.Text.Text);
+            AssertThat(tray.Tray.Count).IsEqual(screws.Count(s => ScrewView.Of(s)!.State.IsOut));
+        }
+
+        AssertThat(string.Join(",", seen)).IsEqual("Tray: 0,Tray: 1,Tray: 2,Tray: 3,Tray: 4,Tray: 5");
+        // a sixth would not fit
+        AssertThat(tray.Tray.Add()).IsFalse();
+        AssertThat(tray.Text.Text).IsEqual("Tray: 5");
     }
 }

@@ -36,6 +36,7 @@ import/blender/enabled=false
 
 look/colour_mode="palette"
 look/posterise_levels=12
+tools/hold_seconds=1.0
 
 [rendering]
 

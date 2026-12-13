@@ -17,6 +17,9 @@ public partial class Hud : CanvasLayer
     /// <summary>The tool bar.</summary>
     public Toolbar Toolbar => GetNode<Toolbar>("%Toolbar");
 
+    /// <summary>The tray at the bottom right.</summary>
+    public TrayView Tray => GetNode<TrayView>("%Tray");
+
     /// <summary>The label's text control (what the player reads).</summary>
     public Label LabelText => _text ??= GetNode<Label>("%HoverText");
 

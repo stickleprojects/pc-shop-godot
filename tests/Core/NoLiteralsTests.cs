@@ -48,6 +48,23 @@ public class NoLiteralsTests
         throw new InvalidOperationException("the case model has no view.closed extra");
     }
 
+    // The five screw points' translations in the case model (case-local, glTF axes): every number of each.
+    private static List<double> ScrewPointNumbers()
+    {
+        using var json = GlbJson(Path.Combine(RepoRoot(), "assets/models/case_at_desktop.glb"));
+        var numbers = new List<double>();
+        foreach (var node in json.RootElement.GetProperty("nodes").EnumerateArray())
+        {
+            var name = node.GetProperty("name").GetString() ?? "";
+            if (name.StartsWith("screw.M3.", StringComparison.Ordinal))
+            {
+                numbers.AddRange(node.GetProperty("translation").EnumerateArray().Select(n => Math.Round(n.GetDouble(), 5)));
+            }
+        }
+
+        return numbers;
+    }
+
     private static string WithoutCommentsAndStrings(string source)
     {
         source = Regex.Replace(source, @"/\*.*?\*/", " ", RegexOptions.Singleline);
@@ -80,6 +97,33 @@ public class NoLiteralsTests
     {
         // 0 is a legitimate number everywhere, so it cannot be searched for.
         var numbers = ViewNumbers().Where(n => n != 0).Distinct().ToList();
+        Assert.NotEmpty(numbers);
+        var found = new List<string>();
+        foreach (var file in GameCode())
+        {
+            var code = WithoutCommentsAndStrings(File.ReadAllText(file));
+            foreach (var number in numbers.Where(n => LiteralOf(n).IsMatch(code)))
+            {
+                found.Add($"{Path.GetFileName(file)} writes {number.ToString(CultureInfo.InvariantCulture)}");
+            }
+        }
+
+        Assert.Empty(found);
+    }
+
+    [Fact]
+    public void The_case_model_has_five_screw_points_to_look_for()
+    {
+        var numbers = ScrewPointNumbers();
+        Assert.Equal(15, numbers.Count);
+        Assert.True(numbers.Distinct().Count(n => n != 0) >= 4, "the points differ in more than one number");
+    }
+
+    [Fact]
+    public void No_code_writes_a_screw_coordinate_as_a_literal()
+    {
+        // The model's own numbers (5 points, 3 coordinates), 0 left out as in the view limits test.
+        var numbers = ScrewPointNumbers().Where(n => n != 0).Select(Math.Abs).Distinct().ToList();
         Assert.NotEmpty(numbers);
         var found = new List<string>();
         foreach (var file in GameCode())
