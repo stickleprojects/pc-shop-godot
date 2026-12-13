@@ -17,13 +17,11 @@ Bug path: fast
 | Command | Does |
 |---|---|
 | `make setup` | Installs gdtoolkit if missing, and imports the project headless (`godot --headless --import`) |
-| `make fmt` / `make lint` | gdformat, and gdformat --check plus gdlint, on our GDScript (not `addons/`) |
-| `make test` | All gdUnit4 suites under `res://test`, headless; reports in `reports/` |
+| `make fmt` / `make lint` | gdformat, and gdformat --check plus gdlint, on our GDScript |
+| `make test` | Nothing yet: change 0001 brings the C# test suites |
 | `make check` | lint, test, validate, exec-bits: what CI runs |
-| One suite | `godot --headless --path . -s -d res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -a res://test/test_project_settings.gd` |
 
 - Godot is 4.7.2 (`godot` on the laptop's PATH; CI downloads the same version in `.github/actions/setup-stack/action.yml`).
-- gdUnit4 is vendored in `addons/gdUnit4` (v6.2.3).
 - Reference images for frame checks are made in CI's software renderer (GitHub's runners have no GPU), or compared with a tolerance; never taken from a local GPU.
 
 ## The shared laptop

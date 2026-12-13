@@ -119,7 +119,7 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 |---|---|
 | Engine | Godot 4.7 |
 | Language | GDScript, formatted with gdformat and checked with gdlint (gdtoolkit 4) |
-| Tests | gdUnit4 (vendored in `addons/gdUnit4`), run headless |
+| Tests | None yet: change 0001 brings xUnit for the core and GdUnit4Net in the engine |
 | Look | A 640×480 viewport, stretch mode `viewport` with integer scaling and nearest-neighbour filtering; lighting, shadows, an outline pass and a palette or posterise pass |
 | Models | Blender, exported to glTF (`.glb`) |
 | CI | GitHub Actions through claude-sdlc. Godot runs headless on Linux runners. With no GPU there, frame checks render in software, and their reference images are made in CI or compared with a tolerance |
@@ -131,7 +131,7 @@ You need Godot 4.7, gdtoolkit 4 (`pipx install "gdtoolkit==4.*"`) and GNU Make.
 
 ```
 make setup     # install gdtoolkit if missing; import the project headless
-make test      # run every gdUnit4 suite under test/, headless (reports in reports/)
+make test      # no suites yet (change 0001 adds them)
 make lint      # gdformat --check and gdlint on our GDScript
 make check     # everything CI runs
 ```
@@ -143,10 +143,8 @@ To play, open the project in the Godot editor and press F5, or run `godot --path
 ```
 project.godot      the Godot project (640×480 viewport, crisp scaling)
 scenes/            game scenes (main.tscn for now)
-test/              gdUnit4 test suites
 assets/models/     models.blend and its exported .glb files
 tools/             Blender scripts: build models.blend, export glTF
-addons/gdUnit4/    the test framework (vendored)
 docs/              the concept graphic, the roadmap, and design notes as they come
 changes/           the claude-sdlc change folders (intent, spec, plan, build)
 ```

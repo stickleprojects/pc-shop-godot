@@ -19,11 +19,10 @@ fmt:
 lint:
 	@$(if $(GD_ALL),gdformat --check $(GD_ALL) && gdlint $(GD_ALL),true)
 
-# gdUnit4 headless; --remote-debug to a closed port stops Godot dropping into its interactive debugger
-# on a script error. Reports go to reports/, which CI keeps as an artifact.
+# No tests on main for now: the old gdUnit4 addon and its GDScript suites are gone, and change
+# 0001 (PR #10) brings the C# suites (xUnit and GdUnit4Net) with their own `test` target.
 test:
-	$(GODOT) --headless --path . -s -d --remote-debug tcp://127.0.0.1:0 \
-	  res://addons/gdUnit4/bin/GdUnitCmdTool.gd --ignoreHeadlessMode -a res://test -rd reports
+	@echo "make test: no suites yet (change 0001 adds them)"
 
 validate:
 	@$(SDLC) check
