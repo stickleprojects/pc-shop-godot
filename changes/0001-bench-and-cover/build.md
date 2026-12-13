@@ -89,7 +89,7 @@ None.
 
 ### M7. The cover and the click
 
-- **Status:** todo
+- **Status:** done (273fac8, 2026-12-14; 222 tests: 132 xUnit, 66 in-engine headless, 24 frame tests; coverage PcShop.Core 100% lines and 97.25% branches against 90/80; Game layer none, approved descope. AC23 partial: the click is a placeholder Kieron picks by ear)
 - **Goal:** the cover is locked until the screws are out, then slides off and back on; a locked drag shakes and clicks.
 - **Plan steps:** 9
 - **Acceptance criteria:** AC17, AC18, AC19, AC23 (partial: you pick the click by ear, a human check)
@@ -143,6 +143,13 @@ None.
 - **A screw that is out is hidden, not animated into the tray (M6).** R12 says "drops into the tray"; the tray count and the screw leaving the case are what AC15 checks, and M7's "undo five screws, slide the cover off" needs no more. Product call: low risk, reversible by a later animation. Engineer decides: no.
 - **The fixture model for AC21 is the main scene with one point moved in memory (M6):** `A_moved_point_in_a_fixture_model_moves_its_screw` instantiates `main.tscn`, moves `screw_M3_03` before the scene enters the tree and checks that screw's position. It is a fixture copy of the model's node tree, as AC4's is for the view limits, not a second `.glb` file. Engineer decides: no.
 
+- **The click is synthesised, installed as a placeholder, and not sourced (M7, decided by Claude overnight, delegated by Kieron).** `tools/make_click.py` writes five candidates (`tick`, `plastic`, `metal`, `latch`, `thock`) to `reports/click_candidates/` (git-ignored) and installs one as `assets/sounds/click.wav`; I picked `tick` (a noise transient, a plastic body near 1.8 kHz and a small metal ring, 120 ms) as the nearest to "a dry plastic and metal tick". No sourced sound was downloaded or committed; Kieron picks by ear (`tools/make_click.py --pick <name>`, or a sourced file with its licence recorded in `assets/sounds/README.md`). Engineer decides: no.
+- **The hover highlight and label stay on a screw while it is held, even when the screw backs out from under the pointer (M7, decided by Claude overnight, delegated by Kieron; from M6).** `Screwdriver` pins the held screw's labelled part on `PartPicker.Pinned`; the normal pick returns when the hold ends. `ScrewsTest` holds a screw, moves the pointer onto the cover and onto empty bench, and checks the screw is still the hovered part with its label and tint, and the cover is not. Engineer decides: no.
+- **Put-back (R15) design (M7, Claude overnight, delegated).** Empty holes are real nodes: a dark disc (`ScrewHole`, label "Screw hole") on the lip at each screw point, shown only while its screw is out and the cover is fully closed, so the picker, hover and outlines treat it like any part. A put-back hold runs the screw back in (turning and winding in over the hold) and only on completion does the tray count go down and the screw count as in; letting go early leaves the screw out and the tray unchanged, and the next try starts over (the plan does not say whether a put-back keeps its progress as an undo does). With an empty tray a hold on a hole does nothing (AC19). Engineer decides: no.
+- **A press on the cover is the cover's, not the camera's (M7).** R13 says dragging the cover shakes it, so a left-drag that starts on the cover (most of the case's top, with the cover on) no longer turns the view; the rest of the bench and case still do, as the screws already did. The existing tests that turned the view from the middle of the frame now start on empty bench. A product point for Kieron to try by hand: if turning from the cover feels wanted, the alternative is to let drags across the rails turn the view. Engineer decides: yes.
+- **The cover's drag is the pointer's motion projected on the rails as the eye sees them, divided by the pixels a metre of rail takes on screen, with a floor of 60 pixels a metre** so a view straight down the rails does not make the cover leap. A set-aside cover sits at `place.cover_aside` as read from the bench (turned with the case); dragging it back along the rails towards the case puts it on again. The shake is a 4 mm sideways oscillation of 0.25 s at 28 Hz, once per locked drag until it dies away, with one click each. Engineer decides: no.
+- **The picker's triangle test now works in millimetres.** Godot's ray test rejects triangles of area below a fixed epsilon, so the 3 mm hole disc could never be picked at metre scale (the screws were big enough). `PartPicker` scales the faces and the ray by 1000 and the distance back. Engineer decides: no.
+
 ## Flaky tests
 
 None.
@@ -159,3 +166,4 @@ None.
 - 2026-12-14: M4 repaired and done again (1d5583c): outlines as a depth pass, texture UVs upright, palette ramps and posterise 12 levels; new frame checks for each (all failed before the fix); `make local-check` green (76 + 39 + 18 tests).
 - 2026-12-14: M5 done: hover labels with an amber highlight, the tool bar with the screwdriver, the label font; `make local-check` green (87 xUnit + 48 in-engine + 22 frame tests).
 - 2026-12-14: M6 done (10178b2): screwdriver, screws and tray; `make local-check` green (108 + 56 + 23 tests).
+- 2026-12-14: M7: the cover (locked shake and click, slide, set aside, back on), screw holes and put-back from the tray, the highlight held on a screw during a hold, the click placeholder; `make check` green (132 + 66 + 24 tests).
