@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+using PcShop.Core;
+using Xunit;
+
+namespace PcShop.Core.Tests;
+
+public class ModelDataTests
+{
+    private static Dictionary<string, object?> Extras(string key, object? value) =>
+        new() { [key] = value };
+
+    // The values the case model carries today (docs/model-data.md).
+    private static readonly double[] ValidView = [0.0, 60.0, 22.0, 1.60, 0.62];
+
+    [Fact]
+    public void ParseView_reads_valid_limits()
+    {
+        var result = ModelData.ParseView(Extras("view.closed", ValidView));
+        Assert.True(result.IsValid);
+        Assert.Null(result.Error);
+        Assert.Equal(new ViewLimits(0, 60, 22, 1.60, 0.62), result.Value);
+    }
+
+    [Fact]
+    public void ParseView_accepts_floats_ints_and_object_lists()
+    {
+        var mixed = new List<object?> { 0, 60L, 22f, 1.6, 0.62m };
+        var result = ModelData.ParseView(Extras("view.closed", mixed));
+        Assert.True(result.IsValid);
+        Assert.Equal(60, result.Value.ElevationMax);
+    }
+
+    [Fact]
+    public void ParseView_missing_key_is_named()
+    {
+        var result = ModelData.ParseView(new Dictionary<string, object?>());
+        Assert.False(result.IsValid);
+        Assert.Contains("missing 'view.closed'", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ParseView_null_value_is_missing()
+    {
+        Assert.False(ModelData.ParseView(Extras("view.closed", null)).IsValid);
+    }
+
+    [Theory]
+    [InlineData("text")]
+    [InlineData(5.0)]
+    public void ParseView_not_a_list_is_refused(object notAList)
+    {
+        var result = ModelData.ParseView(Extras("view.closed", notAList));
+        Assert.False(result.IsValid);
+        Assert.Contains("list of 5 numbers", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ParseView_wrong_count_is_refused()
+    {
+        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, 60.0, 22.0 }));
+        Assert.False(result.IsValid);
+        Assert.Contains("5 numbers, not 3", result.Error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("x")]
+    [InlineData(true)]
+    [InlineData(null)]
+    public void ParseView_non_number_item_is_refused(object? bad)
+    {
+        var result = ModelData.ParseView(Extras("view.closed", new object?[] { 0.0, 60.0, bad, 1.6, 0.6 }));
+        Assert.False(result.IsValid);
+        Assert.Contains("not a finite number", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ParseView_non_finite_is_refused()
+    {
+        Assert.False(ModelData.ParseView(Extras("view.closed", new[] { 0.0, double.NaN, 22.0, 1.6, 0.6 })).IsValid);
+        Assert.False(ModelData.ParseView(Extras("view.closed", new[] { 0.0, 60.0, 22.0, double.PositiveInfinity, 0.6 })).IsValid);
+    }
+
+    [Fact]
+    public void ParseView_unconvertible_item_is_refused()
+    {
+        var result = ModelData.ParseView(Extras("view.closed", new object?[] { 0.0, 60.0, new object(), 1.6, 0.6 }));
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public void ParseView_item_that_cannot_convert_to_a_number_is_refused()
+    {
+        var result = ModelData.ParseView(Extras("view.closed", new object?[] { 0.0, 60.0, DateTime.UtcNow, 1.6, 0.6 }));
+        Assert.False(result.IsValid);
+    }
+
+    [Theory]
+    [InlineData(-1.0, 60.0, 22.0, 1.6, 0.6)]
+    [InlineData(0.0, 95.0, 22.0, 1.6, 0.6)]
+    [InlineData(70.0, 60.0, 65.0, 1.6, 0.6)]
+    public void ParseView_bad_elevation_range_is_refused(double a, double b, double c, double d, double e)
+    {
+        var result = ModelData.ParseView(Extras("view.closed", new[] { a, b, c, d, e }));
+        Assert.False(result.IsValid);
+        Assert.Contains("elevation range", result.Error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(-5.0)]
+    [InlineData(61.0)]
+    public void ParseView_start_outside_range_is_refused(double start)
+    {
+        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, 60.0, start, 1.6, 0.6 }));
+        Assert.False(result.IsValid);
+        Assert.Contains("start elevation", result.Error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1.6, 0.0)]
+    [InlineData(0.6, 1.6)]
+    [InlineData(1.0, 1.0)]
+    public void ParseView_bad_zoom_is_refused(double zoomOut, double zoomIn)
+    {
+        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, 60.0, 22.0, zoomOut, zoomIn }));
+        Assert.False(result.IsValid);
+        Assert.Contains("zoom", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ParseLabel_trims_the_text()
+    {
+        var result = ModelData.ParseLabel(Extras("label", "  Power switch "));
+        Assert.True(result.IsValid);
+        Assert.Equal("Power switch", result.Value);
+    }
+
+    [Fact]
+    public void ParseLabel_missing_is_named()
+    {
+        var result = ModelData.ParseLabel(new Dictionary<string, object?>());
+        Assert.Contains("missing 'label'", result.Error, StringComparison.Ordinal);
+        Assert.False(ModelData.ParseLabel(Extras("label", null)).IsValid);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(3)]
+    public void ParseLabel_not_a_text_is_refused(object bad)
+    {
+        var result = ModelData.ParseLabel(Extras("label", bad));
+        Assert.False(result.IsValid);
+        Assert.Contains("non-empty text", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ParseCoverTravel_reads_a_distance()
+    {
+        Assert.Equal(0.42, ModelData.ParseCoverTravel(Extras("cover.travel", 0.42)).Value);
+    }
+
+    [Fact]
+    public void ParseCoverTravel_missing_is_named()
+    {
+        var result = ModelData.ParseCoverTravel(new Dictionary<string, object?>());
+        Assert.Contains("missing 'cover.travel'", result.Error, StringComparison.Ordinal);
+        Assert.False(ModelData.ParseCoverTravel(Extras("cover.travel", null)).IsValid);
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-0.4)]
+    [InlineData("far")]
+    [InlineData(double.NaN)]
+    public void ParseCoverTravel_bad_value_is_refused(object bad)
+    {
+        var result = ModelData.ParseCoverTravel(Extras("cover.travel", bad));
+        Assert.False(result.IsValid);
+        Assert.Contains("positive number", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Value_of_an_invalid_result_throws_with_the_error()
+    {
+        var result = ModelData.ParseLabel(new Dictionary<string, object?>());
+        var e = Assert.Throws<InvalidOperationException>(() => result.Value);
+        Assert.Equal(result.Error, e.Message);
+    }
+
+    [Fact]
+    public void Null_extras_throw()
+    {
+        Assert.Throws<ArgumentNullException>(() => ModelData.ParseView(null!));
+        Assert.Throws<ArgumentNullException>(() => ModelData.ParseLabel(null!));
+        Assert.Throws<ArgumentNullException>(() => ModelData.ParseCoverTravel(null!));
+    }
+}
