@@ -24,8 +24,8 @@ public class LidOffFramesTest
     private const int MostSolidPixels = 60;
     private static readonly Vector2I FrameSize = new(640, 480);
 
-    // The tool and tray labels are dark panels of the HUD, not the scene.
-    private static readonly Rect2I[] HudPanels = { new(0, 0, 130, 34), new(540, 440, 100, 40) };
+    // The tool, frame-rate and tray labels are dark panels of the HUD, not the scene.
+    private static readonly Rect2I[] HudPanels = { new(0, 0, 130, 34), new(480, 0, 160, 34), new(540, 440, 100, 40) };
 
     private static bool IsNearBlack(Color c) => c.R8 <= NearBlack && c.G8 <= NearBlack && c.B8 <= NearBlack;
 

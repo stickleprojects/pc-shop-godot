@@ -75,6 +75,8 @@ public class ColourModesTest
     public async Task One_setting_switches_the_same_frame_between_the_modes()
     {
         var runner = ISceneRunner.Load(MainScene);
+        // The frame-rate reading changes from frame to frame, so it stays out of a byte-for-byte comparison.
+        ((Control)runner.FindChild("Fps")).Visible = false;
         var palette = await FrameIn(runner, ColourMode.Palette);
         var posterise = await FrameIn(runner, ColourMode.Posterise);
         var again = await FrameIn(runner, ColourMode.Palette);

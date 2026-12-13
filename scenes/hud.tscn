@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://src/Game/Toolbar.cs" id="2"]
 [ext_resource type="Script" path="res://src/Game/TrayView.cs" id="4"]
 [ext_resource type="FontFile" path="res://assets/fonts/label.fnt" id="3"]
+[ext_resource type="Script" path="res://src/Game/FpsView.cs" id="5"]
 
 [sub_resource type="Theme" id="Theme_1"]
 default_font = ExtResource("3")
@@ -91,3 +92,23 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+
+[node name="Fps" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -4.0
+offset_top = 4.0
+offset_right = -4.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("5")
+
+[node name="FpsText" type="Label" parent="Root/Fps"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "0 fps 0.0 ms"

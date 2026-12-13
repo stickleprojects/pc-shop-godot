@@ -84,6 +84,7 @@ Play moves through the eras, and stock and customer demands change with them. **
 | Left button with a tool | Uses the tool on the part under the pointer (hold to unscrew) |
 | Left-drag on the cover | Shakes it and clicks while any screw is in; with every screw out, slides it along its rails, and past the end sets it aside (drag it back along the rails to put it on again). It does not turn the view |
 | Esc | Menu or quit |
+| `F3` | Shows or hides the frame rate and frame time in the top right corner (on at the start) |
 
 With the screwdriver chosen, a drag on empty space still turns the view. A drag that starts on the cover or on a screw is theirs, not the view's.
 
