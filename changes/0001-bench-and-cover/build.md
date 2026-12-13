@@ -41,7 +41,7 @@ None.
 
 ### M3. Bench scene, camera and Esc menu
 
-- **Status:** todo
+- **Status:** done (4c63ad1, 2026-12-14; 82 tests: 55 xUnit, 27 in-engine; coverage PcShop.Core 100% lines and 100% branches against 90/80; Game layer none, approved descope)
 - **Goal:** the case on the bench with an orbit camera driven by model data, and the Esc menu.
 - **Plan steps:** 4, 5
 - **Acceptance criteria:** AC1, AC2, AC3, AC4, AC5, AC6
@@ -49,7 +49,7 @@ None.
 - **Done when:**
   - `make local-check`
   - `BenchSceneTest`, `CameraTest`, `PauseMenuTest`, `OrbitViewTests` and `NoLiteralsTests`
-- **Notes:**
+- **Notes:** `OrbitView` (core) holds yaw, elevation and distance with their clamps; `CameraRig` (Godot) turns the `Turntable` node and sits the camera on the arc, looking at a point on the turntable's axis half way up the case; `Bench` (main scene root) reads `case_origin`, fits `cover.glb` under the case body and one `screw_m3.glb` under each `screw_M3_*` point, and gives the camera the limits from the case's `view.closed` (`ApplyModelData` reads them again). Controls: left-drag right turns, left-drag down raises the eye; wheel up, `+` and right-drag up zoom in. The camera starts midway (geometric mean) between the zoom limits, and the field of view is 45 degrees so the zoom-out limit shows the whole bench. `PauseMenu.QuitGame` is a settable action (default `tree.Quit()`), so the test can check Quit without ending the run. `NoLiteralsTests` reads the five `view.closed` numbers from the case `.glb` and fails if any appears as a literal in `src/**/*.cs`; M6 extends it to screw coordinates (AC21).
 
 ### M4. The look and the frame checks
 
@@ -122,6 +122,8 @@ None.
 - **Tests run on the installed .NET 10 runtime** (`RollForward=Major` in `Directory.Build.props`) though the projects target net8.0, since the laptop has only the .NET 10 SDK and runtime. Engineer decides: no.
 - **`ModelNames` (plan step 3) was added in M1** so the core has real code and tests for the coverage floor, and the ported `ModelsTest` uses it. M2 adds the rest of the core's model data. Engineer decides: no.
 
+- **`PauseMenu.QuitGame` is a settable action** (default `tree.Quit()`) so the test can check Quit without ending the run; the default itself is not exercised by a test. Engineer decides: no.
+
 ## Flaky tests
 
 None.
@@ -132,3 +134,4 @@ None.
 - 2026-12-14: M1 done: stack switched to C#; `make local-check` green. Note: the very first `make setup` import after a fresh build once aborted at exit (core dump, rc 134) and did not repeat in 4 later runs, including from a deleted `.godot/`.
 - 2026-12-14: M2 done: labelled, textured models and core `ModelData`; `make local-check` green.
 - 2026-12-14: merged `origin/main` (#9: sourced assets allowed; R19, AC23 and the plan's click approach reworded, approved by Kieron in #9). Only M7's notes change; M1 and M2 are unaffected.
+- 2026-12-14: M3 done: bench scene, orbit camera and Esc menu; `make local-check` green.
