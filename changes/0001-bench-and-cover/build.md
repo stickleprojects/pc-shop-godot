@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage`, run by `make local-check`; `PcShop.Core`: 90% lines, 80% branches (coverlet). The Godot layer (`src/Game/`) has no line coverage: a descope approved in plan.md. M1 adds the target.
 - **First demo:** after M3: the case on the bench, turnable and zoomable with the mouse, with an Esc menu.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#10)
 - **Approved:** Kieron, 2026-12-14
 
 ## Questions before approval
@@ -172,3 +172,4 @@ None.
 - 2026-12-14: M6 done (10178b2): screwdriver, screws and tray; `make local-check` green (108 + 56 + 23 tests).
 - 2026-12-14: M7: the cover (locked shake and click, slide, set aside, back on), screw holes and put-back from the tray, the highlight held on a screw during a hold, the click placeholder; `make check` green (132 + 66 + 24 tests).
 - 2026-12-14: M8 done: the cover set aside flat and in view (zoomed out), `make fps` and its numbers, README docs; change marked done, roadmap row done; `make local-check` green (143 xUnit + 68 in-engine + 24 frame tests).
+- 2026-12-14: verifier PENDING (2 human checks: AC22, AC23); PR #10 opened.
