@@ -5,7 +5,7 @@ the pipeline reads it and never reorders it. Sections that aren't `## M<n>:` are
 
 The plan for the first release: the 1986–95 career (README, *Eras*), built so that a thin version of the shop loop can be played straight after the bench, and each later milestone adds depth to that loop.
 
-## M1: The bench and the cover · `draft`
+## M1: The bench and the cover · `agreed`
 
 **Goal:** the case sits on the bench in the game's retro look, and the player can turn it, zoom in and take the cover off by hand. It comes first because everything after it builds on the bench, the look and the tool interaction, and because the old version showed that parts must be recognisable before anything else works (README, *History: why Godot*).
 
@@ -13,7 +13,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - The bench scene: turning the case, eye height on an arc, zoom (README, *Controls on the bench*).
 - The retro look: 640×480 scaled up crisp, a limited palette or posterised colour, key and fill lights with shadows, textured models, black edge outlines, hover labels (README, *A deliberately retro look*).
 - The tool bar with the screwdriver, the five cover screws, the screw tray, and sliding the cover off and back on along its rails (README, *The cover and screws*).
-- Settles the README's open questions: a 256-colour palette or posterised colour, whether hover labels are always on, the cover-click sound.
+- Settles the README's open questions: a 256-colour palette or posterised colour (left to the spec), the cover-click sound. Hover labels are always on, and the bench stays plain, with its surroundings left for later ([adjustment 0001](roadmap/adjustments/0001-agree-m1-scope.md)).
 
 **Exit criteria**
 - [ ] The scene renders at 640×480 and scales to the window by whole multiples with nearest-neighbour filtering.
@@ -28,6 +28,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 
 | Change | Summary | Status |
 |---|---|---|
+| [0001-bench-and-cover](../changes/0001-bench-and-cover/) | The bench, the retro look, and the cover and screws | planned |
 
 ## M2: The first customer · `draft`
 
