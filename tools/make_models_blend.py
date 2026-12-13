@@ -3,9 +3,13 @@
 Usage: blender -b --factory-startup --python tools/make_models_blend.py -- OUT.blend
 
 The models are original: a generic late-1980s desktop AT case and a plain workbench, made of
-boxes and cylinders, with no text objects and no images. Units are metres, Z is up, and the case
+boxes and cylinders. Small pixel textures (vents, slot-cover ribs, the screw head's cross, the cover's
+stamped ribs and the power supply's rating sticker, our own generic design with no brand) are painted
+here as images and packed into the .glb files. Units are metres, Z is up, and the case
 faces -Y. The bench top is at z = 0, so the case stands on it with its feet at z = 0.
-Materials are named after the colour ramps (case, case_dark, bench, backdrop, ui) that colour them.
+Materials are named after the colour ramps (case, case_dark, bench, backdrop, ui) that colour them,
+or after the texture they carry (TEXTURES). The data the game reads (labels, cover.travel, view.closed,
+the named points) is described in docs/model-data.md.
 
 This file only runs inside Blender. It came from the frozen DOS version of the game (pc-shop-dos,
 13 Dec 2026): the chassis, the cover, the M3 screw and the named screw points screw.M3.01-05.
@@ -28,11 +32,86 @@ RAMPS = {
 }
 
 
+Pixel = tuple[float, float, float]
+
+
+def _canvas(w: int, h: int, fill: Pixel) -> list[list[Pixel]]:
+    return [[fill for _ in range(w)] for _ in range(h)]
+
+
+def paint_vents() -> list[list[Pixel]]:
+    """Vertical slots on a light plate: a row of dark slots with light bars between."""
+    img = _canvas(32, 32, (0.70, 0.66, 0.55))
+    for y in range(4, 28):
+        for x in range(2, 30):
+            if x % 3 != 0:
+                img[y][x] = (0.08, 0.08, 0.10)
+    return img
+
+
+def paint_slot_ribs() -> list[list[Pixel]]:
+    """Horizontal ribs stamped into a slot cover."""
+    img = _canvas(16, 32, (0.10, 0.10, 0.12))
+    for y in range(32):
+        if y % 4 < 2:
+            for x in range(16):
+                img[y][x] = (0.30, 0.30, 0.34)
+    return img
+
+
+def paint_screw_head() -> list[list[Pixel]]:
+    """A pale head with a dark cross slot."""
+    img = _canvas(16, 16, (0.92, 0.92, 0.92))
+    for i in range(3, 13):
+        for t in (7, 8):
+            img[i][t] = (0.12, 0.12, 0.14)
+            img[t][i] = (0.12, 0.12, 0.14)
+    return img
+
+
+def paint_cover_ribs() -> list[list[Pixel]]:
+    """Shallow stamped ribs along the cover's top."""
+    img = _canvas(32, 32, (0.78, 0.74, 0.62))
+    for x in range(32):
+        if x % 8 == 0:
+            for y in range(32):
+                img[y][x] = (0.58, 0.55, 0.46)
+    return img
+
+
+def paint_sticker() -> list[list[Pixel]]:
+    """A rating sticker: a pale label with a dark border, two heading bars and rows of 'text'."""
+    w, h = 32, 24
+    img = _canvas(w, h, (0.92, 0.90, 0.80))
+    ink = (0.10, 0.10, 0.14)
+    for x in range(w):
+        img[0][x] = img[h - 1][x] = ink
+    for y in range(h):
+        img[y][0] = img[y][w - 1] = ink
+    for x in range(3, 20):
+        img[3][x] = img[4][x] = (0.75, 0.15, 0.12)
+    for row, y in enumerate(range(8, 21, 3)):
+        for x in range(3, 29 - (row % 3) * 4):
+            img[y][x] = ink
+    return img
+
+
+# Materials that carry a pixel texture: name -> painter.
+TEXTURES = {
+    "tex_vents": paint_vents,
+    "tex_slot_ribs": paint_slot_ribs,
+    "tex_screw_head": paint_screw_head,
+    "tex_cover_ribs": paint_cover_ribs,
+    "tex_sticker": paint_sticker,
+}
+
+
 class Builder:
     """Collects boxes and cylinders into one bmesh, each with a material slot."""
 
     def __init__(self) -> None:
         self.bm = bmesh.new()
+        self.bm.loops.layers.uv.verify()
         self.slots: list[str] = []
 
     def _slot(self, ramp: str) -> int:
@@ -107,7 +186,7 @@ class Builder:
         for f in faces:
             f.material_index = index
 
-    def finish(self, name: str) -> bpy.types.Object:
+    def finish(self, name: str, label: str | None = None) -> bpy.types.Object:
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces[:])
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces[:])
         mesh = bpy.data.meshes.new(name)
@@ -118,12 +197,40 @@ class Builder:
         for poly in mesh.polygons:
             poly.use_smooth = False
         obj = bpy.data.objects.new(name, mesh)
+        if label is not None:
+            obj["label"] = label
         return obj
+
+
+def textured_material(name: str) -> bpy.types.Material:
+    """A material whose base colour is a painted pixel image, sampled nearest-neighbour."""
+    pixels = TEXTURES[name]()
+    h, w = len(pixels), len(pixels[0])
+    image = bpy.data.images.new(name, w, h, alpha=False)
+    flat: list[float] = []
+    for row in pixels:
+        for r, g, b in row:
+            flat.extend((r, g, b, 1.0))
+    image.pixels = flat
+    image.pack()
+    mat = bpy.data.materials.new(name)
+    if mat.node_tree is None:  # Blender before 5 needs nodes switched on
+        mat.use_nodes = True
+    tree = mat.node_tree
+    assert tree is not None
+    bsdf = tree.nodes["Principled BSDF"]
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.image = image  # type: ignore[attr-defined]
+    tex.interpolation = "Closest"  # type: ignore[attr-defined]
+    tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
 
 
 def material(ramp: str) -> bpy.types.Material:
     mat = bpy.data.materials.get(ramp)
     if mat is None:
+        if ramp in TEXTURES:
+            return textured_material(ramp)
         mat = bpy.data.materials.new(ramp)
         r, g, b = RAMPS[ramp]
         mat.diffuse_color = (r, g, b, 1.0)  # type: ignore[assignment]
@@ -142,9 +249,15 @@ SCREW_XS = (-0.24, -0.12, 0.0, 0.12, 0.24)
 VIEW_CLOSED = [0.0, 60.0, 22.0, 1.60, 0.62]
 
 
-def build_case() -> bpy.types.Object:
-    """The chassis: base, front bezel and back panel, drawn from outside only. The cover
-    (build_cover) and the screws (build_screw) are their own models.
+COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
+COVER_ASIDE = (0.66, 0.0, -BASE_TOP)  # where the cover's origin goes when set aside on the bench
+
+
+def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
+    """The chassis and its labelled parts, drawn from outside only. The base mesh (bezel, back
+    panel, base, feet) carries no label; every hoverable part is its own child mesh with a `label`
+    (the name the game shows). The cover (build_cover) and the screws (build_screw) are their own
+    models.
 
     The inside (floor, inner walls, drive cage) is left out for now: a face that points at the eye
     but lies behind the cover is drawn and then covered, and measured on the 486DX2-66 settings
@@ -165,41 +278,88 @@ def build_case() -> bpy.types.Object:
     for x in (-0.22, 0.22):
         for y in (-0.15, 0.15):
             b.box((x, y, foot / 2), (0.05, 0.035, foot), "case_dark", ("+z",))
-    # Two 5.25 inch drive bays on the right of the front, and a 3.5 inch floppy slot.
-    zc = foot + 0.025 + 0.0625
-    for z in (zc + 0.03, zc - 0.03):
-        b.box((0.13, -0.2225, z), (0.150, 0.006, 0.048), "case_dark", ("+y",))
-        b.box((0.13, -0.2255, z), (0.138, 0.006, 0.036), "case", ("+y",))
-        b.box((0.13, -0.2290, z), (0.100, 0.003, 0.004), "case_dark", ("+y",))
-    b.box((-0.02, -0.2225, zc + 0.03), (0.095, 0.006, 0.030), "case_dark", ("+y",))
-    b.box((-0.02, -0.2260, zc + 0.03), (0.003, 0.003, 0.020), "case_dark", ("+y",))
-    # Power LED, turbo LED, keylock and a push switch on the lower front.
-    b.box((-0.08, -0.2225, zc - 0.045), (0.008, 0.004, 0.005), "ui", ("+y",))
-    b.box((-0.065, -0.2225, zc - 0.045), (0.008, 0.004, 0.005), "case_dark", ("+y",))
-    b.cylinder_y((-0.035, -0.2235, zc - 0.045), 0.009, 0.005, 12, "case_dark", ("+y",))
-    b.box((-0.0, -0.2235, zc - 0.045), (0.020, 0.007, 0.012), "case_dark", ("+y",))
-    # Vents: a row of slots on the front, left side.
-    for i in range(10):
-        b.box(
-            (-0.245 + i * 0.0095, -0.2225, zc - 0.0), (0.0035, 0.004, 0.085), "case_dark", ("+y",)
-        )
-    # Back: fan grille, power socket, mains switch, keyboard socket, slot covers.
+    # The mains socket and switch on the back belong to the panel (no label).
     yb = PANEL_OUT
-    b.cylinder_y((0.17, yb + 0.002, zc + 0.02), 0.032, 0.004, 24, "case_dark", ("-y",))
-    b.cylinder_y((0.17, yb + 0.005, zc + 0.02), 0.008, 0.004, 12, "case", ("-y",))
+    zc = foot + 0.025 + 0.0625
     b.box((0.105, yb + 0.003, zc - 0.03), (0.04, 0.006, 0.026), "case_dark", ("-y",))
     b.box((0.17, yb + 0.003, zc - 0.03), (0.02, 0.006, 0.014), "case_dark", ("-y",))
-    b.cylinder_y((-0.20, yb + 0.003, zc + 0.03), 0.009, 0.006, 12, "case_dark", ("-y",))
-    for i in range(3):
-        b.box(
-            (-0.10 + i * 0.05, yb + 0.002, zc - 0.015), (0.040, 0.004, 0.080), "case_dark", ("-y",)
-        )
     obj = b.finish("case_at_desktop")
     # The camera limits for the closed case: eye minimum, maximum and start in degrees, then the
-    # zoom-out and zoom-in distances in metres. The zoom-in figure was set by measuring AC8's two
-    # targets (test_zoom_targets in tests/host/test_render.c).
+    # zoom-out and zoom-in distances in metres (docs/model-data.md).
     obj["view.closed"] = VIEW_CLOSED
-    return obj
+
+    parts: list[bpy.types.Object] = []
+
+    # Two 5.25 inch drive bays on the right of the front, and a 3.5 inch floppy slot.
+    for name, z in (("bay_525_upper", zc + 0.03), ("bay_525_lower", zc - 0.03)):
+        p = Builder()
+        p.box((0.13, -0.2225, z), (0.150, 0.006, 0.048), "case_dark", ("+y",))
+        p.box((0.13, -0.2255, z), (0.138, 0.006, 0.036), "case", ("+y",))
+        p.box((0.13, -0.2290, z), (0.100, 0.003, 0.004), "case_dark", ("+y",))
+        parts.append(p.finish(name, "5.25-inch drive bay"))
+    p = Builder()
+    p.box((-0.02, -0.2225, zc + 0.03), (0.095, 0.006, 0.030), "case_dark", ("+y",))
+    p.box((-0.02, -0.2260, zc + 0.03), (0.003, 0.003, 0.020), "case_dark", ("+y",))
+    parts.append(p.finish("bay_35", "3.5-inch drive bay"))
+
+    # The front panel's controls, on the lower front: LEDs, key lock, power switch, reset, turbo.
+    zl = zc - 0.045
+    p = Builder()
+    p.box((-0.08, -0.2225, zl), (0.008, 0.004, 0.005), "ui", ("+y",))
+    p.box((-0.065, -0.2225, zl), (0.008, 0.004, 0.005), "case_dark", ("+y",))
+    parts.append(p.finish("leds", "LEDs"))
+    p = Builder()
+    p.cylinder_y((-0.035, -0.2235, zl), 0.009, 0.005, 12, "case_dark", ("+y",))
+    parts.append(p.finish("key_lock", "Key lock"))
+    p = Builder()
+    p.box((0.0, -0.2235, zl), (0.020, 0.007, 0.012), "case_dark", ("+y",))
+    parts.append(p.finish("power_switch", "Power switch"))
+    p = Builder()
+    p.box((0.025, -0.2235, zl), (0.012, 0.007, 0.012), "case_dark", ("+y",))
+    parts.append(p.finish("reset_button", "Reset button"))
+    p = Builder()
+    p.box((0.042, -0.2235, zl), (0.012, 0.007, 0.012), "case_dark", ("+y",))
+    parts.append(p.finish("turbo_button", "Turbo button"))
+
+    # Vents: a textured plate of slots on the front, left side.
+    p = Builder()
+    p.box((-0.2025, -0.2225, zc), (0.100, 0.004, 0.090), "tex_vents", ("+y",))
+    parts.append(p.finish("front_vents", "Front vents"))
+
+    # Back: power supply fan, vents and rating sticker; keyboard socket; slot covers and the
+    # card bracket connectors on them.
+    p = Builder()
+    p.cylinder_y((0.17, yb + 0.002, zc + 0.02), 0.032, 0.004, 24, "case_dark", ("-y",))
+    p.cylinder_y((0.17, yb + 0.005, zc + 0.02), 0.008, 0.004, 12, "case", ("-y",))
+    parts.append(p.finish("psu_fan_grille", "Power supply fan"))
+    p = Builder()
+    p.box((0.233, yb + 0.002, zc + 0.01), (0.044, 0.004, 0.070), "tex_vents", ("-y",))
+    parts.append(p.finish("psu_vents", "Power supply vents"))
+    p = Builder()
+    p.box((0.105, yb + 0.0015, zc + 0.02), (0.050, 0.003, 0.040), "tex_sticker", ("-y",))
+    parts.append(p.finish("psu_sticker", "Rating sticker"))
+    p = Builder()
+    p.cylinder_y((-0.20, yb + 0.003, zc + 0.03), 0.009, 0.006, 12, "case_dark", ("-y",))
+    parts.append(p.finish("keyboard_socket", "Keyboard socket"))
+    p = Builder()
+    for i in range(3):
+        p.box(
+            (-0.10 + i * 0.05, yb + 0.002, zc - 0.015),
+            (0.040, 0.004, 0.080),
+            "tex_slot_ribs",
+            ("-y",),
+        )
+    parts.append(p.finish("slot_covers", "Expansion slot covers"))
+    p = Builder()
+    for i in range(2):
+        p.box(
+            (-0.10 + i * 0.05, yb + 0.007, zc - 0.015),
+            (0.022, 0.006, 0.010),
+            "case",
+            ("-y",),
+        )
+    parts.append(p.finish("card_connectors", "Card bracket connectors"))
+    return obj, parts
 
 
 def build_cover() -> bpy.types.Object:
@@ -213,7 +373,7 @@ def build_cover() -> bpy.types.Object:
     b.box(
         (0, mid, COVER_TOP - wall / 2),
         (0.53 - 2 * wall, length, wall),
-        "case",
+        "tex_cover_ribs",
         ("-y", "+y", "+x", "-x", "-z"),
     )
     for x, inner in ((-0.265 + wall / 2, "+x"), (0.265 - wall / 2, "-x")):
@@ -230,24 +390,27 @@ def build_cover() -> bpy.types.Object:
         "case",
         ("-z", "-y"),
     )
-    return b.finish("cover")
+    obj = b.finish("cover", "Cover")
+    # How far the cover slides back along its rails (+Y here) to come off, in metres.
+    obj["cover.travel"] = COVER_TRAVEL
+    return obj
 
 
 def build_screw() -> bpy.types.Object:
     """One M3 pan-head screw whose axis is +Y. Its origin is the underside of the head: the head
     stands 3 mm out of the surface. There is no shank: it would sit inside the panel, where it is
-    never seen (Kieron, 13 Dec 2026; M4 brings a fuller screw back for the backing-out
-    animation)."""
+    never seen (Kieron, 13 Dec 2026). The head's top carries a painted cross."""
     b = Builder()
     # The head: a 6-sided pan, its underside (against the surface) left out.
-    b.cylinder_y((0, 0.0015, 0), 0.005, 0.003, 6, "ui", ("-y",))
+    b.cylinder_y((0, 0.0015, 0), 0.005, 0.003, 6, "tex_screw_head", ("-y",))
     # The cross slot, two flat strips just proud of the head's top.
     for size in ((0.007, 0.0004, 0.001), (0.001, 0.0004, 0.007)):
         b.box((0, 0.0032, 0), size, "case_dark", ("-y", "+x", "-x", "+z", "-z"))
-    return b.finish("screw_m3")
+    return b.finish("screw_m3", "Screw")
 
 
-def build_bench() -> bpy.types.Object:
+def build_bench() -> tuple[bpy.types.Object, bpy.types.Object]:
+    """The workbench, and the plain wall behind it (its own child mesh, `backdrop`)."""
     b = Builder()
     top = 0.04
     b.box((0, 0, -top / 2), (1.80, 0.80, top), "bench")
@@ -260,7 +423,9 @@ def build_bench() -> bpy.types.Object:
     # A drawer under the top, on the right.
     b.box((0.45, -0.372, -top - 0.075), (0.60, 0.016, 0.11), "case_dark")
     b.box((0.45, -0.384, -top - 0.075), (0.12, 0.008, 0.015), "case")
-    return b.finish("bench")
+    w = Builder()
+    w.box((0, 0.41, 0.55), (3.00, 0.02, 1.70), "backdrop", ("+y",))
+    return b.finish("bench"), w.finish("backdrop")
 
 
 def add_empty(
@@ -280,12 +445,17 @@ def main(out: str) -> None:
     assert scene is not None
     scene.collection.children.link(models)
     zc = 0.012 + 0.025 + 0.0625
-    case = build_case()
+    case, parts = build_case()
     cover = build_cover()
     screw = build_screw()
-    bench = build_bench()
+    bench, backdrop = build_bench()
     for obj in (case, cover, screw, bench):
         models.objects.link(obj)
+    for part in parts:
+        part.parent = case
+        models.objects.link(part)
+    backdrop.parent = bench
+    models.objects.link(backdrop)
     points = {
         "bay_upper": (0.13, -0.23, zc + 0.03),
         "bay_lower": (0.13, -0.23, zc - 0.03),
@@ -299,6 +469,8 @@ def main(out: str) -> None:
     for n, x in enumerate(SCREW_XS, start=1):
         models.objects.link(add_empty(f"screw.M3.{n:02d}", (x, PANEL_OUT, SCREW_Z), case))
     models.objects.link(add_empty("case_origin", (0.0, 0.0, 0.0), bench))
+    # Where the cover's origin goes when it is set aside on the bench.
+    models.objects.link(add_empty("place.cover_aside", COVER_ASIDE, bench))
     bpy.ops.wm.save_as_mainfile(filepath=out, compress=False)
     tris = {
         o.name: len(o.data.polygons)  # type: ignore[union-attr]

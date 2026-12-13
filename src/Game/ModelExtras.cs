@@ -1,0 +1,54 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace PcShop.Game;
+
+/// <summary>Reads a node's glTF extras (Godot's "extras" metadata) as plain C# values for PcShop.Core.ModelData.</summary>
+public static class ModelExtras
+{
+    private const string MetaKey = "extras";
+
+    /// <summary>The extras of <paramref name="node"/>, or an empty dictionary when it has none.</summary>
+    public static Dictionary<string, object?> Of(Node node)
+    {
+        var result = new Dictionary<string, object?>();
+        if (!node.HasMeta(MetaKey))
+        {
+            return result;
+        }
+
+        foreach (var pair in node.GetMeta(MetaKey).AsGodotDictionary())
+        {
+            result[pair.Key.AsString()] = Plain(pair.Value);
+        }
+
+        return result;
+    }
+
+    private static object? Plain(Variant value)
+    {
+        switch (value.VariantType)
+        {
+            case Variant.Type.Nil:
+                return null;
+            case Variant.Type.Bool:
+                return value.AsBool();
+            case Variant.Type.Int:
+                return value.AsInt64();
+            case Variant.Type.Float:
+                return value.AsDouble();
+            case Variant.Type.String:
+                return value.AsString();
+            case Variant.Type.Array:
+                var list = new List<object?>();
+                foreach (var item in value.AsGodotArray())
+                {
+                    list.Add(Plain(item));
+                }
+
+                return list;
+            default:
+                return value.ToString();
+        }
+    }
+}
