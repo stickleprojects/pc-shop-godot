@@ -17,7 +17,7 @@ None.
 
 ### M1. Stack switch to C#
 
-- **Status:** todo
+- **Status:** done (3f71d74, 2026-12-14; 15 tests: 8 xUnit, 7 in-engine; coverage PcShop.Core 100% lines and 100% branches against 90/80; Game layer none, approved descope)
 - **Goal:** the repo builds and tests as C# (core xUnit and coverlet, in-engine GdUnit4Net), with `make coverage` and `make local-check` working, and CI on the new stack.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC24 (partial: `make check` green on the new stack), core rule (`NoGodotReferenceTests`)
@@ -113,7 +113,12 @@ None.
 
 ## Deviations from the plan
 
-None yet.
+- **In-engine suites compile in Debug, not a `Test` configuration.** GdUnit4Net's runner always runs `dotnet build --configuration Debug`, so `tests/Game` and the test packages compile into `PcShop.csproj` in every configuration except `ExportDebug` and `ExportRelease`. Exports still never contain them. Engineer decides: no.
+- **GdUnit4Net 5.1.0-rc7 with adapter 3.2.0 is pinned.** Stable 5.0.0 with adapter 3.0.0 failed on 4.7.2 (the generated runner references `GdUnit4TestRunnerHost`, which 5.0.0 lacks), as the plan's risks expected. Engineer decides: no.
+- **Core tests use coverlet.msbuild, not coverlet.collector,** because only coverlet.msbuild can fail the run below the 90/80 floor. Engineer decides: no.
+- **`tools/fetch_godot.sh` is the one place the Godot .NET build is downloaded and checked against `SHA512-SUMS.txt`;** `make setup` and CI both call it. Engineer decides: no.
+- **Tests run on the installed .NET 10 runtime** (`RollForward=Major` in `Directory.Build.props`) though the projects target net8.0, since the laptop has only the .NET 10 SDK and runtime. Engineer decides: no.
+- **`ModelNames` (plan step 3) was added in M1** so the core has real code and tests for the coverage floor, and the ported `ModelsTest` uses it. M2 adds the rest of the core's model data. Engineer decides: no.
 
 ## Flaky tests
 
@@ -122,3 +127,4 @@ None.
 ## Session log
 
 - 2026-12-14: build plan written and approved (Kieron).
+- 2026-12-14: M1 done: stack switched to C#; `make local-check` green. Note: the very first `make setup` import after a fresh build once aborted at exit (core dump, rc 134) and did not repeat in 4 later runs, including from a deleted `.godot/`.
