@@ -53,7 +53,7 @@ None.
 
 ### M4. The look and the frame checks
 
-- **Status:** todo
+- **Status:** done (cdb45e9, 2026-12-14; 129 tests: 76 xUnit, 39 in-engine headless, 14 frame tests; coverage PcShop.Core 100% lines and 97.87% branches against 90/80; Game layer none, approved descope)
 - **Goal:** the Compatibility renderer, 640×480 scaling, the colour modes, shadows, outlines, and the `make frames` target.
 - **Plan steps:** 6, 10 (frame suites for AC7–AC12)
 - **Acceptance criteria:** AC7, AC8, AC9, AC10, AC11 (the pixel checks), AC12
@@ -61,7 +61,7 @@ None.
 - **Done when:**
   - `make local-check`
   - `make frames` (through `~/.local/bin/heavy`)
-- **Notes:**
+- **Notes:** Setting `pc_shop/look/colour_mode` (`palette` or `posterise`) and `pc_shop/look/posterise_levels` (6) live in `project.godot`; `LookSettings` and `Palette` (core) parse them and `palette.gpl`; `RetroLook` (a top canvas layer, layer 100) draws a full-screen rectangle with `shaders/retro_post.gdshader`; `RetroLook.Apply()` re-reads the settings, and `RetroLook` also sets the window's `MinSize` to twice the frame (1280×960). `tools/make_palette.py` writes our own 256 colours to `assets/palette/palette.gpl`; `tools/make_palette_lut.py` turns it into `palette_lut.png` (1024×32, 32 slices of 32×32, 5 bits a channel); a headless test checks the lookup holds only palette colours, so a stale one fails. **Provisional default: `palette`** (the product owner chooses from `reports/frames/closed_case_palette.png` and `closed_case_posterise.png`, which `make frames` writes and CI uploads; posterise levels 6 is provisional too). Lights: `KeyLight` (shadows on) and `FillLight` (none) in `main.tscn`. `Outlines` (a node in `main.tscn`, fed by `Bench`) puts one shared `shaders/outline.gdshader` material on every mesh under the turntable as its material overlay and switches it off while `CameraRig.Dragging` (left or right button held). The frame suites are `tests/Game/Frames/` (`ScalingTest`, `ColourModesTest`, `ShadowsTest`, `TexturesTest`, `OutlinesTest`, helpers in `FrameHelpers`), run by `make frames` with `.runsettings.frames` (no `--headless`, OpenGL 3) in a 2048×1536 X display; `make test` leaves them out and `make check` runs both. Nothing is compared with a reference image. ScalingTest reads the window back from the screen (`DisplayServer.ScreenGetImage`) and requires exact 2×2 and 3×3 blocks. With the key light's shadows on, Compatibility lights the surfaces about twice as bright as with them off, so ShadowsTest compares the on/off change of a spot with the change of the lit surface beside it, not absolute values. The outline is a screen-space shift of each face (not along its normal), pushed a little farther from the eye, because the models leave out hidden faces and a back-face hull needs them (see Deviations). Not done on purpose: the case's vertical side edges get no outline in a front view (faces edge-on); tuning of the shadow bias by eye (none was needed).
 
 ### M5. Hover labels and the tool bar
 
@@ -124,6 +124,11 @@ None.
 
 - **`PauseMenu.QuitGame` is a settable action** (default `tree.Quit()`) so the test can check Quit without ending the run. The default itself was not exercised by a test, which leaves AC6's "Quit asks the tree to quit" untested on the real path (scope.md). Decided by Claude overnight (engineering decision delegated by Kieron, 14 Dec 2026): keep the settable action, and add a test that starts the game in its own headless Godot process, opens the Esc menu, presses Quit and checks that the process exits by itself (exit code 0, within a timeout). M3 reopened for it, and repaired with `QuitProcessTest`. Engineer decides: no.
 
+- **The frame checks found two faults in the M2 models, fixed in `tools/make_models_blend.py` (models re-exported).** The untextured materials exported as grey (the colour was set on the viewport, not on the Principled BSDF, so everything was 0.8 grey; they are now set, and matte), and the textured parts had no UVs (every UV was (0, 1), so vents, sticker and slot covers drew as one flat colour; `calc_uvs=True` now). A headless test (`LookTest`) checks that the UVs spread over the face. Engineer decides: no.
+- **Outlines use the part's material overlay and a screen-space shift, not `next_pass` along the normal.** `next_pass` on the glTF materials drew nothing in Compatibility here (an overlay works), and the models are drawn from outside only (hidden faces left out), so a back-face hull has nothing to show at the silhouette. One shared overlay material also lets one switch turn all outlines off while dragging. Engineer decides: no.
+- **The palette is our own 256 colours (`tools/make_palette.py`: 16 warm neutrals and 15 hues in 16 shades), and the lookup is 5 bits a channel.** The plan names `palette.gpl` but not its colours. Engineer decides: yes (the colours are a taste choice; the product owner's comparison frames decide the mode, and the table can change by editing the script).
+- **`make check` now runs `frames` and `make test-game` leaves the frame suites out** (`FILTER` replaces the default filter). The plan said `check` gains `frames`. Engineer decides: no.
+
 ## Flaky tests
 
 None.
@@ -136,3 +141,4 @@ None.
 - 2026-12-14: merged `origin/main` (#9: sourced assets allowed; R19, AC23 and the plan's click approach reworded, approved by Kieron in #9). Only M7's notes change; M1 and M2 are unaffected.
 - 2026-12-14: M3 done: bench scene, orbit camera and Esc menu; `make local-check` green.
 - 2026-12-14: M3 reopened (the default Quit action had no test), then repaired: `QuitProcessTest` plus a driver scene run the real Quit in a separate headless Godot; `make local-check` green.
+- 2026-12-14: M4 done: the look (Compatibility renderer, colour modes, lights, outlines) and the frame suites; `make local-check` green; fixed the models' flat colours and missing UVs found by the frame checks.
