@@ -97,7 +97,7 @@ None.
 - **Done when:**
   - `make local-check`
   - `CoverTest`, `CoverStateTests`
-- **Notes:** `tools/make_click.py` writes candidate WAVs; the session pauses for you to choose one.
+- **Notes:** `tools/make_click.py` writes synthesised candidate WAVs; since #9 (merged 2026-12-14) candidates may also be sourced from the internet under a licence that allows use in the game, with source URL, author and licence recorded in `assets/sounds/README.md`, and the note says the sound is not from an existing game (AC23). Kieron, 2026-12-14: commit the best synthesised candidate as a placeholder and carry on to M8; he picks the final click (synthesised or sourced) by ear afterwards, so M7 does not wait for him.
 
 ### M8. Frame-rate benchmark, docs and the PR
 
@@ -131,3 +131,4 @@ None.
 - 2026-12-14: build plan written and approved (Kieron).
 - 2026-12-14: M1 done: stack switched to C#; `make local-check` green. Note: the very first `make setup` import after a fresh build once aborted at exit (core dump, rc 134) and did not repeat in 4 later runs, including from a deleted `.godot/`.
 - 2026-12-14: M2 done: labelled, textured models and core `ModelData`; `make local-check` green.
+- 2026-12-14: merged `origin/main` (#9: sourced assets allowed; R19, AC23 and the plan's click approach reworded, approved by Kieron in #9). Only M7's notes change; M1 and M2 are unaffected.
