@@ -20,14 +20,6 @@ public partial class CoverView : Node
     // The way the cover slides off, in the case's own frame (the screws back out the same way).
     private static readonly Vector3 Outward = new(0, 0, -1);
 
-    // Tuning of the feel, not model data.
-    internal const double ShakeSeconds = 0.25;
-    private const double ShakeHertz = 28;
-    private const float ShakeMetres = 0.004f;
-    private const float RulerMetres = 0.1f;
-    private const double MinPixelsPerMetre = 60;
-    private const float LiftMetres = 0.12f;
-
     private PartPicker? _picker;
     private CameraRig? _camera;
     private Hud? _hud;
@@ -37,7 +29,7 @@ public partial class CoverView : Node
     private Node3D? _background;
     private Transform3D _rest;
     private bool _dragging;
-    private double _shakeAge = ShakeSeconds;
+    private readonly CoverShake _shake = new();
     private AudioStreamPlayer? _click;
 
     /// <summary>Where the cover is on its rails (and whether it is off them).</summary>
@@ -50,7 +42,7 @@ public partial class CoverView : Node
     public Node3D Cover => _cover!;
 
     /// <summary>True while the cover is shaking (a locked drag).</summary>
-    public bool IsShaking => _shakeAge < ShakeSeconds;
+    public bool IsShaking => _shake.IsShaking;
 
     /// <summary>How many times the cover has started to shake.</summary>
     public int ShakeCount { get; private set; }
@@ -187,7 +179,7 @@ public partial class CoverView : Node
 
         if (outcome == CoverDragOutcome.Locked && !IsShaking)
         {
-            _shakeAge = 0;
+            _shake.Start();
             ShakeCount++;
             ClickCount++;
             _click!.Play();
@@ -200,10 +192,8 @@ public partial class CoverView : Node
         var rails = _case!.GlobalBasis * Outward;
         var from = _case.ToGlobal(Outward * (float)State.Position);
         var a = _camera!.UnprojectPosition(from);
-        var b = _camera.UnprojectPosition(from + (rails * RulerMetres));
-        var onScreen = b - a;
-        var pixelsPerMetre = System.Math.Max(onScreen.Length() / RulerMetres, MinPixelsPerMetre);
-        return onScreen.Length() < 0.001f ? 0 : relative.Dot(onScreen.Normalized()) / pixelsPerMetre;
+        var b = _camera.UnprojectPosition(from + (rails * RailProjection.RulerMetres));
+        return RailProjection.MetresAlong(relative, a, b);
     }
 
     public override void _Process(double delta)
@@ -213,11 +203,7 @@ public partial class CoverView : Node
             return;
         }
 
-        if (IsShaking)
-        {
-            _shakeAge += delta;
-        }
-
+        _shake.Advance(delta);
         if (Trip.Running)
         {
             Trip.Advance(delta, _camera?.View is { IsEasing: true });
@@ -248,14 +234,7 @@ public partial class CoverView : Node
             return;
         }
 
-        var shake = Vector3.Zero;
-        if (IsShaking)
-        {
-            var fade = 1 - (_shakeAge / ShakeSeconds);
-            shake = new Vector3((float)(Mathf.Sin(_shakeAge * ShakeHertz * Mathf.Tau) * fade) * ShakeMetres, 0, 0);
-        }
-
-        _cover.Transform = new Transform3D(_rest.Basis, _rest.Origin + OnRails + shake);
+        _cover.Transform = new Transform3D(_rest.Basis, _rest.Origin + OnRails + _shake.Offset);
     }
 
     private void PlaceOffTheTurntable()
@@ -276,7 +255,7 @@ public partial class CoverView : Node
         var (from, to) = toBackground ? (SlideOffTransform(), BackgroundTransform()) : (BackgroundTransform(), SlideOffTransform());
         var at = from.InterpolateWith(to, along);
         // up and over: the cover is lifted on its way so it does not drag through the bench or the case
-        at.Origin += Vector3.Up * (Mathf.Sin(along * Mathf.Pi) * LiftMetres);
+        at.Origin += Vector3.Up * (float)CoverSequence.Lift(along);
         return at;
     }
 }

@@ -9,6 +9,19 @@ namespace PcShop.Core;
 /// <param name="Label">The name shown for the part, or null when it has none (the case body).</param>
 public sealed record PartHit(int Id, double Distance, string? Label);
 
+/// <summary>What a picker refresh does next.</summary>
+public enum PickAction
+{
+    /// <summary>Drop the highlight and the label: the pointer is not free to pick.</summary>
+    Clear,
+
+    /// <summary>Show the pinned part, whatever is under the pointer.</summary>
+    Pinned,
+
+    /// <summary>Cast the pointer's ray and show what it finds.</summary>
+    Pick,
+}
+
 /// <summary>Decides which of the meshes a pointer ray met is the one under the pointer.</summary>
 public static class PartPicking
 {
@@ -54,5 +67,20 @@ public static class PartPicking
 
         var chosen = best ?? nearest;
         return chosen.Label is null ? null : chosen;
+    }
+
+    /// <summary>
+    /// What a refresh does: <see cref="PickAction.Clear"/> unless the pointer is free (it is over the
+    /// frame, the tree is not paused and no control is under it); otherwise <see cref="PickAction.Pinned"/>
+    /// when a pinned part has a valid label, else <see cref="PickAction.Pick"/>.
+    /// </summary>
+    public static PickAction Resolve(bool pointerFree, string? pinnedLabel)
+    {
+        if (!pointerFree)
+        {
+            return PickAction.Clear;
+        }
+
+        return pinnedLabel is null ? PickAction.Pick : PickAction.Pinned;
     }
 }
