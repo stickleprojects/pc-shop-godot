@@ -88,6 +88,35 @@ reuse_with_marker() {
   grep -q 'fetch_godot: reusing verified' <<<"$err" || { echo "no reuse message: $err"; return 1; }
 }
 
+# setup-stack caches exactly two things, Godot and NuGet, both only for the jobs that need Godot. The Godot key
+# hashes version.env with no restore-keys (only the exact pin is restored); the NuGet key hashes the project files.
+# A text check on the YAML: the level available without running Actions.
+setup_stack_cache_keys() {
+  local yml="$root/.github/actions/setup-stack/action.yml" steps godot nuget step needs
+  needs="if: env.SDLC_STACK_NEEDS != 'none' && env.SDLC_STACK_NEEDS != 'validate' && env.SDLC_STACK_NEEDS != 'commit'"
+  # One line per step: the step's lines joined with '|'.
+  steps="$(awk '/^    - /{if(s!="")print s; s=$0; next} /^      /{s=s"|"$0} END{if(s!="")print s}' "$yml")"
+  [ "$(grep -c 'uses: actions/cache@' <<<"$steps")" -eq 2 ] || { echo "wanted exactly two actions/cache steps"; return 1; }
+  godot="$(grep 'uses: actions/cache@' <<<"$steps" | grep 'path: .tools/godot' || true)"
+  nuget="$(grep 'uses: actions/cache@' <<<"$steps" | grep 'path: ~/.nuget/packages' || true)"
+  [ -n "$godot" ] || { echo "no cache step for .tools/godot"; return 1; }
+  [ -n "$nuget" ] || { echo "no cache step for ~/.nuget/packages"; return 1; }
+  grep -qF "key: godot-\${{ runner.os }}-\${{ hashFiles('tools/godot/version.env') }}" <<<"$godot" || { echo "Godot key does not hash tools/godot/version.env alone"; return 1; }
+  ! grep -q 'restore-keys' <<<"$godot" || { echo "Godot cache has restore-keys: only an exact match may be restored"; return 1; }
+  grep -qF "key: nuget-\${{ runner.os }}-\${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'global.json') }}" <<<"$nuget" || { echo "NuGet key does not hash the project files"; return 1; }
+  for step in "$godot" "$nuget"; do
+    grep -qF "$needs" <<<"$step" || { echo "a cache step is not under the needs-Godot condition: $step"; return 1; }
+  done
+  # Both restore before the step that fetches Godot and restores NuGet packages.
+  local first_fetch first_cache last_cache
+  first_fetch="$(grep -n 'tools/fetch_godot.sh' <<<"$steps" | head -1 | cut -d: -f1)"
+  last_cache="$(grep -n 'uses: actions/cache@' <<<"$steps" | tail -1 | cut -d: -f1)"
+  first_cache="$(grep -n 'path: ~/.nuget/packages' <<<"$steps" | cut -d: -f1)"
+  [ "$last_cache" -lt "$first_fetch" ] || { echo "a cache step comes after fetch_godot.sh"; return 1; }
+  # NuGet's key is computed before .tools/godot is restored, so nothing in the Godot folder can change it.
+  [ "$first_cache" -lt "$(grep -n 'path: .tools/godot' <<<"$steps" | cut -d: -f1)" ] || { echo "the NuGet cache step must come before the Godot one"; return 1; }
+}
+
 # Stubs for dpkg and sudo first on PATH: sudo records its arguments instead of running anything.
 stubs="$tmp/stubs"
 mkdir -p "$stubs"
@@ -126,7 +155,7 @@ run_case() {
   report "$1" $? "$out"
 }
 
-for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_marker reuse_with_marker; do
+for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_marker reuse_with_marker setup_stack_cache_keys; do
   run_case "$c"
 done
 for c in packages_present_skips packages_missing_installs; do

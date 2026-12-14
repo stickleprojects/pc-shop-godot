@@ -11,6 +11,20 @@ runs:
       with:
         global-json-file: global.json
       if: env.SDLC_STACK_NEEDS != 'none' && env.SDLC_STACK_NEEDS != 'validate'
+    # Caches (change 0004): NuGet first, so its key is hashed before .tools/godot is restored. A partial NuGet restore
+    # is safe (dotnet restore tops it up). Godot restores only on an exact match for the pinned version and checksum,
+    # and fetch_godot.sh still reuses it only when its verified marker matches the pin. Saved only when the job passes.
+    - uses: actions/cache@v4
+      if: env.SDLC_STACK_NEEDS != 'none' && env.SDLC_STACK_NEEDS != 'validate' && env.SDLC_STACK_NEEDS != 'commit'
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.props', 'Directory.Packages.props', 'global.json') }}
+        restore-keys: nuget-${{ runner.os }}-
+    - uses: actions/cache@v4
+      if: env.SDLC_STACK_NEEDS != 'none' && env.SDLC_STACK_NEEDS != 'validate' && env.SDLC_STACK_NEEDS != 'commit'
+      with:
+        path: .tools/godot
+        key: godot-${{ runner.os }}-${{ hashFiles('tools/godot/version.env') }}
     - shell: bash
       run: |
         case "${SDLC_STACK_NEEDS:-full}" in
