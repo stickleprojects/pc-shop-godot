@@ -1,6 +1,6 @@
 # Plan: The first customer: a thin shop loop from job to payment
 
-Spec: ./spec.md
+Spec: ./spec.md (checked against 3f9d2be, which adds R16, R17 and AC20–AC22)
 
 ## Context
 
