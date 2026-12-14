@@ -47,6 +47,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Power on again: it boots. Hand back, and the money goes up.
 - Deliberately thin: no deadlines, reputation, damage or ordering in parts yet.
 - The fault is a dead ISA VGA card in the bench case, dressed as a 386 AT. Failure shows on a monitor on the bench with a beep code, also captioned. The job is one ticket on a 2D panel, and the working card comes from a stock panel at a cost ([adjustment 0005](roadmap/adjustments/0005-agree-m2-scope.md)).
+- A playtest build: the game exported for Windows and Linux, published as zips on a GitHub Release, which needs nothing installed ([adjustment 0006](roadmap/adjustments/0006-early-export.md)).
 
 **Exit criteria**
 - [ ] The whole loop can be played from accepting the ticket to being paid, with no developer keys: power on fails, the card is swapped, power on boots, the machine is handed back and the money goes up.
@@ -59,6 +60,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | Change | Summary | Status |
 |---|---|---|
 | [0006-first-customer](../changes/0006-first-customer/) | The first customer: a thin shop loop from job to payment | planned |
+| [0007-early-export](../changes/0007-early-export/) | Early desktop export: Windows and Linux zips on a GitHub Release, for playtesting | planned |
 
 ## M3: Inside the machine · `draft`
 
@@ -140,7 +142,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 **Scope**
 - The sandbox bench, unlocked by finishing the first era.
 - Saving and loading, a menu and settings.
-- Linux and Windows desktop exports.
+- Linux and Windows desktop exports, building on M2's playtest export ([adjustment 0006](roadmap/adjustments/0006-early-export.md)).
 
 **Exit criteria**
 <!-- To be agreed before the milestone is. -->

@@ -31,6 +31,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PcShop.Core.Fixtures.Outsid
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PcShop.Core.Fixtures.AllowedTypes", "tests\Core\Fixtures\AllowedTypes\PcShop.Core.Fixtures.AllowedTypes.csproj", "{D39B9EE4-A9FC-450E-B449-B4A8470331F2}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PcShop.ToneCheck", "tools\tone_check\PcShop.ToneCheck.csproj", "{85C42725-CF2B-445C-A633-63244F2DF11B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -125,6 +129,18 @@ Global
 		{D39B9EE4-A9FC-450E-B449-B4A8470331F2}.Release|x64.Build.0 = Release|Any CPU
 		{D39B9EE4-A9FC-450E-B449-B4A8470331F2}.Release|x86.ActiveCfg = Release|Any CPU
 		{D39B9EE4-A9FC-450E-B449-B4A8470331F2}.Release|x86.Build.0 = Release|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Debug|x64.Build.0 = Debug|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Debug|x86.Build.0 = Debug|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Release|x64.ActiveCfg = Release|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Release|x64.Build.0 = Release|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Release|x86.ActiveCfg = Release|Any CPU
+		{85C42725-CF2B-445C-A633-63244F2DF11B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -141,5 +157,6 @@ Global
 		{08BC2BB7-E00F-AED9-7319-863F2BDD7511} = {5C35D9BE-388A-8745-CD5F-BB8E361A8720}
 		{33391B5E-398E-45A2-8F70-C19942DB1D39} = {08BC2BB7-E00F-AED9-7319-863F2BDD7511}
 		{D39B9EE4-A9FC-450E-B449-B4A8470331F2} = {08BC2BB7-E00F-AED9-7319-863F2BDD7511}
+		{85C42725-CF2B-445C-A633-63244F2DF11B} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 EndGlobal

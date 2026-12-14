@@ -56,12 +56,17 @@ public partial class SoundPlayer : Node
         }
 
         _click = GD.Load<AudioStream>(ClickPath);
-        var tone = ToneStream();
-        var samples = Pcm16.ToSamples(tone.Data);
         foreach (var kind in Enum.GetValues<BeepKind>())
         {
-            _beeps[kind] = Mono(BeepCode.Render(samples, data.Beeps.PatternFor(kind), tone.MixRate, data.Beeps.Timings), tone.MixRate);
+            _beeps[kind] = RenderBeep(data.Beeps.PatternFor(kind), data.Beeps.Timings);
         }
+    }
+
+    /// <summary>The stream of a beep code: <paramref name="pattern"/>'s long and short tones made of the beep tone, with the gaps of <paramref name="timings"/>.</summary>
+    public static AudioStreamWav RenderBeep(string pattern, BeepTimings timings)
+    {
+        var tone = ToneStream();
+        return Mono(BeepCode.Render(Pcm16.ToSamples(tone.Data), pattern, tone.MixRate, timings), tone.MixRate);
     }
 
     /// <summary>Plays the POST beep code <paramref name="kind"/>.</summary>
