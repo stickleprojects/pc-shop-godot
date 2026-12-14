@@ -41,6 +41,7 @@ Standards that tools check where a tool can, and the review checks where none ca
 - Review rules, with examples and severities: `docs/review-rules.md`.
 - A constant's name and comment say what its value means, never the number (`MidTrip`, not `Half` or `FourTenths`), so changing the value never makes them stale.
 - No formulae disguised as constants: a constant holds an input; anything that follows from inputs is computed where it is used, from the production code's own constants where they exist.
+- Naming a literal PCS0001 flags: first decide whether it is the production code's value (use its constant), follows from others (compute it), is a free choice (name its role, defined from what it relates to), or is a tolerance (the shared one). Never just rename the number. Comments say why, never the sum. Details in `docs/review-rules.md`, rule 2.
 - Guardrail habit: a review finding's fix comes with a lint or analyzer rule where one is possible.
 
 ## The shared laptop
