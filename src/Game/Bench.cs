@@ -28,6 +28,8 @@ public partial class Bench : Node3D
     private Node3D? _monitor;
     private Node3D? _slotCard;
     private Node3D? _restCard;
+    private Node3D? _carriedCard;
+    private Node3D? _bracketScrew;
     private PartPicker? _picker;
     private readonly List<ScrewView> _screws = new();
 
@@ -72,6 +74,15 @@ public partial class Bench : Node3D
     /// <summary>The card model on the loose-card rest spot; visible while the hand holds a card.</summary>
     public Node3D RestCard => _restCard!;
 
+    /// <summary>The card model the player has lifted and moves about; visible only while one is carried.</summary>
+    public Node3D CarriedCard => _carriedCard!;
+
+    /// <summary>The cards: lifting, carrying and dropping.</summary>
+    public CardView Cards => GetNode<CardView>("CardView");
+
+    /// <summary>The view of the card's bracket screw (its state and its fall to the tray).</summary>
+    public ScrewView BracketScrew => ScrewView.Of(_bracketScrew!)!;
+
     /// <summary>The roots the picker looks under: the turntable and the stage.</summary>
     public Node3D[] PickRoots => _pickRoots ??= new[] { _turntable!, _stage! };
 
@@ -92,7 +103,7 @@ public partial class Bench : Node3D
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
-        hud.Tray.Setup(screws);
+        hud.Tray.Setup(screws + Machine.BracketScrews);
         ApplyModelData();
         SetUpShop(benchModel, hud);
 
@@ -101,9 +112,28 @@ public partial class Bench : Node3D
         var picker = GetNode<PartPicker>("PartPicker");
         picker.Setup(this, _camera, hud, outlines);
         _picker = picker;
-        GetNode<Screwdriver>("Screwdriver").Setup(picker, hud);
+        var screwdriver = GetNode<Screwdriver>("Screwdriver");
+        screwdriver.Setup(picker, hud);
         SetUpCover(cover, benchModel, picker, hud);
         Power.Setup(picker, hud, Shop.Machine, Sound, MonitorDisplay);
+        SetUpCards(picker, hud, screwdriver);
+    }
+
+    // The cards and the bracket screw. The bracket screw is in step with the slot: undoing it unscrews the slot's card, doing it up screws it.
+    private void SetUpCards(PartPicker picker, Hud hud, Screwdriver screwdriver)
+    {
+        var coverOff = () => CoverControl.State.IsOff;
+        Cards.Setup(Shop, _slotCard!, _restCard!, _carriedCard!, BenchProps.SlotPointOf(CaseBody), picker, _camera!, hud, coverOff);
+        // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
+        screwdriver.Reach = part => _slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)) ? Machine.Reach(coverOff()) : null;
+    }
+
+    private static void ShowRefusal(Hud hud, Refusal? refusal)
+    {
+        if (refusal is { } reason)
+        {
+            hud.Message.ShowRefusal(reason);
+        }
     }
 
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
@@ -111,13 +141,17 @@ public partial class Bench : Node3D
     {
         Shop = Shop.Open(ShopLoader.Load());
         hud.Setup(Shop);
-        _slotCard = BenchProps.FitCard(CaseBody);
+        (_slotCard, _bracketScrew) = BenchProps.FitCard(CaseBody);
+        _carriedCard = BenchProps.PlaceCarriedCard(_stage!);
+        // made here, before the picker reads every mesh's triangles: the screw's hole is a mesh too
+        var bracket = NewScrewView(_bracketScrew, hud, HoldSeconds());
+        bracket.State.Removed += () => ShowRefusal(hud, Shop.Machine.TryUnscrew(CoverControl.State.IsOff));
+        bracket.State.Refitted += () => ShowRefusal(hud, Shop.Machine.TryScrew(CoverControl.State.IsOff));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _restCard = BenchProps.PlaceRestCard(benchModel, _stage!);
         Sound.Setup(Shop.Data, hud.Captions);
         GetNode<PauseMenu>("PauseMenu").Setup(Sound.Captions);
         MonitorDisplay.Setup(_monitor, Shop.Data.Post);
-        Shop.Hand.Changed += () => _restCard.Visible = Shop.Hand.Held is not null;
         Shop.Job.Changed += ShowMachine;
         ShowMachine();
         if (AcceptOnReady)
@@ -227,18 +261,24 @@ public partial class Bench : Node3D
             instance.Name = "Screw";
             instance.AddToGroup(ScrewGroup);
             node.AddChild(instance);
-            var view = new ScrewView();
-            instance.AddChild(view);
-            view.Setup(instance, new ScrewState(hold));
-            view.DropTarget = () => TrayPoint(hud);
-            view.State.Removed += view.StartDrop;
-            view.Landed += () => hud.Tray.Tray.Add();
-            view.State.Refitted += () => hud.Tray.Tray.TryTake();
-            _screws.Add(view);
+            _screws.Add(NewScrewView(instance, hud, hold));
             count++;
         }
 
         return count;
+    }
+
+    // A screw's view: undoing it drops it into the tray, doing it up takes one from the tray. The cover's screws and the card's bracket screw are alike in this.
+    private ScrewView NewScrewView(Node3D instance, Hud hud, double hold)
+    {
+        var view = new ScrewView();
+        instance.AddChild(view);
+        view.Setup(instance, new ScrewState(hold));
+        view.DropTarget = () => TrayPoint(hud);
+        view.State.Removed += view.StartDrop;
+        view.Landed += () => hud.Tray.Tray.Add();
+        view.State.Refitted += () => hud.Tray.Tray.TryTake();
+        return view;
     }
 
     // Where a screw lands: the middle of the tray on screen, a little in front of the case (the screw is never seen to pass through it).

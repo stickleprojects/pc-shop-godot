@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using PcShop.Core;
 
@@ -17,6 +18,12 @@ public partial class Screwdriver : Node
     private Hud? _hud;
     private ScrewView? _holding;
     private readonly ScrewdriverState _state = new();
+
+    /// <summary>
+    /// Asks whether a part the screwdriver is pressed on can be reached (the card's bracket needs the cover off): a refusal is
+    /// shown on the message line and the press does nothing. The main scene sets it; null lets every press through.
+    /// </summary>
+    public Func<Node, Refusal?>? Reach { get; set; }
 
     /// <summary>The screw being held now, or null.</summary>
     public ScrewView? Holding => _holding;
@@ -50,6 +57,12 @@ public partial class Screwdriver : Node
         var part = _picker.PickAt(button.Position, out _);
         if (part is null)
         {
+            return;
+        }
+
+        if (Reach?.Invoke(part) is { } refusal)
+        {
+            _hud.Message.ShowRefusal(refusal);
             return;
         }
 

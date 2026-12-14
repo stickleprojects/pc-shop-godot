@@ -154,12 +154,12 @@ public partial class ScrewView : Node
     /// <summary>The view of the screw whose model root is <paramref name="screw"/>, or null.</summary>
     public static ScrewView? Of(Node screw) => screw.GetNodeOrNull<ScrewView>(NodeName);
 
-    /// <summary>The view of the screw that <paramref name="node"/> belongs to (the picked part may be a mesh inside the screw's model), or null.</summary>
+    /// <summary>The view of the screw (a case screw or the card's bracket screw) that <paramref name="node"/> belongs to (the picked part may be a mesh inside the screw's model), or null.</summary>
     public static ScrewView? Containing(Node node)
     {
         for (Node? at = node; at is not null; at = at.GetParent())
         {
-            if (at.IsInGroup(Bench.ScrewGroup))
+            if (at.IsInGroup(Bench.ScrewGroup) || at.IsInGroup(BenchProps.BracketScrewGroup))
             {
                 return Of(at);
             }
