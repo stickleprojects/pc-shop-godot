@@ -24,7 +24,7 @@ public class FrameStatsTests
     private static readonly double SlowAverageFrame = 1 / (FrameStats.MinimumAverageFps - JustPastLimit);
 
     // One frame just over the bar's slowest-frame limit.
-    private static readonly double OverLimitFrame = (FrameStats.MaximumFrameMs + JustPastLimit) / TestValues.MillisecondsPerSecond;
+    private static readonly double OverLimitFrame = (FrameStats.MaximumFrameMs + JustPastLimit) / FrameStats.MillisPerSecond;
 
     // A long run of quick frames with one over-limit frame at a place inside it.
     private const int LongRun = 100;
@@ -40,7 +40,7 @@ public class FrameStatsTests
         var stats = FrameStats.Of(run);
         Assert.Equal(run.Length, stats.Frames);
         Assert.Equal(run.Length / run.Sum(), stats.AverageFps, TestValues.Precision);
-        Assert.Equal(run.Max() * TestValues.MillisecondsPerSecond, stats.SlowestMs, TestValues.Precision);
+        Assert.Equal(run.Max() * FrameStats.MillisPerSecond, stats.SlowestMs, TestValues.Precision);
     }
 
     [Fact]
@@ -96,5 +96,51 @@ public class FrameStatsTests
     public void A_missing_list_is_rejected()
     {
         Assert.Throws<ArgumentNullException>(() => FrameStats.Of(null!));
+    }
+
+    // The slowest of the frames in the median and slowest-frame tests: longer again than the longer frame.
+    private static readonly double SlowestFrame = LongerFrame * Stretch;
+
+    // A run out of order, with one slowest frame in it and a different frame in the middle when sorted.
+    private static readonly double[] RunWithOneSlowestFrame = { QuickFrame, SlowestFrame, LongerFrame };
+
+    private static readonly double LongerFrameMs = LongerFrame * FrameStats.MillisPerSecond;
+
+    [Fact]
+    public void The_median_is_the_middle_frame_in_milliseconds()
+    {
+        Assert.Equal(LongerFrameMs, FrameStats.MedianMs(RunWithOneSlowestFrame), TestValues.TightPrecision);
+    }
+
+    [Fact]
+    public void An_even_run_takes_the_upper_middle_frame_as_its_median()
+    {
+        Assert.Equal(LongerFrameMs, FrameStats.MedianMs(new[] { QuickFrame, LongerFrame }), TestValues.TightPrecision);
+    }
+
+    [Fact]
+    public void No_frames_have_a_median_of_zero_and_no_slowest_frame()
+    {
+        Assert.Equal(0, FrameStats.MedianMs(Array.Empty<double>()));
+        Assert.Equal(0, FrameStats.SlowestFrameNumber(Array.Empty<double>()));
+    }
+
+    [Fact]
+    public void The_slowest_frame_is_numbered_from_one()
+    {
+        Assert.Equal(Array.IndexOf(RunWithOneSlowestFrame, SlowestFrame) + 1, FrameStats.SlowestFrameNumber(RunWithOneSlowestFrame));
+    }
+
+    [Fact]
+    public void Of_two_equally_slow_frames_the_first_is_named()
+    {
+        Assert.Equal(1, FrameStats.SlowestFrameNumber(new[] { SlowestFrame, QuickFrame, SlowestFrame }));
+    }
+
+    [Fact]
+    public void The_median_and_slowest_frame_refuse_no_list()
+    {
+        Assert.Throws<ArgumentNullException>(() => FrameStats.MedianMs(null!));
+        Assert.Throws<ArgumentNullException>(() => FrameStats.SlowestFrameNumber(null!));
     }
 }

@@ -26,8 +26,16 @@ public enum CoverLeg
 /// </summary>
 public sealed class CoverSequence
 {
+    // The smoothstep curve 3t^2 - 2t^3, written t * t * (3 - 2t): its flat start and end make the cover's travel slow at both ends.
+    // These are the coefficients of its square and cube terms.
+    private const double SmoothstepSquareTerm = 3;
+    private const double SmoothstepCubeTerm = 2;
+
     /// <summary>How long the cover takes to travel, in seconds (a feel setting).</summary>
     public const double TravelSeconds = 0.6;
+
+    /// <summary>How high the cover is lifted at the middle of its trip, in metres, so it clears the bench and the case (a feel setting).</summary>
+    public const double LiftMetres = 0.12;
 
     private double _elapsed;
 
@@ -55,9 +63,12 @@ public sealed class CoverSequence
         get
         {
             var t = Math.Clamp(_elapsed / TravelSeconds, 0, 1);
-            return t * t * (3 - (2 * t));
+            return t * t * (SmoothstepSquareTerm - (SmoothstepCubeTerm * t));
         }
     }
+
+    /// <summary>How far the cover is lifted, in metres, <paramref name="along"/> (0 to 1) of the way on its trip: up and over, zero at both ends and <see cref="LiftMetres"/> in the middle.</summary>
+    public static double Lift(double along) => Math.Sin(along * Math.PI) * LiftMetres;
 
     /// <summary>Starts a trip to the background. Does nothing while a trip is running or when the cover is already there.</summary>
     public bool SendToBackground() => Start(toBackground: true);

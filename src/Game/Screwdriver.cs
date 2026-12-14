@@ -16,7 +16,7 @@ public partial class Screwdriver : Node
     private PartPicker? _picker;
     private Hud? _hud;
     private ScrewView? _holding;
-    private bool _refitting;
+    private readonly ScrewdriverState _state = new();
 
     /// <summary>The screw being held now, or null.</summary>
     public ScrewView? Holding => _holding;
@@ -55,30 +55,32 @@ public partial class Screwdriver : Node
 
         var screw = ScrewView.Containing(part);
         var hole = screw is null ? ScrewView.OfHole(part) : null;
-        if (screw is not null && !screw.State.IsOut)
+        var target = screw ?? hole;
+        var kind = screw is not null ? ScrewTarget.Screw : hole is not null ? ScrewTarget.Hole : ScrewTarget.None;
+        switch (ScrewdriverState.Classify(kind, target?.State.IsOut ?? false, target?.IsDropping ?? false, _hud.Tray.Tray.Count))
         {
-            Begin(screw, false);
-        }
-        else if (hole is not null && hole.State.IsOut && !hole.IsDropping && _hud.Tray.Tray.Count > 0)
-        {
-            // an empty hole, and a screw in the tray to put in it
-            Begin(hole, true);
+            case PressAction.Unscrew:
+                Begin(target!, false);
+                break;
+            case PressAction.Refit:
+                // an empty hole, and a screw in the tray to put in it
+                Begin(target!, true);
+                break;
         }
     }
 
     private void Begin(ScrewView screw, bool refit)
     {
         _holding = screw;
-        _refitting = refit;
+        _state.Begin(refit);
         _picker!.Pinned = screw.Labelled;
         GetViewport().SetInputAsHandled();
     }
 
     private void Release()
     {
-        if (_holding is { } screw && _refitting)
+        if (_holding is { } screw && _state.Release(screw.State))
         {
-            screw.State.CancelRefit();
             screw.Apply();
         }
 
@@ -88,7 +90,6 @@ public partial class Screwdriver : Node
     private void End()
     {
         _holding = null;
-        _refitting = false;
         if (_picker is not null)
         {
             _picker.Pinned = null;
@@ -102,17 +103,9 @@ public partial class Screwdriver : Node
             return;
         }
 
-        if (_refitting)
-        {
-            _holding.State.Refit(delta);
-        }
-        else
-        {
-            _holding.State.Hold(delta);
-        }
-
+        var ended = _state.Advance(_holding.State, delta);
         _holding.Apply();
-        if (_refitting ? !_holding.State.IsRefitting : _holding.State.IsOut)
+        if (ended)
         {
             End();
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Godot;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -169,20 +170,20 @@ public class OrbitViewTests
     public void Eye_is_in_front_and_above_at_the_distance()
     {
         var view = new OrbitView(Limits(0, TallMax, SlantedElevation, ZoomOut, ZoomIn));
-        var (x, y, z) = view.EyeOffset();
-        Assert.Equal(0, x);
-        Assert.Equal(view.Distance * Math.Sin(SlantedElevation * Math.PI / DegreesInHalfTurn), y, TestValues.Precision);
-        Assert.Equal(view.Distance, Math.Sqrt((x * x) + (y * y) + (z * z)), TestValues.Precision);
-        Assert.True(z > 0);
+        var eye = view.EyeOffset();
+        Assert.Equal(0, eye.X);
+        Assert.Equal(view.Distance * Math.Sin(SlantedElevation * Math.PI / DegreesInHalfTurn), eye.Y, TestValues.Precision);
+        Assert.Equal(view.Distance, eye.Length(), TestValues.Precision);
+        Assert.True(eye.Z > 0);
     }
 
     [Fact]
     public void Eye_is_level_with_the_bench_at_zero_elevation()
     {
         var view = new OrbitView(Limits(0, TallMax, 0, ZoomOut, ZoomIn));
-        var (_, y, z) = view.EyeOffset();
-        Assert.Equal(0, y, TestValues.TightPrecision);
-        Assert.Equal(view.Distance, z, TestValues.TightPrecision);
+        var eye = view.EyeOffset();
+        Assert.Equal(0, eye.Y, TestValues.TightPrecision);
+        Assert.Equal(view.Distance, eye.Z, TestValues.TightPrecision);
     }
 
     [Fact]
@@ -251,5 +252,77 @@ public class OrbitViewTests
         view.SetLimits(Limits(0, MaxElevation, StartElevation, NarrowZoomOut, NewZoomIn));
         view.Advance(LongTime);
         Assert.Equal(NewZoomIn, view.Distance, TestValues.Precision);
+    }
+
+    // A pointer drag, in pixels, small enough that the view (which starts inside its limits) is not stopped by one.
+    private const float DragPixels = 10;
+
+    private static OrbitView Started() => new(Limits(0, MaxElevation, StartElevation, ZoomOut, ZoomIn));
+
+    [Fact]
+    public void No_button_held_a_drag_moves_nothing()
+    {
+        var view = Started();
+        Assert.False(view.Dragging);
+        Assert.False(view.Drag(new Vector2(DragPixels, DragPixels)));
+        Assert.Equal(0, view.Yaw);
+        Assert.Equal(StartElevation, view.Elevation);
+    }
+
+    [Fact]
+    public void A_left_drag_turns_by_its_sideways_pixels_and_tilts_by_its_vertical_pixels()
+    {
+        var view = Started();
+        view.Turning = true;
+        Assert.True(view.Dragging);
+        Assert.True(view.Drag(new Vector2(DragPixels, DragPixels)));
+        Assert.Equal(DragPixels * OrbitView.DegreesPerPixelTurn, view.Yaw, TestValues.TightPrecision);
+        Assert.Equal(StartElevation + (DragPixels * OrbitView.DegreesPerPixelTilt), view.Elevation, TestValues.TightPrecision);
+    }
+
+    [Fact]
+    public void A_right_drag_up_zooms_in_and_down_zooms_out_and_leaves_the_turn_alone()
+    {
+        var view = Started();
+        view.Zooming = true;
+        Assert.True(view.Dragging);
+        Assert.True(view.Drag(new Vector2(DragPixels, -DragPixels)));
+        Assert.True(view.Distance < StartDistance);
+        Assert.Equal(0, view.Yaw);
+        Assert.True(view.Drag(new Vector2(0, DragPixels * DragPixels)));
+        Assert.True(view.Distance > StartDistance);
+    }
+
+    [Fact]
+    public void With_both_buttons_held_the_left_one_wins()
+    {
+        var view = Started();
+        view.Turning = true;
+        view.Zooming = true;
+        view.Drag(new Vector2(DragPixels, DragPixels));
+        Assert.Equal(StartDistance, view.Distance);
+        Assert.NotEqual(0, view.Yaw);
+    }
+
+    [Fact]
+    public void The_drag_ends_only_when_both_buttons_are_let_go()
+    {
+        var view = Started();
+        view.Turning = true;
+        view.Zooming = true;
+        view.Turning = false;
+        Assert.True(view.Dragging);
+        view.Zooming = false;
+        Assert.False(view.Dragging);
+    }
+
+    [Fact]
+    public void A_zoom_step_moves_by_the_step_share_of_the_distance_in_or_out()
+    {
+        var view = Started();
+        view.ZoomStep(zoomIn: true);
+        Assert.Equal(StartDistance * (1 - OrbitView.ZoomPerStep), view.Distance, TestValues.TightPrecision);
+        view.ZoomStep(zoomIn: false);
+        Assert.Equal(StartDistance * (1 - OrbitView.ZoomPerStep) * (1 + OrbitView.ZoomPerStep), view.Distance, TestValues.TightPrecision);
     }
 }
