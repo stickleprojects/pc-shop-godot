@@ -14,6 +14,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - The retro look: 640×480 scaled up crisp, a limited palette or posterised colour, key and fill lights with shadows, textured models, black edge outlines, hover labels (README, *A deliberately retro look*).
 - The tool bar with the screwdriver, the five cover screws, the screw tray, and sliding the cover off and back on along its rails (README, *The cover and screws*).
 - Settles the README's open questions: a 256-colour palette or posterised colour (left to the spec), the cover-click sound. Hover labels are always on, and the bench stays plain, with its surroundings left for later ([adjustment 0001](roadmap/adjustments/0001-agree-m1-scope.md)).
+- Caching the Godot download and NuGet packages in CI, as finishing work ([adjustment 0003](roadmap/adjustments/0003-ci-cache.md)).
 
 **Exit criteria**
 - [ ] The scene renders at 640×480 and scales to the window by whole multiples with nearest-neighbour filtering.
@@ -29,6 +30,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | Change | Summary | Status |
 |---|---|---|
 | [0001-bench-and-cover](../changes/0001-bench-and-cover/) | The bench, the retro look, and the cover and screws | ✅ done |
+| [0004-ci-cache](../changes/0004-ci-cache/) | Cache the Godot download and NuGet packages in CI | planned |
 
 ## M2: The first customer · `draft`
 
