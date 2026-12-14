@@ -1,0 +1,53 @@
+using System;
+
+namespace PcShop.Core;
+
+/// <summary>Why a guard refused an action (R11). Every guard returns one of these, or null when the action may go ahead; none throws or fails silently.</summary>
+public enum Refusal
+{
+    /// <summary>The money does not cover the price.</summary>
+    NotEnoughMoney,
+
+    /// <summary>The power is on, and a card may be neither pulled nor fitted then.</summary>
+    PowerMustBeOff,
+
+    /// <summary>The cover is on, so the card and its bracket screw cannot be reached.</summary>
+    CoverMustBeOff,
+
+    /// <summary>The machine has not booted since its last change, so it cannot be handed back.</summary>
+    DoesNotBoot,
+
+    /// <summary>The hand already holds a card; the loose-card rest spot takes one.</summary>
+    PutOtherCardDown,
+
+    /// <summary>The card's bracket screw is still in.</summary>
+    BracketScrewIn,
+
+    /// <summary>The slot already holds a card.</summary>
+    SlotTaken,
+
+    /// <summary>The slot holds no card to work on.</summary>
+    SlotEmpty,
+
+    /// <summary>There is no accepted, open job to hand back.</summary>
+    NoOpenJob,
+}
+
+/// <summary>The words the message line shows for a <see cref="Refusal"/>.</summary>
+public static class Refusals
+{
+    /// <summary>The reason, as one short sentence for the player.</summary>
+    public static string Reason(this Refusal refusal) => refusal switch
+    {
+        Refusal.NotEnoughMoney => "not enough money",
+        Refusal.PowerMustBeOff => "the power must be off",
+        Refusal.CoverMustBeOff => "the cover must be off",
+        Refusal.DoesNotBoot => "the machine doesn't boot",
+        Refusal.PutOtherCardDown => "put the other card down first",
+        Refusal.BracketScrewIn => "the bracket screw is still in",
+        Refusal.SlotTaken => "the slot already holds a card",
+        Refusal.SlotEmpty => "there is no card in the slot",
+        Refusal.NoOpenJob => "there is no open job",
+        _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),
+    };
+}

@@ -6,7 +6,7 @@ is written. After that, each session checks the previous one (committed, pushed,
 before starting its own milestone. -->
 
 - **Change:** `changes/0006-first-customer/` ([spec](spec.md), [plan](plan.md))
-- **Branch:** `build/0006-first-customer` for M1; each milestone merges as its own PR (plan.md, Steps: "about 6 milestones, one PR each"), so later milestones are built on `build/0006-first-customer-m<n>`, cut from `origin/main` once the milestones they depend on have merged. Every milestone merges `origin/main` in before its PR. Merge commits only.
+- **Branch:** each milestone merges as its own PR (plan.md, Steps: "about 6 milestones, one PR each"), from `build/0006-first-customer-m<n>`, cut from `origin/main` once the milestones it depends on have merged. Only M6, whose PR marks the change done, comes from `build/0006-first-customer`: CI's plan-first check requires a PR from that branch to set `change.toml` to done. Every milestone merges `origin/main` in before its PR. Merge commits only.
 - **Built against:** `origin/main` at `9a25755` (14 Dec 2026, 0005 M1 #31 and M2 #33 merged)
 - **Coverage:** `make coverage`, run by `make test` (and so by `make local-check` and `make check`); Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than its figures on `origin/main` when each milestone starts (plan.md, Verification: "Core coverage stays at or above its current line and branch figures"); analyzer (`tests/Analyzers`): 90% lines, 80% branches, unchanged by this change. `tools/tone_check` (M4) is a console tool on Core's `ToneEnvelope`, whose logic is covered in Core; the tool itself is checked by `make audio`'s passing run and its silent self-test. `src/Game` has no line coverage (plan.md Descopes, approved).
 - **First demo:** after M2: the bench case shows the 386 AT badge, the big red rocker and the VGA card's bracket at the back, and the monitor and card models open in Godot. After M3 the game starts at the ticket and Accept puts the machine on the bench: the first playable step.
@@ -22,7 +22,7 @@ None.
 
 <!-- Status values: todo | in progress | done (<sha>, <date>, <N> tests, <coverage per suite>) | reopened (<reason>) -->
 
-**Schedule** (Kieron, 14 Dec 2026, approving the recommendations): M1 and M2 are built in parallel, M1 on `build/0006-first-customer`, M2 in its own worktree on `build/0006-first-customer-m2`, each with its own PR; both are light on CPU except M2's Blender run and in-engine tests, which go through `heavy`. M3 starts once M1, M2 and 0005 M3 (#35) have merged. 0006 keeps its code in new files; while 0005 M4 is open, each 0006 milestone that edits `Bench.cs`, `Hud` or `ScrewView` is agreed with the "0005 coding standards" session first, and whichever PR merges second merges main and resolves. M4, M5 and M6 follow in turn. Each milestone branch edits only its own section of this file and adds its own session-log line.
+**Schedule** (Kieron, 14 Dec 2026, approving the recommendations): M1 and M2 are built in parallel, M1 on `build/0006-first-customer-m1`, M2 in its own worktree on `build/0006-first-customer-m2`, each with its own PR; both are light on CPU except M2's Blender run and in-engine tests, which go through `heavy`. M3 starts once M1, M2 and 0005 M3 (#35) have merged. 0006 keeps its code in new files; while 0005 M4 is open, each 0006 milestone that edits `Bench.cs`, `Hud` or `ScrewView` is agreed with the "0005 coding standards" session first, and whichever PR merges second merges main and resolves. M4, M5 and M6 follow in turn. Each milestone branch edits only its own section of this file and adds its own session-log line.
 
 **Frame suites** (Kieron, 14 Dec 2026): `PanelsFramesTest` and `MonitorFramesTest` assert measured properties only (glyph height, contrast, more than one colour), with no reference image. If an existing frame suite's expectation moves because the accepted bench shows the monitor, it is fixed in the milestone that moves it, with any new reference made in CI.
 
@@ -30,7 +30,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M1. Core model and data
 
-- **Status:** todo
+- **Status:** done (091ab8b, 14 Dec 2026, 318 Core + 71 analyzer + 96 in-engine tests, Core 99.9% lines and 97.6% branches, analyzer 98.79% and 92.76%)
 - **Goal:** the whole shop loop as Core rules with xUnit tests: `ShopData` (the strict parser for `data/first_job.json`), `Card`, `IsaSlot`, `Machine`, `PostResult`, `BeepCode`, `FaultSet`, `Wallet`, `Stock`, `Hand`, `Job`, `Refusal`, `PostScreen`, `ToneEnvelope`, `SoundCue`, `SoundIds`, `SoundLog`, `Captions` and `CardLift`; `data/first_job.json` (start £50, pay £120, card £45, the beep patterns and tone lengths, our own POST text, a caption for every sound) and `docs/shop-data.md`.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC4; AC8 (partial: Core deduction and refusal), AC11 (partial: Core arithmetic), AC12 (partial: `JobTests`, booted-since-change), AC19 (partial: `FaultSetTests` and the parts in `MachineTests`), AC20 and AC21 (partial: `CaptionsTests`, `SoundLogTests`, `SoundIds` complete), AC16 (partial: every value parsed from data, with valid and invalid fixtures in `tests/Core/Fixtures/shop/`)
@@ -41,7 +41,7 @@ Commits within each milestone are small, one logical step each, and each builds 
   - `env -u GODOT -u GODOT_BIN make coverage` (Core at or above its starting figures and 90/80; `GodotAllowlistTests` pass)
   - `heavy make test` (the in-engine suites still pass; nothing in `src/Game` changes)
   - the PR's CI `make check` passes, then the PR merges
-- **Notes:**
+- **Notes:** the beep patterns, tone lengths, POST text and captions are in `data/first_job.json`; the BIOS text is our own ("Millbrook System ROM"). Beyond the plan's Refusal list, three reasons the guards needed: `SlotTaken`, `SlotEmpty` and `NoOpenJob` (so no guard fails silently). `BeepTimings`, `PostScript` and `MachineInfo` are small records of the parsed data. Core tests use `tests/Core/TestValues.cs` from 0005 and name their other literals, since PCS0001 is now on in `tests/Core`.
 
 ### M2. Assets
 
@@ -129,6 +129,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 ## Deviations from the plan
 
 - One PR per milestone, as plan.md's Steps say, rather than the skill's one PR for the whole build: the plan is the approved record of this. Engineer decides: no.
+- M1: `Refusal` has three reasons beyond plan.md's list, `SlotTaken`, `SlotEmpty` and `NoOpenJob`, because the guards for a second card on a taken slot, pulling from an empty slot and handing back with no open job need a reason, so no guard fails silently (plan.md, Approach: Refusal). The `Machine` guards take a `coverOff` bool, so Core's machine model doesn't depend on `CoverState`. Engineer decides: no.
 
 ## Flaky tests
 
@@ -138,4 +139,5 @@ None.
 
 - 14 Dec 2026: build plan drafted from plan.md (merged in #29), against `origin/main` at `9a25755`.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answers to its three questions.
+- 14 Dec 2026: M1 built (Core model and data) on `build/0006-first-customer`, in parallel with M2.
 - 14 Dec 2026: M2 (Assets) built in worktree `0006-m2` on `build/0006-first-customer-m2`; checks recorded in the milestone notes.

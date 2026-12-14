@@ -1,0 +1,206 @@
+using System;
+using System.IO;
+using Xunit;
+
+namespace PcShop.Core.Tests;
+
+public class ShopDataTests
+{
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+    }
+
+    private static string Read(params string[] path) => File.ReadAllText(Path.Combine([RepoRoot(), .. path]));
+
+    private static ShopData Shipped() => ShopData.Parse(Read("data", "first_job.json")).Value;
+
+    private static ModelDataResult<ShopData> Invalid(string name) =>
+        ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "invalid", name + ".json"));
+
+    [Fact]
+    public void The_shipped_data_is_valid_and_holds_the_job_the_spec_describes()
+    {
+        const int StartMoney = 50;
+        const int Pay = 120;
+        const int CardPrice = 45;
+        const int Year = 1989;
+        var data = Shipped();
+        Assert.Equal(StartMoney, data.StartMoney);
+        Assert.Equal(Pay, data.Pay);
+        Assert.Equal(CardPrice, data.Card.Price);
+        Assert.Equal(new MachineInfo("386 AT", Year), data.Machine);
+        Assert.Equal("won't show a picture", data.Complaint);
+        Assert.Equal("-..", data.Beeps.PatternFor(BeepKind.VideoFault));
+        Assert.Equal(".", data.Beeps.PatternFor(BeepKind.GoodBoot));
+        Assert.Equal(@"C:\>", data.Post.Prompt);
+    }
+
+    [Fact]
+    public void The_start_money_covers_the_card_and_the_pay_is_more_than_the_card_costs()
+    {
+        var data = Shipped();
+        Assert.True(data.StartMoney >= data.Card.Price);
+        Assert.True(data.Pay > data.Card.Price);
+    }
+
+    [Fact]
+    public void The_alternative_fixture_changes_every_value_the_game_must_follow()
+    {
+        var shipped = Shipped();
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value;
+        Assert.NotEqual(shipped.StartMoney, alt.StartMoney);
+        Assert.NotEqual(shipped.Pay, alt.Pay);
+        Assert.NotEqual(shipped.Card.Price, alt.Card.Price);
+        Assert.NotEqual(shipped.Beeps.VideoPattern, alt.Beeps.VideoPattern);
+        Assert.NotEqual(shipped.Beeps.GoodPattern, alt.Beeps.GoodPattern);
+        Assert.NotEqual(shipped.Post.Prompt, alt.Post.Prompt);
+        Assert.NotEqual(shipped.Post.Lines, alt.Post.Lines);
+        Assert.Equal("♪ weird music ♪", alt.CueFor(SoundIds.Click).Caption);
+    }
+
+    [Fact]
+    public void Every_sound_id_has_a_caption_in_the_data()
+    {
+        var data = Shipped();
+        Assert.All(SoundIds.All, id => Assert.False(string.IsNullOrWhiteSpace(data.CueFor(id).Caption)));
+        Assert.Equal(SoundIds.BeepVideo, data.CueFor(BeepKind.VideoFault).Id);
+        Assert.Equal(SoundIds.BeepGood, data.CueFor(BeepKind.GoodBoot).Id);
+    }
+
+    [Fact]
+    public void An_unknown_sound_id_is_an_error_to_ask_for()
+    {
+        Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => Shipped().CueFor("honk"));
+        Assert.Throws<ArgumentNullException>(() => Shipped().CueFor((string)null!));
+    }
+
+    [Fact]
+    public void A_beep_kind_without_a_pattern_is_an_error()
+    {
+        const int Undefined = -1;
+        Assert.Throws<ArgumentOutOfRangeException>(() => Shipped().Beeps.PatternFor((BeepKind)Undefined));
+    }
+
+    [Theory]
+    [InlineData("missing_customer", "missing 'customer'")]
+    [InlineData("missing_money_pay", "missing 'money.pay'")]
+    [InlineData("missing_sound_caption", "missing 'sounds.beep.video.caption'")]
+    [InlineData("missing_sound", "missing 'sounds.click'")]
+    [InlineData("unknown_root_key", "unknown key 'extra'")]
+    [InlineData("unknown_sound", "unknown key 'sounds.honk'")]
+    [InlineData("unknown_nested_key", "unknown key 'post.extra'")]
+    [InlineData("customer_not_text", "'customer' must be a text")]
+    [InlineData("customer_blank", "'customer' must not be empty")]
+    [InlineData("pay_fractional", "'money.pay' must be a whole number")]
+    [InlineData("pay_zero", "'money.pay' must be more than 0")]
+    [InlineData("start_negative", "'money.start' must not be negative")]
+    [InlineData("price_zero", "'card.price' must be more than 0")]
+    [InlineData("year_text", "'machine.year' must be a whole number")]
+    [InlineData("year_huge", "'machine.year' must be a whole number")]
+    [InlineData("pattern_bad_symbol", "'beeps.patterns.video' must be made of")]
+    [InlineData("pattern_empty", "'beeps.patterns.ok' must not be empty")]
+    [InlineData("long_ms_zero", "'beeps.longMs' must be more than 0")]
+    [InlineData("count_seconds_zero", "'post.countSeconds' must be a number more than 0")]
+    [InlineData("count_seconds_text", "'post.countSeconds' must be a number")]
+    [InlineData("memory_line_no_placeholder", "'post.memoryLine' must contain {kb}")]
+    [InlineData("lines_empty", "'post.lines' must hold at least one text")]
+    [InlineData("lines_not_list", "'post.lines' must be a list of texts")]
+    [InlineData("lines_item_not_text", "'post.lines[1]' must be a non-empty text")]
+    [InlineData("machine_not_object", "'machine' must be an object")]
+    [InlineData("sound_caption_blank", "'sounds.click.caption' must not be empty")]
+    [InlineData("not_json", "not valid JSON")]
+    [InlineData("not_an_object", "must be one JSON object")]
+    public void Each_invalid_fixture_is_refused_with_an_error_that_names_its_key(string fixture, string expected)
+    {
+        var result = Invalid(fixture);
+        Assert.False(result.IsValid);
+        Assert.Contains(expected, result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Reading_the_value_of_a_refused_parse_throws()
+    {
+        Assert.Throws<InvalidOperationException>(() => Invalid("missing_customer").Value);
+    }
+
+    [Fact]
+    public void A_null_text_is_a_programming_error()
+    {
+        Assert.Throws<ArgumentNullException>(() => ShopData.Parse(null!));
+    }
+}
+
+public class PostScreenTests
+{
+    private const int MemoryKb = 4096;
+    private const double CountSeconds = 2.0;
+    private const double LineSeconds = 0.5;
+    private const double MidCount = 0.5; // the share of the count done at one moment
+    private const double EarlyCount = 0.25; // a share done earlier than MidCount
+    private const double Margin = 0.01; // just past an instant, clear of rounding
+    private const string Prompt = @"C:\>";
+    private static readonly string[] Texts = ["first line", "second line"];
+
+    private static PostScreen Screen() => new(new PostScript(MemoryKb, CountSeconds, LineSeconds, "Memory: {kb} KB", Texts, Prompt));
+
+    private static double AfterLines(int lines) => CountSeconds + (lines * LineSeconds);
+
+    private static string Counted(int kb) => $"Memory: {kb} KB";
+
+    [Theory]
+    [InlineData(-1.0)]
+    [InlineData(double.NaN)]
+    public void Nothing_is_shown_before_the_boot(double seconds)
+    {
+        Assert.Empty(Screen().LinesAt(seconds));
+    }
+
+    [Fact]
+    public void The_count_starts_at_zero_and_rises_while_it_runs()
+    {
+        var screen = Screen();
+        Assert.Equal([Counted(0)], screen.LinesAt(0));
+        var halfway = screen.LinesAt(CountSeconds * MidCount);
+        Assert.Equal([Counted((int)(MemoryKb * MidCount))], halfway);
+        var earlier = screen.LinesAt(CountSeconds * EarlyCount);
+        Assert.True(string.CompareOrdinal(earlier[0], halfway[0]) < 0);
+    }
+
+    [Fact]
+    public void When_the_count_ends_the_lines_appear_one_by_one_then_the_prompt()
+    {
+        var screen = Screen();
+        var during = screen.LinesAt(CountSeconds - Margin);
+        Assert.Single(during);
+        Assert.NotEqual(Counted(MemoryKb), during[0]);
+        Assert.Equal([Counted(MemoryKb)], screen.LinesAt(CountSeconds));
+        Assert.Equal([Counted(MemoryKb), Texts[0]], screen.LinesAt(AfterLines(1)));
+        Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length)));
+        Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length) + Margin));
+        Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1], Prompt], screen.LinesAt(AfterLines(Texts.Length + 1)));
+    }
+
+    [Fact]
+    public void The_screen_stays_complete_however_long_it_is_left()
+    {
+        var last = Screen().LinesAt(double.MaxValue);
+        Assert.Equal(Prompt, last[^1]);
+        Assert.Equal(Counted(MemoryKb), last[0]);
+    }
+
+    [Fact]
+    public void A_script_that_cannot_run_is_refused()
+    {
+        Assert.Throws<ArgumentNullException>(() => new PostScreen(null!));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PostScreen(new PostScript(0, CountSeconds, LineSeconds, "{kb}", Texts, Prompt)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PostScreen(new PostScript(MemoryKb, 0, LineSeconds, "{kb}", Texts, Prompt)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PostScreen(new PostScript(MemoryKb, CountSeconds, 0, "{kb}", Texts, Prompt)));
+    }
+}

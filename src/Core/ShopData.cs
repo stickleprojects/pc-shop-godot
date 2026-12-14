@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+
+namespace PcShop.Core;
+
+/// <summary>The machine's name and year as the ticket says them.</summary>
+/// <param name="Name">For example the model name on the case's badge.</param>
+/// <param name="Year">The year the machine is from.</param>
+public sealed record MachineInfo(string Name, int Year);
+
+/// <summary>The one item on the stock panel.</summary>
+/// <param name="Name">What the panel calls it.</param>
+/// <param name="Price">The price in pounds.</param>
+public sealed record StockItem(string Name, int Price);
+
+/// <summary>The beep codes: how long the tones last, and the pattern of each code.</summary>
+/// <param name="Timings">Tone and gap lengths.</param>
+/// <param name="VideoPattern">The video fault's code, long and short symbols (<see cref="BeepCode"/>).</param>
+/// <param name="GoodPattern">The good boot's code.</param>
+public sealed record BeepSettings(BeepTimings Timings, string VideoPattern, string GoodPattern)
+{
+    /// <summary>The pattern of one beep code.</summary>
+    public string PatternFor(BeepKind kind) => kind switch
+    {
+        BeepKind.VideoFault => VideoPattern,
+        BeepKind.GoodBoot => GoodPattern,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "a beep code without a pattern"),
+    };
+}
+
+/// <summary>
+/// Everything the first job takes from data/first_job.json (R12, R16): the customer and the ticket, the money, the one stock item,
+/// the beep codes, the POST screen and the caption of every sound. <see cref="Parse"/> is the format's schema (docs/shop-data.md):
+/// every key is checked, a missing or unknown key is an error, and each error names its key.
+/// </summary>
+public sealed class ShopData
+{
+    private readonly IReadOnlyDictionary<string, string> _captions;
+
+    private ShopData(
+        string customer,
+        MachineInfo machine,
+        string complaint,
+        int startMoney,
+        int pay,
+        StockItem card,
+        BeepSettings beeps,
+        PostScript post,
+        IReadOnlyDictionary<string, string> captions)
+    {
+        Customer = customer;
+        Machine = machine;
+        Complaint = complaint;
+        StartMoney = startMoney;
+        Pay = pay;
+        Card = card;
+        Beeps = beeps;
+        Post = post;
+        _captions = captions;
+    }
+
+    /// <summary>The customer's name.</summary>
+    public string Customer { get; }
+
+    /// <summary>The machine on the ticket.</summary>
+    public MachineInfo Machine { get; }
+
+    /// <summary>What the customer says is wrong.</summary>
+    public string Complaint { get; }
+
+    /// <summary>The money the player starts with, in pounds.</summary>
+    public int StartMoney { get; }
+
+    /// <summary>What the job pays, in pounds.</summary>
+    public int Pay { get; }
+
+    /// <summary>The working VGA card on the stock panel.</summary>
+    public StockItem Card { get; }
+
+    /// <summary>The beep codes.</summary>
+    public BeepSettings Beeps { get; }
+
+    /// <summary>The POST screen.</summary>
+    public PostScript Post { get; }
+
+    /// <summary>The cue for a sound id, with its caption from the data; throws for an id the data does not know (<see cref="SoundIds"/>).</summary>
+    public SoundCue CueFor(string soundId)
+    {
+        ArgumentNullException.ThrowIfNull(soundId);
+        return _captions.TryGetValue(soundId, out var caption)
+            ? new SoundCue(soundId, caption)
+            : throw new KeyNotFoundException($"the data has no sound '{soundId}'");
+    }
+
+    /// <summary>The cue for a POST beep code.</summary>
+    public SoundCue CueFor(BeepKind kind) => CueFor(SoundIds.For(kind));
+
+    /// <summary>Reads and checks the data text: the data, or the first error found, naming its key.</summary>
+    public static ModelDataResult<ShopData> Parse(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return ModelDataResult<ShopData>.Ok(Read(ShopJson.Root(document.RootElement)));
+        }
+        catch (ShopDataException e)
+        {
+            return ModelDataResult<ShopData>.Fail(e.Message);
+        }
+        catch (JsonException e)
+        {
+            return ModelDataResult<ShopData>.Fail($"the data is not valid JSON: {e.Message}");
+        }
+    }
+
+    private static ShopData Read(ShopJson root)
+    {
+        var customer = root.Text("customer");
+        var machineJson = root.Object("machine");
+        var machine = new MachineInfo(machineJson.Text("name"), machineJson.PositiveWholeNumber("year"));
+        machineJson.End();
+        var complaint = root.Text("complaint");
+        var moneyJson = root.Object("money");
+        var start = moneyJson.NonNegativeWholeNumber("start");
+        var pay = moneyJson.PositiveWholeNumber("pay");
+        moneyJson.End();
+        var cardJson = root.Object("card");
+        var card = new StockItem(cardJson.Text("name"), cardJson.PositiveWholeNumber("price"));
+        cardJson.End();
+        var beeps = ReadBeeps(root.Object("beeps"));
+        var post = ReadPost(root.Object("post"));
+        var captions = ReadCaptions(root.Object("sounds"));
+        root.End();
+        return new ShopData(customer, machine, complaint, start, pay, card, beeps, post, captions);
+    }
+
+    private static BeepSettings ReadBeeps(ShopJson beeps)
+    {
+        var timings = new BeepTimings(beeps.PositiveWholeNumber("longMs"), beeps.PositiveWholeNumber("shortMs"), beeps.PositiveWholeNumber("gapMs"));
+        var patterns = beeps.Object("patterns");
+        var video = Pattern(patterns, "video");
+        var good = Pattern(patterns, "ok");
+        patterns.End();
+        beeps.End();
+        return new BeepSettings(timings, video, good);
+    }
+
+    private static string Pattern(ShopJson patterns, string key)
+    {
+        var pattern = patterns.Text(key);
+        return BeepCode.IsValidPattern(pattern)
+            ? pattern
+            : throw new ShopDataException($"'beeps.patterns.{key}' must be made of '{BeepCode.LongSymbol}' (long) and '{BeepCode.ShortSymbol}' (short)");
+    }
+
+    private static PostScript ReadPost(ShopJson post)
+    {
+        var memoryKb = post.PositiveWholeNumber("memoryKb");
+        var countSeconds = post.PositiveNumber("countSeconds");
+        var lineSeconds = post.PositiveNumber("lineSeconds");
+        var memoryLine = post.Text("memoryLine");
+        if (!memoryLine.Contains(PostScreen.KbPlaceholder, StringComparison.Ordinal))
+        {
+            throw new ShopDataException($"'post.memoryLine' must contain {PostScreen.KbPlaceholder}, where the count goes");
+        }
+
+        var lines = post.Texts("lines");
+        var prompt = post.Text("prompt");
+        post.End();
+        return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt);
+    }
+
+    private static Dictionary<string, string> ReadCaptions(ShopJson sounds)
+    {
+        var captions = new Dictionary<string, string>();
+        foreach (var id in SoundIds.All)
+        {
+            var sound = sounds.Object(id);
+            captions[id] = sound.Text("caption");
+            sound.End();
+        }
+
+        sounds.End();
+        return captions;
+    }
+}
