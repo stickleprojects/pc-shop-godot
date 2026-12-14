@@ -90,7 +90,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M4. Power, monitor and sound
 
-- **Status:** PR open (#48)
+- **Status:** in progress
 - **Goal:** `PowerSwitch` (select-tool click toggles power, plays the POST result's cue, starts the monitor); `MonitorView` (a `SubViewport` on the `screen` mesh showing `PostScreen.LinesAt`); `SoundPlayer` (logs `[sound] <id>: <caption>` and records `SoundLog` before playing, whatever the audio state; shows captions when the option is on); the captions toggle in the pause menu, on by default; the cover click moved onto `SoundPlayer`; `make audio` (`tools/tests/audio_test.sh`, `tests/Game/Support/audio_driver.tscn`, `tools/tone_check/`, PulseAudio in `tools/ci_packages.sh`, a CI job), run by `make check`.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC5, AC6, AC10, AC20, AC21, AC22
@@ -135,7 +135,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M4. Power, monitor and sound
 
-- **Status:** PR open (#48)
+- **Status:** in progress
 - **Goal:** `PowerSwitch` (select-tool click toggles power, plays the POST result's cue, starts the monitor); `MonitorView` (a `SubViewport` on the `screen` mesh showing `PostScreen.LinesAt`); `SoundPlayer` (logs `[sound] <id>: <caption>` and records `SoundLog` before playing, whatever the audio state; shows captions when the option is on); the captions toggle in the pause menu, on by default; the cover click moved onto `SoundPlayer`; `make audio` (`tools/tests/audio_test.sh`, `tests/Game/Support/audio_driver.tscn`, `tools/tone_check/`, PulseAudio in `tools/ci_packages.sh`, a CI job), run by `make check`.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC5, AC6, AC10, AC20, AC21, AC22
