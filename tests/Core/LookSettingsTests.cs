@@ -5,19 +5,26 @@ namespace PcShop.Core.Tests;
 
 public class LookSettingsTests
 {
+    // A number of colour levels inside the allowed range of 2 to 256, and another one.
+    private const long Levels = 8;
+    private const long FewerLevels = 4;
+
+    // A value no ColourMode has.
+    private const int NoSuchMode = 99;
+
     [Fact]
     public void Palette_mode_is_read()
     {
-        var result = LookSettings.Parse("palette", 8);
+        var result = LookSettings.Parse("palette", Levels);
         Assert.True(result.IsValid);
         Assert.Equal(ColourMode.Palette, result.Value.Mode);
-        Assert.Equal(8, result.Value.PosteriseLevels);
+        Assert.Equal(Levels, result.Value.PosteriseLevels);
     }
 
     [Fact]
     public void Posterise_mode_is_read()
     {
-        Assert.Equal(ColourMode.Posterise, LookSettings.Parse("posterise", 4).Value.Mode);
+        Assert.Equal(ColourMode.Posterise, LookSettings.Parse("posterise", FewerLevels).Value.Mode);
     }
 
     [Theory]
@@ -27,7 +34,7 @@ public class LookSettingsTests
     [InlineData("sepia")]
     public void An_unknown_mode_is_refused_by_name(string? mode)
     {
-        var result = LookSettings.Parse(mode, 8);
+        var result = LookSettings.Parse(mode, Levels);
         Assert.False(result.IsValid);
         Assert.Contains(LookSettings.ModeSetting, result.Error, StringComparison.Ordinal);
     }
@@ -57,13 +64,13 @@ public class LookSettingsTests
     {
         foreach (var mode in Enum.GetValues<ColourMode>())
         {
-            Assert.Equal(mode, LookSettings.Parse(LookSettings.ModeName(mode), 8).Value.Mode);
+            Assert.Equal(mode, LookSettings.Parse(LookSettings.ModeName(mode), Levels).Value.Mode);
         }
     }
 
     [Fact]
     public void A_mode_that_does_not_exist_has_no_name()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => LookSettings.ModeName((ColourMode)99));
+        Assert.Throws<ArgumentOutOfRangeException>(() => LookSettings.ModeName((ColourMode)NoSuchMode));
     }
 }
