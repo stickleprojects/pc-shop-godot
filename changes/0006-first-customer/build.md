@@ -30,7 +30,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M1. Core model and data
 
-- **Status:** todo
+- **Status:** done (see the PR for the merge sha, 14 Dec 2026, 318 Core + 71 analyzer + 96 in-engine tests, Core 99.9% lines and 97.6% branches, analyzer 98.79% and 92.76%)
 - **Goal:** the whole shop loop as Core rules with xUnit tests: `ShopData` (the strict parser for `data/first_job.json`), `Card`, `IsaSlot`, `Machine`, `PostResult`, `BeepCode`, `FaultSet`, `Wallet`, `Stock`, `Hand`, `Job`, `Refusal`, `PostScreen`, `ToneEnvelope`, `SoundCue`, `SoundIds`, `SoundLog`, `Captions` and `CardLift`; `data/first_job.json` (start £50, pay £120, card £45, the beep patterns and tone lengths, our own POST text, a caption for every sound) and `docs/shop-data.md`.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC4; AC8 (partial: Core deduction and refusal), AC11 (partial: Core arithmetic), AC12 (partial: `JobTests`, booted-since-change), AC19 (partial: `FaultSetTests` and the parts in `MachineTests`), AC20 and AC21 (partial: `CaptionsTests`, `SoundLogTests`, `SoundIds` complete), AC16 (partial: every value parsed from data, with valid and invalid fixtures in `tests/Core/Fixtures/shop/`)
@@ -41,7 +41,7 @@ Commits within each milestone are small, one logical step each, and each builds 
   - `env -u GODOT -u GODOT_BIN make coverage` (Core at or above its starting figures and 90/80; `GodotAllowlistTests` pass)
   - `heavy make test` (the in-engine suites still pass; nothing in `src/Game` changes)
   - the PR's CI `make check` passes, then the PR merges
-- **Notes:**
+- **Notes:** the beep patterns, tone lengths, POST text and captions are in `data/first_job.json`; the BIOS text is our own ("Millbrook System ROM"). Beyond the plan's Refusal list, three reasons the guards needed: `SlotTaken`, `SlotEmpty` and `NoOpenJob` (so no guard fails silently). `BeepTimings`, `PostScript` and `MachineInfo` are small records of the parsed data. Core tests use `tests/Core/TestValues.cs` from 0005 and name their other literals, since PCS0001 is now on in `tests/Core`.
 
 ### M2. Assets
 
@@ -131,3 +131,4 @@ None.
 
 - 14 Dec 2026: build plan drafted from plan.md (merged in #29), against `origin/main` at `9a25755`.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answers to its three questions.
+- 14 Dec 2026: M1 built (Core model and data) on `build/0006-first-customer`, in parallel with M2.
