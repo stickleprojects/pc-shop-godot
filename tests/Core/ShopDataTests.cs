@@ -142,11 +142,15 @@ public class PostScreenTests
     private const int MemoryKb = 4096;
     private const double CountSeconds = 2.0;
     private const double LineSeconds = 0.5;
+    private const double MidCount = 0.5; // the share of the count done at one moment
+    private const double EarlyCount = 0.25; // a share done earlier than MidCount
     private const double Margin = 0.01; // just past an instant, clear of rounding
     private const string Prompt = @"C:\>";
     private static readonly string[] Texts = ["first line", "second line"];
 
     private static PostScreen Screen() => new(new PostScript(MemoryKb, CountSeconds, LineSeconds, "Memory: {kb} KB", Texts, Prompt));
+
+    private static double AfterLines(int lines) => CountSeconds + (lines * LineSeconds);
 
     private static string Counted(int kb) => $"Memory: {kb} KB";
 
@@ -163,9 +167,9 @@ public class PostScreenTests
     {
         var screen = Screen();
         Assert.Equal([Counted(0)], screen.LinesAt(0));
-        var halfway = screen.LinesAt(CountSeconds / 2);
-        Assert.Equal([Counted(MemoryKb / 2)], halfway);
-        var earlier = screen.LinesAt(CountSeconds / 4);
+        var halfway = screen.LinesAt(CountSeconds * MidCount);
+        Assert.Equal([Counted((int)(MemoryKb * MidCount))], halfway);
+        var earlier = screen.LinesAt(CountSeconds * EarlyCount);
         Assert.True(string.CompareOrdinal(earlier[0], halfway[0]) < 0);
     }
 
@@ -177,10 +181,10 @@ public class PostScreenTests
         Assert.Single(during);
         Assert.NotEqual(Counted(MemoryKb), during[0]);
         Assert.Equal([Counted(MemoryKb)], screen.LinesAt(CountSeconds));
-        Assert.Equal([Counted(MemoryKb), Texts[0]], screen.LinesAt(CountSeconds + LineSeconds));
-        Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(CountSeconds + (2 * LineSeconds)));
-        Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(CountSeconds + (2 * LineSeconds) + Margin));
-        Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1], Prompt], screen.LinesAt(CountSeconds + (3 * LineSeconds)));
+        Assert.Equal([Counted(MemoryKb), Texts[0]], screen.LinesAt(AfterLines(1)));
+        Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length)));
+        Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length) + Margin));
+        Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1], Prompt], screen.LinesAt(AfterLines(Texts.Length + 1)));
     }
 
     [Fact]
