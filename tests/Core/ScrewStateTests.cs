@@ -211,8 +211,8 @@ public class ScrewStateTests
         Assert.Equal(1, removed);
     }
 
-    // A hold setting far longer than the setting's range allows.
-    private const double OutOfRangeHold = 5.0;
+    // A hold setting beyond the longest the setting's range allows.
+    private const double OutOfRangeHold = ScrewState.MaxHoldSeconds + JustOutside;
 
     // A fraction of a full hold: more than nothing and short of the screw coming out.
     private const double PartOfHold = 0.5;
