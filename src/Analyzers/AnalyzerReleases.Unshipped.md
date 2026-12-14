@@ -8,3 +8,4 @@ Rule ID | Category | Severity | Notes
 PCS0001 | Standards | Error | Magic number: a numeric literal other than 0, 1 and -1 outside a named constant
 PCS0002 | Standards | Error | Raw wait: ISceneRunner.AwaitMillis called outside tests/Game/Support/Wait.cs
 PCS0003 | Standards | Error | Direct lookup: FindChild, GetNode and the like called in a test outside tests/Game/Support/Nodes.cs
+PCS0004 | Standards | Error | Undocumented helper: a non-private member without an XML doc comment in tests/Game/Support/
