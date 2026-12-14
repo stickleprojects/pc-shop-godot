@@ -23,8 +23,10 @@ public class FpsCounterTests
     // A little more time, to start the next window with.
     private const double JustAfterWindow = 0.01;
 
-    // A frame rate that does not divide the window interval into a whole number of frames.
-    private const int OddRate = 163;
+    // A frame rate that does not divide the window interval into a whole number of frames: a known rate (the bar's minimum)
+    // moved off it by an offset, which leaves the window a part of a frame over.
+    private const int RateOffset = 1;
+    private const int OddRate = (int)FrameStats.MinimumAverageFps + RateOffset;
 
     // What the counter's text says for a rate and a frame time: the rate rounded, the frame time to a tenth of a millisecond.
     private static string Shown(double fps, double frameMs)
