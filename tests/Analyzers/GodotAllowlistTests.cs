@@ -9,9 +9,9 @@ namespace PcShop.Analyzers.Tests;
 public class GodotAllowlistTests
 {
     private const string Stub =
-        "namespace Godot { public class Node { public static int Count; public void Free() { } } public static class GD { public static void Print(string s) { } } "
+        "namespace Godot { public class Node { public static int Count; public void Free() { } } public static class GD { public static void Print(string s) { } public static T Load<T>() => default; } "
         + "public struct Vector3 { public static Vector3 Zero; public float Length() => 0; } public struct Aabb { } "
-        + "namespace Collections { public class Array { } } }\n";
+        + "namespace Collections { public class Array { } public class Array<T> { } } }\n";
 
     private static Task Run(string path, string body) =>
         Check.Run<GodotAllowlistAnalyzer>(path, "using Godot;\nclass C { " + body + " }\n" + Stub);
@@ -32,6 +32,18 @@ public class GodotAllowlistTests
     [Fact]
     public Task A_qualified_name_is_flagged_on_the_type() =>
         Run("src/Core/A.cs", "void M() { Godot.{|PCS0005:Node|} n = null; var c = new Godot.Collections.{|PCS0005:Array|}(); }");
+
+    [Fact]
+    public Task A_generic_godot_type_is_flagged() =>
+        Check.Run<GodotAllowlistAnalyzer>(
+            "src/Core/A.cs",
+            "using Godot.Collections;\nclass C { Godot.Collections.{|PCS0005:Array|}<int> a; {|PCS0005:Array|}<int> b; }\n" + Stub);
+
+    [Fact]
+    public Task A_generic_godot_method_is_reported_once_on_its_type_or_alone() =>
+        Check.Run<GodotAllowlistAnalyzer>(
+            "src/Core/A.cs",
+            "using static Godot.{|PCS0005:GD|};\nclass C { int M() => Godot.{|PCS0005:GD|}.Load<int>() + {|PCS0005:Load|}<int>(); }\n" + Stub);
 
     [Fact]
     public Task A_member_of_a_forbidden_type_is_reported_once_on_the_type() =>

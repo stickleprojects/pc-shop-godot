@@ -1,0 +1,4 @@
+number = "0004"
+slug = "0004-ci-cache"
+title = "Cache the Godot download and NuGet packages in CI"
+status = "done"
