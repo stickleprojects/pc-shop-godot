@@ -25,6 +25,10 @@ public partial class Bench : Node3D
     private Node3D[]? _pickRoots;
     private Node3D? _caseModel;
     private CameraRig? _camera;
+    private Node3D? _monitor;
+    private Node3D? _slotCard;
+    private Node3D? _restCard;
+    private PartPicker? _picker;
     private readonly List<ScrewView> _screws = new();
 
     /// <summary>The group the cover is in.</summary>
@@ -38,6 +42,26 @@ public partial class Bench : Node3D
 
     /// <summary>The fixed part of the bench's props: what is put down off the turntable (the cover in the background) is a child of this, so turning the case leaves it still.</summary>
     public Node3D Stage => _stage!;
+
+    /// <summary>
+    /// True when the bench accepts the job as soon as it is ready, so the machine is on the bench from the start. The game's own
+    /// scene leaves it false (it starts at the ticket); the test scene <c>accepted_bench.tscn</c> sets it, so the suites that
+    /// work on the case need not click Accept first.
+    /// </summary>
+    [Export]
+    public bool AcceptOnReady { get; set; }
+
+    /// <summary>The first job's state: the money, the stock, the job and the machine.</summary>
+    public Shop Shop { get; private set; } = null!;
+
+    /// <summary>The monitor on the bench, hidden until the job is accepted.</summary>
+    public Node3D Monitor => _monitor!;
+
+    /// <summary>The card in the case's slot.</summary>
+    public Node3D SlotCard => _slotCard!;
+
+    /// <summary>The card model on the loose-card rest spot; visible while the hand holds a card.</summary>
+    public Node3D RestCard => _restCard!;
 
     /// <summary>The roots the picker looks under: the turntable and the stage.</summary>
     public Node3D[] PickRoots => _pickRoots ??= new[] { _turntable!, _stage! };
@@ -61,13 +85,44 @@ public partial class Bench : Node3D
         var hud = GetNode<Hud>("Hud");
         hud.Tray.Setup(screws);
         ApplyModelData();
+        SetUpShop(benchModel, hud);
 
         var outlines = GetNode<Outlines>("Outlines");
         outlines.Watch(_camera);
         var picker = GetNode<PartPicker>("PartPicker");
         picker.Setup(this, _camera, hud, outlines);
+        _picker = picker;
         GetNode<Screwdriver>("Screwdriver").Setup(picker, hud);
         SetUpCover(cover, benchModel, picker, hud);
+    }
+
+    // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
+    private void SetUpShop(Node3D benchModel, Hud hud)
+    {
+        Shop = Shop.Open(ShopLoader.Load());
+        hud.Setup(Shop);
+        _slotCard = BenchProps.FitCard(CaseBody);
+        _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
+        _restCard = BenchProps.PlaceRestCard(benchModel, _stage!);
+        Shop.Hand.Changed += () => _restCard.Visible = Shop.Hand.Held is not null;
+        Shop.Job.Changed += ShowMachine;
+        ShowMachine();
+        if (AcceptOnReady)
+        {
+            Shop.Job.Accept();
+        }
+    }
+
+    // Shows the case and the monitor once the job is accepted; the picker primes its overlay on them as it did on the case at load.
+    private void ShowMachine()
+    {
+        var accepted = Shop.Job.State != JobState.Offered;
+        _turntable!.Visible = accepted;
+        _monitor!.Visible = accepted;
+        if (accepted)
+        {
+            _picker?.Reprime();
+        }
     }
 
     /// <summary>The state and view of the cover.</summary>
