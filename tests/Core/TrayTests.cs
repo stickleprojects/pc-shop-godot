@@ -7,27 +7,32 @@ namespace PcShop.Core.Tests;
 
 public class TrayTests
 {
+    // A tray's capacity, a small one that a test fills, and a larger one, with room for the two parts the test puts in.
+    private const int Capacity = 5;
+    private const int SmallCapacity = 2;
+    private const int LargerCapacity = 3;
+
     [Fact]
     public void A_new_tray_is_empty_and_says_so()
     {
-        var tray = new Tray(5);
+        var tray = new Tray(Capacity);
         Assert.Equal(0, tray.Count);
-        Assert.Equal(5, tray.Capacity);
+        Assert.Equal(Capacity, tray.Capacity);
         Assert.Equal("Tray: 0", tray.Text);
     }
 
     [Fact]
     public void Adding_counts_up_to_the_capacity_and_raises_Changed()
     {
-        var tray = new Tray(2);
+        var tray = new Tray(SmallCapacity);
         var seen = new List<int>();
         tray.Changed += seen.Add;
         Assert.True(tray.Add());
         Assert.True(tray.Add());
         Assert.False(tray.Add());
-        Assert.Equal(2, tray.Count);
+        Assert.Equal(SmallCapacity, tray.Count);
         Assert.Equal("Tray: 2", tray.Text);
-        Assert.Equal(new[] { 1, 2 }, seen);
+        Assert.Equal(new[] { 1, SmallCapacity }, seen);
     }
 
     [Fact]
@@ -45,7 +50,7 @@ public class TrayTests
     [Fact]
     public void Taking_one_out_counts_down_to_empty_and_raises_Changed()
     {
-        var tray = new Tray(3);
+        var tray = new Tray(LargerCapacity);
         tray.Add();
         tray.Add();
         var seen = new List<int>();
