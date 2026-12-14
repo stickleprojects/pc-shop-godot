@@ -15,17 +15,20 @@ internal static class BenchHelpers
     /// <summary>The game's main scene, the one the bench tests load.</summary>
     public const string MainScene = "res://scenes/main.tscn";
 
-    // Chosen, not derived: how far in from the tool bar's edge a point must be to count as clear of the bar.
-    private const float ToolbarClearance = 8;
-
-    // Chosen, not derived: the step a turn takes, so each one brings a different side of the case into view.
-    private const float ScrewSearchTurn = 90;
-
-    // A triangle of a mesh's face list is this many vertices.
-    private const int VerticesPerTriangle = 3;
+    /// <summary>How far, in pixels, a point must be from the tool bar's edge to count as clear of the bar.</summary>
+    public const float ToolbarClearance = 8;
 
     /// <summary>The degrees in a full turn.</summary>
     public const float CircleDegrees = 360;
+
+    /// <summary>The sides of the case a player turns it through to see all round: front, back and the two ends.</summary>
+    public const int SidesOfCase = 4;
+
+    /// <summary>The turn that brings the next side of the case into view.</summary>
+    public const float SideTurnDegrees = CircleDegrees / SidesOfCase;
+
+    /// <summary>The vertices of one triangle in a mesh's face list.</summary>
+    public const int VerticesPerTriangle = 3;
 
     /// <summary>
     /// The longest a cover trip is waited for: the eye easing out (<see cref="OrbitView.EaseSeconds"/>), the cover's
@@ -191,7 +194,7 @@ internal static class BenchHelpers
     public static async Task<Vector2?> ShowScrew(ISceneRunner runner, Node3D screw)
     {
         // the starting view and a look after each turn all the way round the case
-        var looks = (int)(CircleDegrees / ScrewSearchTurn) + 1;
+        var looks = SidesOfCase + 1;
         for (var turn = 0; turn < looks; turn++)
         {
             if (PointOn(runner, screw) is { } at)
@@ -199,7 +202,7 @@ internal static class BenchHelpers
                 return at;
             }
 
-            await TurnBy(runner, ScrewSearchTurn);
+            await TurnBy(runner, SideTurnDegrees);
         }
 
         return null;

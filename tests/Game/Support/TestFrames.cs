@@ -14,6 +14,12 @@ internal static class TestFrames
     /// <summary>The frame as a size, for the checks that clip to it or read its pixels.</summary>
     public static readonly Vector2I Size = new(Width, Height);
 
+    /// <summary>The lowest whole multiple of the frame the window may be: the smallest the retro look still reads well at.</summary>
+    public const int LowestMultiple = 2;
+
+    /// <summary>The share of the frame's width or height from which its far side (right or bottom) begins.</summary>
+    public const float FarSideFrom = 0.5f;
+
     /// <summary>
     /// Frames let pass after input, so the node it acted on has run its <c>_Process</c> with it. One is not enough:
     /// input is handled at the start of a frame and the node reacts in the next.
