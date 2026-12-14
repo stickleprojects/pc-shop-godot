@@ -62,7 +62,8 @@ public class PrimeTest
         var meshes = PickableMeshes(runner);
         AssertThat(picker.FacesCached).IsEqual(meshes.Count);
         await Wait.Until(runner, () => picker.Primed, TestTimings.Slack, "the picker's load frames to end");
-        await Click(runner, HudOf(runner).Ticket.Accept);
+        // accepted in the same frame it is checked in: no frame can end the priming in between (the click itself is TicketTest's)
+        bench.Shop.Job.Accept();
         AssertThat(picker.Primed).OverrideFailureMessage("accepting did not start the priming again").IsFalse();
         var shown = Nodes.FindAll<MeshInstance3D>(bench.Monitor, "*");
         AssertThat(shown.Any(m => m.MaterialOverlay is not null)).IsTrue();
