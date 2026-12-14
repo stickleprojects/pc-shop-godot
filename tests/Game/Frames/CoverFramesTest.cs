@@ -89,10 +89,7 @@ public class CoverFramesTest
         AssertThat(cover.State.IsAside).IsTrue();
         // the drag here is made on the state, so the trip is started as the cover's drag would start it
         AssertThat(cover.Trip.SendToBackground()).IsTrue();
-        for (var i = 0; i < 200 && cover.Trip.Running; i++)
-        {
-            await runner.AwaitMillis(40);
-        }
+        await Wait.Until(runner, () => !cover.Trip.Running, CoverTripTimeout, "the cover's trip to the background to end");
 
         AssertThat(cover.Trip.CanFetch).IsTrue();
         await runner.SimulateFrames(2);

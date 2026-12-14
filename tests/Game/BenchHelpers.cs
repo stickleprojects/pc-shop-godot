@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using PcShop.Core;
 using PcShop.Game;
 
 namespace PcShop.Tests;
@@ -12,6 +13,12 @@ namespace PcShop.Tests;
 internal static class BenchHelpers
 {
     public const string MainScene = "res://scenes/main.tscn";
+
+    /// <summary>
+    /// The longest a cover trip (the eye easing out, the cover's <see cref="CoverSequence.TravelSeconds"/> of travel,
+    /// the eye easing back) is waited for: many times its length, because CI and the laptop run under load.
+    /// </summary>
+    public static readonly TimeSpan CoverTripTimeout = TimeSpan.FromSeconds(CoverSequence.TravelSeconds * 16);
 
     public static Bench BenchOf(ISceneRunner runner) => (Bench)runner.Scene();
 
