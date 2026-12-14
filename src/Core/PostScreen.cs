@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace PcShop.Core;
 
@@ -25,6 +26,9 @@ public sealed class PostScreen
     /// <summary>Where the count's number goes in <see cref="PostScript.MemoryLine"/>.</summary>
     public const string KbPlaceholder = "{kb}";
 
+    // The count's line and the prompt, which come either side of the script's own lines.
+    private const int RowsBesidesLines = 2;
+
     private readonly PostScript _script;
 
     /// <summary>A screen that plays <paramref name="script"/>; its memory count and both durations must be more than 0.</summary>
@@ -36,6 +40,15 @@ public sealed class PostScreen
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.LineSeconds);
         _script = script;
     }
+
+    /// <summary>How many rows the whole screen needs: the count's line, each following line and the prompt.</summary>
+    public int Rows => _script.Lines.Count + RowsBesidesLines;
+
+    /// <summary>How many characters wide the widest line is, with the count at its end, so a screen can be made to fit it.</summary>
+    public int Columns => _script.Lines
+        .Append(_script.MemoryLine.Replace(KbPlaceholder, _script.MemoryKb.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))
+        .Append(_script.Prompt)
+        .Max(line => line.Length);
 
     /// <summary>The lines on screen at <paramref name="seconds"/> after the machine booted: none before it, then only the count while it runs.</summary>
     public IReadOnlyList<string> LinesAt(double seconds)
@@ -65,4 +78,7 @@ public sealed class PostScreen
 
         return lines;
     }
+
+    /// <summary>The text the monitor shows <paramref name="seconds"/> after a good boot: <see cref="LinesAt"/> one to a line.</summary>
+    public string TextAt(double seconds) => string.Join('\n', LinesAt(seconds));
 }

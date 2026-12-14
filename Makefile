@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools test test-core test-game frames fps coverage validate check
+.PHONY: setup fmt lint test-tools test test-core test-game frames audio fps coverage validate check
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -71,6 +71,12 @@ frames:
 	dotnet build PcShop.csproj -c Debug
 	xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings.frames --filter "FullyQualifiedName~PcShop.Tests.Frames"
 
+# The real audio path (AC22): the audio driver scene plays a fixed sequence through a private PulseAudio daemon's null sink,
+# the sink is recorded and tools/tone_check judges the recording (tools/tests/audio_test.sh). Needs pulseaudio and pulseaudio-utils:
+# a missing tool fails the run. Heavy: run it through ~/.local/bin/heavy on the laptop.
+audio:
+	GODOT=$(GODOT) tools/tests/audio_test.sh
+
 # The frame-rate benchmark (AC22): a scripted orbit and zoom at 1280x960 and 1920x1440 in a real window
 # on the laptop's GPU. Exclusive: tools/fps.sh takes the CPU lock and the quiet marker. Never in CI.
 fps:
@@ -82,4 +88,4 @@ test: coverage test-game
 validate:
 	@$(SDLC) check
 
-check: lint test-tools test frames validate exec-bits
+check: lint test-tools test frames audio validate exec-bits

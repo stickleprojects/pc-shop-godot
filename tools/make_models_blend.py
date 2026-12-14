@@ -391,7 +391,9 @@ ISA_LENGTH = 0.19
 ISA_WIDTH = 0.006
 ISA_HEIGHT = 0.008
 ISA_TOP = MOTHERBOARD_TOP + ISA_HEIGHT
-MONITOR_X, MONITOR_Y = -0.60, 0.05  # place.monitor: the foot's middle on the bench top
+MONITOR_X, MONITOR_Y = -0.25, 0.57  # place.monitor: the foot's middle on the bench top, behind the case and a little to its left
+MONITOR_SCALE = 1.45  # the monitor's size: a big tube, so its POST text is legible at the game's frame size from the start view
+MONITOR_YAW = math.radians(13)  # turned a little to the right, to face the eye (which is in front of the case's axis)
 LOOSE_CARD_X, LOOSE_CARD_Y = 0.62, -0.22  # place.loose_card: where the card's origin lies, flat
 BADGE_X, BADGE_Z = -0.1085, 0.135  # the badge's centre on the front, clear of the vents and the floppy slot
 
@@ -743,9 +745,12 @@ def main(out: str) -> None:
     # Where the cover's origin goes, and how it is turned, when it rests in the background.
     where, tilt = cover_background()
     models.objects.link(add_empty("place.cover_background", where, bench, tilt))
-    # The monitor stands to the left of the case, clear of it at any yaw (the case's far corner is
-    # 0.34 m from the axis) and on the side away from the cover's background place.
-    models.objects.link(add_empty("place.monitor", (MONITOR_X, MONITOR_Y, 0.0), bench))
+    # The monitor stands behind the case and a little to its left, clear of it at any yaw (the case's far corner is
+    # 0.34 m from the axis) and on the side away from the cover's background place, where the eye at the start
+    # view sees its whole screen above the case (so its POST text can be read); the empty's scale sizes it.
+    monitor_place = add_empty("place.monitor", (MONITOR_X, MONITOR_Y, 0.0), bench, (0.0, 0.0, MONITOR_YAW))
+    monitor_place.scale = (MONITOR_SCALE, MONITOR_SCALE, MONITOR_SCALE)
+    models.objects.link(monitor_place)
     # A loose card lies flat on the bench at the front right, board down and chips and bracket flange up
     # (rotated a quarter turn about y), clear of the case at any yaw and of the cover's place at the back.
     models.objects.link(

@@ -14,9 +14,6 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class SceneDressingTest
 {
-    // Chosen, not derived: the brightest channel the screen's dark glass may have; a lit picture would be brighter.
-    private const float DarkGlassBrightest = 0.5f;
-
     private static Node3D PointIn(Node root, string name) => Nodes.Find<Node3D>(root, ModelNames.ToGodotName(name));
 
     [TestCase]
@@ -70,12 +67,13 @@ public class SceneDressingTest
     public void The_screen_shows_nothing_before_power_on()
     {
         var runner = ISceneRunner.Load(MainScene);
-        var screen = Nodes.Find<MeshInstance3D>(BenchOf(runner).Monitor, "screen");
+        var bench = BenchOf(runner);
+        var screen = Nodes.Find<MeshInstance3D>(bench.Monitor, "screen");
         var material = screen.GetActiveMaterial(0) as BaseMaterial3D;
         AssertThat(material).IsNotNull();
-        AssertThat(material!.AlbedoTexture).IsNull();
-        var colour = material.AlbedoColor;
-        AssertThat(new[] { colour.R, colour.G, colour.B }.Max()).OverrideFailureMessage("the screen is lit before power-on").IsLess(DarkGlassBrightest);
+        // the screen shows the monitor view's picture, which has no text until the machine has booted
+        AssertThat(material!.AlbedoTexture).IsEqual(bench.MonitorDisplay.View!.GetTexture());
+        AssertThat(bench.MonitorDisplay.Text).IsEqual(string.Empty);
         runner.Dispose();
     }
 

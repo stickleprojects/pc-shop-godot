@@ -192,4 +192,23 @@ public class MachineTests
     {
         Assert.Throws<ArgumentNullException>(() => WithDeadCard().TryFit(null!, CoverOff));
     }
+
+    [Fact]
+    public void Toggling_the_power_switches_on_with_POST_s_result_and_then_off()
+    {
+        var machine = WithWorkingCard();
+        var on = machine.TogglePower();
+        Assert.Equal(machine.Post(), on);
+        Assert.True(machine.IsPoweredOn);
+        Assert.Null(machine.TogglePower());
+        Assert.False(machine.IsPoweredOn);
+    }
+
+    [Fact]
+    public void Toggling_a_dead_card_on_gives_the_video_code_and_does_not_boot()
+    {
+        var machine = WithDeadCard();
+        Assert.Equal(new PostResult(false, BeepKind.VideoFault), machine.TogglePower());
+        Assert.False(machine.BootedSinceChange);
+    }
 }

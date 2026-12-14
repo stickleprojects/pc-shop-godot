@@ -72,6 +72,18 @@ public sealed class Machine
         return result;
     }
 
+    /// <summary>What a click on the power switch does: switches on and returns POST's result, or switches off and returns null.</summary>
+    public PostResult? TogglePower()
+    {
+        if (IsPoweredOn)
+        {
+            PowerOff();
+            return null;
+        }
+
+        return PowerOn();
+    }
+
     /// <summary>Switches off. Whether it booted since the last change is kept.</summary>
     public void PowerOff()
     {

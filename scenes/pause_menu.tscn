@@ -35,6 +35,13 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Resume"
 
+[node name="CaptionsToggle" type="CheckButton" parent="Centre/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "Captions"
+
 [node name="Quit" type="Button" parent="Centre/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2

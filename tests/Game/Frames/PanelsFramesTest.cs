@@ -17,61 +17,16 @@ namespace PcShop.Tests.Frames;
 [RequireGodotRuntime]
 public class PanelsFramesTest
 {
-    // WCAG 2.x: the least contrast of body text against its background.
-    private const double MinimumContrast = 4.5;
-
-    // WCAG 2.x relative luminance of an sRGB colour: the linear segment's limit and slope, the curve's offset, scale and exponent, and the flare added to both luminances.
-    private const double LinearLimit = 0.03928;
-    private const double LinearSlope = 12.92;
-    private const double CurveOffset = 0.055;
-    private const double CurveScale = 1.055;
-    private const double CurveExponent = 2.4;
-    private const double Flare = 0.05;
-
-    private static double Linear(double channel) => channel <= LinearLimit ? channel / LinearSlope : Math.Pow((channel + CurveOffset) / CurveScale, CurveExponent);
-
-    private static double Relative(Color c) => (RedWeight * Linear(c.R)) + (GreenWeight * Linear(c.G)) + (BlueWeight * Linear(c.B));
-
-    private static double Contrast(Color a, Color b)
-    {
-        var (high, low) = (Math.Max(Relative(a), Relative(b)), Math.Min(Relative(a), Relative(b)));
-        return (high + Flare) / (low + Flare);
-    }
-
-    // The control's own pixels: the background is the colour most of them have, the text the colour furthest from it.
+    // The control's own pixels: its text must have at least the least contrast and glyphs at least the least height.
     private static void CheckText(Image frame, Control control, string what)
     {
         var rect = control.GetGlobalRect();
         AssertThat(rect.Position.X >= 0 && rect.Position.Y >= 0 && rect.End.X <= TestFrames.Width && rect.End.Y <= TestFrames.Height)
             .OverrideFailureMessage($"{what} is not inside the frame").IsTrue();
         var area = new Rect2I((int)rect.Position.X, (int)rect.Position.Y, (int)rect.Size.X, (int)rect.Size.Y);
-        var counts = new Dictionary<int, int>();
-        for (var y = area.Position.Y; y < area.End.Y; y++)
-        {
-            for (var x = area.Position.X; x < area.End.X; x++)
-            {
-                var key = Pack(frame.GetPixel(x, y));
-                counts[key] = counts.TryGetValue(key, out var n) ? n + 1 : 1;
-            }
-        }
-
-        var background = Unpack(counts.MaxBy(pair => pair.Value).Key);
-        var text = counts.Keys.Select(Unpack).MaxBy(colour => Contrast(colour, background));
-        var contrast = Contrast(text, background);
-        AssertThat(contrast).OverrideFailureMessage($"{what}: contrast {contrast:F2}:1 is below {MinimumContrast}:1").IsGreaterEqual(MinimumContrast);
-
-        // The tallest glyph: the longest run of text-coloured rows in any one column.
-        var tallest = 0;
-        for (var x = area.Position.X; x < area.End.X; x++)
-        {
-            var rows = Enumerable.Range(area.Position.Y, area.Size.Y).Where(y => Pack(frame.GetPixel(x, y)) == Pack(text)).ToList();
-            if (rows.Count > 0)
-            {
-                tallest = Math.Max(tallest, rows.Max() - rows.Min() + 1);
-            }
-        }
-
-        AssertThat(tallest).OverrideFailureMessage($"{what}: the tallest glyph is {tallest} px high, under {Tolerances.MinGlyphHeight}").IsGreaterEqual(Tolerances.MinGlyphHeight);
+        var text = MeasureText(frame, area);
+        AssertThat(text.Contrast).OverrideFailureMessage($"{what}: contrast {text.Contrast:F2}:1 is below {MinimumTextContrast}:1").IsGreaterEqual(MinimumTextContrast);
+        AssertThat(text.TallestGlyph).OverrideFailureMessage($"{what}: the tallest glyph is {text.TallestGlyph} px high, under {Tolerances.MinGlyphHeight}").IsGreaterEqual(Tolerances.MinGlyphHeight);
     }
 
     private static (Control Control, string What)[] PanelTexts(Hud hud) => new (Control, string)[]
