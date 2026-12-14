@@ -190,6 +190,10 @@ Open questions it will settle:
 - whether this change includes the inside of the case;
 - the cover-click sound.
 
+## Licence
+
+The code is under the MIT licence (`LICENSE`). Our own models, textures, palette and sounds are under CC BY-NC 4.0, and the label font keeps its SIL Open Font License; `assets/LICENSE.md` lists which is which.
+
 ## History: why Godot
 
 The game started as a DOS game for a real 486 PC, in C with its own software 3D renderer. That version was frozen on 13 Dec 2026, and the lessons shaped this one:
