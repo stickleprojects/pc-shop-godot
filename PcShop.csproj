@@ -12,7 +12,7 @@
     <WithTests Condition="'$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">true</WithTests>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="src/Core/**;tests/**;.artifacts/**;.tools/**" />
+    <Compile Remove="src/Core/**;src/Analyzers/**;tests/**;.artifacts/**;.tools/**" />
     <Compile Include="tests/Game/**/*.cs" Condition="'$(WithTests)' == 'true'" />
   </ItemGroup>
   <ItemGroup Condition="'$(WithTests)' == 'true'">
