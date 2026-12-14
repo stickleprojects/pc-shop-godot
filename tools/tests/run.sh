@@ -58,6 +58,36 @@ accepts_pinned_zip() {
   [ -x "$out" ] || { echo "exe not executable"; return 1; }
 }
 
+# A folder with no verified marker, or a wrong one, is never trusted: it is replaced by a fresh, checked download.
+reuse_requires_marker() {
+  local d="$tmp/unmarked" out marker
+  for marker in none wrong; do
+    rm -rf "$d"
+    mkdir -p "$d/dest/$folder"
+    printf '#!/bin/sh\necho stale godot\n' >"$d/dest/$folder/$exe_name"
+    chmod +x "$d/dest/$folder/$exe_name"
+    [ "$marker" = none ] || echo "$bad_hash" >"$d/dest/$folder/.zip.sha512"
+    out="$(GODOT_VERSION_ENV="$tmp/good.env" GODOT_BASE_URL="file://$rel" "$fetch" "$d/dest" 2>/dev/null)" || { echo "$marker marker: non-zero exit"; return 1; }
+    [ "$out" = "$d/dest/$folder/$exe_name" ] || { echo "$marker marker: printed '$out'"; return 1; }
+    grep -q 'fake godot' "$out" || { echo "$marker marker: the unverified exe was reused"; return 1; }
+    [ "$(cat "$d/dest/$folder/.zip.sha512")" = "$good_hash" ] || { echo "$marker marker: no verified marker written"; return 1; }
+  done
+}
+
+# A folder whose marker matches the pin is reused with no download: the base URL points nowhere.
+reuse_with_marker() {
+  local d="$tmp/marked" out err
+  mkdir -p "$d/dest/$folder"
+  printf '#!/bin/sh\necho cached godot\n' >"$d/dest/$folder/$exe_name"
+  chmod +x "$d/dest/$folder/$exe_name"
+  echo "$good_hash" >"$d/dest/$folder/.zip.sha512"
+  out="$(GODOT_VERSION_ENV="$tmp/good.env" GODOT_BASE_URL="file://$tmp/nowhere" "$fetch" "$d/dest" 2>"$d/err")" || { echo "non-zero exit: $(cat "$d/err")"; return 1; }
+  err="$(cat "$d/err")"
+  [ "$out" = "$d/dest/$folder/$exe_name" ] || { echo "printed '$out'"; return 1; }
+  grep -q 'cached godot' "$out" || { echo "the cached exe was replaced"; return 1; }
+  grep -q 'fetch_godot: reusing verified' <<<"$err" || { echo "no reuse message: $err"; return 1; }
+}
+
 # Stubs for dpkg and sudo first on PATH: sudo records its arguments instead of running anything.
 stubs="$tmp/stubs"
 mkdir -p "$stubs"
@@ -96,7 +126,7 @@ run_case() {
   report "$1" $? "$out"
 }
 
-for c in version_only_in_env refuses_bad_zip accepts_pinned_zip; do
+for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_marker reuse_with_marker; do
   run_case "$c"
 done
 for c in packages_present_skips packages_missing_installs; do
