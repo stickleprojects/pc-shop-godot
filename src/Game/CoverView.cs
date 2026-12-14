@@ -21,7 +21,7 @@ public partial class CoverView : Node
     private static readonly Vector3 Outward = new(0, 0, -1);
 
     // Tuning of the feel, not model data.
-    private const double ShakeSeconds = 0.25;
+    internal const double ShakeSeconds = 0.25;
     private const double ShakeHertz = 28;
     private const float ShakeMetres = 0.004f;
     private const float RulerMetres = 0.1f;

@@ -5,11 +5,11 @@ namespace PcShop.Tests;
 /// <summary>The size of the game's frame and how many frames a test lets pass for something to settle.</summary>
 internal static class TestFrames
 {
-    /// <summary>The width of the frame the game draws, in pixels: the viewport width in <c>project.godot</c>.</summary>
-    public const int Width = 640;
+    /// <summary>The width of the frame the game draws, in pixels, read from the project setting the game uses.</summary>
+    public static readonly int Width = (int)ProjectSettings.GetSetting("display/window/size/viewport_width");
 
-    /// <summary>The height of the frame the game draws, in pixels: the viewport height in <c>project.godot</c>.</summary>
-    public const int Height = 480;
+    /// <summary>The height of the frame the game draws, in pixels, read from the project setting the game uses.</summary>
+    public static readonly int Height = (int)ProjectSettings.GetSetting("display/window/size/viewport_height");
 
     /// <summary>The frame as a size, for the checks that clip to it or read its pixels.</summary>
     public static readonly Vector2I Size = new(Width, Height);
@@ -21,8 +21,8 @@ internal static class TestFrames
     public const int SettleFrames = 2;
 
     /// <summary>
-    /// Frames let pass before reading what was drawn: the frame the input reached, the one that drew it, and one
-    /// more for the renderer to have presented it.
+    /// Frames let pass before reading what was drawn: the settle frames, and one more for the renderer to have
+    /// presented what they drew.
     /// </summary>
-    public const int CaptureFrames = 3;
+    public const int CaptureFrames = SettleFrames + 1;
 }
