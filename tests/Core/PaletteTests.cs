@@ -7,16 +7,25 @@ namespace PcShop.Core.Tests;
 
 public class PaletteTests
 {
+    // The two colours of Small, black and orange: the orange is 255, 128, 1; a colour one step off it is not in the palette.
+    private const int ColoursInSmall = 2;
+    private const byte OrangeRed = 255;
+    private const byte OrangeGreen = 128;
+    private const byte OrangeBlue = 1;
+
+    // A channel holds 256 values, so a count of colours past 256 spills into the next channel.
+    private const int ChannelValues = 256;
+
     private const string Small = "GIMP Palette\nName: Test\nColumns: 4\n#\n  0   0   0\tblack\n255 128   1\torange\r\n";
 
     [Fact]
     public void Colours_are_read_and_the_header_is_skipped()
     {
         var palette = Palette.Parse(Small).Value;
-        Assert.Equal(2, palette.Colours.Count);
-        Assert.True(palette.Contains(255, 128, 1));
+        Assert.Equal(ColoursInSmall, palette.Colours.Count);
+        Assert.True(palette.Contains(OrangeRed, OrangeGreen, OrangeBlue));
         Assert.True(palette.Contains(0, 0, 0));
-        Assert.False(palette.Contains(255, 128, 2));
+        Assert.False(palette.Contains(OrangeRed, OrangeGreen, OrangeBlue + 1));
     }
 
     [Fact]
@@ -47,7 +56,7 @@ public class PaletteTests
         var text = new StringBuilder();
         for (var n = 0; n <= Palette.MaxColours; n++)
         {
-            text.Append(n % 256).Append(' ').Append(n / 256).Append(" 0\n");
+            text.Append(n % ChannelValues).Append(' ').Append(n / ChannelValues).Append(" 0\n");
         }
 
         Assert.False(Palette.Parse(text.ToString()).IsValid);
