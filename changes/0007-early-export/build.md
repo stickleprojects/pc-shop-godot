@@ -26,7 +26,7 @@ None.
 
 ### M1. Templates pin and fetch
 
-- **Status:** todo
+- **Status:** done (588f316, 15 Dec 2026, 492 core + 77 analyzer + 179 + 32 in-engine/frame tests, 19 run.sh cases pass, core 99.62% lines / 97.66% branches, analyzers 98.92% / 93.02%)
 - **Goal:** the export templates are pinned (version and SHA512 in `tools/godot/version.env`) and fetched and checked the same way as the editor, so the export does not depend on a developer's machine.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC12 (complete: the pin, `fetch_godot.sh --templates` refusing a mismatch with nothing installed, `check_upstream_sums.sh`)
@@ -107,3 +107,4 @@ None.
 
 - 15 Dec 2026: wrote this build plan as a draft (`chore(0007-early-export): draft build plan`).
 - 15 Dec 2026: Kieron approved the build plan.
+- 15 Dec 2026: M1 built (`feat(0007-early-export): M1 ...`): templates pin, `fetch_godot.sh --templates`, `check_upstream_sums.sh`, run.sh cases. `make check` passed every step except `audio`, which needs pulseaudio (not installed on this laptop; CI has it).
