@@ -17,7 +17,7 @@ internal static class Wait
     /// </summary>
     /// <param name="runner">The scene runner whose scene is left to run.</param>
     /// <param name="done">The condition waited for. It may also record what it sees on each pass.</param>
-    /// <param name="timeout">How long to wait before giving up. Give it plenty of slack: CI and the laptop run under load.</param>
+    /// <param name="timeout">How long to wait before giving up: <see cref="TestTimings.Beyond"/> of the game's own duration.</param>
     /// <param name="what">What is being waited for, named in the failure message.</param>
     /// <exception cref="TimeoutException">The condition was still false after <paramref name="timeout"/>.</exception>
     public static async Task Until(ISceneRunner runner, Func<bool> done, TimeSpan timeout, string what)

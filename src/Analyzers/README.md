@@ -6,7 +6,7 @@ The coding-standards analyzer (change 0005): one in-repo Roslyn analyzer, loaded
 |---|---|---|
 | PCS0001 magic number | a numeric literal other than 0, 1 and -1 | the arguments of `TestCase`, `InlineData`, `DataRow` and `TestCaseSource`; `const` fields and locals; `static readonly` field initialisers; enum members |
 | PCS0002 raw wait | `ISceneRunner.AwaitMillis` | the call in `tests/Game/Support/Wait.cs`; the message names `Wait.Until` |
-| PCS0003 direct lookup | `FindChild`, `FindChildren`, `GetNode`, `GetNodeOrNull` and `GetNodesInGroup` called in a file under `tests/` | `tests/Game/Support/Nodes.cs`; the message names `Nodes.Find` |
+| PCS0003 direct lookup | `FindChild`, `FindChildren`, `GetNode`, `GetNodeOrNull` and `GetNodesInGroup` of the `Godot` namespace, and GdUnit4's `ISceneRunner.FindChild` (its only node lookup), called in a file under `tests/` | `tests/Game/Support/Nodes.cs`; the message names `Nodes.Find` |
 | PCS0004 undocumented helper | a non-private member without an XML doc comment in `tests/Game/Support/` | nothing |
 | PCS0005 Godot outside the allowlist | any `Godot` symbol in `src/Core` other than the 16 value types of ADR 0001, Amendment 1 | nothing |
 

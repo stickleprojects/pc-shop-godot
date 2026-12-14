@@ -5,14 +5,40 @@ namespace PcShop.Core.Tests;
 
 public class CoverSequenceTests
 {
+    // A guard on Run's loop: a trip that never ends fails the test instead of hanging it.
+    private const int MaxCalls = 1000;
+
+    // The length of one call to Advance in Run.
+    private const double CallSeconds = 0.05;
+
+    // An early share of the travel time, still in the slow start of the ease, and a step of that share for checking the first moments.
+    private const double EarlyShare = 0.1;
+    private const double ShortStep = CoverSequence.TravelSeconds * EarlyShare;
+
+    // How many calls the eye is made to ease for at each end of a trip, unless a test says otherwise.
+    private const int EyeEasingCalls = 2;
+
+    // A step about one frame long: short next to every leg, so it only takes a leg's first moments.
+    private const double FrameLikeStep = 0.016;
+
+    // How close to 0, and to a constant-speed pace, the cover may be after the early share: it has moved, and is behind that pace.
+    private const double SlowStartMargin = 0.0001;
+
+    // The middle of the trip. The ease is symmetric, so half the travel time brings the cover half way along; it is also where the lift peaks.
+    private const double MidTrip = 0.5;
+
+    // The travel leg must be long enough to see and short enough not to hold the player up.
+    private const double ShortestTravelSeconds = 0.4;
+    private const double LongestTravelSeconds = 0.8;
+
     // Runs a whole trip with an eye that eases for the given number of calls at each end.
-    private static void Run(CoverSequence trip, int easingCalls = 2)
+    private static void Run(CoverSequence trip, int easingCalls = EyeEasingCalls)
     {
         var easing = easingCalls;
-        for (var i = 0; i < 1000 && trip.Running; i++)
+        for (var i = 0; i < MaxCalls && trip.Running; i++)
         {
             var wait = trip.Leg != CoverLeg.Travelling;
-            trip.Advance(0.05, wait && easing > 0);
+            trip.Advance(CallSeconds, wait && easing > 0);
             if (wait && easing > 0)
             {
                 easing--;
@@ -58,13 +84,13 @@ public class CoverSequenceTests
     {
         var trip = new CoverSequence();
         trip.SendToBackground();
-        trip.Advance(0.1, eyeEasing: true);
+        trip.Advance(ShortStep, eyeEasing: true);
         Assert.Equal(CoverLeg.EasingOut, trip.Leg);
         Assert.False(trip.Detached);
 
         var detachedWhenTravelling = false;
         trip.LegChanged += leg => detachedWhenTravelling = leg == CoverLeg.Travelling && trip.Detached;
-        trip.Advance(0.1, eyeEasing: false);
+        trip.Advance(ShortStep, eyeEasing: false);
         Assert.Equal(CoverLeg.Travelling, trip.Leg);
         Assert.True(detachedWhenTravelling);
     }
@@ -78,10 +104,10 @@ public class CoverSequenceTests
         Assert.Equal(CoverLeg.Travelling, trip.Leg);
         Assert.Equal(0, trip.Along);
 
-        trip.Advance(CoverSequence.TravelSeconds / 10, eyeEasing: false);
-        Assert.InRange(trip.Along, 0.0001, 0.1 - 0.0001);
-        trip.Advance(CoverSequence.TravelSeconds * 4 / 10, eyeEasing: false);
-        Assert.Equal(0.5, trip.Along, 6);
+        trip.Advance(CoverSequence.TravelSeconds * EarlyShare, eyeEasing: false);
+        Assert.InRange(trip.Along, SlowStartMargin, EarlyShare - SlowStartMargin);
+        trip.Advance(CoverSequence.TravelSeconds * (MidTrip - EarlyShare), eyeEasing: false);
+        Assert.Equal(MidTrip, trip.Along, TestValues.Precision);
         Assert.Equal(CoverLeg.Travelling, trip.Leg);
         trip.Advance(CoverSequence.TravelSeconds, eyeEasing: false);
         Assert.Equal(CoverLeg.EasingIn, trip.Leg);
@@ -91,7 +117,7 @@ public class CoverSequenceTests
     [Fact]
     public void The_travel_leg_is_short_enough_to_watch()
     {
-        Assert.InRange(CoverSequence.TravelSeconds, 0.4, 0.8);
+        Assert.InRange(CoverSequence.TravelSeconds, ShortestTravelSeconds, LongestTravelSeconds);
     }
 
     [Fact]
@@ -157,10 +183,10 @@ public class CoverSequenceTests
     {
         var trip = new CoverSequence();
         trip.SendToBackground();
-        trip.Advance(0.016, eyeEasing: false);
+        trip.Advance(FrameLikeStep, eyeEasing: false);
         Assert.Equal(CoverLeg.Travelling, trip.Leg);
         trip.Advance(CoverSequence.TravelSeconds, eyeEasing: false);
-        trip.Advance(0.016, eyeEasing: false);
+        trip.Advance(FrameLikeStep, eyeEasing: false);
         Assert.Equal(CoverLeg.Idle, trip.Leg);
     }
 
@@ -178,9 +204,6 @@ public class CoverSequenceTests
 
     // Sine at 0 and at pi is zero only to the precision of pi as a double.
     private const double LiftEpsilon = 1e-12;
-
-    // The middle of the trip, where the lift peaks.
-    private const double MidTrip = 0.5;
 
     // Early in the trip, before the lift peaks, and mirrored by the same distance from the end.
     private const double EarlyTrip = 0.25;

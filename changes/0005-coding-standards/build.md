@@ -47,7 +47,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M2. Shared test support, docs and the probe
 
-- **Status:** todo
+- **Status:** done
 - **Goal:** `tests/Game/Support/` (Wait, Nodes, the moved helpers, the four constants classes) documented under PCS0004 and tested in engine; `docs/review-rules.md` and the CLAUDE.md Conventions section, so the review applies the rules from here on; `standards_probe.sh` proving every rule in the real projects.
 - **Plan steps:** 2
 - **Acceptance criteria:** AC7, AC8, AC10 (helper part), AC15, AC16, AC17, AC18, AC21, AC22 (helper part), AC24 (rule text); AC1, AC1a, AC1b, AC1c, AC3, AC23 (probe part), AC26 (fully, with the probe), AC26a (fully)
@@ -60,6 +60,11 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - `git diff origin/main --stat -- .sdlc/` is empty
   - the PR's CI passes, then the PR merges
 - **Notes:**
+  - Built on `build/0005-coding-standards-m2`: `tests/Game/Support/` holds Wait, Nodes, BenchHelpers, FrameHelpers (moved) and the four constants classes (TestFrames, BenchPoints, TestTimings, Tolerances); `WaitTest` and `NodesTest` run in engine; `docs/review-rules.md` maps the 13 PR #15 comments; CLAUDE.md has the Conventions section (its commit message, "M2 x", is poor; history was not rewritten).
+  - `tools/tests/standards_probe.sh` runs from `tools/tests/run.sh` (so `make test-tools`); it always runs (Kieron, 14 Dec 2026: no opt-out). It passes: all nine cases, and no ProbeScratch file left. About 3.5 minutes under `heavy`.
+  - PCS0003 also reports GdUnit4's `ISceneRunner.FindChild`, the only node lookup on that interface in api 5.1.0-rc7 (Decided by Kieron, 14 Dec 2026, in place of leaving it to M6). Same message, naming `Nodes.Find`; `tests/Game/Support/Nodes.cs` stays exempt. Analyzer tests cover the runner's `FindChild` flagged, allowed in the helper and in game code, other runner methods and a lookalike `ISceneRunner` in another namespace not flagged. The probe now expects PCS0003 on a `runner.FindChild` line. The interim `.editorconfig` line keeps PCS0003 off for `tests/**`; M6 removes it and moves the calls to `Nodes.Find(runner, ...)`.
+  - Done when, run on the branch merged with main (6b61659): `make lint`, `make validate`, `make test-tools` (the probe run on its own), `heavy make test` (core 179, analyzers 66, in engine 96, all pass; coverage 98.78% lines, 93.15% branches) and `heavy make frames` (26 pass). `make test-game FILTER=WaitTest` and `NodesTest` are covered by the full in-engine run. `git diff origin/main --stat -- .sdlc/` is empty. The PR's CI is for the orchestrator.
+  - Reworked to the 14 Dec 2026 rules (Decided by Kieron, 14 Dec 2026, on PR #33): `TestTimings` keeps only `Slack` and `Beyond(seconds)` (`Wait.PollMillis` stays in `Wait`), and the copies of the game's durations are gone, so waits take `Beyond` of the game's own constant or setting (`CoverView.ShakeSeconds`, `Bench.HoldSeconds()` and the `CameraRig` tuning constants are now `internal` for that); `BenchPoints` computes `ClampDrag` and `ZoomLimitPresses` from the view limits and the camera's own scales instead of `0.4f`, 400 and 200; `TestFrames` reads the frame size from the project settings; `NodesTest` and `WaitTest` name roles, not numbers, and assert exceptions with GdUnit4's `AssertThrown` (no hand-rolled `MessageThrownBy`). Counts after the rework: core 179, analyzers 71, in engine 96, frames 26; the done-line counts above stay as they were for core, frames and in-engine, and analyzers are 71 (main added tests).
 
 ### M3. Core: cover, picking and screwdriver logic
 
@@ -96,7 +101,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M5. tests/Core named
 
-- **Status:** todo
+- **Status:** done (0bb05ff, 14 Dec 2026, 330 tests: 179 Core, 66 analyzer, 85 in engine; Core 100% lines and 97.36% branches, analyzer 98.78% lines and 93.15% branches)
 - **Goal:** every literal in `tests/Core` named (per-file `const`s, shared ones in `tests/Core/TestValues.cs`), `[InlineData]` kept; PCS0001 on for `tests/Core`.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC1c (tests/Core), AC12 (partial), AC12a
@@ -106,6 +111,10 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - `heavy make test`
   - the PR's CI passes, then the PR merges
 - **Notes:**
+  - In progress (paused for CPU, 14 Dec 2026). Done and pushed: `tests/Core/TestValues.cs` (Precision, TightPrecision); every literal named in all 14 test files (one commit each); the `.editorconfig` split (PCS0001 off only for `tests/Game/**.cs`, PCS0002 and PCS0003 still off for `tests/**.cs`); `origin/main` merged in. Checked: `make lint` passes with PCS0001 on for tests/Core, 179 Core tests pass, `make test-tools` and `make validate` pass.
+  - `heavy make test` passed after `origin/main` (with M1) was merged in at 7e0e478 (GODOT and GODOT_BIN pointed at the main checkout's `.tools` build).
+  - Rule for every file in `tests/Core`, and the sweep that applied it (Decided by Kieron, 14 Dec 2026): a constant's name and its comment say what the value means in the test (its role), never the number, so changing the value never makes either wrong; where an expected value follows from other values it is computed in the test from them (and from the production code's own constants), never written as a second literal or a constant named for a result worked out by hand. A number that is truly the meaning gets the meaning as its name (`MidTrip`), not the fraction. `[InlineData]` stays as data. Swept: CoverSequence, ScrewState, ScrewDrop, FpsCounter, FrameStats, OrbitView, RayBox, PartPicking, Palette, GodotAllowlist, ModelData, LookSettings and NoLiterals (comments); no test's check changed, the counts stay 179 Core.
+  - Second pass (Kieron's rules, 14 Dec 2026): a value the production code holds is used through its constant (`ScrewState.DefaultHoldSeconds`, `MinHoldSeconds`, `MaxHoldSeconds`, `ScrewDrop.DefaultSeconds`, `LookSettings.MinLevels`, `MaxLevels`), never copied; a free choice is defined from what it must relate to (`ShortHold = QuickHold * Half`, `SlowFrame = FpsCounter.IntervalSeconds * SlowShare`, `StartDistance = Math.Sqrt(ZoomIn * ZoomOut)`), with the precondition asserted where a test's claim rests on an inequality; values several files use (the case's view limits, `MillisecondsPerSecond`, `WellPast`) live once in `tests/Core/TestValues.cs`. A `LongTime` is defined per file from its own subject (a fall, an ease) times `TestValues.WellPast`. No production constant changed visibility; no test's check changed.
 
 ### M6. tests/Game outside Frames
 
@@ -156,3 +165,6 @@ None.
 - 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
 - 14 Dec 2026: M3 paused for CPU after eight commits (1dc03f4 the last); PartPicking.Resolve and ScrewdriverState remain.
 - 14 Dec 2026: M3 built; `make lint`, `make test-tools`, `make validate`, `heavy make test`, `make coverage` and `heavy make frames` pass.
+- 14 Dec 2026: M5 paused for CPU: literals named in all of tests/Core and PCS0001 on for it; `heavy make test` still to pass.
+- 14 Dec 2026: M5 done, 0bb05ff the last code commit; `make lint`, `make test-tools`, `make validate` and `heavy make test` pass with `origin/main` merged in.
+- 14 Dec 2026: M2 finished by a second worker after the first was closed mid-milestone; the probe fixed and run, M1 (PR #31) merged in.

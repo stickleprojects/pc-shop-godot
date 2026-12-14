@@ -18,17 +18,18 @@ public class GodotAllowlistTests
     private const string GodotNamespace = "Godot";
     private const string GodotAssemblyPrefix = "GodotSharp";
 
-    /// <summary>The 16 types of R20; src/Analyzers' GodotAllowlistAnalyzer holds the same list (a test there pins its length).</summary>
+    /// <summary>The types R20 allows; src/Analyzers' GodotAllowlistAnalyzer holds the same list (a test there pins its length).</summary>
     private static readonly string[] Allowed =
     [
         "Vector2", "Vector2I", "Vector3", "Vector3I", "Vector4", "Basis", "Quaternion", "Transform2D", "Transform3D",
         "Aabb", "Rect2", "Rect2I", "Plane", "Color", "Colors", "Mathf",
     ];
 
+    // How many types R20 allows: the list above must hold exactly that many, each once.
     private const int AllowedCount = 16;
 
     [Fact]
-    public void The_allowlist_has_sixteen_types()
+    public void The_allowlist_has_the_types_R20_allows_each_once()
     {
         Assert.Equal(AllowedCount, Allowed.Distinct().Count());
     }

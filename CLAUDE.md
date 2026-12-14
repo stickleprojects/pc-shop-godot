@@ -33,6 +33,17 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 - `src/Core` uses only Godot's value types, from the `GodotSharp` package at the version in `tools/godot/version.env` (ADR 0001, Amendment 1); the analyzer rule PCS0005 and `GodotAllowlistTests` enforce the allowlist. The coding-standards analyzer is `src/Analyzers` (PCS0001 to PCS0005, errors, run by the build and `make lint`; `src/Analyzers/README.md`). Game code has no line coverage (an approved descope in change 0001's plan); every behaviour there is tested in engine.
 - Reference images for frame checks are made in CI's software renderer (GitHub's runners have no GPU), or compared with a tolerance; never taken from a local GPU.
 
+## Conventions
+
+Standards that tools check where a tool can, and the review checks where none can:
+- Analyzer rules (`src/Analyzers`, README there) and their severities: `.editorconfig`.
+- Shared test helpers and constants: `tests/Game/Support/`.
+- Review rules, with examples and severities: `docs/review-rules.md`.
+- A constant's name and comment say what its value means, never the number (`MidTrip`, not `Half` or `FourTenths`), so changing the value never makes them stale.
+- No formulae disguised as constants: a constant holds an input; anything that follows from inputs is computed where it is used, from the production code's own constants where they exist.
+- Naming a literal PCS0001 flags: first decide whether it is the production code's value (use its constant), follows from others (compute it), is a free choice (name its role, defined from what it relates to), or is a tolerance (the shared one). Never just rename the number. Comments say why, never the sum. Details in `docs/review-rules.md`, rule 2.
+- Guardrail habit: a review finding's fix comes with a lint or analyzer rule where one is possible.
+
 ## The shared laptop
 
 Several Claude sessions share this laptop, and Kieron playtests on it. Headless Godot and xvfb runs (`make test`, `make frames`, `make check`, imports) are heavy: run them through `~/.local/bin/heavy`, and check `$XDG_RUNTIME_DIR/cpu-quiet` first. A live Godot window or a recording is exclusive (the global CLAUDE.md has the rules).
