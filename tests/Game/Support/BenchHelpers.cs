@@ -228,6 +228,26 @@ internal static class BenchHelpers
         await Wait.Until(runner, () => clock.Elapsed.TotalSeconds >= seconds, TestTimings.Beyond(seconds), what);
     }
 
+    /// <summary>
+    /// Takes every screw out and waits for them all to land in the tray: each is held for the longest hold the
+    /// game allows, as a full hold with the screwdriver would (ScrewsTest holds them for real).
+    /// </summary>
+    /// <param name="runner">The scene runner whose bench the screws are on.</param>
+    /// <returns>The task that ends once the tray holds every screw.</returns>
+    public static async Task TakeScrewsOut(ISceneRunner runner)
+    {
+        foreach (var screw in Screws(runner))
+        {
+            var view = Nodes.ScrewViewOf(screw);
+            view.State.Hold(ScrewState.MaxHoldSeconds);
+            view.Apply();
+        }
+
+        // each screw falls into the tray, and the count goes up as it lands
+        var screws = Screws(runner).Count;
+        await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == screws, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "every screw to land in the tray");
+    }
+
     /// <summary>Chooses the screwdriver by clicking its button.</summary>
     public static async Task ChooseScrewdriver(ISceneRunner runner)
     {

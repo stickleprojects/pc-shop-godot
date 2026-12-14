@@ -14,8 +14,11 @@ internal static class TestFrames
     /// <summary>The frame as a size, for the checks that clip to it or read its pixels.</summary>
     public static readonly Vector2I Size = new(Width, Height);
 
-    /// <summary>The share of the frame's width or height from which its far side (right or bottom) begins.</summary>
-    public const float FarSideFrom = 0.5f;
+    /// <summary>
+    /// The middle of a range, as a share of it: where the far side (right or bottom) of the frame or of a rectangle
+    /// begins, and where the median of a sorted list sits.
+    /// </summary>
+    public const float Middle = 0.5f;
 
     /// <summary>
     /// Frames let pass after input, so the node it acted on has run its <c>_Process</c> with it. One is not enough:

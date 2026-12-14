@@ -14,22 +14,32 @@ namespace PcShop.Tests.Frames;
 [RequireGodotRuntime]
 public class OutlinesTest
 {
-    private const int NearBlack = 24;
+    // Chosen, not derived: how far either side of a silhouette edge, in pixels, its outline may be found: the edge is
+    // projected from the mesh and the outline drawn by the edge shader, so the two may sit a little apart.
     private const int Band = 3;
-    private const int Samples = 8;
-    private const float MinimumEdge = 30f;
-    private static readonly Vector2 Start = new(4, 475);
-    private static readonly Vector2I FrameSize = new(640, 480);
 
-    private static bool IsNearBlack(Color c) => c.R8 <= NearBlack && c.G8 <= NearBlack && c.B8 <= NearBlack;
+    // Chosen, not derived: how many points along each silhouette edge are looked at.
+    private const int Samples = 8;
+
+    // Chosen, not derived: the share of each edge left unsampled at either end, where edges meet and the outline
+    // turns a corner.
+    private const float EdgeEndMargin = 0.1f;
+
+    // Chosen, not derived: the shortest hull edge, in pixels, that a person sees as an edge rather than a cut-off
+    // corner of a foot or a screw.
+    private const float MinimumEdge = 30f;
+
+    // A box's silhouette has at least its top, bottom, left and right edges.
+    private const int FewestSilhouetteEdges = 4;
 
     // The case's silhouette: the edges of the convex hull of its projected vertices (the case, its cover and screws).
     private static List<(Vector2 From, Vector2 To)> SilhouetteEdges(ISceneRunner runner)
     {
         var camera = CameraOf(runner);
         var corners = new List<Vector2>();
-        var meshes = BenchOf(runner).CaseBody.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToList();
-        if (BenchOf(runner).CaseBody is MeshInstance3D own)
+        var caseBody = BenchOf(runner).CaseBody;
+        var meshes = Nodes.FindAll<MeshInstance3D>(caseBody, "*").ToList();
+        if (caseBody is MeshInstance3D own)
         {
             meshes.Add(own);
         }
@@ -59,16 +69,17 @@ public class OutlinesTest
     // How many of the samples along one silhouette edge have a near-black pixel within a few pixels of the edge.
     private static int SamplesWithOutline(Image frame, (Vector2 From, Vector2 To) edge)
     {
+        var sampled = 1 - EdgeEndMargin - EdgeEndMargin;
         var found = 0;
         for (var n = 0; n < Samples; n++)
         {
-            var at = edge.From.Lerp(edge.To, 0.1f + (0.8f * n / (Samples - 1)));
+            var at = edge.From.Lerp(edge.To, EdgeEndMargin + (sampled * n / (Samples - 1)));
             var x0 = (int)Mathf.Round(at.X);
             var y0 = (int)Mathf.Round(at.Y);
             var hit = false;
-            for (var y = Mathf.Max(0, y0 - Band); y <= Mathf.Min(FrameSize.Y - 1, y0 + Band) && !hit; y++)
+            for (var y = Mathf.Max(0, y0 - Band); y <= Mathf.Min(TestFrames.Height - 1, y0 + Band) && !hit; y++)
             {
-                for (var x = Mathf.Max(0, x0 - Band); x <= Mathf.Min(FrameSize.X - 1, x0 + Band) && !hit; x++)
+                for (var x = Mathf.Max(0, x0 - Band); x <= Mathf.Min(TestFrames.Width - 1, x0 + Band) && !hit; x++)
                 {
                     hit = IsNearBlack(frame.GetPixel(x, y));
                 }
@@ -87,7 +98,7 @@ public class OutlinesTest
     private static (int Fewest, string Edge) WeakestEdge(Image frame, ISceneRunner runner)
     {
         var fewest = int.MaxValue;
-        var which = "";
+        var which = string.Empty;
         foreach (var edge in SilhouetteEdges(runner))
         {
             var count = SamplesWithOutline(frame, edge);
@@ -101,10 +112,10 @@ public class OutlinesTest
         return (fewest, which);
     }
 
-    // Every edge has an outline along at least this many of its samples, and there are the six a box shows.
+    // There are at least the edges a box shows, and every one has an outline along all but at most one of its samples.
     private static void AssertOutlinedAllRound(Image frame, ISceneRunner runner)
     {
-        AssertThat(SilhouetteEdges(runner).Count).IsGreaterEqual(4);
+        AssertThat(SilhouetteEdges(runner).Count).IsGreaterEqual(FewestSilhouetteEdges);
         var (fewest, edge) = WeakestEdge(frame, runner);
         AssertThat(fewest).OverrideFailureMessage($"the silhouette edge {edge} has an outline on only {fewest} of {Samples} samples").IsGreaterEqual(Samples - 1);
     }
@@ -123,7 +134,7 @@ public class OutlinesTest
     {
         var runner = ISceneRunner.Load(MainScene);
         // a drag in progress with the view held still, so the same edge positions apply before, during and after
-        runner.SetMousePosition(Start);
+        runner.SetMousePosition(BenchPoints.EmptyBench);
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
         var during = await Capture(runner);
@@ -133,7 +144,7 @@ public class OutlinesTest
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
         // The pointer left over the cover would highlight it (yellow edges); take it off the case.
-        runner.SimulateMouseMove(new Vector2(4, 475));
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
         await runner.AwaitInputProcessed();
         var after = await Capture(runner);
         AssertOutlinedAllRound(after, runner);

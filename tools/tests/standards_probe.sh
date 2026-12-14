@@ -4,9 +4,9 @@
 # (and tests/Game/Support), runs `dotnet build` and `make lint`, checks the exit code and the rule id on exactly the
 # lines that must fail, and removes the folders again (also when it is interrupted).
 #
-# Each ProbeScratch folder has its own .editorconfig that sets the PCS rules to error, so the probe works while the
-# repository's .editorconfig still switches some of them off for folders not yet brought up to the rules (change 0005's
-# interim lines). Once those lines are gone, the scratch file only repeats what the repository says.
+# Each ProbeScratch folder has its own .editorconfig that sets the PCS rules to error. The repository's .editorconfig
+# lowers none of them, so the scratch file only repeats what the repository says; it keeps the probe proving the rules
+# themselves should a folder ever get a lowered severity again.
 #
 # In a probe file, a line ending in "// FAIL" must be reported by the rule the case names, and a line ending in
 # "// ok" must not be reported at all. Covers AC1, AC1a, AC1b, AC1c, AC3, AC7, AC23, AC26 and AC26a (plan.md, Verification).
