@@ -32,7 +32,7 @@ The surveys of 14 Dec 2026 found the size of the work:
 
 | Rule | Flags | Exempt |
 |---|---|---|
-| PCS0001 magic number | any numeric literal | `0`, `1` and `-1` (the value, including `1.0f`); attribute arguments (test-case data, R8, AC1c); `const` fields and locals; `static readonly` field initialisers; enum members. A plain local (`var x = 42;`) is **not** exempt (AC1). |
+| PCS0001 magic number | any numeric literal | `0`, `1` and `-1` (the value, including `1.0f`); arguments of the test-case attributes `TestCase`, `InlineData`, `DataRow` and `TestCaseSource` (test-case data, R8, AC1c), and no other attribute: `[Timeout(30000)]` is flagged; `const` fields and locals; `static readonly` field initialisers; enum members. A plain local (`var x = 42;`) is **not** exempt (AC1). |
 | PCS0002 raw wait | `ISceneRunner.AwaitMillis` | the call in `tests/Game/Support/Wait.cs`. The message names `Wait.Until` (R2, AC3). |
 | PCS0003 direct lookup | `FindChild`, `FindChildren`, `GetNode`, `GetNode<T>`, `GetNodeOrNull`, `GetNodeOrNull<T>` and `GetNodesInGroup`, in files under `tests/` | the lookup helper `tests/Game/Support/Nodes.cs`. The message names the helper (R17, AC23). |
 | PCS0004 undocumented helper | a non-private member without an XML doc comment in `tests/Game/Support/` | nothing (R5, AC7) |
@@ -85,7 +85,7 @@ BannedApiAnalyzers is the usual tool for banning APIs. It isn't used because its
 
 ## Steps
 
-`/sdlc-build` turns these into `build.md` milestones (about 5). Every step keeps `make lint` and the suites touched green.
+`/sdlc-build` turns these into `build.md` milestones (about 6). Every step keeps `make lint` and the suites touched green. **Each milestone merges as its own PR** (decided by Kieron, 14 Dec 2026), so game work in parallel meets short conflict windows. Steps 1 and 2 land first, so the review applies `docs/review-rules.md` early. Each PR carries the interim `.editorconfig` lines still needed, and the last one removes them all (AC20).
 
 1. **The analyzer and its tests.**
    - Files: `src/Analyzers/` (the project, PCS0001–PCS0004 and `README.md`), `tests/Analyzers/` (an xUnit project), `PcShop.sln`, `Directory.Build.props`, `PcShop.csproj` (`Compile Remove`) and `Makefile` (lint builds; `make coverage` also covers the analyzer at 90/80).
@@ -93,7 +93,7 @@ BannedApiAnalyzers is the usual tool for banning APIs. It isn't used because its
 2. **Support and docs.**
    - Move `Wait.cs`, `BenchHelpers.cs` and `FrameHelpers.cs` into `tests/Game/Support/` (Frames tests reference it).
    - Add `Nodes.cs` and the four constants classes, with XML docs; switch PCS0004 on for `Support/`.
-   - Add in-engine tests: `tests/Game/Support/NodesTest.cs` and the existing `Wait` tests, moved.
+   - Add in-engine tests: `tests/Game/Support/NodesTest.cs`, and `tests/Game/Support/WaitTest.cs` (new). In `WaitTest`, a condition already true returns at once; one that becomes true within the timeout returns; one that never becomes true throws a `TimeoutException` containing `what`.
    - Write `docs/review-rules.md` and the `CLAUDE.md` Conventions section.
    - Add `tools/tests/standards_probe.sh`, and run it from `make test-tools`.
 3. **`src/Core` and `src/Game` (R8, R9, R18).**
@@ -126,7 +126,7 @@ BannedApiAnalyzers is the usual tool for banning APIs. It isn't used because its
 |---|---|---|
 | AC1, AC1a | probe: `var x = 42;` in a file in each of `src/Core`, `src/Game`, `tests/Core` and `tests/Game` | `make lint` and `dotnet build <project>` exit non-zero, naming PCS0001; with the probe removed, both exit 0 |
 | AC1b | probe: an unnamed `2` and `0.5` in each project | fails, naming PCS0001; `0`, `1` and `-1` build |
-| AC1c | probe: `[TestCase(3, 4)]` in `tests/Game` and `[InlineData(3, 4)]` in `tests/Core`, then the same literals in a test body | the attributes pass lint; the body fails |
+| AC1c | probe: `[TestCase(3, 4)]` in `tests/Game` and `[InlineData(3, 4)]` in `tests/Core`, then the same literals in a test body; a `tests/Analyzers` case and a probe for `[Timeout(30000)]` | the attributes pass lint; the body fails; `[Timeout(30000)]` fails, naming PCS0001 |
 | AC2 | `tests/Analyzers` checks PCS0001's default severity is Error; the probe output shows `error PCS0001` | pass |
 | AC3 | probe: `AwaitMillis` in a test file other than `Support/Wait.cs` | the build fails with PCS0002, naming `Wait.Until`; `Wait.cs` compiles |
 | AC4, AC4a | `make lint` on a clean checkout of the branch, and the CI lint job; `git diff origin/main -- global.json` | exit 0; the diff is empty |
