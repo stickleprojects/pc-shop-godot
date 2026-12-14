@@ -52,6 +52,15 @@ public sealed class ModelDataResult<T>
 /// </summary>
 public static class ModelData
 {
+    // view.closed holds five numbers in this order: elevation minimum (0), maximum (1), start, zoom-out, zoom-in.
+    private const int ViewNumberCount = 5;
+    private const int StartIndex = 2;
+    private const int ZoomOutIndex = 3;
+    private const int ZoomInIndex = 4;
+
+    // An eye elevation runs from level with the bench (0) to straight above it (90 degrees).
+    private const double HorizontalToStraightUpDegrees = 90;
+
     /// <summary>Extras key: the camera limits for the closed case.</summary>
     public const string ViewClosedKey = "view.closed";
 
@@ -86,14 +95,14 @@ public static class ModelData
             numbers.Add(n);
         }
 
-        if (numbers.Count != 5)
+        if (numbers.Count != ViewNumberCount)
         {
             return ModelDataResult<ViewLimits>.Fail(
                 $"'{ViewClosedKey}' must hold 5 numbers, not {numbers.Count}");
         }
 
-        var view = new ViewLimits(numbers[0], numbers[1], numbers[2], numbers[3], numbers[4]);
-        if (view.ElevationMin < 0 || view.ElevationMax > 90 || view.ElevationMin > view.ElevationMax)
+        var view = new ViewLimits(numbers[0], numbers[1], numbers[StartIndex], numbers[ZoomOutIndex], numbers[ZoomInIndex]);
+        if (view.ElevationMin < 0 || view.ElevationMax > HorizontalToStraightUpDegrees || view.ElevationMin > view.ElevationMax)
         {
             return ModelDataResult<ViewLimits>.Fail(
                 $"'{ViewClosedKey}' elevation range must satisfy 0 <= minimum <= maximum <= 90 degrees");

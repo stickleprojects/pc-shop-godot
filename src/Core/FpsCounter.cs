@@ -12,6 +12,8 @@ public sealed class FpsCounter
     /// <summary>How long a window of frames is, in seconds, before the reading is renewed.</summary>
     public const double IntervalSeconds = 0.5;
 
+    private const double MillisPerSecond = 1000;
+
     private double _seconds;
     private int _frames;
 
@@ -37,7 +39,7 @@ public sealed class FpsCounter
         }
 
         Fps = _frames / _seconds;
-        FrameMs = _seconds / _frames * 1000;
+        FrameMs = _seconds / _frames * MillisPerSecond;
         _seconds = 0;
         _frames = 0;
         return true;

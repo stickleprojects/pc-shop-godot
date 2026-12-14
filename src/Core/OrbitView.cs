@@ -21,6 +21,9 @@ public sealed class OrbitView
     /// <summary>How long an automatic zoom takes to cross the whole zoom range, in seconds (a feel setting).</summary>
     public const double EaseSeconds = 0.6;
 
+    // Degrees in half a turn (pi radians): the conversion from the elevation in degrees to radians.
+    private const double HalfTurnDegrees = 180;
+
     private double? _goal;
     private double? _before;
 
@@ -117,7 +120,7 @@ public sealed class OrbitView
     /// </summary>
     public (double X, double Y, double Z) EyeOffset()
     {
-        var elevation = Elevation * Math.PI / 180;
+        var elevation = Elevation * Math.PI / HalfTurnDegrees;
         return (0, Distance * Math.Sin(elevation), Distance * Math.Cos(elevation));
     }
 }

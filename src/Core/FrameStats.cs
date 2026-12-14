@@ -6,6 +6,8 @@ namespace PcShop.Core;
 /// <summary>What the frame-rate benchmark reports (AC22): the average frame rate, the slowest frame, and whether both meet the bar.</summary>
 public readonly record struct FrameStats(double AverageFps, double SlowestMs, int Frames)
 {
+    private const double MillisPerSecond = 1000;
+
     /// <summary>The bar AC22 sets: an average at least this high.</summary>
     // AC22's 60 fps, written as twice 30 (NoLiteralsTests keeps the literal 60, the model's elevation limit, out of the code).
     public const double MinimumAverageFps = 2 * 30.0;
@@ -33,6 +35,6 @@ public readonly record struct FrameStats(double AverageFps, double SlowestMs, in
             slowest = Math.Max(slowest, seconds);
         }
 
-        return frameSeconds.Count == 0 ? new FrameStats(0, 0, 0) : new FrameStats(frameSeconds.Count / total, slowest * 1000, frameSeconds.Count);
+        return frameSeconds.Count == 0 ? new FrameStats(0, 0, 0) : new FrameStats(frameSeconds.Count / total, slowest * MillisPerSecond, frameSeconds.Count);
     }
 }
