@@ -29,6 +29,9 @@ public sealed class CoverSequence
     /// <summary>How long the cover takes to travel, in seconds (a feel setting).</summary>
     public const double TravelSeconds = 0.6;
 
+    /// <summary>How high the cover is lifted at the middle of its trip, in metres, so it does not drag through the bench or the case (a feel setting).</summary>
+    public const double LiftMetres = 0.12;
+
     private double _elapsed;
 
     /// <summary>Raised after the leg changes (including back to <see cref="CoverLeg.Idle"/>).</summary>
@@ -58,6 +61,9 @@ public sealed class CoverSequence
             return t * t * (3 - (2 * t));
         }
     }
+
+    /// <summary>How far the cover is lifted, in metres, <paramref name="along"/> (0 to 1) of the way on its trip: up and over, zero at both ends and <see cref="LiftMetres"/> in the middle.</summary>
+    public static double Lift(double along) => Math.Sin(along * Math.PI) * LiftMetres;
 
     /// <summary>Starts a trip to the background. Does nothing while a trip is running or when the cover is already there.</summary>
     public bool SendToBackground() => Start(toBackground: true);

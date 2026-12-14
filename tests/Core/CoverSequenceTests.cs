@@ -175,4 +175,30 @@ public class CoverSequenceTests
         Assert.Equal(0, raised);
         Assert.Equal(CoverLeg.Idle, trip.Leg);
     }
+
+    // Sine at 0 and at pi is zero only to the precision of pi as a double.
+    private const double LiftEpsilon = 1e-12;
+
+    // A quarter of the way: the sine there is its root-half value, so the lift is not the peak.
+    private const double QuarterWay = 0.25;
+
+    [Fact]
+    public void The_cover_is_not_lifted_at_either_end_of_its_trip()
+    {
+        Assert.Equal(0, CoverSequence.Lift(0), LiftEpsilon);
+        Assert.Equal(0, CoverSequence.Lift(1), LiftEpsilon);
+    }
+
+    [Fact]
+    public void The_cover_is_lifted_its_full_height_in_the_middle_of_its_trip()
+    {
+        Assert.Equal(CoverSequence.LiftMetres, CoverSequence.Lift(0.5), LiftEpsilon);
+    }
+
+    [Fact]
+    public void The_lift_is_the_same_on_the_way_out_and_back()
+    {
+        Assert.Equal(CoverSequence.Lift(QuarterWay), CoverSequence.Lift(1 - QuarterWay), LiftEpsilon);
+        Assert.InRange(CoverSequence.Lift(QuarterWay), LiftEpsilon, CoverSequence.LiftMetres - LiftEpsilon);
+    }
 }

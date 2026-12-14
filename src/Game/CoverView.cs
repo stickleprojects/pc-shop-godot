@@ -23,7 +23,6 @@ public partial class CoverView : Node
     // Tuning of the feel, not model data.
     private const float RulerMetres = 0.1f;
     private const double MinPixelsPerMetre = 60;
-    private const float LiftMetres = 0.12f;
 
     private PartPicker? _picker;
     private CameraRig? _camera;
@@ -262,7 +261,7 @@ public partial class CoverView : Node
         var (from, to) = toBackground ? (SlideOffTransform(), BackgroundTransform()) : (BackgroundTransform(), SlideOffTransform());
         var at = from.InterpolateWith(to, along);
         // up and over: the cover is lifted on its way so it does not drag through the bench or the case
-        at.Origin += Vector3.Up * (Mathf.Sin(along * Mathf.Pi) * LiftMetres);
+        at.Origin += Vector3.Up * (float)CoverSequence.Lift(along);
         return at;
     }
 }
