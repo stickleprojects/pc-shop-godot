@@ -49,7 +49,7 @@ public partial class Hud : CanvasLayer
     public void Setup(Shop shop)
     {
         Money.Setup(shop.Wallet);
-        Ticket.Setup(shop);
+        Ticket.Setup(shop, Message);
         Stock.Setup(shop, Message);
     }
 

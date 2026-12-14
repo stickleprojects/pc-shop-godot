@@ -121,4 +121,52 @@ public class GuardsTest
         AssertThat(bench.Shop.Hand.At(0)?.IsWorking).IsEqual(true);
         runner.Dispose();
     }
+
+    // AC12: money and ticket are as they were, and the line says the machine does not boot.
+    private static void AssertRefusedAsNotBooting(ISceneRunner runner, int moneyBefore)
+    {
+        var bench = BenchOf(runner);
+        AssertThat(Said(runner)).IsEqual(Refusal.DoesNotBoot.Reason());
+        AssertThat(HudOf(runner).Money.Text.Text).IsEqual(Wallet.Pounds(moneyBefore));
+        AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
+        AssertThat(HudOf(runner).Ticket.State.Text).IsEqual(ShopText.StateLine(JobState.Accepted));
+        AssertThat(HudOf(runner).Ticket.HandBack.Visible).IsTrue();
+    }
+
+    [TestCase]
+    public async Task Handing_back_with_the_dead_card_still_fitted_is_refused_and_says_the_machine_does_not_boot()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hud = HudOf(runner);
+        var money = bench.Shop.Data.StartMoney;
+        await Click(runner, hud.Ticket.HandBack);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertRefusedAsNotBooting(runner, money);
+        // and after a power-on that did not boot
+        await ClickPowerSwitch(runner);
+        AssertThat(bench.Shop.Machine.BootedSinceChange).IsFalse();
+        await Click(runner, hud.Ticket.HandBack);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertRefusedAsNotBooting(runner, money);
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public async Task Handing_back_with_the_power_off_and_the_working_card_unscrewed_is_refused_the_same_way()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        var data = bench.Shop.Data;
+        await TakeCoverOff(runner);
+        await UndoBracketScrew(runner);
+        await BinTheSlotCard(runner);
+        await FitBoughtCard(runner);
+        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
+        AssertThat(bench.Shop.Machine.IsPoweredOn).IsFalse();
+        await Click(runner, HudOf(runner).Ticket.HandBack);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertRefusedAsNotBooting(runner, data.StartMoney - data.Card.Price);
+        runner.Dispose();
+    }
 }

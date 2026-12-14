@@ -176,6 +176,13 @@ layout_mode = 2
 focus_mode = 0
 text = "Accept"
 
+[node name="HandBackButton" type="Button" parent="Root/Ticket/Lines"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+focus_mode = 0
+text = "Hand back"
+
 [node name="Money" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 1
