@@ -17,8 +17,8 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class ScrewsTest
 {
-    // How far through a hold a screw must be to count as turning visibly, and as well on the way, in progress (0 is in, 1 is out).
-    private const double EarlyProgress = 0.3;
+    // How far through a hold a screw must be to count as well on the way, in progress (0 is in, 1 is out): past
+    // BenchPoints.EarlyHoldShare, still short of out.
     private const double LaterProgress = 0.6;
 
     // Chosen, not derived: how far through a hold the button is let go, in progress, and the least that must then be kept.
@@ -84,7 +84,7 @@ public class ScrewsTest
 
         var holdTimeout = TestTimings.Beyond(Bench.HoldSeconds());
         await Press(runner, at);
-        await Wait.Until(runner, () => view.State.Progress >= EarlyProgress, holdTimeout, "the screw to be part way through its hold");
+        await Wait.Until(runner, () => view.State.Progress >= BenchPoints.EarlyHoldShare, holdTimeout, "the screw to be part way through its hold");
         var early = (view.State.Turns, view.State.Withdrawal, screw.Position, screw.Basis);
         AssertThat(early.Turns).IsGreater(0.0);
         AssertThat(view.State.IsOut).IsFalse();
