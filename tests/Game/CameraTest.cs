@@ -31,6 +31,13 @@ public class CameraTest
         var backdropBefore = backdrop.GlobalTransform;
         var cameraBefore = camera.GlobalPosition;
         var yawBefore = bench.Turntable.Rotation.Y;
+        var key = (Node3D)runner.FindChild("KeyLight");
+        var fill = (Node3D)runner.FindChild("FillLight");
+        var keyBefore = key.GlobalTransform;
+        var fillBefore = fill.GlobalTransform;
+        var screw = Screws(runner)[0];
+        var screwBefore = screw.GlobalPosition;
+        var axis = bench.Turntable.GlobalPosition;
 
         await Drag(runner, MouseButton.Left, Start, Start + new Vector2(50, 0));
         var small = bench.Turntable.Rotation.Y - yawBefore;
@@ -44,6 +51,13 @@ public class CameraTest
         AssertThat(backdrop.GlobalTransform).IsEqual(backdropBefore);
         AssertThat(camera.GlobalPosition.DistanceTo(cameraBefore)).IsLess(0.0001f);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        // the lights stay where they are, and what is on the case (a screw) turns with it, about the turntable's axis
+        AssertThat(key.GlobalTransform).IsEqual(keyBefore);
+        AssertThat(fill.GlobalTransform).IsEqual(fillBefore);
+        AssertThat(screw.GlobalPosition.DistanceTo(screwBefore)).IsGreater(0.01f);
+        AssertThat(new Vector2(screw.GlobalPosition.X - axis.X, screw.GlobalPosition.Z - axis.Z).Length())
+            .IsEqualApprox(new Vector2(screwBefore.X - axis.X, screwBefore.Z - axis.Z).Length(), 0.0005f);
+        AssertThat(screw.GlobalPosition.Y).IsEqualApprox(screwBefore.Y, 0.0005f);
     }
 
     [TestCase]

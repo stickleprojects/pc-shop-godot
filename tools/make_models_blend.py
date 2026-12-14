@@ -347,7 +347,26 @@ VIEW_CLOSED = [0.0, 60.0, 22.0, 1.60, 0.62]
 
 
 COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
-COVER_ASIDE = (0.58, 0.18, -BASE_TOP)  # the cover set aside flat, top up, on the bench to the right of the case and a little behind it, so all of it is in view at the whole-bench zoom
+# Where the cover rests once it is out of the way (Kieron, playtest 14 Dec): in the background, standing on
+# its back edge and leaning against the wall behind the bench with its ribbed top towards the eye, to the
+# right of the case and clear of it however the case is turned. COVER_BACKGROUND is the cover origin's
+# place and tilt (degrees about x) for that: the lowest corner is on the bench top and the highest touches the wall.
+COVER_LEAN = 80.0  # about x: 90 would stand it upright, less leans its top back against the wall
+COVER_BACKGROUND_X = 0.58
+WALL_Y = 0.40  # the front face of the backdrop is at 0.41; the cover stops 1 cm short of it
+
+
+def cover_background() -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    """The cover origin's location and rotation_euler (radians) at its place in the background."""
+    lean = math.radians(COVER_LEAN)
+    back, front = PANEL_OUT, -0.205  # the cover's ends along y (the lip's outer face, the bezel's back)
+    ys = []
+    zs = []
+    for y in (front, back):
+        for z in (BASE_TOP, COVER_TOP):
+            ys.append(y * math.cos(lean) - z * math.sin(lean))
+            zs.append(y * math.sin(lean) + z * math.cos(lean))
+    return (COVER_BACKGROUND_X, WALL_Y - max(ys), -min(zs)), (lean, 0.0, 0.0)
 
 
 def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
@@ -531,12 +550,16 @@ def build_bench() -> tuple[bpy.types.Object, bpy.types.Object]:
 
 
 def add_empty(
-    name: str, location: tuple[float, float, float], parent: bpy.types.Object
+    name: str,
+    location: tuple[float, float, float],
+    parent: bpy.types.Object,
+    rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
 ) -> bpy.types.Object:
     empty = bpy.data.objects.new(name, None)
     empty.empty_display_type = "PLAIN_AXES"
     empty.parent = parent
     empty.location = location
+    empty.rotation_euler = rotation
     return empty
 
 
@@ -571,8 +594,9 @@ def main(out: str) -> None:
     for n, x in enumerate(SCREW_XS, start=1):
         models.objects.link(add_empty(f"screw.M3.{n:02d}", (x, PANEL_OUT, SCREW_Z), case))
     models.objects.link(add_empty("case_origin", (0.0, 0.0, 0.0), bench))
-    # Where the cover's origin goes when it is set aside on the bench.
-    models.objects.link(add_empty("place.cover_aside", COVER_ASIDE, bench))
+    # Where the cover's origin goes, and how it is turned, when it rests in the background.
+    where, tilt = cover_background()
+    models.objects.link(add_empty("place.cover_background", where, bench, tilt))
     bpy.ops.wm.save_as_mainfile(filepath=out, compress=False)
     tris = {
         o.name: len(o.data.polygons)  # type: ignore[union-attr]

@@ -200,15 +200,15 @@ public class ModelsTest
     }
 
     [TestCase]
-    public void Bench_has_a_backdrop_and_a_place_for_the_cover()
+    public void Bench_has_a_backdrop_and_a_place_for_the_cover_in_the_background()
     {
         var bench = Load("res://assets/models/bench.glb");
         var names = NamesIn(bench);
-        var aside = bench.FindChild(ModelNames.ToGodotName("place.cover_aside"), true, false) as Node3D;
+        var place = bench.FindChild(ModelNames.ToGodotName("place.cover_background"), true, false) as Node3D;
         var backdrop = bench.FindChild("backdrop", true, false);
         bench.Free();
-        AssertThat(names.Contains("place_cover_aside")).IsTrue();
-        AssertThat(aside).IsNotNull();
+        AssertThat(names.Contains("place_cover_background")).IsTrue();
+        AssertThat(place).IsNotNull();
         AssertThat(backdrop is MeshInstance3D).IsTrue();
     }
 
