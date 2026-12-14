@@ -5,9 +5,11 @@ namespace PcShop.Core.Tests;
 
 public class ScrewDropTests
 {
-    // How long a fall takes in these tests, and a long time with nothing falling.
-    private const double FallSeconds = 0.4;
-    private const double LongTime = 10;
+    // How long a fall takes in these tests: the length a fall has unless one is given, passed in so that the tests set it themselves.
+    private const double FallSeconds = ScrewDrop.DefaultSeconds;
+
+    // A time well past a fall, for the drop that has nothing falling.
+    private const double LongTime = FallSeconds * TestValues.WellPast;
 
     // Shares of the fall's time, one after the other: together they stay short of the whole fall.
     private const double FirstShare = 0.5;
@@ -45,7 +47,7 @@ public class ScrewDropTests
         Assert.False(drop.IsFalling);
         Assert.Equal(1, drop.Along);
         Assert.Equal(1, landed);
-        drop.Advance(1);
+        drop.Advance(FallSeconds);
         Assert.Equal(1, landed);
     }
 
