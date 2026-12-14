@@ -63,6 +63,25 @@ public class SceneDressingTest
         runner.Dispose();
     }
 
+    // Playtest 15 Dec 2026: the ticket panel covered the screen's left edge, and with it the end of every POST line and the whole "C:\\>" prompt.
+    [TestCase]
+    public async Task No_panel_covers_the_monitors_screen_at_the_start_view()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hud = HudOf(runner);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var screen = Nodes.Find<MeshInstance3D>(bench.Monitor, "screen");
+        var covered = Frames.FrameHelpers.ScreenRect(CameraOf(runner), screen.GlobalTransform * screen.GetAabb(), TestFrames.Size);
+        AssertThat(covered.Size.X).IsGreater(0);
+        foreach (Control panel in new Control[] { hud.Ticket, hud.Toolbar })
+        {
+            AssertThat(new Rect2(covered.Position, covered.Size).Intersects(panel.GetGlobalRect())).OverrideFailureMessage($"{panel.Name} covers the monitor's screen").IsFalse();
+        }
+
+        runner.Dispose();
+    }
+
     [TestCase]
     public void The_screen_shows_nothing_before_power_on()
     {
