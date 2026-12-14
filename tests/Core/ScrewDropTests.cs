@@ -5,23 +5,13 @@ namespace PcShop.Core.Tests;
 
 public class ScrewDropTests
 {
-    // A fall that takes 0.4 s, and a long time with nothing falling.
+    // How long a fall takes in these tests, and a long time with nothing falling.
     private const double FallSeconds = 0.4;
     private const double LongTime = 10;
 
-    // Half the fall, then 0.1 s more (three quarters of it), then more than the fall has left.
-    private const double HalfFallSeconds = 0.2;
-    private const double ThenSeconds = 0.1;
-    private const double PastTheEnd = 0.5;
-
-    // The fall speeds up, so the distance is the square of the time taken: half the time is a quarter of the way,
-    // three quarters of the time is 9/16 of it.
-    private const double ElapsedAtHalf = 0.5;
-    private const double AlongAtHalf = 0.25;
-    private const double AlongAtThreeQuarters = 0.5625;
-
-    // Two falls that each land.
-    private const int TwoLandings = 2;
+    // Shares of the fall's time, one after the other: together they stay short of the whole fall.
+    private const double FirstShare = 0.5;
+    private const double FurtherShare = 0.25;
 
     [Fact]
     public void Does_nothing_until_started()
@@ -43,13 +33,15 @@ public class ScrewDropTests
         drop.Landed += () => landed++;
         drop.Start();
         Assert.True(drop.IsFalling);
-        drop.Advance(HalfFallSeconds);
-        Assert.Equal(AlongAtHalf, drop.Along, TestValues.Precision);
+        drop.Advance(FallSeconds * FirstShare);
+        // The fall speeds up: the distance is the square of the share of the time taken.
+        Assert.Equal(FirstShare * FirstShare, drop.Along, TestValues.Precision);
         Assert.Equal(0, landed);
-        drop.Advance(ThenSeconds);
-        Assert.Equal(AlongAtThreeQuarters, drop.Along, TestValues.Precision);
+        drop.Advance(FallSeconds * FurtherShare);
+        Assert.Equal((FirstShare + FurtherShare) * (FirstShare + FurtherShare), drop.Along, TestValues.Precision);
         Assert.True(drop.IsFalling);
-        drop.Advance(PastTheEnd);
+        // More than the fall has left.
+        drop.Advance(FallSeconds);
         Assert.False(drop.IsFalling);
         Assert.Equal(1, drop.Along);
         Assert.Equal(1, landed);
@@ -64,15 +56,17 @@ public class ScrewDropTests
         var landed = 0;
         drop.Landed += () => landed++;
         drop.Start();
-        drop.Advance(HalfFallSeconds);
+        drop.Advance(FallSeconds * FirstShare);
         drop.Start();
-        Assert.Equal(ElapsedAtHalf, drop.Elapsed, TestValues.Precision);
+        Assert.Equal(FallSeconds * FirstShare, drop.Elapsed, TestValues.Precision);
         drop.Advance(FallSeconds);
+        var landedByFirstFall = landed;
+        Assert.Equal(1, landedByFirstFall);
         drop.Start();
         Assert.True(drop.IsFalling);
         Assert.Equal(0, drop.Along);
         drop.Advance(FallSeconds);
-        Assert.Equal(TwoLandings, landed);
+        Assert.Equal(landedByFirstFall + 1, landed);
     }
 
     [Fact]

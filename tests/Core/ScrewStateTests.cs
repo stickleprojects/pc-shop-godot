@@ -11,17 +11,19 @@ public class ScrewStateTests
     private const double QuickHold = 0.8;
     private const double SlowHold = 1.2;
 
-    // Fractions of a hold: after one of these of the hold time, the screw has turned this far.
-    private const double QuarterHold = 0.25;
-    private const double HalfHold = 0.5;
-    private const double ThreeQuarters = 0.75;
-    private const double AlmostDone = 0.9;
+    // A part of the hold, short enough that two of them together still leave the screw in.
+    private const double Part = 0.25;
+
+    // Most of a hold: one more of them finishes the removal.
+    private const double MostOfHold = 0.9;
+
+    // A time held that is short of the whole hold, on any screw in these tests.
     private const double ShortHold = 0.4;
 
-    // The same time held on a slow and a quick screw: 0.6 s is half of 1.2 s and three quarters of 0.8 s.
-    private const double ComparedHold = 0.6;
+    // The same time held on a slow and a quick screw: short of the whole hold on both, so the two differ in progress.
+    private const double SameHeldTime = 0.6;
 
-    // Part of a put-back hold, then let go: 0.6 s of the 1.0 s leaves the screw 0.4 still showing.
+    // A part of a put-back hold, then let go: short of the whole, so the screw is still showing.
     private const double PartialRefit = 0.6;
 
     [Fact]
@@ -39,7 +41,7 @@ public class ScrewStateTests
     [InlineData(-1)]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
-    public void A_hold_outside_0_8_to_1_2_seconds_is_refused_naming_the_setting(double seconds)
+    public void A_hold_outside_the_allowed_range_is_refused_naming_the_setting(double seconds)
     {
         var parsed = ScrewState.ParseHold(seconds);
         Assert.False(parsed.IsValid);
@@ -70,23 +72,23 @@ public class ScrewStateTests
     public void Holding_turns_and_withdraws_in_step_with_the_hold()
     {
         var screw = new ScrewState(1.0);
-        screw.Hold(QuarterHold);
-        Assert.Equal(QuarterHold, screw.Progress, TestValues.TightPrecision);
-        Assert.Equal(QuarterHold * ScrewState.TurnsToRemove, screw.Turns, TestValues.TightPrecision);
-        Assert.Equal(QuarterHold * ScrewState.WithdrawMetres, screw.Withdrawal, TestValues.TightPrecision);
-        screw.Hold(QuarterHold);
-        Assert.Equal(HalfHold, screw.Progress, TestValues.TightPrecision);
+        screw.Hold(Part);
+        Assert.Equal(Part, screw.Progress, TestValues.TightPrecision);
+        Assert.Equal(Part * ScrewState.TurnsToRemove, screw.Turns, TestValues.TightPrecision);
+        Assert.Equal(Part * ScrewState.WithdrawMetres, screw.Withdrawal, TestValues.TightPrecision);
+        screw.Hold(Part);
+        Assert.Equal(Part + Part, screw.Progress, TestValues.TightPrecision);
         Assert.False(screw.IsOut);
     }
 
     [Fact]
-    public void A_half_hold_keeps_its_progress_and_the_rest_finishes_it()
+    public void A_part_hold_keeps_its_progress_and_the_rest_finishes_it()
     {
         var screw = new ScrewState(1.0);
-        screw.Hold(HalfHold);
+        screw.Hold(Part);
         // Letting go is simply not calling Hold: nothing resets.
-        Assert.Equal(HalfHold, screw.Progress, TestValues.TightPrecision);
-        screw.Hold(HalfHold);
+        Assert.Equal(Part, screw.Progress, TestValues.TightPrecision);
+        screw.Hold(1 - Part);
         Assert.True(screw.IsOut);
         Assert.Equal(1, screw.Progress);
     }
@@ -96,10 +98,10 @@ public class ScrewStateTests
     {
         var slow = new ScrewState(SlowHold);
         var quick = new ScrewState(QuickHold);
-        slow.Hold(ComparedHold);
-        quick.Hold(ComparedHold);
-        Assert.Equal(HalfHold, slow.Progress, TestValues.TightPrecision);
-        Assert.Equal(ThreeQuarters, quick.Progress, TestValues.TightPrecision);
+        slow.Hold(SameHeldTime);
+        quick.Hold(SameHeldTime);
+        Assert.Equal(SameHeldTime / SlowHold, slow.Progress, TestValues.TightPrecision);
+        Assert.Equal(SameHeldTime / QuickHold, quick.Progress, TestValues.TightPrecision);
     }
 
     [Fact]
@@ -108,10 +110,10 @@ public class ScrewStateTests
         var screw = new ScrewState(1.0);
         var times = 0;
         screw.Removed += () => times++;
-        screw.Hold(AlmostDone);
+        screw.Hold(MostOfHold);
         Assert.Equal(0, times);
-        screw.Hold(HalfHold);
-        screw.Hold(HalfHold);
+        screw.Hold(MostOfHold);
+        screw.Hold(MostOfHold);
         Assert.Equal(1, times);
         Assert.Equal(1, screw.Progress);
         Assert.Equal(ScrewState.TurnsToRemove, screw.Turns);
@@ -122,7 +124,7 @@ public class ScrewStateTests
     {
         var screw = new ScrewState(1.0);
         screw.Hold(0);
-        screw.Hold(-HalfHold);
+        screw.Hold(-Part);
         Assert.Equal(0, screw.Progress);
     }
 
@@ -149,15 +151,15 @@ public class ScrewStateTests
         var screw = Out();
         var refitted = 0;
         screw.Refitted += () => refitted++;
-        screw.Refit(QuarterHold);
+        screw.Refit(Part);
         Assert.True(screw.IsRefitting);
         Assert.True(screw.IsOut);
-        Assert.Equal(ThreeQuarters, screw.Shown, TestValues.TightPrecision);
-        Assert.Equal(ThreeQuarters * ScrewState.TurnsToRemove, screw.Turns, TestValues.TightPrecision);
-        Assert.Equal(ThreeQuarters * ScrewState.WithdrawMetres, screw.Withdrawal, TestValues.TightPrecision);
+        Assert.Equal(1 - Part, screw.Shown, TestValues.TightPrecision);
+        Assert.Equal((1 - Part) * ScrewState.TurnsToRemove, screw.Turns, TestValues.TightPrecision);
+        Assert.Equal((1 - Part) * ScrewState.WithdrawMetres, screw.Withdrawal, TestValues.TightPrecision);
         Assert.Equal(0, refitted);
 
-        screw.Refit(ThreeQuarters);
+        screw.Refit(1 - Part);
         Assert.Equal(1, refitted);
         Assert.False(screw.IsOut);
         Assert.False(screw.IsRefitting);
@@ -189,7 +191,7 @@ public class ScrewStateTests
         screw.Refit(-1);
         Assert.False(screw.IsRefitting);
         screw.Refit(ShortHold);
-        Assert.Equal(HalfHold, screw.RefitProgress, TestValues.TightPrecision);
+        Assert.Equal(ShortHold / QuickHold, screw.RefitProgress, TestValues.TightPrecision);
     }
 
     [Fact]
