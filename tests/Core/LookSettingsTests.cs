@@ -1,4 +1,5 @@
 using System;
+using Godot;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -65,5 +66,12 @@ public class LookSettingsTests
     public void A_mode_that_does_not_exist_has_no_name()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => LookSettings.ModeName((ColourMode)99));
+    }
+
+    [Fact]
+    public void The_smallest_window_is_the_frame_at_the_minimum_whole_multiple()
+    {
+        var frame = new Vector2I(640, 480);
+        Assert.Equal(new Vector2I(frame.X * LookSettings.MinimumScale, frame.Y * LookSettings.MinimumScale), LookSettings.MinimumWindowSize(frame));
     }
 }

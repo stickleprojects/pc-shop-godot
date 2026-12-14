@@ -47,4 +47,21 @@ public class CaseBoundsTests
     {
         Assert.Throws<ArgumentNullException>(() => CaseBounds.Centre(Axis, null!));
     }
+
+    [Fact]
+    public void The_union_holds_every_box()
+    {
+        var union = CaseBounds.Union(new[] { Low, High });
+        Assert.NotNull(union);
+        Assert.Equal(Low.Position.Y, union!.Value.Position.Y, Epsilon);
+        Assert.Equal(High.End.Y, union.Value.End.Y, Epsilon);
+    }
+
+    [Fact]
+    public void One_box_is_its_own_union_and_no_boxes_have_none()
+    {
+        Assert.Equal(Low, CaseBounds.Union(new[] { Low }));
+        Assert.Null(CaseBounds.Union(new List<Aabb>()));
+        Assert.Throws<ArgumentNullException>(() => CaseBounds.Union(null!));
+    }
 }

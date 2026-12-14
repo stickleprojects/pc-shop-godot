@@ -1,4 +1,6 @@
+using System.Linq;
 using Godot;
+using PcShop.Core;
 
 namespace PcShop.Game;
 
@@ -11,6 +13,13 @@ namespace PcShop.Game;
 public partial class Outlines : Node
 {
     private const string ShaderPath = "res://shaders/outline.gdshader";
+
+    // The shader places the quad in clip space, which runs from -1 to 1 on both axes: a quad two units across covers the screen.
+    private static readonly Vector2 ClipSpaceSize = new(2, 2);
+
+    // The quad is placed by its shader, not where the camera could cull it, so its culling box is made far bigger than any
+    // scene: a thousand metres each way from the origin.
+    private static readonly Aabb NeverCulled = new(new Vector3(-1000, -1000, -1000), new Vector3(2000, 2000, 2000));
 
     private ShaderMaterial? _material;
     private MeshInstance3D? _quad;
@@ -34,11 +43,10 @@ public partial class Outlines : Node
         _quad = new MeshInstance3D
         {
             Name = "OutlinePass",
-            Mesh = new QuadMesh { Size = new Vector2(2, 2) },
+            Mesh = new QuadMesh { Size = ClipSpaceSize },
             MaterialOverride = EnsureMaterial(),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            // The quad is placed by its shader, not where the camera could cull it.
-            CustomAabb = new Aabb(new Vector3(-1000, -1000, -1000), new Vector3(2000, 2000, 2000)),
+            CustomAabb = NeverCulled,
         };
         camera.AddChild(_quad);
     }
@@ -79,25 +87,14 @@ public partial class Outlines : Node
     private static void ApplyHighlightBox(ShaderMaterial material, Node3D part)
     {
         var inverse = part.GlobalTransform.AffineInverse();
-        var meshes = new System.Collections.Generic.List<MeshInstance3D>();
+        var meshes = part.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>();
         if (part is MeshInstance3D own)
         {
-            meshes.Add(own);
+            meshes = meshes.Prepend(own);
         }
 
-        foreach (var node in part.FindChildren("*", "MeshInstance3D", true, false))
-        {
-            meshes.Add((MeshInstance3D)node);
-        }
-
-        Aabb? box = null;
-        foreach (var mesh in meshes)
-        {
-            var local = (inverse * mesh.GlobalTransform) * mesh.GetAabb();
-            box = box is { } b ? b.Merge(local) : local;
-        }
-
-        if (box is not { } union)
+        var boxes = meshes.Select(mesh => (inverse * mesh.GlobalTransform) * mesh.GetAabb());
+        if (CaseBounds.Union(boxes) is not { } union)
         {
             return;
         }

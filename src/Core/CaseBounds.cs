@@ -10,6 +10,19 @@ public static class CaseBounds
     // The middle of the case's height is half way between its lowest and highest points.
     private const float Halves = 2f;
 
+    /// <summary>The smallest box that holds all of <paramref name="boxes"/>, or null when there are none.</summary>
+    public static Aabb? Union(IEnumerable<Aabb> boxes)
+    {
+        ArgumentNullException.ThrowIfNull(boxes);
+        Aabb? union = null;
+        foreach (var box in boxes)
+        {
+            union = union is { } so ? so.Merge(box) : box;
+        }
+
+        return union;
+    }
+
     /// <summary>
     /// The point the camera looks at: on the turntable's vertical <paramref name="axis"/> (its X and Z), half way up
     /// the case, between the lowest bottom and the highest top of <paramref name="boxes"/> (the meshes' boxes in world
