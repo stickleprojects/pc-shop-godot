@@ -5,6 +5,12 @@
 [ext_resource type="Script" path="res://src/Game/TrayView.cs" id="4"]
 [ext_resource type="FontFile" path="res://assets/fonts/label.fnt" id="3"]
 [ext_resource type="Script" path="res://src/Game/FpsView.cs" id="5"]
+[ext_resource type="Script" path="res://src/Game/TicketPanel.cs" id="6"]
+[ext_resource type="Script" path="res://src/Game/MoneyView.cs" id="7"]
+[ext_resource type="Script" path="res://src/Game/StockPanel.cs" id="8"]
+[ext_resource type="Script" path="res://src/Game/BinPanel.cs" id="9"]
+[ext_resource type="Script" path="res://src/Game/MessageLine.cs" id="10"]
+[ext_resource type="Script" path="res://src/Game/CaptionStrip.cs" id="11"]
 
 [sub_resource type="Theme" id="Theme_1"]
 default_font = ExtResource("3")
@@ -112,3 +118,166 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 text = "0 fps 0.0 ms"
+
+[node name="Ticket" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 4.0
+offset_top = 36.0
+offset_right = 4.0
+offset_bottom = 36.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("6")
+
+[node name="Lines" type="VBoxContainer" parent="Root/Ticket"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CustomerText" type="Label" parent="Root/Ticket/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MachineText" type="Label" parent="Root/Ticket/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ComplaintText" type="Label" parent="Root/Ticket/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PayText" type="Label" parent="Root/Ticket/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StateText" type="Label" parent="Root/Ticket/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="AcceptButton" type="Button" parent="Root/Ticket/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Accept"
+
+[node name="Money" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+grow_horizontal = 2
+offset_top = 4.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("7")
+
+[node name="MoneyText" type="Label" parent="Root/Money"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "£0"
+
+[node name="Stock" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -4.0
+offset_bottom = -4.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("8")
+
+[node name="Row" type="HBoxContainer" parent="Root/Stock"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StockText" type="Label" parent="Root/Stock/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TakeButton" type="Button" parent="Root/Stock/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Take"
+
+[node name="Bin" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -4.0
+offset_top = -34.0
+offset_right = -4.0
+offset_bottom = -34.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+custom_minimum_size = Vector2(72, 40)
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("9")
+
+[node name="BinText" type="Label" parent="Root/Bin"]
+layout_mode = 2
+mouse_filter = 2
+text = "Bin"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Message" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -64.0
+offset_bottom = -64.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("10")
+
+[node name="MessageText" type="Label" parent="Root/Message"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Captions" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -34.0
+offset_bottom = -34.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("11")
+
+[node name="CaptionText" type="Label" parent="Root/Captions"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2

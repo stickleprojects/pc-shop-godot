@@ -1,0 +1,43 @@
+using System;
+using Xunit;
+
+namespace PcShop.Core.Tests;
+
+public class ShopTextTests
+{
+    private const string Name = "386 AT";
+    private const int Year = 1989;
+    private const int Pay = 120;
+    private const int Price = 45;
+
+    [Fact]
+    public void The_machine_line_is_the_name_and_the_year()
+    {
+        Assert.Equal($"{Name} ({Year})", ShopText.MachineLine(new MachineInfo(Name, Year)));
+    }
+
+    [Fact]
+    public void The_pay_and_the_price_are_written_as_pounds()
+    {
+        Assert.Equal($"Pays £{Pay}", ShopText.PayLine(Pay));
+        Assert.Equal($"VGA card £{Price}", ShopText.StockLine("VGA card", Price));
+        Assert.Equal($"£{Price}", Wallet.Pounds(Price));
+    }
+
+    [Theory]
+    [InlineData(JobState.Offered, "Offered")]
+    [InlineData(JobState.Accepted, "Accepted")]
+    [InlineData(JobState.Closed, "Closed")]
+    public void Every_job_state_has_its_word(JobState state, string word)
+    {
+        Assert.Equal(word, ShopText.StateLine(state));
+    }
+
+    [Fact]
+    public void Bad_arguments_are_programming_errors()
+    {
+        Assert.Throws<ArgumentNullException>(() => ShopText.MachineLine(null!));
+        Assert.Throws<ArgumentNullException>(() => ShopText.StockLine(null!, Price));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ShopText.StateLine((JobState)(-1)));
+    }
+}

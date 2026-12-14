@@ -18,6 +18,24 @@ public partial class Hud : CanvasLayer
     /// <summary>The tray at the bottom right.</summary>
     public TrayView Tray => GetNode<TrayView>("%Tray");
 
+    /// <summary>The job ticket.</summary>
+    public TicketPanel Ticket => GetNode<TicketPanel>("%Ticket");
+
+    /// <summary>The money readout.</summary>
+    public MoneyView Money => GetNode<MoneyView>("%Money");
+
+    /// <summary>The stock panel.</summary>
+    public StockPanel Stock => GetNode<StockPanel>("%Stock");
+
+    /// <summary>The bin.</summary>
+    public BinPanel Bin => GetNode<BinPanel>("%Bin");
+
+    /// <summary>The line that says why a guard refused.</summary>
+    public MessageLine Message => GetNode<MessageLine>("%Message");
+
+    /// <summary>The strip that shows a sound's caption.</summary>
+    public CaptionStrip Captions => GetNode<CaptionStrip>("%Captions");
+
     /// <summary>The label's text control (what the player reads).</summary>
     public Label LabelText => _text ??= GetNode<Label>("%HoverText");
 
@@ -26,6 +44,14 @@ public partial class Hud : CanvasLayer
 
     /// <summary>True while the hover label is shown.</summary>
     public bool LabelVisible => LabelPanel.Visible;
+
+    /// <summary>Gives the panels the shop they show.</summary>
+    public void Setup(Shop shop)
+    {
+        Money.Setup(shop.Wallet);
+        Ticket.Setup(shop);
+        Stock.Setup(shop, Message);
+    }
 
     /// <summary>Shows <paramref name="text"/> beside the pointer at <paramref name="cursor"/>, kept inside the frame.</summary>
     public void ShowLabel(string text, Vector2 cursor)

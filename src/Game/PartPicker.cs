@@ -69,6 +69,9 @@ public partial class PartPicker : Node
         Prime();
     }
 
+    /// <summary>Primes again, for meshes that have just been shown (accepting the job shows the case and the monitor): their triangles are already read, and the highlight shaders get their load frames before the first hover.</summary>
+    public void Reprime() => Prime();
+
     // Pays the first-use costs while the scene loads: reads every mesh's triangles, runs one pick (so its code
     // is compiled before the first drag) and draws the highlight overlay on every mesh for a few frames.
     private void Prime()

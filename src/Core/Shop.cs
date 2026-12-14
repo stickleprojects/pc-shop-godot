@@ -1,0 +1,46 @@
+using System;
+
+namespace PcShop.Core;
+
+/// <summary>
+/// The first job's whole state in one place (R1, R7, R10): the data it came from, the player's money, the one stock item,
+/// the loose-card rest spot, the job and the machine, which starts with the dead card fitted. The game layer builds one
+/// from <see cref="ShopData"/> and hands the parts to the views that show them.
+/// </summary>
+public sealed class Shop
+{
+    private Shop(ShopData data)
+    {
+        Data = data;
+        Wallet = new Wallet(data.StartMoney);
+        Hand = new Hand();
+        Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, Hand);
+        Job = new Job(data.Pay);
+        Machine = new Machine(Card.DeadVga);
+    }
+
+    /// <summary>What the shop was built from.</summary>
+    public ShopData Data { get; }
+
+    /// <summary>The player's money.</summary>
+    public Wallet Wallet { get; }
+
+    /// <summary>The loose-card rest spot on the bench.</summary>
+    public Hand Hand { get; }
+
+    /// <summary>The stock panel's one item.</summary>
+    public Stock Stock { get; }
+
+    /// <summary>The one job on the ticket.</summary>
+    public Job Job { get; }
+
+    /// <summary>The machine the job brings, with its dead video card fitted.</summary>
+    public Machine Machine { get; }
+
+    /// <summary>A shop in its starting state: the job on offer, the money at its start, the machine as it comes in.</summary>
+    public static Shop Open(ShopData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return new Shop(data);
+    }
+}

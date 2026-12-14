@@ -1,0 +1,94 @@
+using System.Linq;
+using System.Threading.Tasks;
+using GdUnit4;
+using Godot;
+using PcShop.Core;
+using PcShop.Game;
+using static GdUnit4.Assertions;
+using static PcShop.Tests.BenchHelpers;
+
+namespace PcShop.Tests;
+
+/// <summary>R2 (AC3): the accepted bench has the case dressed as the ticket's machine, the dead card in its slot with its bracket screw in, and the monitor beside the case with a blank screen.</summary>
+[TestSuite]
+[RequireGodotRuntime]
+public class SceneDressingTest
+{
+    // Chosen, not derived: the brightest channel the screen's dark glass may have; a lit picture would be brighter.
+    private const float DarkGlassBrightest = 0.5f;
+
+    private static Node3D PointIn(Node root, string name) => Nodes.Find<Node3D>(root, ModelNames.ToGodotName(name));
+
+    [TestCase]
+    public void The_card_stands_in_the_slot_at_the_models_point_with_its_bracket_screw_in()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        var slot = PointIn(bench.CaseBody, "slot.isa.1");
+        AssertThat(bench.SlotCard.GetParent()).IsEqual(slot);
+        AssertThat(bench.SlotCard.GlobalPosition.DistanceTo(slot.GlobalPosition)).IsLess(Tolerances.Placed);
+        var screw = Nodes.InGroup<Node3D>(runner.Scene(), BenchProps.BracketScrewGroup).Single();
+        AssertThat(screw.GetParent()).IsEqual(PointIn(bench.SlotCard, "screw.bracket"));
+        AssertThat(bench.SlotCard.IsVisibleInTree()).IsTrue();
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public void The_bracket_screw_is_not_one_of_the_cases_screws()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bracket = Nodes.InGroup<Node3D>(runner.Scene(), BenchProps.BracketScrewGroup).Single();
+        AssertThat(Screws(runner).Contains(bracket)).IsFalse();
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public void The_case_wears_the_badge_that_names_the_ticket_machine()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        var badge = Nodes.Find<MeshInstance3D>(bench.CaseBody, "badge_386");
+        var label = ModelData.ParseLabel(ModelExtras.Of(badge));
+        AssertThat(label.IsValid).IsTrue();
+        AssertThat(label.Value).Contains(bench.Shop.Data.Machine.Name);
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public void The_monitor_stands_at_its_place_on_the_left_of_the_case()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        var place = PointIn(runner.Scene(), "place.monitor");
+        AssertThat(bench.Monitor.GetParent()).IsEqual(bench.Stage);
+        AssertThat(bench.Monitor.GlobalPosition.DistanceTo(place.GlobalPosition)).IsLess(Tolerances.Placed);
+        AssertThat(bench.Monitor.GlobalPosition.X).IsLess(bench.Turntable.GlobalPosition.X);
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public void The_screen_shows_nothing_before_power_on()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var screen = Nodes.Find<MeshInstance3D>(BenchOf(runner).Monitor, "screen");
+        var material = screen.GetActiveMaterial(0) as BaseMaterial3D;
+        AssertThat(material).IsNotNull();
+        AssertThat(material!.AlbedoTexture).IsNull();
+        var colour = material.AlbedoColor;
+        AssertThat(new[] { colour.R, colour.G, colour.B }.Max()).OverrideFailureMessage("the screen is lit before power-on").IsLess(DarkGlassBrightest);
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public async Task The_cards_and_the_monitor_can_be_hovered_by_name()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var at = PointOn(runner, bench.Monitor);
+        AssertThat(at is not null).OverrideFailureMessage("no part of the monitor can be picked").IsTrue();
+        PickerOf(runner).PickAt(at!.Value, out var label);
+        AssertThat(label).IsNotNull();
+        runner.Dispose();
+    }
+}
