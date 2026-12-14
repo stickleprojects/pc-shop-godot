@@ -6,14 +6,12 @@
 - **Coverage:** `make coverage`, run by `make test`; Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than today's 100% lines and 97% branches (plan.md, Verification); analyzer (`tests/Analyzers`, added in M1): 90% lines, 80% branches
 - **First demo:** after M1: adding `var x = 42;` to any C# file makes `make lint` and the build fail with `error PCS0001` (the folders not yet brought up to the rules carry interim `none` lines, so the demo file goes in a folder M1 switches on, or a probe)
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 14 Dec 2026
 
 ## Questions before approval
 
-1. **PCS0005, the GodotSharp reference and `GodotAllowlistTests` move into M1.** plan.md's Approach lists five rules, but step 1 says "PCS0001–PCS0004" and the GodotSharp work sits under step 5 as "Step 3 also" (the plan review's one Nit). Options: (a) build all five rules in M1, with the GodotSharp reference on PcShop.Core, `GodotAllowlistTests` replacing `NoGodotReferenceTests`, its `OutsideAllowlist` fixture and `tools/tests/godot_version_test.sh`, and record this as a deviation (recommended: the rule is cheapest to land before any Core code uses Godot types, and M3's moves need it); (b) follow step 3's placement and add it in M3. **Recommendation: (a).**
-2. **No `make local-check` target.** The repo has no `local-check`; `make check` (what CI runs) includes `make frames`, which is heavy. Options: (a) each milestone's Done when runs `make lint`, `make test-tools`, `make validate` and `heavy make test`, plus `heavy make frames` where the milestone touches `src/Game` or the frame suites, and the last milestone runs `heavy make check`; each milestone's PR also runs the full `make check` in CI before it merges (recommended); (b) run `heavy make check` at the end of every milestone. **Recommendation: (a).**
-3. **Step 3 split in two.** Step 3 moves logic out of 8 `src/Game` files and names about 60 literals in `src/`: more than one session, and the biggest conflict window with 0006-first-customer's game code. Options: (a) M3 moves CoverView, PartPicker and Screwdriver; M4 moves Hud, FpsBench, Bench, CameraRig and ScrewView, names the rest of `src/` and switches PCS0001 on for `src/` (seven milestones in all, recommended: two smaller PRs touching `src/Game`); (b) keep step 3 as one milestone (six in all). **Recommendation: (a).**
+None.
 
 ## Milestones
 
@@ -128,7 +126,9 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ## Deviations from the plan
 
-None yet.
+- **PCS0005, the GodotSharp reference on PcShop.Core, `GodotAllowlistTests` (with its `OutsideAllowlist` fixture) and `godot_version_test.sh` are built in M1**, not under step 3/5 as plan.md places them; plan.md's step 1 says "PCS0001–PCS0004" though the Approach has five rules. Reason: the rule is cheapest to land before any Core code uses Godot types, and M3 needs it. Plan: Steps 1, 5. Decided by Kieron, 14 Dec 2026 ("approved, go with your recommendations"). Engineer decides: no (decided).
+- **No `make local-check` target:** each milestone's Done when runs `make lint`, `make test-tools`, `make validate` and `heavy make test`, plus `heavy make frames` where it touches `src/Game` or the frame suites; the last runs `heavy make check`, and every milestone PR runs `make check` in CI before merging. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+- **Step 3 split into M3 (CoverView, PartPicker, Screwdriver) and M4 (Hud, FpsBench, Bench, CameraRig, ScrewView, the remaining `src/` literals, PCS0001 on for `src/`)**: seven milestones instead of about six, for smaller PRs touching `src/Game` while 0006 builds game code. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 
 ## Flaky tests
 
@@ -137,3 +137,4 @@ None.
 ## Session log
 
 - 14 Dec 2026: draft build plan written.
+- 14 Dec 2026: build plan approved by Kieron, with the recommended answer to each question.
