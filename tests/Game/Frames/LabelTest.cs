@@ -15,52 +15,65 @@ namespace PcShop.Tests.Frames;
 [RequireGodotRuntime]
 public class LabelTest
 {
-    private const int MinimumGlyphHeight = 8;
+    // The least contrast WCAG 2 asks of normal text (level AA).
     private const double MinimumContrast = 4.5;
-    private const int GlyphCell = 8;
-    private static readonly Vector2I FrameSize = new(640, 480);
+
+    // WCAG 2's sRGB to linear light: channel values up to the threshold are on a straight line of this slope, the
+    // rest on a power curve with this offset and exponent.
+    private const double LinearThreshold = 0.03928;
+    private const double LinearSlope = 12.92;
+    private const double CurveOffset = 0.055;
+    private const double CurveExponent = 2.4;
+
+    // WCAG 2's allowance for ambient light, added to both luminances of a contrast ratio.
+    private const double AmbientLight = 0.05;
+
+    // Chosen, not derived: pixels round the label panel also left out of the highlight check, for its border.
+    private const float PanelMargin = 2;
+
+    // Chosen, not derived: how much the three channels together (each 0 to 255) must change for a pixel to count as
+    // changed by the highlight, rather than nudged by a colour step.
+    private const int HighlightChange = 48;
 
     // WCAG relative luminance of an sRGB colour.
     private static double Relative(Color c)
     {
-        static double Channel(double v) => v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
-        return (0.2126 * Channel(c.R)) + (0.7152 * Channel(c.G)) + (0.0722 * Channel(c.B));
+        static double Channel(double v) => v <= LinearThreshold ? v / LinearSlope : Math.Pow((v + CurveOffset) / (1 + CurveOffset), CurveExponent);
+        return (RedWeight * Channel(c.R)) + (GreenWeight * Channel(c.G)) + (BlueWeight * Channel(c.B));
     }
-
-    private static Color Unpack(int packed) => new(((packed >> 16) & 255) / 255f, ((packed >> 8) & 255) / 255f, (packed & 255) / 255f);
 
     private static double Contrast(Color a, Color b)
     {
         var (hi, lo) = (Math.Max(Relative(a), Relative(b)), Math.Min(Relative(a), Relative(b)));
-        return (hi + 0.05) / (lo + 0.05);
+        return (hi + AmbientLight) / (lo + AmbientLight);
     }
 
     private static async Task<(Image Hovered, Image Plain, Vector2 At)> HoverFrames(ISceneRunner runner, string partName)
     {
-        await runner.SimulateFrames(3);
-        var part = runner.FindChild(partName);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var part = Nodes.Find<Node3D>(runner, partName);
         var picker = PickerOf(runner);
         var camera = CameraOf(runner);
         Vector2? at = null;
         foreach (var centre in TriangleCentres(part))
         {
             var p = camera.UnprojectPosition(centre);
-            if (!camera.IsPositionBehind(centre) && p.X >= 0 && p.Y >= 0 && p.X < 640 && p.Y < 480 && picker.PickAt(p, out _) is { } found && (found == part || part.IsAncestorOf(found) || found.IsAncestorOf(part)))
+            if (!camera.IsPositionBehind(centre) && p.X >= 0 && p.Y >= 0 && p.X < TestFrames.Width && p.Y < TestFrames.Height
+                && picker.PickAt(p, out _) is { } found && (found == part || part.IsAncestorOf(found) || found.IsAncestorOf(part)))
             {
                 at = p;
                 break;
             }
         }
 
-        AssertThat(at is not null).OverrideFailureMessage($"{partName} is not under the pointer").IsTrue();
-
-        runner.SimulateMouseMove(new Vector2(4, 475));
+        var point = at ?? throw new InvalidOperationException($"{partName} is not under the pointer");
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
         await runner.AwaitInputProcessed();
         var plain = await Capture(runner);
-        runner.SimulateMouseMove(at!.Value);
+        runner.SimulateMouseMove(point);
         await runner.AwaitInputProcessed();
         var hovered = await Capture(runner);
-        return (hovered, plain, at.Value);
+        return (hovered, plain, point);
     }
 
     [TestCase("reset_button", "Reset button")]
@@ -75,7 +88,7 @@ public class LabelTest
 
         var panel = hud.LabelPanel.GetGlobalRect();
         var text = hud.LabelText.GetGlobalRect();
-        AssertThat(panel.Position.X >= 0 && panel.Position.Y >= 0 && panel.End.X <= FrameSize.X && panel.End.Y <= FrameSize.Y).OverrideFailureMessage("the label is not inside the frame").IsTrue();
+        AssertThat(panel.Position.X >= 0 && panel.Position.Y >= 0 && panel.End.X <= TestFrames.Width && panel.End.Y <= TestFrames.Height).OverrideFailureMessage("the label is not inside the frame").IsTrue();
 
         // The background is the colour the panel is mostly made of; the text colour is the one furthest from it.
         var counts = new Dictionary<int, int>();
@@ -105,12 +118,13 @@ public class LabelTest
 
         AssertThat(furthest).OverrideFailureMessage($"label contrast {furthest:F2}:1 is below {MinimumContrast}:1").IsGreaterEqual(MinimumContrast);
 
-        // The first glyph's cell: how many rows of it hold text-coloured pixels, first to last.
+        // The first glyph's cell, as wide as the label font draws it: how many rows of it hold text-coloured pixels, first to last.
+        var glyphWidth = (int)hud.LabelText.GetThemeFont("font").GetCharSize(hud.LabelText.Text[0], hud.LabelText.GetThemeFontSize("font_size")).X;
         var firstRow = int.MaxValue;
         var lastRow = int.MinValue;
         for (var y = inner.Position.Y; y < inner.End.Y; y++)
         {
-            for (var x = inner.Position.X; x < inner.Position.X + GlyphCell; x++)
+            for (var x = inner.Position.X; x < inner.Position.X + glyphWidth; x++)
             {
                 if (Pack(hovered.GetPixel(x, y)) == Pack(textColour))
                 {
@@ -121,7 +135,7 @@ public class LabelTest
         }
 
         var height = lastRow - firstRow + 1;
-        AssertThat(height).OverrideFailureMessage($"the first glyph is {height} px high, under {MinimumGlyphHeight}").IsGreaterEqual(MinimumGlyphHeight);
+        AssertThat(height).OverrideFailureMessage($"the first glyph is {height} px high, under {Tolerances.MinGlyphHeight}").IsGreaterEqual(Tolerances.MinGlyphHeight);
     }
 
     [TestCase("reset_button")]
@@ -131,16 +145,16 @@ public class LabelTest
         var runner = ISceneRunner.Load(MainScene);
         var (hovered, plain, _) = await HoverFrames(runner, partName);
         Save(plain, $"label_{partName}_plain.png");
-        var part = runner.FindChild(partName);
-        var area = ScreenRect(CameraOf(runner), MeshBox(part), FrameSize);
-        var panel = HudOf(runner).LabelPanel.GetGlobalRect();
+        var part = Nodes.Find<Node3D>(runner, partName);
+        var area = ScreenRect(CameraOf(runner), MeshBox(part), TestFrames.Size);
+        var panel = HudOf(runner).LabelPanel.GetGlobalRect().Grow(PanelMargin);
         var changed = 0;
         var total = 0;
         for (var y = area.Position.Y; y < area.End.Y; y++)
         {
             for (var x = area.Position.X; x < area.End.X; x++)
             {
-                if (panel.Grow(2).HasPoint(new Vector2(x, y)))
+                if (panel.HasPoint(new Vector2(x, y)))
                 {
                     continue;
                 }
@@ -148,7 +162,7 @@ public class LabelTest
                 total++;
                 var a = hovered.GetPixel(x, y);
                 var b = plain.GetPixel(x, y);
-                if (Math.Abs(a.R8 - b.R8) + Math.Abs(a.G8 - b.G8) + Math.Abs(a.B8 - b.B8) > 48)
+                if (Math.Abs(a.R8 - b.R8) + Math.Abs(a.G8 - b.G8) + Math.Abs(a.B8 - b.B8) > HighlightChange)
                 {
                     changed++;
                 }
@@ -156,6 +170,6 @@ public class LabelTest
         }
 
         AssertThat(total).IsGreater(0);
-        AssertThat(changed).OverrideFailureMessage($"only {changed} of {total} pixels of {partName} changed when hovered").IsGreater(total / 2);
+        AssertThat(changed).OverrideFailureMessage($"only {changed} of {total} pixels of {partName} changed when hovered").IsGreater((int)(total * TestFrames.Middle));
     }
 }
