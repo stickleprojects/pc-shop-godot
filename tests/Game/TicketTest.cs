@@ -17,6 +17,9 @@ public class TicketTest
 {
     private const string ScenesDir = "res://scenes";
 
+    // The ticket's buttons: Accept and Hand back, one shown at a time, the one job's two steps.
+    private const int TicketButtons = 2;
+
     // Words that would name a counter or walk-in scene (R1 says there is none).
     private static readonly string[] CounterWords = { "counter", "walk" };
 
@@ -85,7 +88,8 @@ public class TicketTest
     {
         var runner = ISceneRunner.Load(GameScene);
         var ticket = HudOf(runner).Ticket;
-        AssertThat(Nodes.FindAll<Button>(ticket, "*").Count).IsEqual(1);
+        AssertThat(Nodes.FindAll<Button>(ticket, "*").Count).IsEqual(TicketButtons);
+        AssertThat(ticket.HandBack.Visible).IsFalse();
         AssertThat(Nodes.FindAll<PanelContainer>(HudOf(runner), "Ticket").Count).IsEqual(1);
         runner.Dispose();
     }

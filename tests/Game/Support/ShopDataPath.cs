@@ -10,6 +10,9 @@ internal sealed class ShopDataPath : IDisposable
     /// <summary>The fixture whose money is below the card's price (AC15a).</summary>
     public const string PoorShop = "res://tests/Game/Fixtures/poor_shop.json";
 
+    /// <summary>The fixture that changes every value the data holds (AC16).</summary>
+    public const string AltShop = "res://tests/Game/Fixtures/alt_shop.json";
+
     private readonly bool _had;
     private readonly Variant _before;
 

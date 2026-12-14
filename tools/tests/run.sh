@@ -158,6 +158,45 @@ audio_fails_without_its_tools() {
   grep -q "'pulseaudio' is missing" <<<"$out" || { echo "no message naming the missing tool: $out"; return 1; }
 }
 
+# scope_test.sh must be able to fail: a clean copy of the sources passes, and each fault planted in turn is caught by its own check.
+scope_test_catches_each_fault() {
+  local t="$tmp/scope"
+  rm -rf "$t"
+  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game" "$t/data"
+  cp "$root/data/first_job.json" "$t/data/"
+  printf 'namespace X;\npublic class Border { void OrderedWork() { var b = Borderless; var s = list.OrderBy(x => x); } }\n' >"$t/src/Core/Clean.cs"
+  printf 'namespace X;\n// the deadline, 50 and 120 are in a comment only\npublic class Diag : DiagnosticAnalyzer {}\n' >"$t/src/Analyzers/Roslyn.cs"
+  printf 'class T {}\n' >"$t/tests/Game/FullLoopTest.cs"
+  SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1 || { echo "a clean tree failed: $(cat "$t/out")"; return 1; }
+  local faults=(
+    "scenes/counter.tscn|"
+    "src/Game/A.cs|class A { int pay = 120; }"
+    "src/Core/A.cs|class A { int start = 50; }"
+    "src/Game/B.cs|class B { int price = 45; }"
+    "src/Core/C.cs|class C { string p = \"C:\\\\>\"; }"
+    "src/Core/D.cs|class D { string video = \"-..\"; }"
+    "src/Core/J.cs|class J { string ok = \".\"; }"
+    "src/Game/E.cs|class E { int deadlineSeconds; }"
+    "src/Game/F.cs|class F { int Reputation; }"
+    "src/Core/G.cs|class G { void ApplyDamage() {} }"
+    "src/Core/H.cs|class H { void PlaceOrder() {} }"
+    "src/Game/I.cs|class I { void Diagnose() {} }"
+    "tests/Game/FullLoopTest.cs|class T { InputEventKey k; }"
+  )
+  local fault file body
+  for fault in "${faults[@]}"; do
+    file="${fault%%|*}"
+    body="${fault#*|}"
+    mkdir -p "$(dirname "$t/$file")"
+    printf '%s\n' "$body" >"$t/$file"
+    if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "the fault in $file was not caught"; return 1; fi
+    if [ "$file" = tests/Game/FullLoopTest.cs ]; then printf 'class T {}\n' >"$t/$file"; else rm -f "$t/$file"; fi
+  done
+  # a real vendor in the POST text
+  sed 's/Millbrook System ROM v1.04/Phoenix BIOS v1.04/' "$root/data/first_job.json" >"$t/data/first_job.json"
+  if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "a BIOS vendor name was not caught"; return 1; fi
+}
+
 run_case() {
   local out
   out="$("$1" 2>&1)"
@@ -167,11 +206,14 @@ run_case() {
 for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_marker reuse_with_marker setup_stack_cache_keys; do
   run_case "$c"
 done
+run_case scope_test_catches_each_fault
 for c in packages_present_skips packages_missing_installs audio_fails_without_its_tools; do
   run_case "$c"
 done
 
 report godot_version_test "$("$root/tools/tests/godot_version_test.sh" >"$tmp/godot_version.out" 2>&1; echo $?)" "$(cat "$tmp/godot_version.out")"
+
+report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
 
 report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
 

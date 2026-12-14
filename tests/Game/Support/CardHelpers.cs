@@ -179,4 +179,14 @@ internal static class CardHelpers
         await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == before - 1, TestTimings.Slack, "the tray to give the screw up");
         await ToggleScrewdriver(runner);
     }
+
+    /// <summary>Swaps the dead card for a bought working one through the mouse, cover off (set up through state, as the other card suites do): screw out, card pulled and binned, a card taken, fitted and screwed. Stops short of powering on.</summary>
+    public static async Task SwapCard(ISceneRunner runner)
+    {
+        await TakeCoverOff(runner);
+        await UndoBracketScrew(runner);
+        await BinTheSlotCard(runner);
+        await FitBoughtCard(runner);
+        await DoUpBracketScrew(runner);
+    }
 }
