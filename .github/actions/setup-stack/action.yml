@@ -12,8 +12,6 @@ runs:
         global-json-file: global.json
       if: env.SDLC_STACK_NEEDS != 'none' && env.SDLC_STACK_NEEDS != 'validate'
     - shell: bash
-      env:
-        GODOT_VERSION: 4.7.2-stable
       run: |
         case "${SDLC_STACK_NEEDS:-full}" in
           none | validate | commit) exit 0 ;;
@@ -23,6 +21,6 @@ runs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libxi6 libxcursor1 libxrandr2 libxinerama1
         fi
-        # The same script as the laptop's `make setup`: downloads the .NET build, checked against SHA512-SUMS.txt.
-        GODOT_VERSION="$GODOT_VERSION" tools/fetch_godot.sh
+        # The same script as the laptop's `make setup`: downloads the .NET build, checked against the SHA512 pinned in tools/godot/version.env.
+        tools/fetch_godot.sh
         make setup
