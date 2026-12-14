@@ -10,22 +10,14 @@ namespace PcShop.Game;
 /// </summary>
 public partial class CameraRig : Camera3D
 {
-    // Tuning of the controls, not model limits (those come from the case model's data).
-    private const double DegreesPerPixelTurn = 0.4;
-    private const double DegreesPerPixelTilt = 0.3;
-    private const double ZoomPerPixel = 0.004;
-    private const double ZoomPerStep = 0.1;
-
     private Node3D? _turntable;
     private Vector3 _target;
-    private bool _leftHeld;
-    private bool _rightHeld;
 
     /// <summary>Where the eye is and how the case is turned; null until <see cref="Configure"/> is called.</summary>
     public OrbitView? View { get; private set; }
 
     /// <summary>True while a mouse button that moves the view (left or right) is held.</summary>
-    public bool Dragging => _leftHeld || _rightHeld;
+    public bool Dragging => View is { Dragging: true };
 
     /// <summary>The point the camera looks at: on the turntable's axis, at the middle of the case.</summary>
     public Vector3 Target => _target;
@@ -82,33 +74,25 @@ public partial class CameraRig : Camera3D
         switch (button.ButtonIndex)
         {
             case MouseButton.Left:
-                _leftHeld = button.Pressed;
+                View!.Turning = button.Pressed;
                 break;
             case MouseButton.Right:
-                _rightHeld = button.Pressed;
+                View!.Zooming = button.Pressed;
                 break;
             case MouseButton.WheelUp when button.Pressed:
-                Zoom(ZoomPerStep);
+                Zoom(true);
                 break;
             case MouseButton.WheelDown when button.Pressed:
-                Zoom(-ZoomPerStep);
+                Zoom(false);
                 break;
         }
     }
 
     private void OnMouseMotion(InputEventMouseMotion motion)
     {
-        if (_leftHeld)
+        if (View!.Drag(motion.Relative))
         {
-            // Dragging down brings the top of the case towards you: the eye rises.
-            View!.Turn(motion.Relative.X * DegreesPerPixelTurn);
-            View.Tilt(motion.Relative.Y * DegreesPerPixelTilt);
             Apply();
-        }
-        else if (_rightHeld)
-        {
-            // Dragging up zooms in, as the wheel does.
-            Zoom(-motion.Relative.Y * ZoomPerPixel);
         }
     }
 
@@ -117,17 +101,17 @@ public partial class CameraRig : Camera3D
         var code = key.Keycode != Key.None ? key.Keycode : key.PhysicalKeycode;
         if (code is Key.Plus or Key.Equal or Key.KpAdd)
         {
-            Zoom(ZoomPerStep);
+            Zoom(true);
         }
         else if (code is Key.Minus or Key.KpSubtract)
         {
-            Zoom(-ZoomPerStep);
+            Zoom(false);
         }
     }
 
-    private void Zoom(double fraction)
+    private void Zoom(bool zoomIn)
     {
-        View!.Zoom(fraction);
+        View!.ZoomStep(zoomIn);
         Apply();
     }
 
@@ -139,8 +123,7 @@ public partial class CameraRig : Camera3D
         }
 
         _turntable.Rotation = new Vector3(0, Mathf.DegToRad((float)View.Yaw), 0);
-        var (x, y, z) = View.EyeOffset();
-        GlobalPosition = _target + new Vector3((float)x, (float)y, (float)z);
+        GlobalPosition = _target + View.EyeOffset();
         LookAt(_target, Vector3.Up);
     }
 }
