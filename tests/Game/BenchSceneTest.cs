@@ -19,12 +19,13 @@ public class BenchSceneTest
         var bench = BenchOf(runner);
 
         AssertThat(bench.CaseBody).IsNotNull();
-        AssertThat(runner.FindChild("BenchModel").FindChild("bench", true, false) is MeshInstance3D).IsTrue();
-        AssertThat(runner.FindChild("BenchModel").FindChild("backdrop", true, false) is MeshInstance3D).IsTrue();
-        AssertThat(bench.GetTree().GetNodesInGroup(Bench.CoverGroup).Count).IsEqual(1);
-        AssertThat(bench.GetTree().GetNodesInGroup(Bench.ScrewGroup).Count).IsEqual(5);
+        var benchModel = Nodes.Find<Node3D>(runner, "BenchModel");
+        AssertThat(Nodes.Find<MeshInstance3D>(benchModel, "bench")).IsNotNull();
+        AssertThat(Nodes.Find<MeshInstance3D>(benchModel, "backdrop")).IsNotNull();
+        AssertThat(Nodes.InGroup<Node3D>(bench, Bench.CoverGroup).Count).IsEqual(1);
+        AssertThat(Nodes.InGroup<Node3D>(bench, Bench.ScrewGroup).Count).IsEqual(BenchPoints.ScrewsOnCase);
         AssertThat(CameraOf(runner).Current).IsTrue();
-        AssertThat(AngleToCase(runner)).IsLess(2.0);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
     }
 
     [TestCase]
@@ -33,11 +34,10 @@ public class BenchSceneTest
         var runner = ISceneRunner.Load(MainScene);
         var bench = BenchOf(runner);
 
-        var cover = (Node3D)bench.GetTree().GetFirstNodeInGroup(Bench.CoverGroup);
+        var cover = Nodes.InGroup<Node3D>(bench, Bench.CoverGroup)[0];
         AssertThat(bench.CaseBody.IsAncestorOf(cover)).IsTrue();
-        foreach (var node in bench.GetTree().GetNodesInGroup(Bench.ScrewGroup))
+        foreach (var screw in Nodes.InGroup<Node3D>(bench, Bench.ScrewGroup))
         {
-            var screw = (Node3D)node;
             AssertThat(bench.CaseBody.IsAncestorOf(screw)).IsTrue();
             AssertThat(screw.GetParent().Name.ToString().StartsWith(ModelNames.ToGodotName("screw.M3."), System.StringComparison.Ordinal)).IsTrue();
         }
@@ -49,8 +49,8 @@ public class BenchSceneTest
         var runner = ISceneRunner.Load(MainScene);
         var bench = BenchOf(runner);
 
-        var benchTop = OwnBox((MeshInstance3D)runner.FindChild("BenchModel").FindChild("bench", true, false)).End.Y;
+        var benchTop = OwnBox(Nodes.Find<MeshInstance3D>(Nodes.Find<Node3D>(runner, "BenchModel"), "bench")).End.Y;
         var lowestPoint = MeshBox(bench.CaseBody).Position.Y;
-        AssertThat(Mathf.Abs(lowestPoint - benchTop)).IsLess(0.001f);
+        AssertThat(Mathf.Abs(lowestPoint - benchTop)).IsLess(Tolerances.Placed);
     }
 }
