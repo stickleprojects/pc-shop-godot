@@ -13,12 +13,13 @@ public class DirectLookupTests
         + "public Node GetNodeOrNull(string p) => null; public T GetNodeOrNull<T>(string p) where T : Node => null; "
         + "public Node GetParent() => null; } "
         + "public class SceneTree { public Node[] GetNodesInGroup(string g) => null; } }\n"
-        + "namespace Mine { public class Tree { public object FindChild(string p) => null; } }\n";
+        + "namespace Mine { public class Tree { public object FindChild(string p) => null; } public interface ISceneRunner { object FindChild(string p); } }\n"
+        + "namespace GdUnit4 { public interface ISceneRunner { Godot.Node FindChild(string name, bool recursive = true, bool owned = false); Godot.Node Scene(); } }\n";
 
     private static Task Run(string path, string body) =>
         Check.Run<DirectLookupAnalyzer>(
             path,
-            "class T { void M(Godot.Node n, Godot.SceneTree t, Mine.Tree m) { " + body + " } }\n" + GodotStub);
+            "class T { void M(Godot.Node n, Godot.SceneTree t, Mine.Tree m, GdUnit4.ISceneRunner runner, Mine.ISceneRunner other) { " + body + " } }\n" + GodotStub);
 
     [Fact]
     public void Severity_is_error_by_default()
@@ -35,6 +36,26 @@ public class DirectLookupTests
             "tests/Game/CameraTest.cs",
             "{|PCS0003:n.FindChild(\"a\")|}; {|PCS0003:n.FindChildren(\"a\")|}; {|PCS0003:n.GetNode(\"a\")|}; {|PCS0003:n.GetNode<Godot.Node>(\"a\")|}; "
             + "{|PCS0003:n.GetNodeOrNull(\"a\")|}; {|PCS0003:n.GetNodeOrNull<Godot.Node>(\"a\")|}; {|PCS0003:t.GetNodesInGroup(\"g\")|};");
+
+    [Fact]
+    public Task The_scene_runners_FindChild_is_flagged() =>
+        Run("tests/Game/CameraTest.cs", "{|PCS0003:runner.FindChild(\"a\")|}; {|PCS0003:runner.FindChild(\"a\", false, true)|};");
+
+    [Fact]
+    public Task Other_scene_runner_methods_are_not_flagged() =>
+        Run("tests/Game/X.cs", "runner.Scene();");
+
+    [Fact]
+    public Task The_scene_runners_FindChild_is_allowed_in_the_lookup_helper() =>
+        Run("/repo/tests/Game/Support/Nodes.cs", "runner.FindChild(\"a\");");
+
+    [Fact]
+    public Task The_scene_runners_FindChild_is_allowed_in_game_code() =>
+        Run("src/Game/Bench.cs", "runner.FindChild(\"a\");");
+
+    [Fact]
+    public Task A_lookalike_scene_runner_in_another_namespace_is_not_flagged() =>
+        Run("tests/Game/X.cs", "other.FindChild(\"a\");");
 
     [Fact]
     public Task A_lookup_in_a_nested_tests_folder_is_flagged() =>

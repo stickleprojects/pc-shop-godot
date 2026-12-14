@@ -184,8 +184,8 @@ public partial class Bench : Node3D
     private Vector3 TrayPoint(Hud hud) =>
         _camera!.ProjectPosition(hud.Tray.GetGlobalRect().GetCenter(), _camera.GlobalPosition.DistanceTo(_camera.Target) * TrayDepthFraction);
 
-    // How long a full hold takes: the project setting, or the default when it is missing or out of range.
-    private static double HoldSeconds()
+    // How long a full hold takes: the project setting, or the default when it is missing or out of range. Internal so a test reads the same value.
+    internal static double HoldSeconds()
     {
         if (!ProjectSettings.HasSetting(ScrewState.HoldSetting))
         {

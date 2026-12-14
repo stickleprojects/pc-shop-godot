@@ -10,11 +10,11 @@ namespace PcShop.Game;
 /// </summary>
 public partial class CameraRig : Camera3D
 {
-    // Tuning of the controls, not model limits (those come from the case model's data).
-    private const double DegreesPerPixelTurn = 0.4;
-    private const double DegreesPerPixelTilt = 0.3;
+    // Tuning of the controls, not model limits (those come from the case model's data). Internal where the tests use the same value.
+    internal const double DegreesPerPixelTurn = 0.4;
+    internal const double DegreesPerPixelTilt = 0.3;
     private const double ZoomPerPixel = 0.004;
-    private const double ZoomPerStep = 0.1;
+    internal const double ZoomPerStep = 0.1;
 
     private Node3D? _turntable;
     private Vector3 _target;
