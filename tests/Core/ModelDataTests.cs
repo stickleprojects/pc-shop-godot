@@ -7,11 +7,26 @@ namespace PcShop.Core.Tests;
 
 public class ModelDataTests
 {
+    // The case model's view limits (docs/model-data.md): the highest elevation, the start elevation, and the zoom limits.
+    private const double ElevationMax = 60.0;
+    private const double StartElevation = 22.0;
+    private const double ZoomOut = 1.6;
+    private const double ZoomIn = 0.62;
+
+    // Another zoom-in limit, in the cases that are refused for something else: it is below ZoomOut, as the data needs.
+    private const double OtherZoomIn = 0.6;
+
+    // The case's cover travel, in metres.
+    private const double CoverTravel = 0.42;
+
     private static Dictionary<string, object?> Extras(string key, object? value) =>
         new() { [key] = value };
 
+    // The same five numbers as ValidView, as the types a model file can hold: int, long, float, double and decimal.
+    private static readonly List<object?> MixedTypes = [0, 60L, 22f, 1.6, 0.62m];
+
     // The values the case model carries today (docs/model-data.md).
-    private static readonly double[] ValidView = [0.0, 60.0, 22.0, 1.60, 0.62];
+    private static readonly double[] ValidView = [0.0, ElevationMax, StartElevation, ZoomOut, ZoomIn];
 
     [Fact]
     public void ParseView_reads_valid_limits()
@@ -19,16 +34,16 @@ public class ModelDataTests
         var result = ModelData.ParseView(Extras("view.closed", ValidView));
         Assert.True(result.IsValid);
         Assert.Null(result.Error);
-        Assert.Equal(new ViewLimits(0, 60, 22, 1.60, 0.62), result.Value);
+        Assert.Equal(new ViewLimits(0, ElevationMax, StartElevation, ZoomOut, ZoomIn), result.Value);
     }
 
     [Fact]
     public void ParseView_accepts_floats_ints_and_object_lists()
     {
-        var mixed = new List<object?> { 0, 60L, 22f, 1.6, 0.62m };
+        var mixed = MixedTypes;
         var result = ModelData.ParseView(Extras("view.closed", mixed));
         Assert.True(result.IsValid);
-        Assert.Equal(60, result.Value.ElevationMax);
+        Assert.Equal(ElevationMax, result.Value.ElevationMax);
     }
 
     [Fact]
@@ -58,7 +73,7 @@ public class ModelDataTests
     [Fact]
     public void ParseView_wrong_count_is_refused()
     {
-        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, 60.0, 22.0 }));
+        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, ElevationMax, StartElevation }));
         Assert.False(result.IsValid);
         Assert.Contains("5 numbers, not 3", result.Error, StringComparison.Ordinal);
     }
@@ -69,7 +84,7 @@ public class ModelDataTests
     [InlineData(null)]
     public void ParseView_non_number_item_is_refused(object? bad)
     {
-        var result = ModelData.ParseView(Extras("view.closed", new object?[] { 0.0, 60.0, bad, 1.6, 0.6 }));
+        var result = ModelData.ParseView(Extras("view.closed", new object?[] { 0.0, ElevationMax, bad, ZoomOut, OtherZoomIn }));
         Assert.False(result.IsValid);
         Assert.Contains("not a finite number", result.Error, StringComparison.Ordinal);
     }
@@ -77,21 +92,21 @@ public class ModelDataTests
     [Fact]
     public void ParseView_non_finite_is_refused()
     {
-        Assert.False(ModelData.ParseView(Extras("view.closed", new[] { 0.0, double.NaN, 22.0, 1.6, 0.6 })).IsValid);
-        Assert.False(ModelData.ParseView(Extras("view.closed", new[] { 0.0, 60.0, 22.0, double.PositiveInfinity, 0.6 })).IsValid);
+        Assert.False(ModelData.ParseView(Extras("view.closed", new[] { 0.0, double.NaN, StartElevation, ZoomOut, OtherZoomIn })).IsValid);
+        Assert.False(ModelData.ParseView(Extras("view.closed", new[] { 0.0, ElevationMax, StartElevation, double.PositiveInfinity, OtherZoomIn })).IsValid);
     }
 
     [Fact]
     public void ParseView_unconvertible_item_is_refused()
     {
-        var result = ModelData.ParseView(Extras("view.closed", new object?[] { 0.0, 60.0, new object(), 1.6, 0.6 }));
+        var result = ModelData.ParseView(Extras("view.closed", new object?[] { 0.0, ElevationMax, new object(), ZoomOut, OtherZoomIn }));
         Assert.False(result.IsValid);
     }
 
     [Fact]
     public void ParseView_item_that_cannot_convert_to_a_number_is_refused()
     {
-        var result = ModelData.ParseView(Extras("view.closed", new object?[] { 0.0, 60.0, DateTime.UtcNow, 1.6, 0.6 }));
+        var result = ModelData.ParseView(Extras("view.closed", new object?[] { 0.0, ElevationMax, DateTime.UtcNow, ZoomOut, OtherZoomIn }));
         Assert.False(result.IsValid);
     }
 
@@ -111,7 +126,7 @@ public class ModelDataTests
     [InlineData(61.0)]
     public void ParseView_start_outside_range_is_refused(double start)
     {
-        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, 60.0, start, 1.6, 0.6 }));
+        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, ElevationMax, start, ZoomOut, OtherZoomIn }));
         Assert.False(result.IsValid);
         Assert.Contains("start elevation", result.Error, StringComparison.Ordinal);
     }
@@ -122,7 +137,7 @@ public class ModelDataTests
     [InlineData(1.0, 1.0)]
     public void ParseView_bad_zoom_is_refused(double zoomOut, double zoomIn)
     {
-        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, 60.0, 22.0, zoomOut, zoomIn }));
+        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, ElevationMax, StartElevation, zoomOut, zoomIn }));
         Assert.False(result.IsValid);
         Assert.Contains("zoom", result.Error, StringComparison.Ordinal);
     }
@@ -157,7 +172,7 @@ public class ModelDataTests
     [Fact]
     public void ParseCoverTravel_reads_a_distance()
     {
-        Assert.Equal(0.42, ModelData.ParseCoverTravel(Extras("cover.travel", 0.42)).Value);
+        Assert.Equal(CoverTravel, ModelData.ParseCoverTravel(Extras("cover.travel", CoverTravel)).Value);
     }
 
     [Fact]
