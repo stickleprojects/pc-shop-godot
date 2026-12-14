@@ -1,0 +1,151 @@
+# Build: Coding standards, enforced by tools and the review
+
+- **Change:** `changes/0005-coding-standards/` ([spec](spec.md), [plan](plan.md))
+- **Branch:** `build/0005-coding-standards`; each milestone merges as its own PR (plan.md, Steps: decided by Kieron, 14 Dec 2026). Each later milestone starts from `origin/main` after the previous PR merges.
+- **Built against:** `origin/main` at `ab1fa2a` (14 Dec 2026)
+- **Coverage:** `make coverage`, run by `make test`; Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than today's 100% lines and 97% branches (plan.md, Verification); analyzer (`tests/Analyzers`, added in M1): 90% lines, 80% branches
+- **First demo:** after M1: adding `var x = 42;` to any C# file makes `make lint` and the build fail with `error PCS0001` (the folders not yet brought up to the rules carry interim `none` lines, so the demo file goes in a folder M1 switches on, or a probe)
+- **Locked tests:** none
+- **Status:** in progress
+- **Approved:** Kieron, 14 Dec 2026
+
+## Questions before approval
+
+None.
+
+## Milestones
+
+<!-- Status values: todo | in progress | done (<sha>, <date>, <N> tests, <coverage per suite>) | reopened (<reason>) -->
+
+Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2026), and each builds and passes `make lint`.
+
+**Parallel schedule** (Kieron, 14 Dec 2026: "try to run these in parallel too"): M1 first, alone. Once M1 is green and pushed, M2, M3 and M5 are built at once, each on its own branch `build/0005-coding-standards-m<n>` in its own worktree, cut from M1's head and merged with `origin/main` once M1 lands. M4 starts once M3 is green, and M6 once M2 is green. M7 runs last. Merge order stays M1, M2 first (plan.md, Steps), then the rest as they go green. Each milestone branch edits only its own section of this file and adds its own session-log line.
+
+### M1. The analyzer, all five rules
+
+- **Status:** done (137ee36, 14 Dec 2026, 328 tests: 179 Core, 64 analyzer, 85 in engine; Core 100% lines and 97.36% branches, analyzer 98.78% lines and 92.95% branches)
+- **Goal:** `src/Analyzers` with PCS0001–PCS0005 at error severity, tested in `tests/Analyzers`, loaded into every project, failing `make lint` and the build; Core references GodotSharp under the allowlist.
+- **Plan steps:** 1, and the GodotSharp part of 5 (question 1)
+- **Acceptance criteria:** AC2, AC5, AC5a, AC6, AC26 (partial: build only; probe in M2), AC26a (partial: analyzer test and Core fixture), AC27, AC28; AC1, AC1a, AC1b, AC1c, AC3, AC4, AC4a (partial: analyzer tests; the probe in M2 proves them in the real projects)
+- **Demo:** an unnamed `42` in a switched-on file makes `make lint` and `dotnet build` fail with `error PCS0001`; `Godot.Node` in `src/Core` fails with `error PCS0005`
+- **Done when:**
+  - `make lint` (now also building the solution)
+  - `make test-tools` (with `godot_version_test.sh`)
+  - `make validate`
+  - `heavy make test` (`make coverage` with the analyzer suite at 90/80 or above, Core unchanged)
+  - `env -u GODOT -u GODOT_BIN make coverage`
+  - `test ! -e tests/Core/NoGodotReferenceTests.cs`; `grep -c 'GodotSharpEditor\|Godot.NET.Sdk' src/Core/PcShop.Core.csproj` prints 0
+  - `git diff origin/main -- global.json` is empty
+  - the PR's CI `make check` passes, then the PR merges
+- **Notes:**
+  - Ten small commits: skeleton and test project; PCS0001 to PCS0005, each with its tests; wiring in `Directory.Build.props` and the interim `.editorconfig` lines; `make lint` building the solution and `make coverage` covering the analyzer; GodotSharp, `GodotAllowlistTests` and the two fixtures; `godot_version_test.sh`; `src/Analyzers/README.md`, README and CLAUDE.md.
+  - Every folder still has literals, so the interim lines are: PCS0001 for `src/**.cs` and `tests/**.cs`; PCS0002 and PCS0003 for `tests/**.cs` (the helpers they point to arrive in M2). PCS0004 needs none (`tests/Game/Support/` does not exist yet), and PCS0005 is on for `src/Core`. No folder has PCS0001 on yet, so the demo was shown with a probe: a `src/Core/.editorconfig` section for one file set PCS0001 to `error`, and `var x = 42;` failed `dotnet build` with `error PCS0001`; the probe was removed. M2's `standards_probe.sh` automates it.
+  - `GodotAllowlistTests` holds its own copy of the 16 names (tests/Core does not reference the analyzer); a test in `tests/Analyzers` pins the analyzer's list and its length. The fixtures `tests/Core/Fixtures/OutsideAllowlist` (uses `Godot.Node`) and `AllowedTypes` (uses all 16) are projects built through `ProjectReference` from the Core test project, and get GodotSharp through the core. They are in `PcShop.sln`.
+  - `godot_version_test.sh` also checks `PcShop.csproj`'s `Godot.NET.Sdk` version and tests itself against broken copies; `tools/tests/run.sh` runs it.
+  - The Roslyn pin worked: `Microsoft.CodeAnalysis.CSharp` 4.14.0 loads in the SDK 10.0.115 compiler. The testing package needed `Microsoft.CodeAnalysis.CSharp.Workspaces` 4.14.0 beside it, or it restores Roslyn 1.0.
+  - `heavy make test` ran with `GODOT` pointing at the main checkout's `.tools` build (this worktree has none). `make frames` was not run: M1 touches no `src/Game` or frame code.
+
+### M2. Shared test support, docs and the probe
+
+- **Status:** todo
+- **Goal:** `tests/Game/Support/` (Wait, Nodes, the moved helpers, the four constants classes) documented under PCS0004 and tested in engine; `docs/review-rules.md` and the CLAUDE.md Conventions section, so the review applies the rules from here on; `standards_probe.sh` proving every rule in the real projects.
+- **Plan steps:** 2
+- **Acceptance criteria:** AC7, AC8, AC10 (helper part), AC15, AC16, AC17, AC18, AC21, AC22 (helper part), AC24 (rule text); AC1, AC1a, AC1b, AC1c, AC3, AC23 (probe part), AC26 (fully, with the probe), AC26a (fully)
+- **Demo:** `docs/review-rules.md` readable with the 13 PR #15 comments mapped; `make test-tools` shows the probe failing and passing each rule
+- **Done when:**
+  - `make lint`, `make test-tools` (with `standards_probe.sh`), `make validate`
+  - `heavy make test`
+  - `make test-game FILTER=WaitTest`; `make test-game FILTER=NodesTest`
+  - `heavy make frames` (FrameHelpers moved)
+  - `git diff origin/main --stat -- .sdlc/` is empty
+  - the PR's CI passes, then the PR merges
+- **Notes:**
+
+### M3. Core: cover, picking and screwdriver logic
+
+- **Status:** todo
+- **Goal:** CoverView's decisions, lift and shake, PartPicker's countdown, hover and nearest hit (with the zero `LengthSquared` guard), and Screwdriver's state machine live in `src/Core` with xUnit tests and allowlisted Godot types; the Game classes only wire them.
+- **Plan steps:** 3 (CoverView, PartPicker, Screwdriver)
+- **Acceptance criteria:** AC13, AC14, AC24, AC29 (partial: these three)
+- **Demo:** nothing new to see; the game behaves as before (the in-engine and frame suites pass)
+- **Done when:**
+  - `make lint`, `make test-tools`, `make validate`
+  - `heavy make test`; `env -u GODOT -u GODOT_BIN make coverage`
+  - `heavy make frames`
+  - the PR's CI passes, then the PR merges
+- **Notes:**
+
+### M4. Core: the rest of src/Game, and src/ named
+
+- **Status:** todo
+- **Goal:** Hud, FpsBench, Bench, CameraRig and ScrewView logic moved to Core with xUnit tests; every remaining literal in `src/` named with its reason; PCS0001's interim lines for `src/` removed.
+- **Plan steps:** 3 (the rest)
+- **Acceptance criteria:** AC1, AC1a, AC1b (src projects, now without interim lines), AC12 (partial: `src/`), AC12a, AC13, AC14, AC29
+- **Demo:** nothing new to see; behaviour unchanged
+- **Done when:**
+  - `make lint`, `make test-tools`, `make validate`
+  - `heavy make test`; `env -u GODOT -u GODOT_BIN make coverage`
+  - `heavy make frames`
+  - `grep -n 'src/' .editorconfig` shows no PCS line
+  - the PR's CI passes, then the PR merges
+- **Notes:**
+
+### M5. tests/Core named
+
+- **Status:** todo
+- **Goal:** every literal in `tests/Core` named (per-file `const`s, shared ones in `tests/Core/TestValues.cs`), `[InlineData]` kept; PCS0001 on for `tests/Core`.
+- **Plan steps:** 4
+- **Acceptance criteria:** AC1c (tests/Core), AC12 (partial), AC12a
+- **Demo:** nothing new to see
+- **Done when:**
+  - `make lint`, `make test-tools`, `make validate`
+  - `heavy make test`
+  - the PR's CI passes, then the PR merges
+- **Notes:**
+
+### M6. tests/Game outside Frames
+
+- **Status:** todo
+- **Goal:** CameraTest (8 PR #15 comments) and CoverTest (4) first, then the other suites: lookups through `Nodes`, literals named or shared from `Support/`, waits through `Wait.Until`, no `!` on a lookup, the CameraTest division guarded; PCS0001–PCS0003 on for `tests/Game` outside Frames.
+- **Plan steps:** 5
+- **Acceptance criteria:** AC11, AC11a, AC22, AC23, AC24, AC25 (partial: outside Frames), AC12 (partial)
+- **Demo:** nothing new to see
+- **Done when:**
+  - `make lint`, `make test-tools`, `make validate`
+  - `heavy make test`; `make test-game FILTER=CameraTest`; `make test-game FILTER=CoverTest`
+  - `grep -rnE '(FindChild|FindChildren|GetNode\w*|GetNodesInGroup)\([^)]*\)!' tests` finds nothing
+  - the PR's CI passes, then the PR merges
+- **Notes:**
+
+### M7. tests/Game/Frames, no interim lines, verify
+
+- **Status:** todo
+- **Goal:** LidOffFramesTest's wait through `Wait.Until` with named timeout and step, the other frame suites named, the two test divisions asserted; every interim `.editorconfig` line removed; the whole change verified.
+- **Plan steps:** 6
+- **Acceptance criteria:** AC9, AC10, AC12, AC19, AC20, AC20a, AC25, and every criterion re-checked by the verifier
+- **Demo:** nothing new to see; `.editorconfig` holds only the three approved test relaxations
+- **Done when:**
+  - `heavy make check`; `heavy make test`; `heavy make frames`
+  - `grep -rn '#pragma warning disable\|SuppressMessage' src tests` finds nothing
+  - `grep -n 'severity *= *\(none\|silent\|suggestion\)' .editorconfig` finds only CA1707, CA1861 and CA1822 under `[tests/**.cs]`
+  - the AC25 search of `tests/` finds the shared values only in `Support/`
+  - `make sync-changes CHANGE=0005-coding-standards STATUS=done FIX=1`, the roadmap row, the `sdlc-verifier` subagent, then the PR
+- **Notes:**
+
+## Deviations from the plan
+
+- **PCS0005, the GodotSharp reference on PcShop.Core, `GodotAllowlistTests` (with its `OutsideAllowlist` fixture) and `godot_version_test.sh` are built in M1**, not under step 3/5 as plan.md places them; plan.md's step 1 says "PCS0001–PCS0004" though the Approach has five rules. Reason: the rule is cheapest to land before any Core code uses Godot types, and M3 needs it. Plan: Steps 1, 5. Decided by Kieron, 14 Dec 2026 ("approved, go with your recommendations"). Engineer decides: no (decided).
+- **No `make local-check` target:** each milestone's Done when runs `make lint`, `make test-tools`, `make validate` and `heavy make test`, plus `heavy make frames` where it touches `src/Game` or the frame suites; the last runs `heavy make check`, and every milestone PR runs `make check` in CI before merging. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+- **Milestones built in parallel** on their own branches (the Parallel schedule above), not one after another on `build/0005-coding-standards`. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+- **Milestone PRs come from `build/0005-coding-standards-m<n>` branches** (M1's PR #27, from `build/0005-coding-standards`, was closed and re-opened from `-m1`): the framework's plan-first check treats any PR from `build/<slug>` as shipping the whole change and requires change.toml `done`. `change.toml` stays `open` until M7's PR marks it done. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+- **Step 3 split into M3 (CoverView, PartPicker, Screwdriver) and M4 (Hud, FpsBench, Bench, CameraRig, ScrewView, the remaining `src/` literals, PCS0001 on for `src/`)**: seven milestones instead of about six, for smaller PRs touching `src/Game` while 0006 builds game code. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+
+## Flaky tests
+
+None.
+
+## Session log
+
+- 14 Dec 2026: draft build plan written.
+- 14 Dec 2026: build plan approved by Kieron, with the recommended answer to each question.
+- 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
