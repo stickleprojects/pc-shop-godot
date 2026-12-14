@@ -33,7 +33,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 |---|---|---|
 | [0001-bench-and-cover](../changes/0001-bench-and-cover/) | The bench, the retro look, and the cover and screws | ✅ done |
 | [0002-aws-runner-tooling](../changes/0002-aws-runner-tooling/) | CI tooling: a pinned Godot version and checksum, and an apt step that skips when the packages are present | ✅ done |
-| [0004-ci-cache](../changes/0004-ci-cache/) | Cache the Godot download and NuGet packages in CI | planned |
+| [0004-ci-cache](../changes/0004-ci-cache/) | Cache the Godot download and NuGet packages in CI | ✅ done |
 | [0005-coding-standards](../changes/0005-coding-standards/) | Coding standards, enforced by analyzers and the Claude review | planned |
 
 ## M2: The first customer · `agreed`
