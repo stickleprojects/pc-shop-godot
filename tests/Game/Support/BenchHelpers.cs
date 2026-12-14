@@ -12,6 +12,7 @@ namespace PcShop.Tests;
 /// <summary>What the bench tests share: finding the parts of the main scene, and driving the mouse.</summary>
 internal static class BenchHelpers
 {
+    /// <summary>The game's main scene, the one the bench tests load.</summary>
     public const string MainScene = "res://scenes/main.tscn";
 
     /// <summary>
@@ -20,12 +21,16 @@ internal static class BenchHelpers
     /// </summary>
     public static readonly TimeSpan CoverTripTimeout = TimeSpan.FromSeconds(CoverSequence.TravelSeconds * 16);
 
+    /// <summary>The scene's root, as the <see cref="Bench"/> it is.</summary>
     public static Bench BenchOf(ISceneRunner runner) => (Bench)runner.Scene();
 
+    /// <summary>The scene's <c>Camera</c> node, as the <see cref="CameraRig"/> it is.</summary>
     public static CameraRig CameraOf(ISceneRunner runner) => (CameraRig)runner.FindChild("Camera");
 
+    /// <summary>The scene's <c>PartPicker</c> node.</summary>
     public static PartPicker PickerOf(ISceneRunner runner) => (PartPicker)runner.FindChild("PartPicker");
 
+    /// <summary>The scene's <c>Hud</c> node.</summary>
     public static Hud HudOf(ISceneRunner runner) => (Hud)runner.FindChild("Hud");
 
     /// <summary>The world box of one mesh node (not its children).</summary>
@@ -128,6 +133,7 @@ internal static class BenchHelpers
         return centres;
     }
 
+    /// <summary>Clicks the middle of <paramref name="control"/> with the left button.</summary>
     public static async Task Click(ISceneRunner runner, Control control)
     {
         runner.SetMousePosition(control.GlobalPosition + (control.Size / 2));
