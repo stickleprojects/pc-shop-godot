@@ -59,7 +59,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 
 | Change | Summary | Status |
 |---|---|---|
-| [0006-first-customer](../changes/0006-first-customer/) | The first customer: a thin shop loop from job to payment | planned |
+| [0006-first-customer](../changes/0006-first-customer/) | The first customer: a thin shop loop from job to payment | ✅ done |
 | [0007-early-export](../changes/0007-early-export/) | Early desktop export: Windows and Linux zips on a GitHub Release, for playtesting | planned |
 
 ## M3: Inside the machine · `draft`

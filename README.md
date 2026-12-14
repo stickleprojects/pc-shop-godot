@@ -8,7 +8,7 @@ It's an original game in the PC-building genre. Its name, parts, brands, charact
 
 *A concept of the target look: drawn by hand as a goal, not a screenshot of the game.*
 
-> **Status: the first playable scene.** The bench and the AT desktop case are in, drawn at 640×480 with the limited palette, lights, shadows, textures, outlines and hover labels. You can turn the case and move the eye, choose the screwdriver, undo the five cover screws into the tray, slide the cover off, set it aside, and put it back and screw it down. Not yet: the inside of the case, the parts, diagnostics, jobs and money. The frame-rate check (`make fps`) is run by hand on a machine with a GPU, and the final cover click is picked by ear (see [Re-picking the click](#re-picking-the-click)). Work goes through the claude-sdlc pipeline (see [Development process](#development-process)).
+> **Status: the first customer is playable.** The game starts at a job ticket. Accept it and a broken 386 AT and its monitor appear on the bench. Power on: the monitor stays blank and the machine beeps its video fault code. Take the cover off, undo the video card's bracket screw, pull the dead card into the bin, buy a working one, fit it, screw it in, power on to see the POST screen and hear one short beep, and hand the machine back for the money. All of it is the mouse, in 3D, and every value in it is data ([docs/shop-data.md](docs/shop-data.md)). Not yet: the inside of the case beyond the one card, the other parts, diagnostic tools, more jobs, deadlines, damage and reputation. The frame-rate check (`make fps`) is run by hand on a machine with a GPU, and the final cover click is picked by ear (see [Re-picking the click](#re-picking-the-click)). Work goes through the claude-sdlc pipeline (see [Development process](#development-process)).
 
 ## What we want
 
@@ -48,6 +48,25 @@ Money and reputation unlock better tools, more bench space and later eras.
 
 **Modes:** the career comes first. Finishing the first era unlocks a **sandbox bench**: any parts, no customers, no clock.
 
+### The first job (what is playable now)
+
+The game starts at the **job ticket** (top left): the customer, the machine ("386 AT (1989)"), the complaint ("won't show a picture") and what it pays. There is no counter or walk-in scene. The player has **money** (top middle, £50 at the start), a **stock panel** (bottom left) and a **bin** (bottom right).
+
+1. **Accept** the ticket. The machine and its monitor appear on the bench, with a dead ISA VGA card fitted. The card is visibly burnt.
+2. **Power on** by clicking the big red rocker on the case with the hand. The dead card gives a blank monitor and the video beep code (one long, two short). Power off with another click.
+3. **Open the case.** With the screwdriver, undo the five cover screws and drag the cover off (see below). The card's bracket screw is reachable only with the cover off.
+4. **Take the card out.** Undo the card's bracket screw into the tray. With the hand, drag the card up and out and drop it on the bin. A card can be neither pulled nor fitted while the power is on.
+5. **Buy a working card.** **Take** on the stock panel costs the card's price (£45, so the money goes 50 to 5) and puts a working card on the bench. It is clean, not burnt.
+6. **Fit it.** Drag the card from the bench to the ISA slot, then do its bracket screw up with the screwdriver. A card that is seated but not screwed in does not boot.
+7. **Power on.** The monitor counts the memory, lists the BIOS lines, shows the `C:\>` prompt, and the machine gives one short beep.
+8. **Hand back** with the button on the ticket. The job pays (£120, so the money goes 5 to 125) and the ticket reads Closed. A machine that does not boot cannot be handed back: the message line says "the machine doesn't boot", and money and ticket are unchanged. A ticket is handed back once.
+
+Whenever a rule stops an action (the cover is on, the power is on, a tool is in hand, the screw is still in, not enough money) nothing changes and the **message line** (bottom middle) says why, for a few seconds.
+
+**Sound and captions.** Every sound has a caption, shown on a strip like a closed caption ("Beep: 1 long, 2 short", "Click"). Captions are on by default and switch off in the pause menu (Esc). Every sound is also logged as `[sound] <id>: <caption>`, whatever the audio device is doing, so tests do not depend on hearing anything.
+
+**The first job is data.** The customer, the machine, the money, the card's price, the beep codes and tone lengths, the POST text and every caption live in `data/first_job.json`, not in the code; `docs/shop-data.md` describes each key. The project setting `pc_shop/shop/data_path` names the file to read (tests point it at their own fixtures). The POST text and the monitor are our own: no real BIOS vendor's name appears.
+
 ### Eras
 
 Play moves through the eras, and stock and customer demands change with them. **The first release covers 1986–1995**, the AT and 486 years, which have the best jumper, IRQ and power-connector puzzles. The other eras come later:
@@ -67,7 +86,7 @@ Play moves through the eras, and stock and customer demands change with them. **
 
 ### The cover and screws (the first piece of gameplay)
 
-- Choose the screwdriver from the tool bar (top left). Screws under the pointer are highlighted.
+- Choose the screwdriver from the tool bar (top left); the pointer turns into a screwdriver. The Hand button next to it puts it away again. Screws under the pointer are highlighted.
 - Hold the left button on a screw for about 1 second to undo it. It visibly turns and backs out while you hold, keeps its progress if you let go early, and drops into the tray (bottom right): it falls from its hole to the tray in about half a second, and the tray's count goes up as it lands.
 - The cover won't move while any screw is in: dragging it makes it shake and gives a short click. A drag that starts on the cover is the cover's, so while it is locked it does not turn the view: turn the view by dragging the bench (empty space) instead.
 - With all five screws out, drag the cover back along its rails to take it off. Then the lid goes out of the way: the view eases out to the whole-bench zoom, the lid travels off the turntable to its resting place in the background (leaning against the wall behind the bench, to the right, in sight), and the view eases back in to where you had it (each step about half a second; zooming yourself ends the view's ease). In the background the lid is not on the turntable, so turning the case leaves it still, and hovering it names it. To put it back, click it (with the screwdriver or no tool): the view eases out, the lid returns beside the case at its slide-off place, lined up with the case as it is turned now, and the view eases back. Then drag it along the rails onto the case and screw it down as before.
@@ -82,9 +101,12 @@ Play moves through the eras, and stock and customer demands change with them. **
 | Left-drag up and down | Raises or lowers the eye on an arc round the case, from level with the bench (0°) to about 60° over it, always looking at the case. The limits are data on the case's model |
 | `+` / `-`, the mouse wheel, right-drag up and down | Zoom in and out, from the whole bench in view to a close look at a part |
 | Left button with a tool | Uses the tool on the part under the pointer (hold to unscrew) |
+| Left-click on the red rocker, no tool | Switches the machine on or off |
+| Left-drag on a card, no tool | Past a few pixels up, lifts it; it follows the pointer and lets go over the slot, the bin or the bench |
+| The Hand button, the Screwdriver button | Choose the empty hand or the screwdriver. The pointer is a screwdriver while it is in hand; the Hand button puts it away |
 | Left-drag on the cover | Shakes it and clicks while any screw is in; with every screw out, slides it along its rails, and past the end sends it to the background. It does not turn the view |
 | Click on the cover in the background | Brings it back beside the case (drag it onto the rails from there) |
-| Esc | Menu or quit |
+| Esc | Menu (the captions switch) or quit |
 | `F3` | Shows or hides the frame rate and frame time in the top right corner (on at the start) |
 
 With the screwdriver chosen, a drag on empty space still turns the view. A drag that starts on the cover or on a screw is theirs, not the view's.
@@ -114,7 +136,7 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 - `tools/make_models_blend.py` builds `models.blend` from code (run inside Blender). Models are made with the Blender MCP: generic designs with no brands or text. Textures are modelled or painted in Blender too.
 - `tools/export_gltf.py` exports each top-level model to its own `.glb` in `assets/models/` (`blender -b assets/models/models.blend --python tools/export_gltf.py -- assets/models`). The `.glb` files are committed, so building and testing never needs Blender.
 - **Named empties mark the points the game uses,** for example `screw.M3.01`, `slot.ISA.03`, `conn.P8`, `jumper.JP4`, `socket.SIMM.0`. The game reads behaviour from these names, so modellers need no code. Godot doesn't allow dots in node names, so in the imported scene they read with underscores (`screw_M3_01`); the game maps them back.
-- **What's there now:** a generic late-1980s desktop AT case (the chassis), its U-shaped cover, an M3 screw, the five screw points `screw.M3.01`–`05` on the cover's back lip, and the workbench.
+- **What's there now:** a generic late-1980s desktop AT case (the chassis), its U-shaped cover, an M3 screw, the five screw points `screw.M3.01`–`05` on the cover's back lip, and the workbench. For the first job: a late-1980s monitor (`monitor.glb`), a burnt-or-clean ISA VGA card (`vga_card.glb`) with its bracket, the ISA slot and the 386 AT badge on the case, and the bench's props. The beep tone (`assets/sounds/beep_tone.wav`) is synthesised by `tools/make_beep.py`; the cursor and tool icons by `tools/make_cursors.py`. Each asset's source or maker is recorded beside it.
 
 ## Tech stack
 
@@ -138,9 +160,11 @@ make test      # core xUnit with the coverage floor, then the in-engine GdUnit4N
 make fps       # the frame-rate benchmark (see below): needs a GPU and a real window, never CI
 make frames    # the frame suites: real rendering (Mesa software GL under xvfb); writes reports/frames/. Heavy: run through ~/.local/bin/heavy
 make coverage  # the core suite alone, with coverlet's 90% line and 80% branch floor
-make lint      # dotnet format --verify-no-changes
+make lint      # dotnet format --verify-no-changes, a build with the analyzer, and shellcheck
+make test-tools # the shell tooling's own tests, and tools/tests/scope_test.sh, which keeps 0006 thin (no counter scene, no literal data values, no out-of-scope code)
+make audio     # plays the game's sounds through a private PulseAudio null sink and checks the recording's tones (needs pulseaudio; CI runs it)
 make fmt       # dotnet format
-make check     # everything CI runs (lint, test, frames, validate)
+make check     # everything CI runs (lint, test-tools, test, frames, audio, validate)
 ```
 
 ### Frame rate (`make fps`)
@@ -161,13 +185,14 @@ To play, open the project in the Godot .NET editor (from Rider or VS Code, with 
 
 ```
 project.godot      the Godot project (640×480 viewport, crisp scaling)
-scenes/            game scenes (main.tscn for now)
+scenes/            game scenes (main.tscn, hud.tscn, pause_menu.tscn)
+data/              first_job.json, the first job's values (see docs/shop-data.md)
 src/Core/          the plain C# core: rules, state and maths, no Godot types but Godot's value types (Vector3, Aabb, Color ...; ADR 0001)
 src/Analyzers/     the coding-standards analyzer (PCS0001 to PCS0005, errors), loaded into every project
 src/Game/          the Godot layer (nodes and scenes' scripts)
 tests/Core/        xUnit suites for the core
 tests/Analyzers/   xUnit suites for the analyzer
-tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames)
+tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames; tests/Game/Fixtures/ are the data files the suites point the game at)
 assets/models/     models.blend and its exported .glb files
 shaders/           the outline and post-process shaders
 assets/palette/    palette.gpl (our 256 colours) and the lookup texture made from it
