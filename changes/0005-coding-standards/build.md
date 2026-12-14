@@ -86,7 +86,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M4. Core: the rest of src/Game, and src/ named
 
-- **Status:** done (cd5b4e3, 14 Dec 2026, 432 tests: 265 Core, 71 analyzer, 96 in engine; Core 100% lines and 97.72% branches, analyzer 98.79% lines and 92.76% branches)
+- **Status:** done (c5e6a1f, 14 Dec 2026, 432 tests: 265 Core, 71 analyzer, 96 in engine; Core 100% lines and 97.72% branches, analyzer 98.79% lines and 92.76% branches)
 - **Goal:** Hud, FpsBench, Bench, CameraRig and ScrewView logic moved to Core with xUnit tests; every remaining literal in `src/` named with its reason; PCS0001's interim lines for `src/` removed.
 - **Plan steps:** 3 (the rest)
 - **Acceptance criteria:** AC1, AC1a, AC1b (src projects, now without interim lines), AC12 (partial: `src/`), AC12a, AC13, AC14, AC29
