@@ -17,10 +17,10 @@ public class TicketTest
 {
     private const string ScenesDir = "res://scenes";
 
-    // Words that would name a counter or walk-in scene (R1 says there is none).
     // The ticket's buttons: Accept and Hand back, one shown at a time, the one job's two steps.
     private const int TicketButtons = 2;
 
+    // Words that would name a counter or walk-in scene (R1 says there is none).
     private static readonly string[] CounterWords = { "counter", "walk" };
 
     [TestCase]
