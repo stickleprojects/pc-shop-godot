@@ -11,5 +11,8 @@
     <RollForward>Major</RollForward>
     <!-- Build output of every project goes under .artifacts, never beside the sources Godot scans. -->
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory).artifacts/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <!-- Our worktrees use relative paths (git extensions.relativeworktrees), which the SDK's
+         Source Link git reader (Microsoft.Build.Tasks.Git) rejects; we don't use Source Link. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
 </Project>
