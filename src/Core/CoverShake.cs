@@ -10,13 +10,13 @@ namespace PcShop.Core;
 /// </summary>
 public sealed class CoverShake
 {
-    /// <summary>How long one shake lasts, in seconds (a feel setting).</summary>
+    /// <summary>How long one shake lasts, in seconds: long enough to read as a refusal, short enough not to hold up the next drag (a feel setting).</summary>
     public const double Seconds = 0.25;
 
-    /// <summary>How many wobbles a second the shake makes (a feel setting).</summary>
+    /// <summary>How many wobbles a second the shake makes: fast enough to read as a rattle, not a slide (a feel setting).</summary>
     public const double Hertz = 28;
 
-    /// <summary>How far the cover moves at the start of the shake, in metres (a feel setting).</summary>
+    /// <summary>How far the cover moves at the first wobble, in metres: enough to see on the rails, too little to look unlocked (a feel setting).</summary>
     public const float Metres = 0.004f;
 
     // The shake starts over, so a new one has not begun: its age is already past the end.
