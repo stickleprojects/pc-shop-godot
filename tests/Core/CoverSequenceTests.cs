@@ -180,10 +180,10 @@ public class CoverSequenceTests
     private const double LiftEpsilon = 1e-12;
 
     // The middle of the trip, where the lift peaks.
-    private const double HalfWay = 0.5;
+    private const double MidTrip = 0.5;
 
-    // A quarter of the way: the sine there is its root-half value, so the lift is not the peak.
-    private const double QuarterWay = 0.25;
+    // Early in the trip, before the lift peaks, and mirrored by the same distance from the end.
+    private const double EarlyTrip = 0.25;
 
     [Fact]
     public void The_cover_is_not_lifted_at_either_end_of_its_trip()
@@ -195,13 +195,13 @@ public class CoverSequenceTests
     [Fact]
     public void The_cover_is_lifted_its_full_height_in_the_middle_of_its_trip()
     {
-        Assert.Equal(CoverSequence.LiftMetres, CoverSequence.Lift(HalfWay), LiftEpsilon);
+        Assert.Equal(CoverSequence.LiftMetres, CoverSequence.Lift(MidTrip), LiftEpsilon);
     }
 
     [Fact]
     public void The_lift_is_the_same_on_the_way_out_and_back()
     {
-        Assert.Equal(CoverSequence.Lift(QuarterWay), CoverSequence.Lift(1 - QuarterWay), LiftEpsilon);
-        Assert.InRange(CoverSequence.Lift(QuarterWay), LiftEpsilon, CoverSequence.LiftMetres - LiftEpsilon);
+        Assert.Equal(CoverSequence.Lift(EarlyTrip), CoverSequence.Lift(1 - EarlyTrip), LiftEpsilon);
+        Assert.InRange(CoverSequence.Lift(EarlyTrip), LiftEpsilon, CoverSequence.LiftMetres - LiftEpsilon);
     }
 }
