@@ -118,7 +118,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M6. tests/Game outside Frames
 
-- **Status:** todo
+- **Status:** done (e6d8e5c, 14 Dec 2026, 392 tests: 225 Core, 71 analyzer, 96 in engine; Core 100% lines and 97.72% branches, analyzer 98.79% lines and 92.76% branches)
 - **Goal:** CameraTest (8 PR #15 comments) and CoverTest (4) first, then the other suites: lookups through `Nodes`, literals named or shared from `Support/`, waits through `Wait.Until`, no `!` on a lookup, the CameraTest division guarded; PCS0001–PCS0003 on for `tests/Game` outside Frames.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC11, AC11a, AC22, AC23, AC24, AC25 (partial: outside Frames), AC12 (partial)
@@ -129,6 +129,12 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - `grep -rnE '(FindChild|FindChildren|GetNode\w*|GetNodesInGroup)\([^)]*\)!' tests` finds nothing
   - the PR's CI passes, then the PR merges
 - **Notes:**
+  - Built on `build/0005-coding-standards-m6`, in one commit per suite (CameraTest first, then CoverTest with `BenchHelpers`, then the rest). `.editorconfig` now holds only the `[src/**.cs]` PCS0001 line and a `[tests/Game/Frames/**.cs]` section for PCS0001 to PCS0003; M7 removes both. Done when, run on the branch merged with main (M2, M3 and M5 in): `make lint`, `make validate`, `heavy make test-tools` (probe included), `heavy make test`, `make test-game FILTER=CameraTest` (7) and `FILTER=CoverTest` (17), and `heavy make frames` (26, as `BenchHelpers`, `TestFrames` and `Tolerances` are shared with the frame suites) all pass; the `)!` grep finds nothing. The PR's CI is for the orchestrator.
+  - Shared values added to `Support/`: `BenchPoints.ScrewsOnCase` and `PartialHoldShare`; `TestFrames.LowestMultiple` and `FarSideFrom`; `Tolerances.FacingDegrees`, `Moved` and `MinGlyphHeight`; `BenchHelpers.SidesOfCase`, `SideTurnDegrees`, `CircleDegrees`, `VerticesPerTriangle`, `ToolbarClearance` and `PassHold` (a fixed wait for one hold's time, through `Wait.Until`, for where nothing can be observed); `ModelFiles.ReadJson` (the .glb JSON chunk, used by ModelsTest and ScrewsTest). For M7: `Frames/LabelTest.MinimumGlyphHeight` (8) should become `Tolerances.MinGlyphHeight`, and any frame test with a toolbar clearance, side turn or screw count of its own should use these.
+  - CameraTest: the eight PR #15 comments are handled (`Nodes.Find` for BenchModel and the lights, `ClampDrag(limits)` and `ZoomLimitPresses(limits)` for the 400 and the 200 presses, `TestFrames.SettleFrames`, the frame border sampled from `TestFrames.Width` and `Height`, the division commented as safe because rays heading away are skipped). CoverTest: the waits are `Wait.Until` on the tray count, the shake (`CoverShake.Seconds`) and the screw's winding; the drags go past the end of the rails by `Travel + OverPullMetres`. ScrewsTest and ToolbarTest wait for the screw's own progress and landing (`ScrewDrop.DefaultSeconds`, `Bench.HoldSeconds()`) instead of fixed milliseconds.
+  - No `src/` file changed. `CameraRig`'s private zoom-per-pixel scale is not used: the right-drag tests use a drag long enough to reach the limit as a free choice.
+  - The cover trip test's flake (see Flaky tests) was fixed in this milestone; it passed 5 of 5 runs on its own with four busy loops running at the same time.
+
 
 ### M7. tests/Game/Frames, no interim lines, verify
 
@@ -169,3 +175,4 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 - 14 Dec 2026: M5 paused for CPU: literals named in all of tests/Core and PCS0001 on for it; `heavy make test` still to pass.
 - 14 Dec 2026: M5 done, 0bb05ff the last code commit; `make lint`, `make test-tools`, `make validate` and `heavy make test` pass with `origin/main` merged in.
 - 14 Dec 2026: M2 finished by a second worker after the first was closed mid-milestone; the probe fixed and run, M1 (PR #31) merged in.
+- 14 Dec 2026: M6 done, e6d8e5c; `make lint`, `make validate`, `heavy make test-tools`, `heavy make test` and `heavy make frames` pass with `origin/main` (M3 in) merged.
