@@ -70,20 +70,20 @@ public class FrameStatsTests
         Assert.Throws<ArgumentNullException>(() => FrameStats.Of(null!));
     }
 
-    // Frames of 10, 30 and 20 ms: the sorted middle is 20 ms, the slowest is the second one.
+    // Three frames out of order: the middle one when sorted is the third given, and the slowest is the second given.
     private static readonly double[] ThreeFrames = { 0.010, 0.030, 0.020 };
-    private const double TwentyMs = 20;
+    private const double MiddleFrameMs = 20;
 
     [Fact]
     public void The_median_is_the_middle_frame_in_milliseconds()
     {
-        Assert.Equal(TwentyMs, FrameStats.MedianMs(ThreeFrames), 1e-9);
+        Assert.Equal(MiddleFrameMs, FrameStats.MedianMs(ThreeFrames), 1e-9);
     }
 
     [Fact]
     public void An_even_run_takes_the_upper_middle_frame_as_its_median()
     {
-        Assert.Equal(TwentyMs, FrameStats.MedianMs(new[] { 0.010, 0.020 }), 1e-9);
+        Assert.Equal(MiddleFrameMs, FrameStats.MedianMs(new[] { 0.010, 0.020 }), 1e-9);
     }
 
     [Fact]

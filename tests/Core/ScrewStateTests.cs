@@ -186,8 +186,11 @@ public class ScrewStateTests
         Assert.Equal(1, removed);
     }
 
+    // A hold setting far longer than the setting's range allows.
     private const double OutOfRangeHold = 5.0;
-    private const double HalfHold = 0.5;
+
+    // A fraction of a full hold: more than nothing and short of the screw coming out.
+    private const double PartOfHold = 0.5;
     private const double Epsilon = 1e-9;
 
     [Fact]
@@ -215,11 +218,11 @@ public class ScrewStateTests
     {
         var screw = new ScrewState(ScrewState.DefaultHoldSeconds);
         Assert.True(screw.IsVisible);
-        screw.Hold(ScrewState.DefaultHoldSeconds * HalfHold);
+        screw.Hold(ScrewState.DefaultHoldSeconds * PartOfHold);
         Assert.True(screw.IsVisible);
         screw.Hold(ScrewState.DefaultHoldSeconds);
         Assert.False(screw.IsVisible);
-        screw.Refit(ScrewState.DefaultHoldSeconds * HalfHold);
+        screw.Refit(ScrewState.DefaultHoldSeconds * PartOfHold);
         Assert.True(screw.IsVisible);
     }
 
@@ -227,7 +230,7 @@ public class ScrewStateTests
     public void The_turn_in_radians_is_the_turns_times_a_full_circle()
     {
         var screw = new ScrewState(ScrewState.DefaultHoldSeconds);
-        screw.Hold(ScrewState.DefaultHoldSeconds * HalfHold);
+        screw.Hold(ScrewState.DefaultHoldSeconds * PartOfHold);
         Assert.Equal(screw.Turns * Math.Tau, screw.TurnRadians, Epsilon);
         Assert.True(screw.TurnRadians > 0);
     }

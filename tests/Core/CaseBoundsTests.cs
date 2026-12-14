@@ -9,10 +9,10 @@ public class CaseBoundsTests
 {
     private static readonly Vector3 Axis = new(0.5f, 0.9f, -0.25f);
 
-    // Two boxes: one from 0.2 to 0.4 high, one from 0.3 to 0.8 high, so the case spans 0.2 to 0.8.
+    // Two overlapping boxes: the case spans from the bottom of the lower one to the top of the higher one.
     private static readonly Aabb Low = new(new Vector3(-1, 0.2f, -1), new Vector3(2, 0.2f, 2));
     private static readonly Aabb High = new(new Vector3(-1, 0.3f, -1), new Vector3(2, 0.5f, 2));
-    private const float MiddleOfCase = 0.5f;
+    private static readonly float MiddleOfCase = (Low.Position.Y + High.End.Y) / 2;
     private const float Epsilon = 1e-6f;
 
     [Fact]

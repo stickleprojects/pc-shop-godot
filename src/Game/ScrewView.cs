@@ -26,7 +26,7 @@ public partial class ScrewView : Node
     private const float HoleRise = 0.0004f;
     private const float HoleThickness = 0.0002f;
 
-    // Twelve sides look round at the size a hole is seen.
+    // Enough sides for the disc to look round at the size a hole is seen.
     private const int HoleSegments = 12;
 
     // A quarter of a turn, in radians: lays the cylinder (whose axis is Y) on its side to face along the screw's axis.

@@ -7,8 +7,8 @@ namespace PcShop.Core;
 /// <summary>Where the case is, from the boxes of its meshes.</summary>
 public static class CaseBounds
 {
-    // The middle of the case's height is half way between its lowest and highest points.
-    private const float Halves = 2f;
+    // The middle of the case's height is the mean of its lowest and highest points: their sum is divided by this.
+    private const float MeanDivisor = 2f;
 
     /// <summary>The smallest box that holds all of <paramref name="boxes"/>, or null when there are none.</summary>
     public static Aabb? Union(IEnumerable<Aabb> boxes)
@@ -41,6 +41,6 @@ public static class CaseBounds
             high = Mathf.Max(high, box.End.Y);
         }
 
-        return any ? new Vector3(axis.X, (low + high) / Halves, axis.Z) : axis;
+        return any ? new Vector3(axis.X, (low + high) / MeanDivisor, axis.Z) : axis;
     }
 }

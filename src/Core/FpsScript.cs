@@ -46,7 +46,7 @@ public static class FpsScript
     /// <summary>The most pixels the pointer moves up or down a frame while tilting.</summary>
     public const float TiltPixelsAmplitude = 3f;
 
-    // The tilt swings as a sine whose angle grows by one radian every this many frames: about five swings in the orbit.
+    // The tilt swings as a sine whose angle grows by one radian every this many frames: the larger it is, the slower the swing.
     private const float TiltFramesPerRadian = 30f;
 
     /// <summary>How far in from the window's bottom-left corner the pointer is pressed, in pixels (the corner is empty bench, so the left button turns the view).</summary>

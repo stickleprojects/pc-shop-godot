@@ -188,7 +188,7 @@ public class OrbitViewTests
         Assert.Equal(2.5, view.Distance, 6);
     }
 
-    // A drag of ten pixels each way is a handy size; the view starts well inside its limits so nothing clamps.
+    // A drag small enough that the view, which starts well inside its limits, does not clamp.
     private const float DragPixels = 10;
     private const double Epsilon = 1e-9;
 
@@ -254,7 +254,7 @@ public class OrbitViewTests
     }
 
     [Fact]
-    public void A_zoom_step_moves_by_a_tenth_of_the_distance_in_or_out()
+    public void A_zoom_step_moves_by_the_step_fraction_of_the_distance_in_or_out()
     {
         var view = Mid();
         var start = view.Distance;

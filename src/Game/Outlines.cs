@@ -14,11 +14,11 @@ public partial class Outlines : Node
 {
     private const string ShaderPath = "res://shaders/outline.gdshader";
 
-    // The shader places the quad in clip space, which runs from -1 to 1 on both axes: a quad two units across covers the screen.
+    // The shader places the quad in clip space, whose axes run from one negative unit to one positive unit: a quad of this size covers the screen.
     private static readonly Vector2 ClipSpaceSize = new(2, 2);
 
     // The quad is placed by its shader, not where the camera could cull it, so its culling box is made far bigger than any
-    // scene: a thousand metres each way from the origin.
+    // scene, centred on the origin.
     private static readonly Aabb NeverCulled = new(new Vector3(-1000, -1000, -1000), new Vector3(2000, 2000, 2000));
 
     private ShaderMaterial? _material;

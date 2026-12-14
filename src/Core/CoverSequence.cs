@@ -26,7 +26,7 @@ public enum CoverLeg
 /// </summary>
 public sealed class CoverSequence
 {
-    // The smoothstep curve 3t^2 - 2t^3 = t^2 (3 - 2t): its flat start and end are what make the cover's travel slow at both ends.
+    // The smoothstep curve t * t * (A - B * t): its flat start and end are what make the cover's travel slow at both ends.
     private const double SmoothstepA = 3;
     private const double SmoothstepB = 2;
 

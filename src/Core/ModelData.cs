@@ -52,13 +52,13 @@ public sealed class ModelDataResult<T>
 /// </summary>
 public static class ModelData
 {
-    // view.closed holds five numbers in this order: elevation minimum (0), maximum (1), start, zoom-out, zoom-in.
+    // view.closed holds its numbers in this order: elevation minimum, maximum, start, zoom-out, zoom-in (the first two are read by position, as 0 and 1).
     private const int ViewNumberCount = 5;
     private const int StartIndex = 2;
     private const int ZoomOutIndex = 3;
     private const int ZoomInIndex = 4;
 
-    // An eye elevation runs from level with the bench (0) to straight above it (90 degrees).
+    // An eye elevation runs from level with the bench to straight above it: this is the straight-above end, in degrees.
     private const double HorizontalToStraightUpDegrees = 90;
 
     /// <summary>Extras key: the camera limits for the closed case.</summary>

@@ -9,8 +9,8 @@ public readonly record struct FrameStats(double AverageFps, double SlowestMs, in
 {
     private const double MillisPerSecond = 1000;
 
-    // A median is the middle frame once they are sorted: the one at half the count.
-    private const int Halves = 2;
+    // The median is the frame in the middle of the sorted run: the count is divided by this to find its position.
+    private const int MedianDivisor = 2;
 
     /// <summary>The bar AC22 sets: an average at least this high.</summary>
     // AC22's 60 fps, written as twice 30 (NoLiteralsTests keeps the literal 60, the model's elevation limit, out of the code).
@@ -52,7 +52,7 @@ public readonly record struct FrameStats(double AverageFps, double SlowestMs, in
         }
 
         var sorted = frameSeconds.OrderBy(f => f).ToList();
-        return sorted[sorted.Count / Halves] * MillisPerSecond;
+        return sorted[sorted.Count / MedianDivisor] * MillisPerSecond;
     }
 
     /// <summary>The number (counting from 1) of the slowest frame of a run, the first of them when several tie; 0 for no frames.</summary>
