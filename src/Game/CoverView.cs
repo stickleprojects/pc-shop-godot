@@ -20,10 +20,6 @@ public partial class CoverView : Node
     // The way the cover slides off, in the case's own frame (the screws back out the same way).
     private static readonly Vector3 Outward = new(0, 0, -1);
 
-    // Tuning of the feel, not model data.
-    private const float RulerMetres = 0.1f;
-    private const double MinPixelsPerMetre = 60;
-
     private PartPicker? _picker;
     private CameraRig? _camera;
     private Hud? _hud;
@@ -196,10 +192,8 @@ public partial class CoverView : Node
         var rails = _case!.GlobalBasis * Outward;
         var from = _case.ToGlobal(Outward * (float)State.Position);
         var a = _camera!.UnprojectPosition(from);
-        var b = _camera.UnprojectPosition(from + (rails * RulerMetres));
-        var onScreen = b - a;
-        var pixelsPerMetre = System.Math.Max(onScreen.Length() / RulerMetres, MinPixelsPerMetre);
-        return onScreen.Length() < 0.001f ? 0 : relative.Dot(onScreen.Normalized()) / pixelsPerMetre;
+        var b = _camera.UnprojectPosition(from + (rails * RailProjection.RulerMetres));
+        return RailProjection.MetresAlong(relative, a, b);
     }
 
     public override void _Process(double delta)
