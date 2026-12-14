@@ -37,6 +37,3 @@ dotnet_diagnostic.PCS0001.severity = none
 dotnet_diagnostic.PCS0001.severity = none
 dotnet_diagnostic.PCS0002.severity = none
 dotnet_diagnostic.PCS0003.severity = none
-
-[tests/Core/**.cs]
-dotnet_diagnostic.PCS0001.severity = none
