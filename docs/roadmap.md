@@ -90,6 +90,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - The power-on sequence: POST, beeps, boot.
 - The multimeter (volts DC on the rails, resistance), the POST card, the inline current adapter.
 - More fault kinds for M2's loop to draw on.
+- Fault grades: an easy grade with a visible clue on the part (such as a burnt chip) and a hard grade with a hidden fault in one chip that only measuring finds (Kieron, 15 Dec 2026).
 
 **Exit criteria**
 <!-- To be agreed before the milestone is. -->

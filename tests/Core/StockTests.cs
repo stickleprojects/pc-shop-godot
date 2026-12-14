@@ -17,8 +17,8 @@ public class StockTests
         var stock = new Stock(Name, Price, wallet, hand);
         Assert.Null(stock.TryTake());
         Assert.Equal(Start - Price, wallet.Money);
-        Assert.True(hand.Held!.IsWorking);
-        Assert.Equal(CardKind.Vga, hand.Held.Kind);
+        Assert.True(hand.At(0)!.IsWorking);
+        Assert.Equal(CardKind.Vga, hand.At(0)!.Kind);
     }
 
     [Fact]
@@ -29,19 +29,33 @@ public class StockTests
         var stock = new Stock(Name, Price, wallet, hand);
         Assert.Equal(Refusal.NotEnoughMoney, stock.TryTake());
         Assert.Equal(Price - 1, wallet.Money);
-        Assert.Null(hand.Held);
+        Assert.Null(hand.At(0));
     }
 
     [Fact]
-    public void A_busy_rest_spot_refuses_before_any_money_is_taken()
+    public void A_card_already_lying_on_the_bench_does_not_stop_the_card_being_taken()
     {
         var wallet = new Wallet(Start);
         var hand = new Hand();
         hand.TryPlace(Card.DeadVga);
         var stock = new Stock(Name, Price, wallet, hand);
-        Assert.Equal(Refusal.PutOtherCardDown, stock.TryTake());
+        Assert.Null(stock.TryTake());
+        Assert.Equal(Start - Price, wallet.Money);
+        Assert.Same(Card.DeadVga, hand.At(0));
+        Assert.True(hand.At(1)!.IsWorking);
+    }
+
+    [Fact]
+    public void A_full_bench_refuses_before_any_money_is_taken()
+    {
+        var wallet = new Wallet(Start);
+        var hand = new Hand();
+        hand.TryPlace(Card.DeadVga);
+        hand.TryPlace(Card.WorkingVga);
+        var stock = new Stock(Name, Price, wallet, hand);
+        Assert.Equal(Refusal.BenchFull, stock.TryTake());
         Assert.Equal(Start, wallet.Money);
-        Assert.Same(Card.DeadVga, hand.Held);
+        Assert.Equal(Hand.Spots, hand.Count);
     }
 
     [Fact]

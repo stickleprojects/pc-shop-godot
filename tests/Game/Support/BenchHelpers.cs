@@ -193,6 +193,12 @@ internal static class BenchHelpers
     public static List<Node3D> Screws(ISceneRunner runner) =>
         Nodes.InGroup<Node3D>(runner.Scene(), Bench.ScrewGroup, atLeast: 0).ToList();
 
+    /// <summary>The empty-hole markers of the case's own screws (the cover's), not the card's bracket screw's.</summary>
+    /// <param name="runner">The scene runner whose bench the holes are on.</param>
+    /// <returns>The holes, in the order of their screws' points.</returns>
+    public static List<Node3D> CaseHoles(ISceneRunner runner) =>
+        Nodes.InGroup<Node3D>(runner.Scene(), ScrewView.HoleGroup, atLeast: 0).Where(h => Nodes.ScrewViewOfHole(h).Screw.IsInGroup(Bench.ScrewGroup)).ToList();
+
     /// <summary>
     /// Turns the case until <paramref name="screw"/> can be seen and returns where; the screw's own
     /// screen position, or null when no turn shows it.

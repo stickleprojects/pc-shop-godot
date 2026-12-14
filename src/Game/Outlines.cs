@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using PcShop.Core;
@@ -21,8 +22,12 @@ public partial class Outlines : Node
     // scene, centred on the origin.
     private static readonly Aabb NeverCulled = new(new Vector3(-1000, -1000, -1000), new Vector3(2000, 2000, 2000));
 
+    /// <summary>The most boxes a hovered part is outlined by; the shader's arrays are this long.</summary>
+    public const int MaxBoxes = 8;
+
     private ShaderMaterial? _material;
     private MeshInstance3D? _quad;
+    private IReadOnlyList<Aabb> _boxes = System.Array.Empty<Aabb>();
     private CameraRig? _camera;
 
     /// <summary>True while the edges are drawn.</summary>
@@ -70,6 +75,18 @@ public partial class Outlines : Node
     /// <summary>The part whose edges are drawn in the highlight colour, or null.</summary>
     public Node3D? Highlighted { get; private set; }
 
+    /// <summary>True when the world point <paramref name="world"/> lies inside one of the boxes the hovered part's edges are drawn in (the shader adds a small margin to each).</summary>
+    public bool Claims(Vector3 world)
+    {
+        if (Highlighted is null || !IsInstanceValid(Highlighted))
+        {
+            return false;
+        }
+
+        var local = Highlighted.GlobalTransform.AffineInverse() * world;
+        return _boxes.Any(box => box.HasPoint(local));
+    }
+
     /// <summary>Draws the edges round <paramref name="part"/> (and the meshes under it) in the highlight colour; null for none.</summary>
     public void SetHighlight(Node3D? part)
     {
@@ -82,26 +99,31 @@ public partial class Outlines : Node
         }
     }
 
-    // The part's box in its own space (the union of its meshes' boxes), and the transform into that
-    // space; the shader colours the edge pixels that lie inside it.
-    private static void ApplyHighlightBox(ShaderMaterial material, Node3D part)
+    // The part's boxes in its own space (one per mesh of its own, at most MaxBoxes), and the transform into that
+    // space; the shader colours the edge pixels that lie inside any of them.
+    private void ApplyHighlightBox(ShaderMaterial material, Node3D part)
     {
         var inverse = part.GlobalTransform.AffineInverse();
-        var meshes = part.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>();
-        if (part is MeshInstance3D own)
-        {
-            meshes = meshes.Prepend(own);
-        }
-
-        var boxes = meshes.Select(mesh => (inverse * mesh.GlobalTransform) * mesh.GetAabb());
-        if (CaseBounds.Union(boxes) is not { } union)
+        var boxes = PartPicker.OwnMeshes(part).Select(mesh => (inverse * mesh.GlobalTransform) * mesh.GetAabb()).ToList();
+        if (boxes.Count == 0)
         {
             return;
         }
 
+        var clustered = CaseBounds.Cluster(boxes, MaxBoxes);
+        _boxes = clustered;
+        var mins = new Vector3[MaxBoxes];
+        var maxes = new Vector3[MaxBoxes];
+        for (var i = 0; i < clustered.Count; i++)
+        {
+            mins[i] = clustered[i].Position;
+            maxes[i] = clustered[i].End;
+        }
+
         material.SetShaderParameter("highlight_to_local", new Projection(inverse));
-        material.SetShaderParameter("highlight_min", union.Position);
-        material.SetShaderParameter("highlight_max", union.End);
+        material.SetShaderParameter("highlight_min", mins);
+        material.SetShaderParameter("highlight_max", maxes);
+        material.SetShaderParameter("highlight_count", clustered.Count);
     }
 
     /// <summary>Switches the edges on or off.</summary>

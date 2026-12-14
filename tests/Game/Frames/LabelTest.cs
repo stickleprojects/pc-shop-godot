@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
 using static PcShop.Tests.Frames.FrameHelpers;
@@ -48,9 +49,19 @@ public class LabelTest
         return (hi + AmbientLight) / (lo + AmbientLight);
     }
 
-    private static async Task<(Image Hovered, Image Plain, Vector2 At)> HoverFrames(ISceneRunner runner, string partName)
+    private static async Task<(Image Hovered, Image Plain, Vector2 At)> HoverFrames(ISceneRunner runner, string partName, bool fromAbove = false)
     {
         await runner.SimulateFrames(TestFrames.CaptureFrames);
+        if (fromAbove)
+        {
+            // the highest eye at the widest zoom: the frame then shows the far edge of the world beyond the bench
+            var view = CameraOf(runner).View ?? throw new InvalidOperationException("the camera has no view yet");
+            view.Tilt(view.Limits.ElevationMax);
+            await ZoomOutFully(runner);
+            runner.SimulateMouseButtonRelease(MouseButton.WheelDown);
+            await runner.AwaitInputProcessed();
+        }
+
         var part = Nodes.Find<Node3D>(runner, partName);
         var picker = PickerOf(runner);
         var camera = CameraOf(runner);
@@ -171,5 +182,39 @@ public class LabelTest
 
         AssertThat(total).IsGreater(0);
         AssertThat(changed).OverrideFailureMessage($"only {changed} of {total} pixels of {partName} changed when hovered").IsGreater((int)(total * TestFrames.Middle));
+    }
+
+    // Playtest 15 Dec 2026: from high up, the edges of the desk against the empty world beyond it turned yellow whenever a part was hovered.
+    [TestCase("bay_525_upper")]
+    public async Task Hovering_a_part_changes_no_pixel_far_from_it(string partName)
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var (hovered, plain, _) = await HoverFrames(runner, partName, fromAbove: true);
+        var part = Nodes.Find<Node3D>(runner, partName);
+        var near = ScreenRect(CameraOf(runner), MeshBox(part), TestFrames.Size).Grow((int)PanelMargin);
+        var panel = HudOf(runner).LabelPanel.GetGlobalRect().Grow(PanelMargin);
+        // the counter of frames per second changes by itself
+        var counter = Nodes.Find<FpsView>(runner, "Fps").GetGlobalRect().Grow(PanelMargin);
+        var stray = 0;
+        for (var y = 0; y < TestFrames.Height; y++)
+        {
+            for (var x = 0; x < TestFrames.Width; x++)
+            {
+                if (near.HasPoint(new Vector2I(x, y)) || panel.HasPoint(new Vector2(x, y)) || counter.HasPoint(new Vector2(x, y)))
+                {
+                    continue;
+                }
+
+                var a = hovered.GetPixel(x, y);
+                var b = plain.GetPixel(x, y);
+                if (Math.Abs(a.R8 - b.R8) + Math.Abs(a.G8 - b.G8) + Math.Abs(a.B8 - b.B8) > HighlightChange)
+                {
+                    stray++;
+                }
+            }
+        }
+
+        AssertThat(stray).OverrideFailureMessage($"{stray} pixels away from {partName} changed when it was hovered").IsEqual(0);
+        runner.Dispose();
     }
 }

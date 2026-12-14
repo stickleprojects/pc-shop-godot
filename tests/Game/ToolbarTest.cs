@@ -166,8 +166,72 @@ public class ToolbarTest
         }
 
         AssertThat(string.Join(",", seen)).IsEqual(string.Join(",", Enumerable.Range(0, screws.Count + 1).Select(n => $"Tray: {n}")));
-        // one more would not fit
+        // the tray has room for the card's bracket screw too, and then one more would not fit
+        AssertThat(tray.Tray.Capacity).IsEqual(screws.Count + Machine.BracketScrews);
+        for (var n = 0; n < Machine.BracketScrews; n++)
+        {
+            AssertThat(tray.Tray.Add()).IsTrue();
+        }
+
         AssertThat(tray.Tray.Add()).IsFalse();
-        AssertThat(tray.Text.Text).IsEqual($"Tray: {screws.Count}");
+        AssertThat(tray.Text.Text).IsEqual($"Tray: {tray.Tray.Capacity}");
+    }
+
+    // Kieron, playtesting M5 (15 Dec 2026): "change the mouse icon to a screwdriver and add another button to deselect the screwdriver (perhaps an empty hand)".
+    [TestCase]
+    public async Task The_tool_bar_has_an_empty_hand_button_with_an_icon_that_shows_pressed_while_no_tool_is_in_hand()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bar = HudOf(runner).Toolbar;
+        AssertThat(bar.HandButton.IsVisibleInTree()).IsTrue();
+        AssertThat(bar.HandButton.Text).IsEqual("Hand");
+        AssertThat(bar.HandButton.TooltipText).IsEqual("Hand");
+        AssertThat(bar.HandButton.Icon).IsNotNull();
+        AssertThat(bar.HandButton.ButtonPressed).IsTrue();
+        AssertThat(bar.ScrewdriverButton.ButtonPressed).IsFalse();
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public async Task Clicking_the_hand_puts_the_screwdriver_back_and_clicking_it_again_leaves_it_pressed()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bar = HudOf(runner).Toolbar;
+        await Click(runner, ScrewdriverOf(runner));
+        AssertThat(bar.State.Selected).IsEqual(Tool.Screwdriver);
+        AssertThat(bar.HandButton.ButtonPressed).IsFalse();
+        await Click(runner, bar.HandButton);
+        AssertThat(bar.State.Selected).IsEqual(Tool.None);
+        AssertThat(bar.HandButton.ButtonPressed).IsTrue();
+        AssertThat(bar.ScrewdriverButton.ButtonPressed).IsFalse();
+        await Click(runner, bar.HandButton);
+        AssertThat(bar.State.Selected).IsEqual(Tool.None);
+        AssertThat(bar.HandButton.ButtonPressed).IsTrue();
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public async Task The_cursor_is_a_screwdriver_with_its_tip_as_the_hot_spot_while_it_is_in_hand_and_the_arrow_otherwise()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bar = HudOf(runner).Toolbar;
+        AssertThat(bar.CursorTexture).IsNull();
+        await Click(runner, ScrewdriverOf(runner));
+        var picture = bar.CursorTexture ?? throw new System.InvalidOperationException("the screwdriver has no cursor picture");
+        var image = picture.GetImage();
+        var hot = new Vector2I((int)bar.CursorHotSpot.X, (int)bar.CursorHotSpot.Y);
+        AssertThat(hot.X).IsBetween(0, image.GetWidth() - 1);
+        AssertThat(hot.Y).IsBetween(0, image.GetHeight() - 1);
+        AssertThat(image.GetPixelv(hot).A).OverrideFailureMessage("the hot spot is not on the screwdriver").IsGreater(0f);
+        await Click(runner, bar.HandButton);
+        AssertThat(bar.CursorTexture).IsNull();
+        await Click(runner, ScrewdriverOf(runner));
+        AssertThat(bar.CursorTexture).IsNotNull();
+        await Click(runner, ScrewdriverOf(runner));
+        AssertThat(bar.CursorTexture).IsNull();
+        runner.Dispose();
     }
 }

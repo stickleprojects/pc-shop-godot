@@ -16,13 +16,14 @@ uniform bool enabled = true;
 uniform float jump = 0.03; // how much nearer (as a fraction of the distance) a neighbour must be
 uniform float bend = 0.30; // tan of half the angle a surface must turn within one pixel to count as a valley
 uniform vec4 outline_colour : source_color = vec4(0.02, 0.02, 0.03, 1.0);
-// The hovered part: its edges are drawn in `highlight_colour`. The part is a box in its own space
-// (`highlight_min` to `highlight_max`, reached through `highlight_to_local`), widened by `highlight_margin`
-// metres so the pixel just outside its silhouette counts.
+// The hovered part: its edges are drawn in `highlight_colour`. The part is `highlight_count` boxes in its own space
+// (`highlight_min[i]` to `highlight_max[i]`, one per mesh, reached through `highlight_to_local`), each widened by
+// `highlight_margin` metres so the pixel just outside its silhouette counts.
 uniform bool highlight_on = false;
 uniform mat4 highlight_to_local = mat4(1.0);
-uniform vec3 highlight_min = vec3(0.0);
-uniform vec3 highlight_max = vec3(0.0);
+uniform int highlight_count = 0;
+uniform vec3 highlight_min[8];
+uniform vec3 highlight_max[8];
 uniform float highlight_margin = 0.004;
 uniform vec4 highlight_colour : source_color = vec4(1.0, 0.85, 0.2, 1.0);
 
@@ -75,9 +76,12 @@ void fragment() {
 			if (d.z > on.z) { on = d; }
 		}
 		vec3 local = (highlight_to_local * INV_VIEW_MATRIX * vec4(on, 1.0)).xyz;
-		float margin = highlight_margin * max(1.0, dist);
-		if (all(greaterThan(local, highlight_min - margin)) && all(lessThan(local, highlight_max + margin))) {
-			colour = highlight_colour.rgb;
+		// widened by the distance of the part's own pixel, not of this one: beside a silhouette this pixel can be the far wall of the world
+		float margin = highlight_margin * max(1.0, -on.z);
+		for (int i = 0; i < highlight_count; i++) {
+			if (all(greaterThan(local, highlight_min[i] - margin)) && all(lessThan(local, highlight_max[i] + margin))) {
+				colour = highlight_colour.rgb;
+			}
 		}
 	}
 	ALBEDO = colour;

@@ -6,7 +6,7 @@ namespace PcShop.Core.Tests;
 
 public class ShopTests
 {
-    private static ShopData Shipped()
+    internal static ShopData Shipped()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
@@ -29,7 +29,7 @@ public class ShopTests
         Assert.Equal(JobState.Offered, shop.Job.State);
         Assert.Equal(data.Card.Price, shop.Stock.Price);
         Assert.Equal(data.Card.Name, shop.Stock.Name);
-        Assert.Null(shop.Hand.Held);
+        Assert.Null(shop.Hand.At(0));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class ShopTests
         var shop = Shop.Open(data);
         Assert.Null(shop.Stock.TryTake());
         Assert.Equal(data.StartMoney - data.Card.Price, shop.Wallet.Money);
-        Assert.True(shop.Hand.Held!.IsWorking);
+        Assert.True(shop.Hand.At(0)!.IsWorking);
     }
 
     [Fact]

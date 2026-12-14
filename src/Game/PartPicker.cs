@@ -305,20 +305,40 @@ public partial class PartPicker : Node
     {
         Unhighlight();
         _tint ??= NewTint();
-        if (part is MeshInstance3D own)
-        {
-            _highlighted.Add(own);
-        }
-
-        foreach (var node in part.FindChildren("*", "MeshInstance3D", true, false))
-        {
-            _highlighted.Add((MeshInstance3D)node);
-        }
-
+        _highlighted.AddRange(OwnMeshes(part));
         foreach (var mesh in _highlighted)
         {
             mesh.MaterialOverlay = _tint;
         }
+    }
+
+    /// <summary>
+    /// The meshes that are <paramref name="part"/>'s own: itself when it is a mesh and every mesh below it, except those of a part of its own
+    /// below it (a labelled node, such as the screw in a card's bracket), which is highlighted when it is hovered itself.
+    /// </summary>
+    public static IEnumerable<MeshInstance3D> OwnMeshes(Node3D part)
+    {
+        var meshes = part.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>();
+        if (part is MeshInstance3D own)
+        {
+            meshes = meshes.Prepend(own);
+        }
+
+        return meshes.Where(mesh => !HasPartBelow(part, mesh));
+    }
+
+    // True when a labelled node lies between the mesh (inclusive) and the part (exclusive): the mesh belongs to that, not to the part.
+    private static bool HasPartBelow(Node3D part, MeshInstance3D mesh)
+    {
+        for (Node? node = mesh; node is not null && node != part; node = node.GetParent())
+        {
+            if (ModelData.ParseLabel(ModelExtras.Of(node)).IsValid)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void Unhighlight()

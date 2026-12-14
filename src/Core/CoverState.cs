@@ -51,6 +51,9 @@ public sealed class CoverState
     /// <summary>True when the cover is fully on the case.</summary>
     public bool IsClosed => !IsAside && Position <= 0;
 
+    /// <summary>True when the cover is clear of the case, so the card can be reached: slid right off, or at the very end of its rails.</summary>
+    public bool IsOff => IsAside || Position >= Travel;
+
     /// <summary>Drags the cover <paramref name="metres"/> along its rails (positive is back, off the case). <paramref name="locked"/> is true while any screw is in.</summary>
     public CoverDragOutcome Drag(double metres, bool locked)
     {

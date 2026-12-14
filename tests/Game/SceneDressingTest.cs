@@ -63,6 +63,25 @@ public class SceneDressingTest
         runner.Dispose();
     }
 
+    // Playtest 15 Dec 2026: the ticket panel covered the screen's left edge, and with it the end of every POST line and the whole "C:\\>" prompt.
+    [TestCase]
+    public async Task No_panel_covers_the_monitors_screen_at_the_start_view()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hud = HudOf(runner);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var screen = Nodes.Find<MeshInstance3D>(bench.Monitor, "screen");
+        var covered = Frames.FrameHelpers.ScreenRect(CameraOf(runner), screen.GlobalTransform * screen.GetAabb(), TestFrames.Size);
+        AssertThat(covered.Size.X).IsGreater(0);
+        foreach (Control panel in new Control[] { hud.Ticket, hud.Toolbar })
+        {
+            AssertThat(new Rect2(covered.Position, covered.Size).Intersects(panel.GetGlobalRect())).OverrideFailureMessage($"{panel.Name} covers the monitor's screen").IsFalse();
+        }
+
+        runner.Dispose();
+    }
+
     [TestCase]
     public void The_screen_shows_nothing_before_power_on()
     {
@@ -87,6 +106,17 @@ public class SceneDressingTest
         AssertThat(at is not null).OverrideFailureMessage("no part of the monitor can be picked").IsTrue();
         PickerOf(runner).PickAt(at!.Value, out var label);
         AssertThat(label).IsNotNull();
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public void The_dead_card_in_the_slot_is_burnt_and_the_bought_working_card_is_clean()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        AssertThat(Nodes.Find<Node3D>(bench.SlotCard, CardView.ScorchName).Visible).IsTrue();
+        AssertThat(bench.Shop.Stock.TryTake()).IsNull();
+        AssertThat(Nodes.Find<Node3D>(bench.RestCard, CardView.ScorchName).Visible).IsFalse();
         runner.Dispose();
     }
 }
