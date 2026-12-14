@@ -67,7 +67,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M3. Job and HUD
 
-- **Status:** todo
+- **Status:** done (d903154, 15 Dec 2026, make test: 419 Core + 77 analyzer xUnit and 122 in-engine tests pass; make frames 30 of 30 pass; Core 99.92% lines and 97.67% branches, analyzer 98.92% and 93.02%)
 - **Goal:** the game starts at the ticket; `TicketPanel`, `MoneyView`, `StockPanel`, `BinPanel`, `MessageLine` and `CaptionStrip` in `hud.tscn`, reading the data through `pc_shop/shop/data_path`; Accept shows the turntable and the monitor and adds them to picking; `accepted_bench.tscn` with `Bench.AcceptOnReady` and the one-line `BenchHelpers.MainScene` switch, so the M1 suites run unchanged.
 - **Plan steps:** 3
 - **Acceptance criteria:** AC1, AC2, AC3, AC8 (in engine), AC15a, AC19 (partial: one job, one stock item)
@@ -78,7 +78,15 @@ Commits within each milestone are small, one logical step each, and each builds 
   - `heavy make test` (every M1 suite passes from `accepted_bench.tscn`)
   - `heavy make frames FILTER=PanelsFramesTest` (glyphs at least 8 px, contrast at least 4.5:1 at 640×480), then `heavy make frames`
   - the PR's CI `make check` passes, then the PR merges
-- **Notes:** starts after M1 and M2 have merged and 0005 M3 (#35) has merged (see Schedule).
+- **Notes:**
+  - Core (new, xUnit): `Shop` (the wallet, hand, stock, job and the machine with its dead card, built from `ShopData`), `ShopText` (ticket and stock wording) and `MessageState` (the message line's timed text); `Wallet.Pounds`.
+  - Game: `ShopLoader` (reads `pc_shop/shop/data_path`, default `res://data/first_job.json`; throws naming the file and key), `TicketPanel`, `MoneyView`, `StockPanel`, `BinPanel`, `MessageLine`, `CaptionStrip` in `hud.tscn` (the caption strip is empty and hidden until M4's `SoundPlayer` shows a caption), and `BenchProps` (the card in the slot with a plain bracket-screw model in group `bracket_screws`, apart from the case's screws and with no `ScrewView` until M5; the monitor at `place.monitor`; a hidden rest-spot card at `place.loose_card`, shown while `Hand` holds one). `Bench.AcceptOnReady` is exported (false in `main.tscn`); `PartPicker.Reprime` primes again when Accept shows the case and the monitor.
+  - Tests: `BenchHelpers.MainScene` now points at `tests/Game/Support/accepted_bench.tscn`; `BenchHelpers.GameScene` is the real start. `ShopDataPath` sets the data-path setting for a test. `tests/Game/Fixtures/poor_shop.json` (money 40, below the card's 45). New: `TicketTest`, `StockTest`, `SceneDressingTest`, `PanelsFramesTest`, and a new `PrimeTest` case; `PrimeTest` now counts every mesh under `PickRoots`.
+  - Found by the frame capture: the label font had no pound sign (the money showed a missing-glyph box). `tools/make_font.py` now adds U+00A3 from the same Terminus source; `label.png` and `label.fnt` regenerated (the ASCII glyphs are unchanged).
+  - Existing frame suites changed (0005 has merged, so this is only recorded): `ColourModesTest`, `LidOffFramesTest` and `TexturesTest` hide the job's panels (`FrameHelpers.HideJobPanels`) where they sample the scene; `TexturesTest`'s ribs check samples the next slot cover (`RibbedCover`), since the card's bracket now fills the first opening.
+  - `PrimeTest.The_meshes_hidden_until_accepting_...` failed once in a full `make test` run and passed on rerun and in three repeats; the cause was probably a frame ending the priming between the click and the check, so it now accepts in the frame it checks. Engineer decides: no.
+  - On screen the monitor is partly behind the ticket panel at the default view (the ticket is at the top left, the monitor at the left of the case). The layout is a first cut for Kieron's playtest.
+  - Not yet run: the PR's CI `make check`, which runs after the orchestrator opens the PR. `make frames FILTER=...` does not take a filter (the target ignores it); `PanelsFramesTest` was run with the same command and `--filter`.
 
 ### M4. Power, monitor and sound
 
@@ -141,3 +149,4 @@ None.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answers to its three questions.
 - 14 Dec 2026: M1 built (Core model and data) on `build/0006-first-customer`, in parallel with M2.
 - 14 Dec 2026: M2 (Assets) built in worktree `0006-m2` on `build/0006-first-customer-m2`; checks recorded in the milestone notes.
+- 15 Dec 2026: M3 (Job and HUD) built on `build/0006-first-customer-m3`; checks recorded in the milestone notes.
