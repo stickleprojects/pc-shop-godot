@@ -164,9 +164,7 @@ done
 
 report godot_version_test "$("$root/tools/tests/godot_version_test.sh" >"$tmp/godot_version.out" 2>&1; echo $?)" "$(cat "$tmp/godot_version.out")"
 
-# The probe builds the real projects several times (minutes); STANDARDS_PROBE=skip leaves it out for a quick run.
-if [ "${STANDARDS_PROBE:-run}" != skip ]; then
-  report standards_probe "$("$root/tools/tests/standards_probe.sh" >"$tmp/probe.out" 2>&1; echo $?)" "$(grep -E '^FAIL|case' "$tmp/probe.out")"
-fi
+# The probe builds the real projects several times (minutes).
+report standards_probe "$("$root/tools/tests/standards_probe.sh" >"$tmp/probe.out" 2>&1; echo $?)" "$(grep -E '^FAIL|case' "$tmp/probe.out")"
 
 [ "$failures" -eq 0 ] || { echo "$failures case(s) failed"; exit 1; }
