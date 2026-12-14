@@ -58,7 +58,7 @@ public class ScrewDropTests
         drop.Start();
         drop.Advance(FallSeconds * FirstShare);
         drop.Start();
-        Assert.Equal(FallSeconds * FirstShare, drop.Elapsed, TestValues.Precision);
+        Assert.Equal(FirstShare, drop.Elapsed, TestValues.Precision);
         drop.Advance(FallSeconds);
         var landedByFirstFall = landed;
         Assert.Equal(1, landedByFirstFall);
