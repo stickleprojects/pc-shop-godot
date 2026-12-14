@@ -130,17 +130,10 @@ public partial class Bench : Node3D
     // On the turntable's axis, half way up the case body: what the camera looks at.
     private Vector3 CaseCentre()
     {
-        var low = float.MaxValue;
-        var high = float.MinValue;
-        foreach (var child in CaseBody.FindChildren("*", "MeshInstance3D", true, false))
-        {
-            var box = ((MeshInstance3D)child).GlobalTransform * ((MeshInstance3D)child).GetAabb();
-            low = Mathf.Min(low, box.Position.Y);
-            high = Mathf.Max(high, box.End.Y);
-        }
-
-        var axis = _turntable!.GlobalPosition;
-        return new Vector3(axis.X, (low + high) / 2, axis.Z);
+        var boxes = CaseBody.FindChildren("*", "MeshInstance3D", true, false)
+            .Cast<MeshInstance3D>()
+            .Select(mesh => mesh.GlobalTransform * mesh.GetAabb());
+        return CaseBounds.Centre(_turntable!.GlobalPosition, boxes);
     }
 
     private Node3D AttachCover()
@@ -187,18 +180,13 @@ public partial class Bench : Node3D
     // How long a full hold takes: the project setting, or the default when it is missing or out of range. Internal so a test reads the same value.
     internal static double HoldSeconds()
     {
-        if (!ProjectSettings.HasSetting(ScrewState.HoldSetting))
+        double? setting = ProjectSettings.HasSetting(ScrewState.HoldSetting) ? (double)ProjectSettings.GetSetting(ScrewState.HoldSetting) : null;
+        var (seconds, error) = ScrewState.HoldOrDefault(setting);
+        if (error is not null)
         {
-            return ScrewState.DefaultHoldSeconds;
+            GD.PushError(error);
         }
 
-        var parsed = ScrewState.ParseHold((double)ProjectSettings.GetSetting(ScrewState.HoldSetting));
-        if (parsed.IsValid)
-        {
-            return parsed.Value;
-        }
-
-        GD.PushError(parsed.Error);
-        return ScrewState.DefaultHoldSeconds;
+        return seconds;
     }
 }

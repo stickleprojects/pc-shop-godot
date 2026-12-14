@@ -13,7 +13,6 @@ public partial class RetroLook : CanvasLayer
 {
     private const string ShaderPath = "res://shaders/retro_post.gdshader";
     private const string LutPath = "res://assets/palette/palette_lut.png";
-    private const int MinimumScale = 2;
     private const int TopLayer = 100;
 
     private ShaderMaterial? _material;
@@ -26,7 +25,7 @@ public partial class RetroLook : CanvasLayer
     {
         var width = (int)ProjectSettings.GetSetting("display/window/size/viewport_width");
         var height = (int)ProjectSettings.GetSetting("display/window/size/viewport_height");
-        return new Vector2I(width * MinimumScale, height * MinimumScale);
+        return LookSettings.MinimumWindowSize(new Vector2I(width, height));
     }
 
     public override void _Ready()
