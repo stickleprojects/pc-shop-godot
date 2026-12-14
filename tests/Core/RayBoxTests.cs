@@ -60,4 +60,47 @@ public class RayBoxTests
         Assert.False(ShotAlongZ(0, JustOutside));
         Assert.False(ShotAlongZ(JustOutside, 0));
     }
+
+    // Distances along a ray: the ray starts at the origin and runs along +z, its direction two metres long.
+    private const float DirectionLength = 2;
+    private const float HitAt = 6;
+    private const double Scale = 1000;
+
+    // 6 along a ray whose direction is 2 long is 3 direction lengths, and the scale is divided out; float arithmetic.
+    private const double DistanceEpsilon = 1e-9;
+
+    [Fact]
+    public void The_distance_to_a_hit_is_in_direction_lengths_with_the_scale_taken_out()
+    {
+        var distance = RayBox.Distance(Vector3.Zero, new Vector3(0, 0, DirectionLength), new Vector3(0, 0, HitAt), Scale);
+        Assert.Equal(HitAt / DirectionLength / Scale, distance!.Value, DistanceEpsilon);
+    }
+
+    [Fact]
+    public void A_direction_with_no_length_has_no_distance_instead_of_dividing_by_zero()
+    {
+        Assert.Null(RayBox.Distance(Vector3.Zero, Vector3.Zero, new Vector3(0, 0, HitAt), Scale));
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-1.0)]
+    public void A_scale_that_is_not_positive_has_no_distance(double scale)
+    {
+        Assert.Null(RayBox.Distance(Vector3.Zero, Vector3.Back, new Vector3(0, 0, HitAt), scale));
+    }
+
+    [Fact]
+    public void The_nearer_of_no_distance_yet_and_a_new_one_is_the_new_one()
+    {
+        Assert.Equal(HitAt, RayBox.Nearer(null, HitAt));
+    }
+
+    [Fact]
+    public void The_nearer_keeps_the_smaller_distance_whichever_order_they_come()
+    {
+        Assert.Equal(DirectionLength, RayBox.Nearer(DirectionLength, HitAt));
+        Assert.Equal(DirectionLength, RayBox.Nearer(HitAt, DirectionLength));
+        Assert.Equal(HitAt, RayBox.Nearer(HitAt, HitAt));
+    }
 }

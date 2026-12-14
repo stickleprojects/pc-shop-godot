@@ -18,6 +18,27 @@ public static class RayBox
             && Slab(origin.Z, direction.Z, box.Position.Z, box.End.Z, ref near, ref far);
     }
 
+    /// <summary>
+    /// How far along the ray from <paramref name="from"/> in <paramref name="direction"/> the point
+    /// <paramref name="hit"/> (on the ray) lies, in the units the ray's own length is not: the distance in
+    /// direction lengths, divided by <paramref name="scale"/> (the factor the ray and the mesh were enlarged by to
+    /// be tested). Null when the direction has no length or the scale is not positive: there is no ray to measure on.
+    /// </summary>
+    public static double? Distance(Vector3 from, Vector3 direction, Vector3 hit, double scale)
+    {
+        var lengthSquared = direction.LengthSquared();
+        if (lengthSquared == 0 || scale <= 0)
+        {
+            return null;
+        }
+
+        return (hit - from).Dot(direction) / lengthSquared / scale;
+    }
+
+    /// <summary>The nearer of <paramref name="nearest"/> (null for none yet) and <paramref name="distance"/>.</summary>
+    public static double Nearer(double? nearest, double distance) =>
+        nearest is { } known && known <= distance ? known : distance;
+
     // Narrows the span [near, far] of the ray that lies inside the slab on one axis; false when none is left.
     private static bool Slab(double origin, double direction, double low, double high, ref double near, ref double far)
     {

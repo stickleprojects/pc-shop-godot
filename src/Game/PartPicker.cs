@@ -272,10 +272,9 @@ public partial class PartPicker : Node
                 continue;
             }
 
-            var t = (hit.AsVector3() - from).Dot(along) / along.LengthSquared() / Scale;
-            if (nearest is null || t < nearest)
+            if (RayBox.Distance(from, along, hit.AsVector3(), Scale) is { } t)
             {
-                nearest = t;
+                nearest = RayBox.Nearer(nearest, t);
             }
         }
 
