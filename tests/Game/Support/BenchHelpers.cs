@@ -25,13 +25,13 @@ internal static class BenchHelpers
     public static Bench BenchOf(ISceneRunner runner) => (Bench)runner.Scene();
 
     /// <summary>The scene's <c>Camera</c> node, as the <see cref="CameraRig"/> it is.</summary>
-    public static CameraRig CameraOf(ISceneRunner runner) => (CameraRig)runner.FindChild("Camera");
+    public static CameraRig CameraOf(ISceneRunner runner) => Nodes.Find<CameraRig>(runner, "Camera");
 
     /// <summary>The scene's <c>PartPicker</c> node.</summary>
-    public static PartPicker PickerOf(ISceneRunner runner) => (PartPicker)runner.FindChild("PartPicker");
+    public static PartPicker PickerOf(ISceneRunner runner) => Nodes.Find<PartPicker>(runner, "PartPicker");
 
     /// <summary>The scene's <c>Hud</c> node.</summary>
-    public static Hud HudOf(ISceneRunner runner) => (Hud)runner.FindChild("Hud");
+    public static Hud HudOf(ISceneRunner runner) => Nodes.Find<Hud>(runner, "Hud");
 
     /// <summary>The world box of one mesh node (not its children).</summary>
     public static Aabb OwnBox(MeshInstance3D mesh) => mesh.GlobalTransform * mesh.GetAabb();
@@ -52,9 +52,9 @@ internal static class BenchHelpers
             Add(own);
         }
 
-        foreach (var node in root.FindChildren("*", "MeshInstance3D", true, false))
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(root, "*", atLeast: 0))
         {
-            Add((MeshInstance3D)node);
+            Add(mesh);
         }
 
         return box;
@@ -116,10 +116,7 @@ internal static class BenchHelpers
             meshes.Add(own);
         }
 
-        foreach (var node in root.FindChildren("*", "MeshInstance3D", true, false))
-        {
-            meshes.Add((MeshInstance3D)node);
-        }
+        meshes.AddRange(Nodes.FindAll<MeshInstance3D>(root, "*", atLeast: 0));
 
         foreach (var mesh in meshes)
         {
@@ -164,7 +161,7 @@ internal static class BenchHelpers
 
     /// <summary>The screws, in the order of their points.</summary>
     public static List<Node3D> Screws(ISceneRunner runner) =>
-        runner.Scene().GetTree().GetNodesInGroup(Bench.ScrewGroup).Cast<Node3D>().ToList();
+        Nodes.InGroup<Node3D>(runner.Scene(), Bench.ScrewGroup, atLeast: 0).ToList();
 
     /// <summary>
     /// Turns the case until <paramref name="screw"/> can be seen and returns where; the screw's own
