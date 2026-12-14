@@ -15,11 +15,20 @@ internal static class BenchHelpers
     /// <summary>The game's main scene, the one the bench tests load.</summary>
     public const string MainScene = "res://scenes/main.tscn";
 
+    // Chosen, not derived: how far in from the tool bar's edge a point must be to count as clear of the bar.
+    private const float ToolbarClearance = 8;
+
+    // Chosen, not derived: the step a turn takes, so each one brings a different side of the case into view.
+    private const float ScrewSearchTurn = 90;
+
+    private const float CircleDegrees = 360;
+
     /// <summary>
-    /// The longest a cover trip (the eye easing out, the cover's <see cref="CoverSequence.TravelSeconds"/> of travel,
-    /// the eye easing back) is waited for: many times its length, because CI and the laptop run under load.
+    /// The longest a cover trip is waited for: the eye easing out (<see cref="OrbitView.EaseSeconds"/>), the cover's
+    /// <see cref="CoverSequence.TravelSeconds"/> of travel, and the eye easing back, plus the shared slack.
     /// </summary>
-    public static readonly TimeSpan CoverTripTimeout = TimeSpan.FromSeconds(CoverSequence.TravelSeconds * 16);
+    public static readonly TimeSpan CoverTripTimeout =
+        TestTimings.Beyond(OrbitView.EaseSeconds + CoverSequence.TravelSeconds + OrbitView.EaseSeconds);
 
     /// <summary>The scene's root, as the <see cref="Bench"/> it is.</summary>
     public static Bench BenchOf(ISceneRunner runner) => (Bench)runner.Scene();
@@ -77,7 +86,7 @@ internal static class BenchHelpers
     {
         runner.SimulateMouseMove(from);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         runner.SimulateMouseButtonPress(button);
         await runner.AwaitInputProcessed();
         runner.SimulateMouseMove(to);
@@ -89,21 +98,23 @@ internal static class BenchHelpers
     /// <summary>Zooms right out, to the whole-bench limit, with the wheel (the way the player does).</summary>
     public static async Task ZoomOutFully(ISceneRunner runner)
     {
-        for (var i = 0; i < 200; i++)
+        var limits = CameraOf(runner).View?.Limits ?? throw new InvalidOperationException("the camera has no view yet, so there are no zoom limits");
+        var presses = BenchPoints.ZoomLimitPresses(limits);
+        for (var i = 0; i < presses; i++)
         {
             runner.SimulateMouseButtonPress(MouseButton.WheelDown);
         }
 
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
-    /// <summary>Turns the case by about <paramref name="degrees"/> with a left drag (0.4 degrees a pixel) that starts on empty bench (a press on the cover is the cover's), then lets the view settle.</summary>
+    /// <summary>Turns the case by about <paramref name="degrees"/> with a left drag, at the camera's own turn scale, that starts on empty bench (a press on the cover is the cover's), then lets the view settle.</summary>
     public static async Task TurnBy(ISceneRunner runner, float degrees)
     {
-        var from = new Vector2(4, 475);
-        await Drag(runner, MouseButton.Left, from, from + new Vector2(degrees / 0.4f, 0));
-        await runner.SimulateFrames(2);
+        var from = BenchPoints.EmptyBench;
+        await Drag(runner, MouseButton.Left, from, from + new Vector2(degrees / (float)CameraRig.DegreesPerPixelTurn, 0));
+        await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
     /// <summary>The world positions of the centres of every triangle of the meshes at or under <paramref name="root"/>.</summary>
@@ -145,11 +156,11 @@ internal static class BenchHelpers
     {
         var camera = CameraOf(runner);
         var picker = PickerOf(runner);
-        var bar = HudOf(runner).Toolbar.GetGlobalRect().Grow(8);
+        var bar = HudOf(runner).Toolbar.GetGlobalRect().Grow(ToolbarClearance);
         foreach (var centre in TriangleCentres(part))
         {
             var at = camera.UnprojectPosition(centre);
-            if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < 640 && at.Y < 480
+            if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < TestFrames.Width && at.Y < TestFrames.Height
                 && !bar.HasPoint(at) && picker.PickAt(at, out _) is { } found && (found == part || part.IsAncestorOf(found)))
             {
                 return at;
@@ -169,14 +180,16 @@ internal static class BenchHelpers
     /// </summary>
     public static async Task<Vector2?> ShowScrew(ISceneRunner runner, Node3D screw)
     {
-        for (var turn = 0; turn < 5; turn++)
+        // the starting view and a look after each turn all the way round the case
+        var looks = (int)(CircleDegrees / ScrewSearchTurn) + 1;
+        for (var turn = 0; turn < looks; turn++)
         {
             if (PointOn(runner, screw) is { } at)
             {
                 return at;
             }
 
-            await TurnBy(runner, 90);
+            await TurnBy(runner, ScrewSearchTurn);
         }
 
         return null;
