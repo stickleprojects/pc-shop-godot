@@ -10,13 +10,13 @@ namespace PcShop.Core;
 /// </summary>
 public static class RailProjection
 {
-    /// <summary>The length of the ruler laid on the rails, in metres, to see which way they run on the screen.</summary>
+    /// <summary>The length of the ruler laid on the rails, in metres, to see which way they run on the screen: long enough to measure a direction in pixels, short enough to stay on the rails in any view.</summary>
     public const float RulerMetres = 0.1f;
 
     /// <summary>The fewest pixels a metre of rail may be taken to be, so a view almost down the rails does not make the cover fly.</summary>
     public const double MinPixelsPerMetre = 60;
 
-    /// <summary>A ruler shorter than this many pixels on the screen is end-on: the rails have no direction to drag along.</summary>
+    /// <summary>The shortest ruler, in pixels, that still has a direction: anything shorter is end-on, and its direction is only rounding noise.</summary>
     public const float MinRulerPixels = 0.001f;
 
     /// <summary>
