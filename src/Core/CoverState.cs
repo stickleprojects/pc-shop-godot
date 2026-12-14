@@ -14,14 +14,14 @@ public enum CoverDragOutcome
     /// <summary>A screw is in: the cover did not move, and should shake and click.</summary>
     Locked,
 
-    /// <summary>The drag took the cover past the end of its rails: it is set aside on the bench.</summary>
+    /// <summary>The drag took the cover past the end of its rails: it has slid right off (the game then sends it to the background, see CoverSequence).</summary>
     SetAside,
 }
 
 /// <summary>
-/// Where the cover is (R13 to R15): on its rails, <see cref="Position"/> metres back from closed, or set
-/// aside on the bench. It is locked while any screw is in. A drag past the end of the rails sets it aside,
-/// and a drag back towards the case picks it up again onto the rails. Plain metres, so it is testable without Godot.
+/// Where the cover is (R13 to R15): on its rails, <see cref="Position"/> metres back from closed, or slid
+/// right off them (then it is "aside": the game sends it to the background). It is locked while any screw is in.
+/// A drag past the end of the rails sets it aside, and a drag back towards the case picks it up again onto the rails. Plain metres, so it is testable without Godot.
 /// </summary>
 public sealed class CoverState
 {
@@ -45,7 +45,7 @@ public sealed class CoverState
     /// <summary>How far back from closed it is on its rails, 0 to <see cref="Travel"/> (the end of the rails while aside).</summary>
     public double Position { get; private set; }
 
-    /// <summary>True while the cover is set aside on the bench, off the case.</summary>
+    /// <summary>True while the cover is slid right off its rails, off the case.</summary>
     public bool IsAside { get; private set; }
 
     /// <summary>True when the cover is fully on the case.</summary>

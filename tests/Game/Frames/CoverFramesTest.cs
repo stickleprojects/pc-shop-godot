@@ -9,7 +9,7 @@ using static PcShop.Tests.Frames.FrameHelpers;
 
 namespace PcShop.Tests.Frames;
 
-/// <summary>AC17 to AC19 (what is drawn): the cover's pixels change while it shakes, slides and is set aside. The frames go to reports/frames/ to look at.</summary>
+/// <summary>AC17 to AC19 (what is drawn): the cover's pixels change while it shakes, slides and goes to the background. The frames go to reports/frames/ to look at.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class CoverFramesTest
@@ -34,7 +34,7 @@ public class CoverFramesTest
     }
 
     [TestCase]
-    public async Task The_cover_shakes_when_locked_slides_when_free_and_sits_aside_off_the_case()
+    public async Task The_cover_shakes_when_locked_slides_when_free_and_rests_in_the_background()
     {
         var runner = ISceneRunner.Load(MainScene);
         await runner.SimulateFrames(3);
@@ -87,18 +87,25 @@ public class CoverFramesTest
         cover.State.Drag(cover.State.Travel, false);
         await runner.SimulateFrames(3);
         AssertThat(cover.State.IsAside).IsTrue();
+        // the drag here is made on the state, so the trip is started as the cover's drag would start it
+        AssertThat(cover.Trip.SendToBackground()).IsTrue();
+        for (var i = 0; i < 200 && cover.Trip.Running; i++)
+        {
+            await runner.AwaitMillis(40);
+        }
+
+        AssertThat(cover.Trip.CanFetch).IsTrue();
+        await runner.SimulateFrames(2);
         var aside = await Capture(runner);
-        Save(aside, "cover_3_aside.png");
+        Save(aside, "cover_3_background.png");
         AssertThat(Differing(sliding, aside)).IsGreater(200);
         AssertThat(Colours(aside).Count).IsGreater(4);
         AssertThat(Screws(runner).All(s => !s.Visible)).IsTrue();
 
-        // the same from the front at the whole-bench zoom the eye eased out to by itself, where the set-aside cover lies flat to the right of the case
-        // and all of it is in the frame
+        // the same from the front at the whole-bench zoom, where the cover leans against the wall at the back and all of it is in the frame
         await TurnBy(runner, -60);
-        await runner.AwaitMillis(1000);
-        await runner.SimulateFrames(2);
-        Save(await Capture(runner), "cover_4_aside_front.png");
+        await ZoomOutFully(runner);
+        Save(await Capture(runner), "cover_4_background_front.png");
         var camera = CameraOf(runner);
         var seen = MeshBox(cover.Cover);
         for (var i = 0; i < 8; i++)

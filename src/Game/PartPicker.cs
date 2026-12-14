@@ -75,7 +75,7 @@ public partial class PartPicker : Node
     private void Prime()
     {
         _tint ??= NewTint();
-        foreach (var node in _bench!.Turntable.FindChildren("*", "MeshInstance3D", true, false))
+        foreach (var node in Meshes())
         {
             var mesh = (MeshInstance3D)node;
             FacesOf(mesh);
@@ -180,6 +180,10 @@ public partial class PartPicker : Node
         _hud.ShowLabel(label, pointer);
     }
 
+    // Every mesh the picker can hit: those on the turntable and those put down on the stage (the cover in the background).
+    private IEnumerable<Node> Meshes() =>
+        _bench!.PickRoots.SelectMany(root => root.FindChildren("*", "MeshInstance3D", true, false));
+
     /// <summary>The named part the eye sees at the frame position <paramref name="at"/>, or null; its name in <paramref name="label"/>.</summary>
     public Node3D? PickAt(Vector2 at, out string? label)
     {
@@ -188,7 +192,7 @@ public partial class PartPicker : Node
         var direction = _camera.ProjectRayNormal(at);
         var hits = new List<PartHit>();
         var met = new List<MeshInstance3D>();
-        foreach (var node in _bench!.Turntable.FindChildren("*", "MeshInstance3D", true, false))
+        foreach (var node in Meshes())
         {
             var mesh = (MeshInstance3D)node;
             if (!mesh.IsVisibleInTree())
@@ -224,7 +228,7 @@ public partial class PartPicker : Node
 
         // The label is on the mesh itself or on the model's root above it (the cover, a screw).
         (Node3D?, string?) found = (null, null);
-        for (Node? node = mesh; node is not null && node != _bench!.Turntable; node = node.GetParent())
+        for (Node? node = mesh; node is not null && !_bench!.PickRoots.Any(root => root == node); node = node.GetParent())
         {
             var parsed = ModelData.ParseLabel(ModelExtras.Of(node));
             if (parsed.IsValid && node is Node3D part)
