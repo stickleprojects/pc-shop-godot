@@ -31,8 +31,11 @@ The project gets coding standards that tools check wherever a tool can, and that
 
 ## Acceptance criteria
 
-- AC1 (R1): Adding `var x = 42;`-style code with an unnamed numeric literal (outside the allowed trivial values chosen by the plan) to a file in each of `src/Core`, `src/Game`, `tests/Core` and `tests/Game` makes `make lint` exit non-zero, naming the magic-number rule; removing it makes `make lint` exit 0.
+- AC1 (R1): Adding `var x = 42;`-style code with an unnamed numeric literal (other than `0`, `1` and `-1`) to a file in each of `src/Core`, `src/Game`, `tests/Core` and `tests/Game` makes `make lint` exit non-zero, naming the magic-number rule; removing it makes `make lint` exit 0.
 - AC1a (R1): Adding the same unnamed literal to a file in each of the four projects makes `dotnet build` of that project exit non-zero, naming the magic-number rule.
+- AC1b (R8): An unnamed `2` and an unnamed `0.5` in a file in each of the four projects fail the build naming the magic-number rule, while `0`, `1` and `-1` pass.
+- AC1c (R8): `[TestCase(3, 4)]` on a test in `tests/Core` and in `tests/Game` passes `make lint`, while the same literals in a test body fail it.
+- Untestable (R8): "it moves to config only when a change needs it to be tunable" because whether a value needs to be tunable is a judgement the review makes against the review rules.
 - AC2 (R1): The magic-number rule's severity is `error` in the configuration (checked by reading the effective `.editorconfig` / project settings), not `warning`.
 - AC3 (R2): Calling `AwaitMillis` from a test file other than the shared wait helper makes the build fail with a banned-symbol error whose message names `Wait.Until`; the wait helper itself compiles.
 - AC4 (R3): `make lint` exits 0 on a clean checkout of the final branch, and the same command passes in the CI lint job.
@@ -44,7 +47,7 @@ The project gets coding standards that tools check wherever a tool can, and that
 - AC8 (R5): An in-engine test shows `Wait.Until` returns at once when the condition is already true, returns when it becomes true within the timeout, and throws a `TimeoutException` containing the `what` text when it doesn't.
 - AC9 (R6): `tests/Game/Frames/LidOffFramesTest.cs` contains no `for` loop around `AwaitMillis`, calls `Wait.Until`, and has no numeric literal in its wait other than `0`, `1` or `-1`: the timeout and step are named constants. The frame suite for that test passes under `make frames`.
 - AC10 (R6): With the condition made never true (checked in a throwaway edit or a test of the helper), the lid-off wait fails the test with the named reason rather than carrying on.
-- AC11 (R7): `tests/Game/CameraTest.cs` has no unnamed numeric literal other than the plan's allowed trivial values, each constant has a name or comment giving its reason, and `make test-game FILTER=CameraTest` passes.
+- AC11 (R7): `tests/Game/CameraTest.cs` has no unnamed numeric literal other than `0`, `1` and `-1`, each constant has a name or comment giving its reason, and `make test-game FILTER=CameraTest` passes.
 - AC11a (R8): `tests/Game/CoverTest.cs` has no unnamed numeric literal other than `0`, `1` and `-1` (the 2 at line 99, the epsilons at lines 220 and 331 and the 1.0 at line 345 in PR #15 are named), and `make test-game FILTER=CoverTest` passes.
 - AC12 (R8): `make lint` exits 0 with the magic-number analyzer on and no unapproved suppressions in `src/` or `tests/`.
 - AC12a (R8): Each constant this change adds has a name or a comment giving the reason for its value, checked by the review against the review rules.
@@ -56,6 +59,7 @@ The project gets coding standards that tools check wherever a tool can, and that
 - AC18 (R13): The guardrail habit appears in `CLAUDE.md` and in the review rules (or the file the plan names), stating that a review finding's fix comes with a lint or analyzer rule where one is possible.
 - AC19 (R14): `make test` and `make frames` (through `~/.local/bin/heavy`) exit 0 on the final branch.
 - AC20 (R15): `make check` exits 0, and a search for `#pragma warning disable`, `SuppressMessage` and lowered severities under `src/` and `tests/` finds only entries listed with an approval in the plan.
+- AC20a (R15): `.editorconfig` still sets CA1707, CA1861 and CA1822 for `tests/` and lowers no other first-party severity, and the plan lists these three as approved by the product owner.
 - AC21 (R16): The review-rules file lists all 13 PR #15 comments named in R16, each with the rule or check that covers it.
 - AC22 (R17): `tests/Game/Support/` has the lookup helper with an in-engine test showing it returns the node when present and throws an exception naming the node and where it looked when the node is missing or of the wrong type; `CameraTest.cs` finds `BenchModel` through it.
 - AC23 (R17): Calling `FindChild` or `GetNode` directly in a test file makes the build fail with a banned-symbol error naming the lookup helper, and a search of `tests/` finds no `!` applied to a lookup's result.
@@ -76,12 +80,12 @@ Decided by Kieron on 14 Dec 2026, in the review of PR #18:
 
 - **PR #15 comments:** all 13 are mapped (R16), and the ones magic numbers don't cover get rules of their own: lookups that fail loudly, with direct lookups banned in tests (R17), guarded division (R18) and shared test constants (R19).
 - **Clause coverage (review findings):** criteria added for a magic number failing the build (AC1a), the pinned SDK (AC4a), the existing build settings (AC5a), the whole lid-off wait (AC9), CoverTest's literals (AC11a), each new constant's reason, checked in review (AC12a), SOLID as named smells (AC15) and the Conventions section's purpose and brevity (AC17).
-- **The analyzer set:** the plan picks the analyzer (meeting R4's licence rule). Only `0`, `1` and `-1` may appear unnamed.
+- **The analyzer set:** the plan picks the analyzer (meeting R4's licence rule). Only `0`, `1` and `-1` may appear unnamed (AC1, AC1b, AC11); test-case arguments are allowed (AC1c).
 - **Test code:** the same magic-number rule as `src/`; literal test data in test-case arguments is allowed.
 - **Where named values live:** a `const` beside its use, or a shared static class when more than one file uses it; config only when a change needs the value tunable.
 - **SOLID:** a short list of named smells, each with an example.
 - **The review rules' home:** `docs/review-rules.md`, applied by the standard review.
-- **Suppressions:** none unless the plan lists it with its reason and the product owner approves it; the existing test-only `.editorconfig` relaxations stay, listed as approved.
+- **Suppressions:** none unless the plan lists it with its reason and the product owner approves it; the existing test-only `.editorconfig` relaxations stay, listed as approved (AC20a).
 
 ## Out of scope
 
