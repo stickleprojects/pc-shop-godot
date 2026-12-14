@@ -52,7 +52,7 @@ Raise one when you see it in the diff. Each is Important.
 
 A failure names itself. Nothing carries on after something went wrong.
 
-- **Waits.** A wait ends in an exception that names what was waited for. Tests wait only through `Wait.Until(runner, done, timeout, what)` (`tests/Game/Support/Wait.cs`): never `AwaitMillis` in a polling loop, never a `for` doing a `while`'s job, never a timeout that just falls through. PCS0002 bans `AwaitMillis` outside `Wait.cs`. A fixed `AwaitMillis` to let something play out uses a named value from `TestTimings`.
+- **Waits.** A wait ends in an exception that names what was waited for. Tests wait only through `Wait.Until(runner, done, timeout, what)` (`tests/Game/Support/Wait.cs`): never `AwaitMillis` in a polling loop, never a `for` doing a `while`'s job, never a timeout that just falls through. PCS0002 bans `AwaitMillis` outside `Wait.cs`. A wait waits for the event itself (the screw is counted, the shake has ended), not for a fixed time. Its timeout comes from the game's own duration through `TestTimings.Beyond(seconds)`, which adds the one shared `TestTimings.Slack`. A fixed wait stays only where there is nothing to observe, and is computed the same way.
 - **Lookups.** A test finds a node through `Nodes.Find<T>`, `Nodes.FindAll<T>` or `Nodes.InGroup<T>` (`tests/Game/Support/Nodes.cs`), which throw naming the node, the type and where they looked. `FindChild`, `GetNode` and `GetNodesInGroup` in a test are banned (PCS0003). The null-forgiving `!` on a lookup's result, and a cast of an unchecked lookup, are breaches too.
 - **Silent defaults.** A `catch` that swallows, a `?? default` that hides a missing required value, a result nobody checks. Report it where the failure would otherwise be invisible.
 
@@ -66,12 +66,12 @@ Every division whose divisor could be zero either handles the zero case, asserts
 
 A value that more than one test file uses (the camera drag distance, the frame-settle count, a comparison epsilon, a wait) is one named constant in `tests/Game/Support/`, in the class for its theme:
 
-- `TestFrames`: the 640 x 480 frame, the settle and capture frame counts.
-- `BenchPoints`: the empty-bench start point, degrees per pixel, the clamp-reaching drag, the zoom-limit presses.
-- `TestTimings`: how long to let the game run for each thing it does over time.
+- `TestFrames`: the frame size the tests capture at, the settle and capture frame counts.
+- `BenchPoints`: the empty-bench start point, the clamp-reaching drag, the zoom-limit presses.
+- `TestTimings`: only what the tests own: how often `Wait.Until` polls, the `Slack` for headless and CI frame jitter, and `Beyond(seconds)`.
 - `Tolerances`: the position epsilons and what counts as near black.
 
-A second definition of the same value, under another name or in another file, is Important. A value used by one file stays a `const` there.
+A second definition of the same value, under another name or in another file, is Important. So is a copy of a value the game already holds: a production constant (a drag scale, a fall's duration) is used through that constant, and a setting (a hold time) is read from the settings the game reads, never copied into a test constant. Decided by Kieron, 14 Dec 2026. A value used by one file stays a `const` there.
 
 ## 7. Suppressions
 
