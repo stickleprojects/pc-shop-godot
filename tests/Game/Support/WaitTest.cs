@@ -55,18 +55,12 @@ public class WaitTest
     {
         var runner = ISceneRunner.Load(BenchHelpers.MainScene);
         const string what = "a lid that never opens";
-        string? message = null;
 
-        try
-        {
-            await Wait.Until(runner, () => false, Brief, what);
-        }
-        catch (TimeoutException e)
-        {
-            message = e.Message;
-        }
+        // AssertThrown on a task gives null when the task finishes without throwing: that is the failure to name
+        var thrown = await AssertThrown(Wait.Until(runner, () => false, Brief, what))
+            ?? throw new InvalidOperationException("the wait returned, but it should have timed out");
 
-        AssertThat(message).IsNotNull();
-        AssertThat(message).Contains(what);
+        thrown.IsInstanceOf<TimeoutException>()
+            .HasMessage($"timed out after {Brief.TotalSeconds:0.#} s waiting for {what}");
     }
 }

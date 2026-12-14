@@ -23,20 +23,8 @@ public class NodesTest
     // One more than the tree has: asking for this many must fail.
     private static int TooManyMeshParts => MeshParts + 1;
 
-    /// <summary>Runs <paramref name="act"/>, which must throw an <see cref="InvalidOperationException"/>, and returns its message.</summary>
-    private static string MessageThrownBy(Action act)
-    {
-        try
-        {
-            act();
-        }
-        catch (InvalidOperationException e)
-        {
-            return e.Message;
-        }
-
-        return "(nothing was thrown)";
-    }
+    // How the lookups name where they looked, for a root built by Tree() (it is not in a tree).
+    private static string Where(string rootName) => $"'{rootName}' (not in a tree)";
 
     private static Node3D Tree(out Camera3D camera)
     {
@@ -68,9 +56,9 @@ public class NodesTest
     {
         var root = AutoFree(Tree(out _))!;
 
-        var thrown = MessageThrownBy(() => Nodes.Find<Camera3D>(root, "Nowhere"));
-
-        AssertThat(thrown).Contains("Nowhere").Contains("Camera3D").Contains(RootName);
+        AssertThrown(() => Nodes.Find<Camera3D>(root, "Nowhere"))
+            .IsInstanceOf<InvalidOperationException>()
+            .HasMessage($"no node named 'Nowhere' (Camera3D wanted) in {Where(RootName)}");
     }
 
     /// <summary>Find throws naming both types when the node is of the wrong type.</summary>
@@ -79,9 +67,9 @@ public class NodesTest
     {
         var root = AutoFree(Tree(out _))!;
 
-        var thrown = MessageThrownBy(() => Nodes.Find<MeshInstance3D>(root, "Eye"));
-
-        AssertThat(thrown).Contains("Eye").Contains("Camera3D").Contains("MeshInstance3D").Contains(RootName);
+        AssertThrown(() => Nodes.Find<MeshInstance3D>(root, "Eye"))
+            .IsInstanceOf<InvalidOperationException>()
+            .HasMessage($"the node 'Eye' in {Where(RootName)} is a Camera3D, not a MeshInstance3D");
     }
 
     /// <summary>Find through a runner returns the node and throws for a missing one.</summary>
@@ -91,8 +79,9 @@ public class NodesTest
         var runner = ISceneRunner.Load(BenchHelpers.MainScene);
 
         AssertThat(Nodes.Find<Camera3D>(runner, "Camera")).IsNotNull();
-        var thrown = MessageThrownBy(() => Nodes.Find<Node3D>(runner, "NoSuchNode"));
-        AssertThat(thrown).Contains("NoSuchNode").Contains("Node3D");
+        AssertThrown(() => Nodes.Find<Node3D>(runner, "NoSuchNode"))
+            .IsInstanceOf<InvalidOperationException>()
+            .HasMessage($"no node named 'NoSuchNode' (Node3D wanted) in the scene '{runner.Scene().Name}'");
     }
 
     /// <summary>Findall returns the matches of the type and leaves out the other types.</summary>
@@ -112,9 +101,11 @@ public class NodesTest
     {
         var root = AutoFree(Tree(out _))!;
 
-        var thrown = MessageThrownBy(() => Nodes.FindAll<MeshInstance3D>(root, "Part_*", atLeast: TooManyMeshParts));
-
-        AssertThat(thrown).Contains("Part_*").Contains("MeshInstance3D").Contains(RootName);
+        // the name pattern also matches the Part_ node that is no mesh
+        var matched = MeshParts + 1;
+        AssertThrown(() => Nodes.FindAll<MeshInstance3D>(root, "Part_*", atLeast: TooManyMeshParts))
+            .IsInstanceOf<InvalidOperationException>()
+            .HasMessage($"wanted at least {TooManyMeshParts} MeshInstance3D node(s) named 'Part_*' in {Where(RootName)}, found {MeshParts} ({matched} matched the name)");
     }
 
     /// <summary>Findall with none wanted returns an empty list.</summary>
@@ -139,8 +130,9 @@ public class NodesTest
         try
         {
             AssertThat(Nodes.InGroup<Node3D>(scene, "nodes_test_group")).Contains(marked);
-            var thrown = MessageThrownBy(() => Nodes.InGroup<Camera3D>(scene, "nodes_test_group"));
-            AssertThat(thrown).Contains("nodes_test_group").Contains("Camera3D");
+            AssertThrown(() => Nodes.InGroup<Camera3D>(scene, "nodes_test_group"))
+                .IsInstanceOf<InvalidOperationException>()
+                .HasMessage("wanted at least 1 Camera3D node(s) in group 'nodes_test_group', found 0 (1 in the group)");
         }
         finally
         {
