@@ -33,7 +33,9 @@ dotnet_diagnostic.CA1822.severity = none
 [src/**.cs]
 dotnet_diagnostic.PCS0001.severity = none
 
-[tests/**.cs]
+[tests/Game/**.cs]
 dotnet_diagnostic.PCS0001.severity = none
+
+[tests/**.cs]
 dotnet_diagnostic.PCS0002.severity = none
 dotnet_diagnostic.PCS0003.severity = none

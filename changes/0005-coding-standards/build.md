@@ -97,7 +97,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M5. tests/Core named
 
-- **Status:** todo
+- **Status:** done (0bb05ff, 14 Dec 2026, 330 tests: 179 Core, 66 analyzer, 85 in engine; Core 100% lines and 97.36% branches, analyzer 98.78% lines and 93.15% branches)
 - **Goal:** every literal in `tests/Core` named (per-file `const`s, shared ones in `tests/Core/TestValues.cs`), `[InlineData]` kept; PCS0001 on for `tests/Core`.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC1c (tests/Core), AC12 (partial), AC12a
@@ -107,6 +107,10 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - `heavy make test`
   - the PR's CI passes, then the PR merges
 - **Notes:**
+  - In progress (paused for CPU, 14 Dec 2026). Done and pushed: `tests/Core/TestValues.cs` (Precision, TightPrecision); every literal named in all 14 test files (one commit each); the `.editorconfig` split (PCS0001 off only for `tests/Game/**.cs`, PCS0002 and PCS0003 still off for `tests/**.cs`); `origin/main` merged in. Checked: `make lint` passes with PCS0001 on for tests/Core, 179 Core tests pass, `make test-tools` and `make validate` pass.
+  - `heavy make test` passed after `origin/main` (with M1) was merged in at 7e0e478 (GODOT and GODOT_BIN pointed at the main checkout's `.tools` build).
+  - Rule for every file in `tests/Core`, and the sweep that applied it (Decided by Kieron, 14 Dec 2026): a constant's name and its comment say what the value means in the test (its role), never the number, so changing the value never makes either wrong; where an expected value follows from other values it is computed in the test from them (and from the production code's own constants), never written as a second literal or a constant named for a result worked out by hand. A number that is truly the meaning gets the meaning as its name (`MidTrip`), not the fraction. `[InlineData]` stays as data. Swept: CoverSequence, ScrewState, ScrewDrop, FpsCounter, FrameStats, OrbitView, RayBox, PartPicking, Palette, GodotAllowlist, ModelData, LookSettings and NoLiterals (comments); no test's check changed, the counts stay 179 Core.
+  - Second pass (Kieron's rules, 14 Dec 2026): a value the production code holds is used through its constant (`ScrewState.DefaultHoldSeconds`, `MinHoldSeconds`, `MaxHoldSeconds`, `ScrewDrop.DefaultSeconds`, `LookSettings.MinLevels`, `MaxLevels`), never copied; a free choice is defined from what it must relate to (`ShortHold = QuickHold * Half`, `SlowFrame = FpsCounter.IntervalSeconds * SlowShare`, `StartDistance = Math.Sqrt(ZoomIn * ZoomOut)`), with the precondition asserted where a test's claim rests on an inequality; values several files use (the case's view limits, `MillisecondsPerSecond`, `WellPast`) live once in `tests/Core/TestValues.cs`. A `LongTime` is defined per file from its own subject (a fall, an ease) times `TestValues.WellPast`. No production constant changed visibility; no test's check changed.
 
 ### M6. tests/Game outside Frames
 
@@ -154,4 +158,6 @@ None.
 - 14 Dec 2026: draft build plan written.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answer to each question.
 - 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
+- 14 Dec 2026: M5 paused for CPU: literals named in all of tests/Core and PCS0001 on for it; `heavy make test` still to pass.
+- 14 Dec 2026: M5 done, 0bb05ff the last code commit; `make lint`, `make test-tools`, `make validate` and `heavy make test` pass with `origin/main` merged in.
 - 14 Dec 2026: M2 finished by a second worker after the first was closed mid-milestone; the probe fixed and run, M1 (PR #31) merged in.
