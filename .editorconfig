@@ -26,11 +26,3 @@ dotnet_sort_system_directives_first = true
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA1822.severity = none
-
-# Interim, change 0005 (approved by Kieron, 14 Dec 2026): the coding-standards rules (src/Analyzers) are on
-# everywhere, and these lines switch one off only for folders not yet brought up to the rules. Each milestone
-# removes the lines for its folders, and the last one removes all of them.
-[tests/Game/Frames/**.cs]
-dotnet_diagnostic.PCS0001.severity = none
-dotnet_diagnostic.PCS0002.severity = none
-dotnet_diagnostic.PCS0003.severity = none

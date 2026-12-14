@@ -1,7 +1,8 @@
-using System.Linq;
+using System;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using PcShop.Core;
 using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
@@ -14,83 +15,74 @@ namespace PcShop.Tests.Frames;
 [RequireGodotRuntime]
 public class ScrewFramesTest
 {
-    private static readonly Vector2I FrameSize = new(640, 480);
+    // Chosen, not derived: each turn while looking for the screw is half a side's turn, so a screw near a corner of
+    // the case is caught facing the eye rather than skipped.
+    private const float LookStepDegrees = SideTurnDegrees * TestFrames.Middle;
 
-    private static int Differing(Image a, Image b, Rect2I area)
-    {
-        var count = 0;
-        for (var y = area.Position.Y; y < area.End.Y; y++)
-        {
-            for (var x = area.Position.X; x < area.End.X; x++)
-            {
-                if (Pack(a.GetPixel(x, y)) != Pack(b.GetPixel(x, y)))
-                {
-                    count++;
-                }
-            }
-        }
+    // Chosen, not derived: wheel presses towards the case once the screw is in sight, so its small head covers
+    // enough pixels to compare.
+    private const int CloseUpPresses = 12;
 
-        return count;
-    }
+    // Chosen, not derived: the fewest pixels of the screw's area that must change for the screw to have visibly
+    // turned, backed out or gone: a real change, not a stray pixel or two.
+    private const int ChangedPixels = 10;
 
     [TestCase]
     public async Task The_screw_changes_while_held_and_the_spot_is_bare_once_it_is_out()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
-        var screw = Screws(runner)[2];
-        var view = ScrewView.Of(screw)!;
+        var screws = Screws(runner);
+        var screw = screws[(int)(screws.Count * TestFrames.Middle)];
+        var view = Nodes.ScrewViewOf(screw);
 
-        // Look at the back of the case, close: the screws are small. Turn until the middle screw faces the eye.
-        for (var step = 0; step < 6 && PointOn(runner, screw) is null; step++)
+        // Look at the back of the case, close: the screws are small. Turn until the middle screw faces the eye, then zoom.
+        var looks = CircleDegrees / LookStepDegrees;
+        for (var step = 0; step < looks && PointOn(runner, screw) is null; step++)
         {
-            await TurnBy(runner, 45);
+            await TurnBy(runner, LookStepDegrees);
         }
 
-        // Left drag one way or the other until the point of the screw is near the middle of the frame, then zoom.
-        for (var i = 0; i < 12; i++)
+        for (var i = 0; i < CloseUpPresses; i++)
         {
             runner.SimulateMouseButtonPress(MouseButton.WheelUp);
             await runner.AwaitInputProcessed();
         }
 
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         var camera = CameraOf(runner);
-        var at = PointOn(runner, screw);
-        AssertThat(at is not null).IsTrue();
-        var area = ScreenRect(camera, MeshBox(screw).Grow(0.004f), FrameSize);
-        // the area to compare covers the screw's whole travel, so it is a little larger than the head
-        area = area.GrowIndividual(10, 10, 10, 10).Intersection(new Rect2I(Vector2I.Zero, FrameSize));
+        var at = PointOn(runner, screw) ?? throw new InvalidOperationException("the middle screw is not in sight close up");
+        // the area to compare covers the screw's whole travel: it backs out by its withdrawal and turns in place
+        var area = ScreenRect(camera, MeshBox(screw).Grow((float)ScrewState.WithdrawMetres), TestFrames.Size);
 
-        runner.SimulateMouseMove(at!.Value);
+        runner.SimulateMouseMove(at);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         var start = await Capture(runner);
         Save(start, "screw_0_start.png");
 
+        var holdTimeout = TestTimings.Beyond(Bench.HoldSeconds());
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        await runner.AwaitMillis(450);
+        await Wait.Until(runner, () => view.State.Progress >= BenchPoints.EarlyHoldShare, holdTimeout, "the screw to be part way through its hold");
         // read before the capture: on the software renderer the capture's frames take long enough for the hold to finish
         var progress = view.State.Progress;
         var mid = await Capture(runner);
         Save(mid, "screw_1_mid_hold.png");
-        AssertThat(progress).IsGreater(0.3);
         AssertThat(progress).IsLess(1.0);
 
-        await runner.AwaitMillis(900);
+        await Wait.Until(runner, () => view.State.IsOut, holdTimeout, "the screw to come out at the end of the hold");
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        AssertThat(view.State.IsOut).IsTrue();
         var after = await Capture(runner);
         Save(after, "screw_2_after_undo.png");
 
         // Pixels of the screw's own area change at mid hold (it has turned and backed out) and again when it is gone.
-        AssertThat(Differing(start, mid, area)).IsGreater(10);
-        AssertThat(Differing(mid, after, area)).IsGreater(10);
+        AssertThat(Differing(start, mid, area)).IsGreater(ChangedPixels);
+        AssertThat(Differing(mid, after, area)).IsGreater(ChangedPixels);
         // and the bare spot is not what the closed case looked like
-        AssertThat(Differing(start, after, area)).IsGreater(10);
-        AssertThat(Colours(after, Inset(area, 0.0)).Count).IsGreater(0);
+        AssertThat(Differing(start, after, area)).IsGreater(ChangedPixels);
+        AssertThat(Colours(after, area).Count).IsGreater(0);
     }
 }

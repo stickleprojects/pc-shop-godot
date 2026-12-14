@@ -12,7 +12,7 @@ The coding-standards analyzer (change 0005): one in-repo Roslyn analyzer, loaded
 
 Rules find their folders by file path (`src/Core/`, `tests/`, `tests/Game/Support/`), so a checkout must not itself live in a folder named `tests`.
 
-A folder that is not yet brought up to the rules carries an interim `dotnet_diagnostic.PCS000n.severity = none` line in `.editorconfig`; each milestone of change 0005 removes its folders' lines, and the last removes the rest.
+Every rule is on in every folder it applies to: `.editorconfig` lowers no PCS rule. The only lowered severities are the three test relaxations under `[tests/**.cs]` (CA1707, CA1861 and CA1822), approved in change 0005's plan.
 
 ## Why not an existing analyzer
 

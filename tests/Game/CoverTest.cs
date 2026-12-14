@@ -61,21 +61,6 @@ public class CoverTest
 
     private static CoverView CoverOf(ISceneRunner runner) => BenchOf(runner).CoverControl;
 
-    // Every screw out and in the tray, as holding each for a full second does (ScrewsTest holds them for real).
-    private static async Task TakeScrewsOut(ISceneRunner runner)
-    {
-        foreach (var screw in Screws(runner))
-        {
-            var view = Nodes.ScrewViewOf(screw);
-            view.State.Hold(ScrewState.MaxHoldSeconds);
-            view.Apply();
-        }
-
-        // each screw falls into the tray, and the count goes up as it lands
-        var screws = Screws(runner).Count;
-        await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == screws, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "every screw to land in the tray");
-    }
-
     // The pointer's step, in frame pixels, for a slide of one metre along the rails at the cover's place now (as the eye sees them).
     private static (Vector2 Direction, double PixelsPerMetre) RailsOnScreen(ISceneRunner runner)
     {

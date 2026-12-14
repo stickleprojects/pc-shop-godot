@@ -21,6 +21,12 @@ internal static class BenchPoints
     /// <summary>How many screws the case has: one at each screw point of the case model.</summary>
     public const int ScrewsOnCase = 5;
 
+    /// <summary>
+    /// How far through a hold, in progress (0 is in, 1 is out), a screw must be to count as turning visibly: early
+    /// enough that a frame taken just after still shows it in the case.
+    /// </summary>
+    public const double EarlyHoldShare = 0.3;
+
     /// <summary>The share of a full hold that leaves a screw still in the case: a screw held this long is part way out, not out.</summary>
     public const double PartialHoldShare = 0.5;
 

@@ -145,8 +145,8 @@ public class ToolbarTest
         var rect = tray.GetGlobalRect();
         AssertThat(rect.End.X).IsGreater(TestFrames.Width - EdgeMargin);
         AssertThat(rect.End.Y).IsGreater(TestFrames.Height - EdgeMargin);
-        AssertThat(rect.Position.X).IsGreater(TestFrames.Width * TestFrames.FarSideFrom);
-        AssertThat(rect.Position.Y).IsGreater(TestFrames.Height * TestFrames.FarSideFrom);
+        AssertThat(rect.Position.X).IsGreater(TestFrames.Width * TestFrames.Middle);
+        AssertThat(rect.Position.Y).IsGreater(TestFrames.Height * TestFrames.Middle);
         AssertThat(rect.End.X).IsLessEqual(TestFrames.Width);
         AssertThat(rect.End.Y).IsLessEqual(TestFrames.Height);
         AssertThat(tray.Text.Text).IsEqual("Tray: 0");

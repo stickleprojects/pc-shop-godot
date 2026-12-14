@@ -1,7 +1,6 @@
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
-using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
 using static PcShop.Tests.Frames.FrameHelpers;
@@ -13,27 +12,39 @@ namespace PcShop.Tests.Frames;
 [RequireGodotRuntime]
 public class TexturesTest
 {
-    private static readonly Vector2 Start = new(4, 475);
-    private static readonly Vector2I FrameSize = new(640, 480);
-    private const double DegreesPerPixel = 0.4;
-    private const float HalfTurn = 180f;
+    // Chosen, not derived: wheel presses towards the case once the part's face looks at the eye, so the part covers
+    // enough of the frame to show its texture.
     private const int WheelSteps = 4;
 
-    // Turns the case so that the face the part is on (the front or the back) looks at the eye, and zooms right in.
+    // Chosen, not derived: the share of a part's rectangle on screen trimmed off each side, so only the part's own
+    // face is looked at, not its edges or what is round it.
+    private const double PartInset = 0.2;
+
+    // Chosen, not derived: how many times as often a stripe pattern must be crossed going across the stripes as going
+    // along them, for the stripes to have a clear direction rather than noise.
+    private const double StripeRatio = 2;
+
+    // Chosen, not derived: a heading pixel's red channel is at least this (0 to 255), and this many times its green
+    // and its blue, so it is red, not orange, pink or white.
+    private const int RedEnough = 120;
+    private const int RedDominance = 2;
+
+    // Chosen, not derived: more red pixels than a stray few, so the heading is really seen.
+    private const int FewestHeadingPixels = 3;
+
+    // Chosen, not derived: the upper left of the first slot cover, as shares of the covers' rectangle on screen
+    // (position and size): clear of the gaps between the covers and of the white tab.
+    private static readonly Rect2 FirstCover = new(0.05f, 0.1f, 0.2f, 0.4f);
+
+    // Turns the case so that the face the part is on (the front or the back) looks at the eye, and zooms in.
     private static async Task FacePart(ISceneRunner runner, MeshInstance3D part)
     {
         var bench = BenchOf(runner);
         var caseCentre = MeshBox(bench.CaseBody).GetCenter();
         var outward = MeshBox(part).GetCenter() - caseCentre;
-        var turn = outward.Z > 0 ? 0f : HalfTurn;
-        var pixels = (float)(turn / DegreesPerPixel);
-        runner.SetMousePosition(Start);
-        runner.SimulateMouseButtonPress(MouseButton.Left);
-        await runner.AwaitInputProcessed();
-        runner.SimulateMouseMove(Start + new Vector2(pixels, 0));
-        await runner.AwaitInputProcessed();
-        runner.SimulateMouseButtonRelease(MouseButton.Left);
-        await runner.AwaitInputProcessed();
+        // a part on the back needs half a turn to face the eye
+        var turn = outward.Z > 0 ? 0f : CircleDegrees * TestFrames.Middle;
+        await TurnBy(runner, turn);
         for (var step = 0; step < WheelSteps; step++)
         {
             runner.SimulateMouseButtonPress(MouseButton.WheelUp);
@@ -43,12 +54,14 @@ public class TexturesTest
         await runner.AwaitInputProcessed();
     }
 
+    private static MeshInstance3D CasePart(ISceneRunner runner, string name) => Nodes.Find<MeshInstance3D>(BenchOf(runner).CaseBody, name);
+
     private static async Task<int> ColoursOnPart(MeshInstance3D part, ISceneRunner runner, string name)
     {
         await FacePart(runner, part);
         var frame = await Capture(runner);
         Save(frame, $"texture_{name}.png");
-        var area = Inset(ScreenRect(CameraOf(runner), MeshBox(part), FrameSize), 0.2);
+        var area = Inset(ScreenRect(CameraOf(runner), MeshBox(part), TestFrames.Size), PartInset);
         return Colours(frame, area).Count;
     }
 
@@ -58,7 +71,7 @@ public class TexturesTest
     public async Task Textured_case_parts_show_more_than_one_colour(string name)
     {
         var runner = ISceneRunner.Load(MainScene);
-        var part = (MeshInstance3D)BenchOf(runner).CaseBody.FindChild(name, true, false);
+        var part = CasePart(runner, name);
         var colours = await ColoursOnPart(part, runner, name);
         AssertThat(colours).OverrideFailureMessage($"{name} shows {colours} colour").IsGreater(1);
     }
@@ -67,8 +80,8 @@ public class TexturesTest
     public async Task A_screw_head_shows_more_than_one_colour()
     {
         var runner = ISceneRunner.Load(MainScene);
-        var screw = (Node3D)BenchOf(runner).GetTree().GetNodesInGroup(Bench.ScrewGroup)[0];
-        var head = (MeshInstance3D)screw.FindChildren("*", "MeshInstance3D", true, false)[0];
+        var screw = Screws(runner)[0];
+        var head = Nodes.FindAll<MeshInstance3D>(screw, "*")[0];
         var colours = await ColoursOnPart(head, runner, "screw_head");
         AssertThat(colours).OverrideFailureMessage($"the screw head shows {colours} colour").IsGreater(1);
     }
@@ -78,6 +91,8 @@ public class TexturesTest
     // down are crossed often along a row and hardly at all along a column, and the other way round.
     private static (double AlongRows, double AlongColumns) Crossings(Image frame, Rect2I area)
     {
+        // the area's width and height divide the counts below
+        AssertThat(area.Size.X > 0 && area.Size.Y > 0).OverrideFailureMessage($"the part's area on screen is empty ({area}): it is out of view").IsTrue();
         var mean = 0.0;
         for (var y = area.Position.Y; y < area.End.Y; y++)
         {
@@ -119,35 +134,38 @@ public class TexturesTest
     public async Task The_vent_slots_run_up_and_down()
     {
         var runner = ISceneRunner.Load(MainScene);
-        var part = (MeshInstance3D)BenchOf(runner).CaseBody.FindChild("front_vents", true, false);
+        var part = CasePart(runner, "front_vents");
         await FacePart(runner, part);
         var frame = await Capture(runner);
-        var (alongRows, alongColumns) = Crossings(frame, Inset(ScreenRect(CameraOf(runner), MeshBox(part), FrameSize), 0.2));
-        AssertThat(alongRows).OverrideFailureMessage($"vent slots cross {alongRows:0.0} times a row and {alongColumns:0.0} a column: they lie on their side").IsGreater(alongColumns * 2);
+        var (alongRows, alongColumns) = Crossings(frame, Inset(ScreenRect(CameraOf(runner), MeshBox(part), TestFrames.Size), PartInset));
+        AssertThat(alongRows).OverrideFailureMessage($"vent slots cross {alongRows:0.0} times a row and {alongColumns:0.0} a column: they lie on their side").IsGreater(alongColumns * StripeRatio);
     }
 
     [TestCase]
     public async Task The_slot_cover_ribs_run_across()
     {
         var runner = ISceneRunner.Load(MainScene);
-        var part = (MeshInstance3D)BenchOf(runner).CaseBody.FindChild("slot_covers", true, false);
+        var part = CasePart(runner, "slot_covers");
         await FacePart(runner, part);
         var frame = await Capture(runner);
-        // the upper left of the first cover: clear of the gaps between the covers and of the white tab
-        var all = ScreenRect(CameraOf(runner), MeshBox(part), FrameSize);
-        var first = new Rect2I(all.Position.X + (all.Size.X / 20), all.Position.Y + (all.Size.Y / 10), all.Size.X / 5, all.Size.Y * 4 / 10);
+        var all = ScreenRect(CameraOf(runner), MeshBox(part), TestFrames.Size);
+        var first = new Rect2I(
+            all.Position.X + (int)(all.Size.X * FirstCover.Position.X),
+            all.Position.Y + (int)(all.Size.Y * FirstCover.Position.Y),
+            (int)(all.Size.X * FirstCover.Size.X),
+            (int)(all.Size.Y * FirstCover.Size.Y));
         var (alongRows, alongColumns) = Crossings(frame, first);
-        AssertThat(alongColumns).OverrideFailureMessage($"slot cover ribs cross {alongRows:0.0} times a row and {alongColumns:0.0} a column: they stand on end").IsGreater(alongRows * 2);
+        AssertThat(alongColumns).OverrideFailureMessage($"slot cover ribs cross {alongRows:0.0} times a row and {alongColumns:0.0} a column: they stand on end").IsGreater(alongRows * StripeRatio);
     }
 
     [TestCase]
     public async Task The_rating_sticker_reads_the_right_way_up()
     {
         var runner = ISceneRunner.Load(MainScene);
-        var part = (MeshInstance3D)BenchOf(runner).CaseBody.FindChild("psu_sticker", true, false);
+        var part = CasePart(runner, "psu_sticker");
         await FacePart(runner, part);
         var frame = await Capture(runner);
-        var area = ScreenRect(CameraOf(runner), MeshBox(part), FrameSize);
+        var area = ScreenRect(CameraOf(runner), MeshBox(part), TestFrames.Size);
         // the red heading bars are at the top left of the sticker, and the lines of text are below them
         double sumX = 0, sumY = 0;
         var red = 0;
@@ -156,7 +174,7 @@ public class TexturesTest
             for (var x = area.Position.X; x < area.End.X; x++)
             {
                 var c = frame.GetPixel(x, y);
-                if (c.R8 > 120 && c.R8 > c.G8 * 2 && c.R8 > c.B8 * 2)
+                if (c.R8 > RedEnough && c.R8 > c.G8 * RedDominance && c.R8 > c.B8 * RedDominance)
                 {
                     sumX += x;
                     sumY += y;
@@ -165,7 +183,8 @@ public class TexturesTest
             }
         }
 
-        AssertThat(red).OverrideFailureMessage("no red heading is visible on the sticker").IsGreater(3);
+        // this also keeps the divisions below off zero
+        AssertThat(red).OverrideFailureMessage("no red heading is visible on the sticker").IsGreater(FewestHeadingPixels);
         AssertThat(sumY / red).OverrideFailureMessage("the sticker's heading is not in its top half").IsLess(area.GetCenter().Y);
         AssertThat(sumX / red).OverrideFailureMessage("the sticker's heading is not in its left half").IsLess(area.GetCenter().X);
     }

@@ -21,15 +21,26 @@ public class ShadowsTest
     // surfaces change by about the same factor, so the check compares the change at the spot with
     // the change at a lit spot).
     private const double DarkerBy = 0.85;
+
+    // Chosen, not derived: the least luminance (on a channel's 0 to 255 scale) a pixel of the case's front needs
+    // without shadows to be judged: darker ones are the case's own dark parts.
     private const int BrightEnough = 100;
+
+    // Chosen, not derived: the fewest pixels of the case's front, and of the bench beside the case, that must be in
+    // shadow: a shadow covers an area, not a stray pixel or two.
     private const int ShadedPixelsOnTheCase = 30;
-    private const int BenchStrip = 40;
     private const int ShadedBenchPixels = 50;
-    private static readonly Vector2I FrameSize = new(640, 480);
+
+    // Chosen, not derived: how wide, in pixels, the strip of bench beside the case is that the case's shadow must fall on.
+    private const int BenchStrip = 40;
+
+    // Chosen, not derived: the share of the front face's rectangle trimmed off each side, so its edges and outlines
+    // stay out of the count.
+    private const double FrontInset = 0.02;
 
     private static async Task<(Image On, Image Off)> FramesWithAndWithoutShadows(ISceneRunner runner)
     {
-        var key = (Light3D)runner.FindChild("KeyLight");
+        var key = Nodes.Find<Light3D>(runner, "KeyLight");
         key.ShadowEnabled = true;
         var on = await Capture(runner);
         key.ShadowEnabled = false;
@@ -51,10 +62,11 @@ public class ShadowsTest
         var runner = ISceneRunner.Load(MainScene);
         var (on, off) = await FramesWithAndWithoutShadows(runner);
         var camera = CameraOf(runner);
-        var box = ScreenRect(camera, MeshBox(BenchOf(runner).CaseBody), FrameSize);
+        var box = ScreenRect(camera, MeshBox(BenchOf(runner).CaseBody), TestFrames.Size);
 
         // the bench beside the case, on the side the key light throws the shadow to, below the case's top
-        var side = new Rect2I(Mathf.Max(0, box.Position.X - BenchStrip), box.Position.Y + (box.Size.Y / 2), Mathf.Min(BenchStrip, box.Position.X), box.Size.Y / 2);
+        var lowerHalf = (int)(box.Size.Y * TestFrames.Middle);
+        var side = new Rect2I(Mathf.Max(0, box.Position.X - BenchStrip), box.Position.Y + lowerHalf, Mathf.Min(BenchStrip, box.Position.X), lowerHalf);
         AssertThat(side.Size.X).OverrideFailureMessage($"no bench is in view beside the case ({box})").IsGreater(0);
         var darker = CountDarker(on, off, side, 0);
         AssertThat(darker).OverrideFailureMessage($"only {darker} pixels of the bench beside the case are in its shadow").IsGreater(ShadedBenchPixels);
@@ -76,7 +88,7 @@ public class ShadowsTest
         }
 
         ratios.Sort();
-        var lit = ratios[ratios.Count / 2];
+        var lit = ratios[(int)(ratios.Count * TestFrames.Middle)];
         return ratios.Count(r => r < lit * DarkerBy);
     }
 
@@ -90,7 +102,7 @@ public class ShadowsTest
 
         // the case's front face: only the case's own parts can shade it
         var front = new Aabb(new Vector3(box.Position.X, box.Position.Y, box.End.Z), new Vector3(box.Size.X, box.Size.Y, 0f));
-        var area = Inset(ScreenRect(camera, front, FrameSize), 0.02);
+        var area = Inset(ScreenRect(camera, front, TestFrames.Size), FrontInset);
 
         var darker = CountDarker(on, off, area, BrightEnough);
         AssertThat(darker).OverrideFailureMessage($"only {darker} bright pixels of the case's front are in shadow").IsGreater(ShadedPixelsOnTheCase);

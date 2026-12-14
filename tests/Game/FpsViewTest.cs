@@ -31,7 +31,7 @@ public class FpsViewTest
         var frame = view.GetViewport().GetVisibleRect().Size;
         var rect = view.GetGlobalRect();
         AssertThat(rect.End.X).IsLess(frame.X + PixelSlack);
-        AssertThat(rect.Position.X).IsGreater(frame.X * TestFrames.FarSideFrom);
+        AssertThat(rect.Position.X).IsGreater(frame.X * TestFrames.Middle);
         AssertThat(rect.Position.Y).IsLess(frame.Y * TopPartToShare);
         AssertThat(rect.Intersects(HudOf(runner).Toolbar.GetGlobalRect())).IsFalse();
 
