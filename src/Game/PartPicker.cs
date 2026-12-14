@@ -20,7 +20,17 @@ public partial class PartPicker : Node
     // epsilon, and a screw head or a hole is a few millimetres across (about 1e-5 square metres at the largest).
     private const float Scale = 1000f;
 
+    // Metres added round a mesh's box for the early-out, so a ray grazing a thin part is not lost.
+    private const float BoxMargin = 0.002f;
+
+    // The first frames draw every mesh with the highlight overlay, so its shader programs compile while the
+    // scene is loading (Compatibility has no background compile: a program is built in the first frame that
+    // draws it), not on the first hover.
+    private const int PrimeFrames = 3;
+
     private readonly Dictionary<ulong, Vector3[]> _faces = new();
+    private readonly List<MeshInstance3D> _primed = new();
+    private int _primeLeft;
     private readonly Dictionary<ulong, (Node3D? Part, string? Label)> _named = new();
     private readonly List<MeshInstance3D> _highlighted = new();
     private StandardMaterial3D? _tint;
@@ -29,6 +39,12 @@ public partial class PartPicker : Node
     private Hud? _hud;
     private Outlines? _outlines;
     private Vector2? _pointer;
+
+    /// <summary>True once the load frames are over: the face tables are built and the highlight shaders compiled, so the scene is ready to play.</summary>
+    public bool Primed => _primeLeft <= 0;
+
+    /// <summary>How many meshes have their triangles read for the ray test.</summary>
+    public int FacesCached => _faces.Count;
 
     /// <summary>The named part under the pointer (its labelled node), or null.</summary>
     public Node3D? HoveredPart { get; private set; }
@@ -51,6 +67,41 @@ public partial class PartPicker : Node
         _outlines = outlines;
         // The menu pauses the tree; the picker keeps running so it can clear and then pick again.
         ProcessMode = ProcessModeEnum.Always;
+        Prime();
+    }
+
+    // Pays the first-use costs while the scene loads: reads every mesh's triangles, runs one pick (so its code
+    // is compiled before the first drag) and draws the highlight overlay on every mesh for a few frames.
+    private void Prime()
+    {
+        _tint ??= NewTint();
+        foreach (var node in _bench!.Turntable.FindChildren("*", "MeshInstance3D", true, false))
+        {
+            var mesh = (MeshInstance3D)node;
+            FacesOf(mesh);
+            if (mesh.IsVisibleInTree())
+            {
+                mesh.MaterialOverlay = _tint;
+                _primed.Add(mesh);
+            }
+        }
+
+        PickAt(new Vector2(1, 1), out _);
+        _primeLeft = PrimeFrames;
+    }
+
+    private void EndPrime()
+    {
+        _primeLeft = 0;
+        foreach (var mesh in _primed)
+        {
+            if (IsInstanceValid(mesh))
+            {
+                mesh.MaterialOverlay = null;
+            }
+        }
+
+        _primed.Clear();
     }
 
     public override void _Input(InputEvent @event)
@@ -66,11 +117,29 @@ public partial class PartPicker : Node
         }
     }
 
-    public override void _Process(double delta) => Refresh();
+    public override void _Process(double delta)
+    {
+        if (_primeLeft > 0)
+        {
+            if (--_primeLeft == 0)
+            {
+                EndPrime();
+            }
+
+            return;
+        }
+
+        Refresh();
+    }
 
     /// <summary>Looks at what is under the pointer now and updates the highlight and the label.</summary>
     public void Refresh()
     {
+        if (_primeLeft > 0)
+        {
+            EndPrime();
+        }
+
         if (_bench is null || _camera is null || _hud is null || _outlines is null)
         {
             return;
@@ -169,7 +238,7 @@ public partial class PartPicker : Node
         return found;
     }
 
-    private double? RayDistance(MeshInstance3D mesh, Vector3 origin, Vector3 direction)
+    private Vector3[] FacesOf(MeshInstance3D mesh)
     {
         var id = mesh.GetInstanceId();
         if (!_faces.TryGetValue(id, out var faces))
@@ -178,9 +247,23 @@ public partial class PartPicker : Node
             _faces[id] = faces;
         }
 
+        return faces;
+    }
+
+    private double? RayDistance(MeshInstance3D mesh, Vector3 origin, Vector3 direction)
+    {
+        var faces = FacesOf(mesh);
         var inverse = mesh.GlobalTransform.AffineInverse();
-        var from = (inverse * origin) * Scale;
+        // Most meshes are nowhere near the ray: the box test (a few multiplications) spares their triangles.
+        var box = mesh.GetAabb().Grow(BoxMargin);
+        var local = inverse * origin;
         var along = inverse.Basis * direction;
+        if (!RayBox.Hits(local.X, local.Y, local.Z, along.X, along.Y, along.Z, (box.Position.X, box.Position.Y, box.Position.Z), (box.End.X, box.End.Y, box.End.Z)))
+        {
+            return null;
+        }
+
+        var from = local * Scale;
         double? nearest = null;
         for (var i = 0; i + 2 < faces.Length; i += 3)
         {
@@ -200,15 +283,17 @@ public partial class PartPicker : Node
         return nearest;
     }
 
+    private static StandardMaterial3D NewTint() => new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        AlbedoColor = HighlightTint,
+    };
+
     private void Highlight(Node3D part)
     {
         Unhighlight();
-        _tint ??= new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            AlbedoColor = HighlightTint,
-        };
+        _tint ??= NewTint();
         if (part is MeshInstance3D own)
         {
             _highlighted.Add(own);
