@@ -129,7 +129,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 - **Done when:**
   - `make lint`, `make test-tools`, `make validate`
   - `heavy make test`; `make test-game FILTER=CameraTest`; `make test-game FILTER=CoverTest`
-  - `grep -rnE '(FindChild|FindChildren|GetNode\w*|GetNodesInGroup)\([^)]*\)!' tests` finds nothing
+  - `grep -rnE '(FindChild|FindChildren|GetNode\w*|GetNodesInGroup|ScrewView\.(Of|OfHole))\([^)]*\)!' tests` finds nothing, and PCS0003 (which now also flags `!` after any call returning a nullable `Godot.Node` type) passes in `make lint`
   - the PR's CI passes, then the PR merges
 - **Notes:**
   - Built on `build/0005-coding-standards-m6`, in one commit per suite (CameraTest first, then CoverTest with `BenchHelpers`, then the rest). `.editorconfig` now holds only the `[src/**.cs]` PCS0001 line and a `[tests/Game/Frames/**.cs]` section for PCS0001 to PCS0003; M7 removes both. Done when, run on the branch merged with main (M2, M3 and M5 in): `make lint`, `make validate`, `heavy make test-tools` (probe included), `heavy make test`, `make test-game FILTER=CameraTest` (7) and `FILTER=CoverTest` (17), and `heavy make frames` (26, as `BenchHelpers`, `TestFrames` and `Tolerances` are shared with the frame suites) all pass; the `)!` grep finds nothing. The PR's CI is for the orchestrator.
@@ -138,6 +138,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - No `src/` file changed. `CameraRig`'s private zoom-per-pixel scale is not used: the right-drag tests use a drag long enough to reach the limit as a free choice.
   - The cover trip test's flake (see Flaky tests) was fixed in this milestone; it passed 5 of 5 runs on its own with four busy loops running at the same time.
   - Copies of production values removed (14 Dec 2026, review-rules rules 2 and 6): `CoverTest` read its ruler length and pixel floor from `RailProjection.RulerMetres` and `RailProjection.MinPixelsPerMetre`, not its own `ProbeMetres` and `MinPixelsPerMetre`. The other M6 constants were checked against `src/` and kept: the model values in `ModelsTest` are expectations of the model files (docs/model-data.md lists the elevation and travel), and the rest are the tests' free choices. No production code changed.
+  - Review finding 4909465981 on PR #39 (Decided by Kieron, 14 Dec 2026, "Helper + analyzer"): `Nodes.ScrewViewOf` and `Nodes.ScrewViewOfHole` replace the `ScrewView.Of(x)!` and `OfHole(x)!` calls in CoverTest, ScrewsTest and ToolbarTest, and throw naming the node (tested in NodesTest). PCS0003 reports a `!` (parentheses ignored) applied to a call whose declared return type is a nullable reference type deriving from `Godot.Node`, whatever the method's name; a `!` after one of the already-banned lookups is reported once, as the lookup; `Nodes.cs` stays exempt, and it applies where PCS0003 applies (under `tests/`). `NodesTest` no longer uses `AutoFree(...)!`. The probe has a case for it. Frames carries the interim line, so M7 must clear any such `!` there when it removes the line.
 
 
 ### M7. tests/Game/Frames, no interim lines, verify

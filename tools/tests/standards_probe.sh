@@ -181,6 +181,13 @@ internal static class ProbeCalls
         return runner.FindChild("x"); // FAIL
     }
 
+    internal static Node3D? NullableLookup(Node root) => root as Node3D;
+
+    internal static Node3D Bang(Node root)
+    {
+        return NullableLookup(root)!; // FAIL
+    }
+
     internal static Node Name(Node root) => root; // ok
 }
 EOF
@@ -315,7 +322,7 @@ game_build() {
   timeout_attribute_file tests/Game/ProbeScratch PcShop.ProbeTests
   gdunit_attribute_file tests/Game/ProbeScratch
   game_calls_file tests/Game/ProbeScratch
-  # The Calls.cs lines are checked per rule below: PCS0002 on the raw wait, PCS0003 on the four lookups.
+  # The Calls.cs lines are checked per rule below: PCS0002 on the raw wait, PCS0003 on the four lookups and the ! after a call that returns a nullable node.
   local out other
   if out="$(dotnet build PcShop.csproj --no-restore -nodeReuse:false -m:2 -v:minimal 2>&1)"; then
     echo "dotnet build PcShop.csproj exited 0"
@@ -332,7 +339,7 @@ game_build() {
   raw="$(errors_at "$out" Calls.cs PCS0002)"
   lookups="$(errors_at "$out" Calls.cs PCS0003)"
   [ "$raw" = "$(sed -n '/AwaitMillis/=' tests/Game/ProbeScratch/Calls.cs)" ] || { echo "PCS0002 on lines '$raw'"; return 1; }
-  [ "$lookups" = "$(grep -n 'FindChild\|GetNode' tests/Game/ProbeScratch/Calls.cs | cut -d: -f1 | tr '\n' ' ' | sed 's/ $//')" ] || { echo "PCS0003 on lines '$lookups'"; return 1; }
+  [ "$lookups" = "$(grep -n 'FindChild\|GetNode\|NullableLookup(root)!' tests/Game/ProbeScratch/Calls.cs | cut -d: -f1 | tr '\n' ' ' | sed 's/ $//')" ] || { echo "PCS0003 on lines '$lookups'"; return 1; }
   grep -q 'Wait.Until' <<<"$(grep 'PCS0002' <<<"$out" | head -1)" || { echo "the PCS0002 message does not name Wait.Until"; return 1; }
   grep -q 'Nodes' <<<"$(grep 'PCS0003' <<<"$out" | head -1)" || { echo "the PCS0003 message does not name Nodes"; return 1; }
 }
