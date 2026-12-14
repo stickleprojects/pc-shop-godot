@@ -40,10 +40,10 @@ public class LookSettingsTests
     }
 
     [Theory]
-    [InlineData(1)]
+    [InlineData(LookSettings.MinLevels - 1)]
     [InlineData(0)]
-    [InlineData(-3)]
-    [InlineData(257)]
+    [InlineData(-LookSettings.MinLevels)]
+    [InlineData(LookSettings.MaxLevels + 1)]
     public void Levels_outside_the_range_are_refused_by_name(long levels)
     {
         var result = LookSettings.Parse("posterise", levels);
@@ -52,8 +52,8 @@ public class LookSettingsTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(256)]
+    [InlineData(LookSettings.MinLevels)]
+    [InlineData(LookSettings.MaxLevels)]
     public void The_ends_of_the_range_are_allowed(long levels)
     {
         Assert.True(LookSettings.Parse("posterise", levels).IsValid);

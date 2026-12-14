@@ -16,7 +16,8 @@ public class PaletteTests
     // The number of values a channel holds, so a count of colours past it spills into the next channel.
     private const int ChannelValues = byte.MaxValue + 1;
 
-    private const string Small = "GIMP Palette\nName: Test\nColumns: 4\n#\n  0   0   0\tblack\n255 128   1\torange\r\n";
+    private static readonly string Small =
+        $"GIMP Palette\nName: Test\nColumns: 4\n#\n  0   0   0\tblack\n{OrangeRed} {OrangeGreen} {OrangeBlue}\torange\r\n";
 
     [Fact]
     public void Colours_are_read_and_the_header_is_skipped()
@@ -39,9 +40,9 @@ public class PaletteTests
     [Fact]
     public void A_channel_above_the_largest_value_is_refused_with_its_line()
     {
-        var result = Palette.Parse("0 0 300 bad");
+        var result = Palette.Parse($"0 0 {ChannelValues} bad");
         Assert.False(result.IsValid);
-        Assert.Contains("0 0 300 bad", result.Error, StringComparison.Ordinal);
+        Assert.Contains($"0 0 {ChannelValues} bad", result.Error, StringComparison.Ordinal);
     }
 
     [Fact]
