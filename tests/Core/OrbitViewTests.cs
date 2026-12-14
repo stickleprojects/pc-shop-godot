@@ -6,28 +6,35 @@ namespace PcShop.Core.Tests;
 
 public class OrbitViewTests
 {
-    // The limits most tests use: the model's elevation range and zoom-out limit (the zoom-in limit is the 1 they pass).
+    // The limits most tests use: the elevation range, and the zoom-in and zoom-out limits.
     private const double MaxElevation = 50;
     private const double StartElevation = 20;
+    private const double ZoomIn = 1;
     private const double ZoomOut = 4;
 
+    // A share of a usual limit, and a half: for limits that differ from the usual ones.
+    private const double Taller = 1.2;
+    private const double Wider = 1.5;
+    private const double Narrower = 0.6;
+    private const double Half = 0.5;
+
     // The distance the eye starts at: between the zoom limits, at their geometric mean.
-    private static readonly double StartDistance = Math.Sqrt(ZoomOut);
+    private static readonly double StartDistance = Math.Sqrt(ZoomIn * ZoomOut);
 
     // A lowest elevation above 0, for the test that stops the tilt at both ends.
     private const double LowestElevation = 5;
 
     // Limits that differ from the usual ones: a taller range with another start, and a narrower and a wider range.
-    private const double TallMax = 60;
-    private const double OtherStart = 22;
-    private const double SlantedElevation = 30;
-    private const double NarrowMax = 30;
-    private const double WideMax = 75;
-    private const double NarrowStart = 10;
-    private const double NarrowZoomOut = 3;
+    private const double TallMax = MaxElevation * Taller;
+    private const double OtherStart = StartElevation * Taller;
+    private const double SlantedElevation = MaxElevation * Half;
+    private const double NarrowMax = MaxElevation * Narrower;
+    private const double WideMax = MaxElevation * Wider;
+    private const double NarrowStart = NarrowMax * Half;
+    private const double NarrowZoomOut = ZoomOut * Narrower;
 
-    // A new zoom-in limit, above the distance the eye is at.
-    private const double NewZoomIn = 2.5;
+    // A new zoom-in limit between the start distance and the narrow zoom-out limit: above where the ease back would end.
+    private static readonly double NewZoomIn = (StartDistance + NarrowZoomOut) * Half;
 
     // Turns, in degrees; the yaw is not limited, so a turn left past the start is allowed.
     private const double TurnRight = 100;
@@ -58,14 +65,13 @@ public class OrbitViewTests
     // A zoom, as a share of the distance, made after the ease has ended.
     private const double ZoomAfterEase = 0.25;
 
-    // A short time into the ease, and a time longer than any ease.
-    private const double ShortEase = 0.1;
-    private const double LongTime = 10;
+    // A time well past the end of an ease.
+    private const double LongTime = OrbitView.EaseSeconds * TestValues.WellPast;
 
     private static ViewLimits Limits(double min, double max, double start, double zoomOut, double zoomIn) =>
         new(min, max, start, zoomOut, zoomIn);
 
-    private static ViewLimits Standard() => Limits(0, MaxElevation, StartElevation, ZoomOut, 1);
+    private static ViewLimits Standard() => Limits(0, MaxElevation, StartElevation, ZoomOut, ZoomIn);
 
     private static ViewLimits FromData(params object[] numbers)
     {
@@ -94,7 +100,7 @@ public class OrbitViewTests
     [Fact]
     public void Tilt_stops_at_both_limits()
     {
-        var view = new OrbitView(Limits(LowestElevation, MaxElevation, StartElevation, ZoomOut, 1));
+        var view = new OrbitView(Limits(LowestElevation, MaxElevation, StartElevation, ZoomOut, ZoomIn));
         view.Tilt(Overshoot);
         Assert.Equal(MaxElevation, view.Elevation);
         view.Tilt(-Overshoot);
@@ -122,7 +128,7 @@ public class OrbitViewTests
             view.Zoom(HardZoom);
         }
 
-        Assert.Equal(1, view.Distance);
+        Assert.Equal(ZoomIn, view.Distance);
         for (var i = 0; i < ManySteps; i++)
         {
             view.Zoom(-HardZoom);
@@ -134,25 +140,25 @@ public class OrbitViewTests
     [Fact]
     public void LimitsFromData_the_clamp_follows_the_model_data()
     {
-        var narrow = new OrbitView(FromData(0, NarrowMax, NarrowStart, NarrowZoomOut, 1));
+        var narrow = new OrbitView(FromData(0, NarrowMax, NarrowStart, NarrowZoomOut, ZoomIn));
         narrow.Tilt(Overshoot);
         Assert.Equal(NarrowMax, narrow.Elevation);
 
-        var wide = new OrbitView(FromData(0, WideMax, NarrowStart, NarrowZoomOut, 1));
+        var wide = new OrbitView(FromData(0, WideMax, NarrowStart, NarrowZoomOut, ZoomIn));
         wide.Tilt(Overshoot);
         Assert.Equal(WideMax, wide.Elevation);
 
         wide.Zoom(Overshoot);
-        Assert.Equal(1, wide.Distance);
+        Assert.Equal(ZoomIn, wide.Distance);
     }
 
     [Fact]
     public void SetLimits_pulls_elevation_and_distance_inside_the_new_limits()
     {
-        var view = new OrbitView(Limits(0, TallMax, OtherStart, ZoomOut, 1));
+        var view = new OrbitView(Limits(0, TallMax, OtherStart, ZoomOut, ZoomIn));
         view.Tilt(Overshoot);
         view.Zoom(-Overshoot);
-        view.SetLimits(Limits(0, NarrowMax, NarrowStart, NarrowZoomOut, 1));
+        view.SetLimits(Limits(0, NarrowMax, NarrowStart, NarrowZoomOut, ZoomIn));
         Assert.Equal(NarrowMax, view.Elevation);
         Assert.Equal(NarrowZoomOut, view.Distance);
         Assert.Equal(NarrowMax, view.Limits.ElevationMax);
@@ -161,7 +167,7 @@ public class OrbitViewTests
     [Fact]
     public void Eye_is_in_front_and_above_at_the_distance()
     {
-        var view = new OrbitView(Limits(0, TallMax, SlantedElevation, ZoomOut, 1));
+        var view = new OrbitView(Limits(0, TallMax, SlantedElevation, ZoomOut, ZoomIn));
         var (x, y, z) = view.EyeOffset();
         Assert.Equal(0, x);
         Assert.Equal(view.Distance * Math.Sin(SlantedElevation * Math.PI / DegreesInHalfTurn), y, TestValues.Precision);
@@ -172,7 +178,7 @@ public class OrbitViewTests
     [Fact]
     public void Eye_is_level_with_the_bench_at_zero_elevation()
     {
-        var view = new OrbitView(Limits(0, TallMax, 0, ZoomOut, 1));
+        var view = new OrbitView(Limits(0, TallMax, 0, ZoomOut, ZoomIn));
         var (_, y, z) = view.EyeOffset();
         Assert.Equal(0, y, TestValues.TightPrecision);
         Assert.Equal(view.Distance, z, TestValues.TightPrecision);
@@ -182,7 +188,7 @@ public class OrbitViewTests
     public void Constructor_and_setters_refuse_null_limits()
     {
         Assert.Throws<ArgumentNullException>(() => new OrbitView(null!));
-        var view = new OrbitView(Limits(0, TallMax, OtherStart, ZoomOut, 1));
+        var view = new OrbitView(Limits(0, TallMax, OtherStart, ZoomOut, ZoomIn));
         Assert.Throws<ArgumentNullException>(() => view.SetLimits(null!));
     }
 
@@ -216,12 +222,12 @@ public class OrbitViewTests
         Assert.Equal(zoomed, view.Distance, TestValues.Precision);
         view.FrameBack();
         Assert.False(view.IsEasing);
-        view.Advance(1);
+        view.Advance(LongTime);
         Assert.Equal(zoomed, view.Distance, TestValues.Precision);
 
         var other = new OrbitView(Standard());
         other.FrameWide();
-        other.Advance(ShortEase);
+        other.Advance(OrbitView.EaseSeconds * MidEase);
         other.Zoom(0);
         Assert.False(other.IsEasing);
     }
@@ -232,11 +238,11 @@ public class OrbitViewTests
         var view = new OrbitView(Standard());
         view.FrameBack();
         Assert.False(view.IsEasing);
-        view.Advance(1);
+        view.Advance(LongTime);
         Assert.Equal(StartDistance, view.Distance, TestValues.Precision);
 
         view.FrameWide();
-        view.SetLimits(Limits(0, MaxElevation, StartElevation, NarrowZoomOut, 1));
+        view.SetLimits(Limits(0, MaxElevation, StartElevation, NarrowZoomOut, ZoomIn));
         view.Advance(LongTime);
         Assert.Equal(NarrowZoomOut, view.Distance, TestValues.Precision);
         view.Advance(0);
