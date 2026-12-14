@@ -81,7 +81,7 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 **Game (`src/Game`, wiring only, new nodes where possible):**
 - `TicketPanel`, `MoneyView`, `StockPanel`, `BinPanel`, a `MessageLine` that shows the last refusal for a few seconds, and a `CaptionStrip`, all in `hud.tscn`.
 - Before Accept, the turntable and the monitor are hidden and left out of picking. Accept shows them (no counter scene).
-- `PowerSwitch`: a left click with no tool on `power_switch` toggles `Machine` power. On power-on it plays the result's cue and starts the monitor.
+- `PowerSwitch`: a left click with the select tool (no tool chosen in the tool bar, `Tool.None`) on `power_switch` toggles `Machine` power. On power-on it plays the result's cue and starts the monitor.
 - `MonitorView`: a `SubViewport` holding a label in the game's font. Its `ViewportTexture` goes on the `screen` mesh, and it shows `PostScreen.LinesAt(t)` (blank when POST fails or the power is off).
 - `CardView`, for both cards:
   - **Lifting:** a left-drag up past `CardLift.Threshold` px on a seated card with the screw out lifts it. The card then follows the pointer on the plane at the slot's height.
@@ -146,7 +146,7 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 | AC2 | `TicketTest`: clicks Accept, then the case is visible and pickable and the ticket reads accepted | pass |
 | AC3 | `SceneDressingTest`: the card is at `slot.isa.1` with its bracket screw in, `badge_386` is present and matches the data's name, the monitor is at `place.monitor` beside the case, and the screen is blank | pass |
 | AC4 | `dotnet test tests/Core --filter "MachineTests\|PostTests"`: dead → video code; working → one short; no card → fail; 10 power cycles; swaps dead→working→dead→working; `GodotAllowlistTests`; `make coverage` | pass; exit 0 |
-| AC5 | `PowerTest`: a no-tool click on `power_switch` (injected events), cover on, then cover off → on; a second click → off | pass |
+| AC5 | `PowerTest`: a click with the select tool (`Tool.None`) on `power_switch` (injected events), cover on, then cover off → on; a second click → off | pass |
 | AC6 | `BeepTest` (dead card): monitor blank; the `SoundLog` cue is the video code with the data's lengths; the caption is shown in the same frame as the cue; the buffer handed to the player, measured by `ToneEnvelope`, holds 1 long and 2 short tones of the data's lengths; the log line is present; with captions off, no caption shows but the cue is logged | pass |
 | AC7 | `CardRemovalTest`: the screwdriver hold on the bracket screw puts it in the tray (+1); a drag up lifts the card and leaves the slot empty; a drop on the bin panel removes it; a drag with the screw in leaves the card seated | pass |
 | AC8 | `StockTest`: the price comes from the data; Take lowers the readout by exactly the price and puts the card at the rest spot. `StockTests`/`WalletTests` (xUnit): the deduction, and a refusal with the money unchanged | pass |
