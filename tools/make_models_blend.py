@@ -446,13 +446,16 @@ MOTHERBOARD_DEPTH = 0.36
 ISA_X = -0.018  # the slot's x: the card's board stands here, and its bracket reaches to the slot cover at x = 0
 ISA_Y = 0.095  # the slot's centre along y
 ISA_LENGTH = 0.19
-ISA_WIDTH = 0.006
+ISA_WIDTH = 0.010  # wide enough to read as a socket beside the board's 1.6 mm edge
 ISA_HEIGHT = 0.008
 ISA_TOP = MOTHERBOARD_TOP + ISA_HEIGHT
+CARD_SEAT = 0.004  # how far the card's lower edge stands down inside the slot: it is seated, not resting on top
+CARD_ORIGIN_Z = ISA_TOP - CARD_SEAT  # the named point slot.isa.1: where the card's origin goes
 MONITOR_X, MONITOR_Y = -0.25, 0.57  # place.monitor: the foot's middle on the bench top, behind the case and a little to its left
 MONITOR_SCALE = 1.45  # the monitor's size: a big tube, so its POST text is legible at the game's frame size from the start view
 MONITOR_YAW = math.radians(13)  # turned a little to the right, to face the eye (which is in front of the case's axis)
 LOOSE_CARD_X, LOOSE_CARD_Y = 0.62, -0.22  # place.loose_card: where the card's origin lies, flat
+LOOSE_CARD_2_Y = LOOSE_CARD_Y + 0.28  # place.loose_card.2: the second place, beside the first (Kieron: both cards must lie on the bench)
 BADGE_X, BADGE_Z = -0.1085, 0.135  # the badge's centre on the front, clear of the vents and the floppy slot
 
 # The VGA card's own frame: its origin is the middle of the board's lower edge, the board stands in
@@ -463,8 +466,8 @@ CARD_BOARD_FRONT = -ISA_Y  # the board's front end, at the motherboard's front s
 CARD_BOARD_HEIGHT = 0.085
 CARD_BOARD_THICK = 0.0016
 CARD_BRACKET_WIDTH = 0.040  # the slot cover opening's width
-CARD_BRACKET_Z0 = 0.0445 - ISA_TOP  # the bracket's bottom, level with the slot cover's
-CARD_BRACKET_Z1 = LIP_Z - 0.004 - ISA_TOP  # its top, just under the cover's lip
+CARD_BRACKET_Z0 = 0.0445 - CARD_ORIGIN_Z  # the bracket's bottom, level with the slot cover's
+CARD_BRACKET_Z1 = LIP_Z - 0.004 - CARD_ORIGIN_Z  # its top, just under the cover's lip
 CARD_BRACKET_FACE = CARD_BOARD_BACK + 0.0065  # the bracket's outer face, a little proud of the slot cover's
 CARD_BRACKET_THICK = 0.006
 CARD_SCREW_Z = 0.080  # the bracket screw's height above the card origin, near the bracket's top
@@ -611,12 +614,13 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
         )
     parts.append(p.finish("card_connectors", "Card bracket connectors"))
 
-    # The one ISA slot on the motherboard, a long dark socket running front to back (the card stands in it).
+    # The one ISA slot on the motherboard, a long pale socket running front to back (the card stands in it). It is pale, not
+    # dark, so that it shows against the board and in the card's shadow (Kieron, playtest 15 Dec: "no ISA slot is visible").
     p = Builder()
     p.box(
         (ISA_X, ISA_Y, MOTHERBOARD_TOP + ISA_HEIGHT / 2),
         (ISA_WIDTH, ISA_LENGTH, ISA_HEIGHT),
-        "case_dark",
+        "case",
         ("-z",),
     )
     parts.append(p.finish("isa_slot", "ISA slot"))
@@ -727,20 +731,22 @@ def build_vga_card() -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types
     for z in (0.044, 0.078):
         b.box((sx, 0.034, z), (0.0002, 0.062, 0.0004), "silk", ("-x",))
     b.box((sx, 0.088, 0.045), (0.0002, 0.0004, 0.060), "silk", ("-x",))
+    # The bracket is its own mesh (the hover outline boxes each mesh, so the card's board does not claim the panel round it).
+    br = Builder()
     # The bracket plate, from the bottom of the opening to just under the cover's lip.
     bx = CARD_BRACKET_WIDTH / 2 - CARD_BOARD_THICK
     bz = (CARD_BRACKET_Z0 + CARD_BRACKET_Z1) / 2
-    b.box(
+    br.box(
         (bx, CARD_BRACKET_FACE - CARD_BRACKET_THICK / 2, bz),
         (CARD_BRACKET_WIDTH, CARD_BRACKET_THICK, CARD_BRACKET_Z1 - CARD_BRACKET_Z0),
         "steel",
     )
     # The video connector: a dark shell on the bracket's outer face, with a lighter hood round it.
-    b.box((bx, CARD_BRACKET_FACE + 0.004, 0.030), (0.028, 0.008, 0.013), "steel_dark", ("-y",))
-    b.box((bx, CARD_BRACKET_FACE + 0.0085, 0.030), (0.022, 0.001, 0.008), "case_dark", ("-y",))
+    br.box((bx, CARD_BRACKET_FACE + 0.004, 0.030), (0.028, 0.008, 0.013), "steel_dark", ("-y",))
+    br.box((bx, CARD_BRACKET_FACE + 0.0085, 0.030), (0.022, 0.001, 0.008), "case_dark", ("-y",))
     card = b.finish("vga_card", "VGA card")
 
-    parts = []
+    parts = [br.finish("card_bracket")]
     g = Builder()
     g.box((top + GPU_THICK / 2, GPU_Y, GPU_Z), (GPU_THICK, GPU_SIZE, GPU_SIZE), "chip", ("-x",))
     parts.append(g.finish("gpu_chip"))
@@ -854,8 +860,8 @@ def main(out: str) -> None:
     # goes there). The game finds them by these names, `screw.M3.<nn>`, and nothing else.
     for n, x in enumerate(SCREW_XS, start=1):
         models.objects.link(add_empty(f"screw.M3.{n:02d}", (x, PANEL_OUT, SCREW_Z), case))
-    # The ISA slot's top, where the VGA card's origin goes (the slot is the labelled part isa_slot).
-    models.objects.link(add_empty("slot.isa.1", (ISA_X, ISA_Y, ISA_TOP), case))
+    # Where the VGA card's origin goes: the slot's top less the seat (the card's lower edge stands in the slot).
+    models.objects.link(add_empty("slot.isa.1", (ISA_X, ISA_Y, CARD_ORIGIN_Z), case))
     models.objects.link(add_empty("case_origin", (0.0, 0.0, 0.0), bench))
     # Where the cover's origin goes, and how it is turned, when it rests in the background.
     where, tilt = cover_background()
@@ -868,9 +874,8 @@ def main(out: str) -> None:
     models.objects.link(monitor_place)
     # A loose card lies flat on the bench at the front right, board down and chips and bracket flange up
     # (rotated a quarter turn about y), clear of the case at any yaw and of the cover's place at the back.
-    models.objects.link(
-        add_empty("place.loose_card", (LOOSE_CARD_X, LOOSE_CARD_Y, CARD_BOARD_THICK / 2), bench, (0.0, -math.pi / 2, 0.0))
-    )
+    for name, y in (("place.loose_card", LOOSE_CARD_Y), ("place.loose_card.2", LOOSE_CARD_2_Y)):
+        models.objects.link(add_empty(name, (LOOSE_CARD_X, y, CARD_BOARD_THICK / 2), bench, (0.0, -math.pi / 2, 0.0)))
     bpy.ops.wm.save_as_mainfile(filepath=out, compress=False)
     tris = {
         o.name: len(o.data.polygons)  # type: ignore[union-attr]

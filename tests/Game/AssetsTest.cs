@@ -61,6 +61,25 @@ public class AssetsTest
     }
 
     [TestCase]
+    public void The_cards_point_is_down_inside_the_slot_so_the_card_stands_seated_in_it()
+    {
+        var scene = Load(CasePath);
+        var slotPoint = Nodes.Find<Node3D>(scene, ModelNames.ToGodotName("slot.isa.1"));
+        var slot = Nodes.Find<MeshInstance3D>(scene, "isa_slot");
+        // the scene is not in a tree, so positions are read in the case's own frame, where the slot mesh and its point both are
+        var box = slot.Transform * slot.GetAabb();
+        var depth = box.End.Y - slotPoint.Position.Y;
+        var onTop = box.End.Y - box.Position.Y;
+        var inside = slotPoint.Position;
+        scene.Free();
+        // the card's lower edge is below the slot's top (not resting on it) and above its bottom (not through the board)
+        AssertThat(depth).IsGreater(Tolerances.Computed);
+        AssertThat(depth).IsLess(onTop);
+        AssertThat(inside.X).IsBetween(box.Position.X, box.End.X);
+        AssertThat(inside.Z).IsBetween(box.Position.Z, box.End.Z);
+    }
+
+    [TestCase]
     public void The_power_switch_has_a_red_surface()
     {
         var scene = Load(CasePath);
@@ -93,7 +112,7 @@ public class AssetsTest
     public void The_card_has_its_chips_fingers_sticker_and_a_scorch_patch_as_named_parts()
     {
         var card = Load(CardPath);
-        foreach (var part in new[] { "gpu_chip", "edge_fingers", "maker_sticker", "scorch" })
+        foreach (var part in new[] { "gpu_chip", "edge_fingers", "maker_sticker", "scorch", "card_bracket" })
         {
             var mesh = Nodes.Find<MeshInstance3D>(card, part);
             AssertThat(mesh.Mesh.GetSurfaceCount()).OverrideFailureMessage($"{part} has no surface").IsGreater(0);
@@ -101,6 +120,8 @@ public class AssetsTest
 
         var body = Nodes.Find<MeshInstance3D>(card, "vga_card");
         AssertThat(Nodes.Find<MeshInstance3D>(card, "scorch").GetParent()).IsEqual(body);
+        // the bracket is its own mesh, so the hover outline boxes it apart from the board
+        AssertThat(Nodes.Find<MeshInstance3D>(card, "card_bracket").GetParent()).IsEqual(body);
         // the board, black chips, gold fingers, silkscreen, capacitors and the bracket's steel: more than a plain green board
         AssertThat(body.Mesh.GetSurfaceCount()).IsGreater(PlainBoardSurfaces);
         card.Free();
@@ -118,10 +139,10 @@ public class AssetsTest
     }
 
     [TestCase]
-    public void The_bench_has_the_places_for_the_monitor_and_a_loose_card()
+    public void The_bench_has_the_places_for_the_monitor_and_two_loose_cards()
     {
         var bench = Load(BenchPath);
-        foreach (var point in new[] { "place.monitor", "place.loose_card" })
+        foreach (var point in new[] { "place.monitor", "place.loose_card", "place.loose_card.2" })
         {
             AssertThat(Nodes.Find<Node3D>(bench, ModelNames.ToGodotName(point))).IsNotNull();
         }

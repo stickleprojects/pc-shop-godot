@@ -33,7 +33,7 @@ Added for 0006 (the first customer), all in the same files:
   chips, a crystal can, four capacitors, silkscreen lines, gold edge-connector fingers and a maker sticker (the invented
   maker name ZELTRA, no real brand), and a bracket plate at the back with a video connector and a flange. Named child
   meshes: `gpu_chip`, `edge_fingers`, `maker_sticker`, and `scorch`, a burnt patch on the graphics chip that the game
-  shows on the dead card only (Kieron, 15 Dec 2026: "keep it burnt for now"); the working card is clean. The bracket fills the third slot cover's opening and sits 2 mm proud of it, so it shows with the
+  shows on the dead card only (Kieron, 15 Dec 2026: "keep it burnt for now"); the working card is clean; and `card_bracket`, the bracket plate with its connector, a mesh of its own so the hover outline can box it apart from the board. The bracket fills the third slot cover's opening and sits 2 mm proud of it, so it shows with the
   cover on. Its origin is the middle of the board's lower edge, which stands in the slot.
 - `monitor` ("Monitor", its own model and `.glb`): a small colour monitor facing -Y whose origin is the middle of its foot.
   Its child mesh `screen` ("Screen") is a flat one-quad face with a UV map over the whole face, for a live texture.
@@ -44,9 +44,10 @@ Added for 0006 (the first customer), all in the same files:
 |---|---|---|
 | `screw.M3.01` to `screw.M3.05` | `case_at_desktop` | Where each screw sits (the screw model's origin goes there). |
 | `bay_upper`, `bay_lower`, `floppy`, `psu_fan` | `case_at_desktop` | Attachment points for later changes. |
-| `slot.isa.1` | `case_at_desktop` | The top of the ISA slot: where the VGA card's origin goes when it is seated (the card is aligned with the slot's front-to-back axis). |
+| `slot.isa.1` | `case_at_desktop` | Where the VGA card's origin goes when it is seated, a few millimetres below the top of the ISA slot so the card's lower edge stands inside it (the card is aligned with the slot's front-to-back axis). The slot is a pale socket, so it shows against the board and in the card's shadow. |
 | `screw.bracket` | `vga_card` | Where the bracket screw sits, on the bracket's outer face under the cover's lip (the screw model's origin goes there, like `screw.M3.01`). Its position is in the card's own frame, so it follows the card. |
 | `place.monitor` | `bench` | Where the monitor's origin goes: behind the case and a little to its left, clear of it at any yaw and away from the cover's background place on the right, so the eye at the start view sees the whole screen above the case. The empty is turned a little to face the eye and scaled up (`MONITOR_SCALE` in `tools/make_models_blend.py`), so the POST text is at least 8 px tall at 640x480; the game puts the monitor at the point's whole transform. |
+| `place.loose_card.2` | `bench` | The second place for a loose card, beside the first along the bench's depth, with the same turn (Kieron, 15 Dec 2026, playtesting: both cards must be able to lie on the bench at once). |
 | `place.loose_card` | `bench` | Where a loose card's origin goes to rest on the bench, lying flat (the empty's rotation turns the card on its side, chips and the bracket flange up), at the front right, clear of the case at any yaw and of the cover's place. |
 | `case_origin` | `bench` | Where the case stands. |
 | `place.cover_background` | `bench` | Where the cover's origin goes, and how it is turned (the empty's rotation), when it rests in the background: standing on its back edge and leaning against the wall behind the bench, ribbed top towards the eye, to the right of the case and clear of it however the case is turned, in view at the whole-bench zoom. The cover is put there off the turntable, so turning the case leaves it still. Where it comes back to is not a point: it is the cover's slide-off place on the rails' line (`cover.travel`), at the case's yaw. |
