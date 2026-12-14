@@ -47,7 +47,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M2. Shared test support, docs and the probe
 
-- **Status:** todo
+- **Status:** done
 - **Goal:** `tests/Game/Support/` (Wait, Nodes, the moved helpers, the four constants classes) documented under PCS0004 and tested in engine; `docs/review-rules.md` and the CLAUDE.md Conventions section, so the review applies the rules from here on; `standards_probe.sh` proving every rule in the real projects.
 - **Plan steps:** 2
 - **Acceptance criteria:** AC7, AC8, AC10 (helper part), AC15, AC16, AC17, AC18, AC21, AC22 (helper part), AC24 (rule text); AC1, AC1a, AC1b, AC1c, AC3, AC23 (probe part), AC26 (fully, with the probe), AC26a (fully)
@@ -60,6 +60,10 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - `git diff origin/main --stat -- .sdlc/` is empty
   - the PR's CI passes, then the PR merges
 - **Notes:**
+  - Built on `build/0005-coding-standards-m2`: `tests/Game/Support/` holds Wait, Nodes, BenchHelpers, FrameHelpers (moved) and the four constants classes (TestFrames, BenchPoints, TestTimings, Tolerances); `WaitTest` and `NodesTest` run in engine; `docs/review-rules.md` maps the 13 PR #15 comments; CLAUDE.md has the Conventions section (its commit message, "M2 x", is poor; history was not rewritten).
+  - `tools/tests/standards_probe.sh` runs from `tools/tests/run.sh` (so `make test-tools`); `STANDARDS_PROBE=skip` leaves it out for a quick run. It passes: all nine cases, and no ProbeScratch file left. About 3.5 minutes under `heavy`.
+  - Finding for the engineer: PCS0003 only reports `Godot` namespace lookups, so `ISceneRunner.FindChild` (GdUnit4's) is not flagged. M6 should move `runner.FindChild` calls to `Nodes.Find(runner, ...)` by hand, and a later change could widen the rule. The probe asserts today's behaviour (`Node.FindChild` and `GetNode` flagged; the runner's not).
+  - Done when, run on the branch merged with main (6b61659): `make lint`, `make validate`, `make test-tools` (the probe run on its own), `heavy make test` (core 179, analyzers 66, in engine 96, all pass; coverage 98.78% lines, 93.15% branches) and `heavy make frames` (26 pass). `make test-game FILTER=WaitTest` and `NodesTest` are covered by the full in-engine run. `git diff origin/main --stat -- .sdlc/` is empty. The PR's CI is for the orchestrator.
 
 ### M3. Core: cover, picking and screwdriver logic
 
@@ -149,3 +153,4 @@ None.
 - 14 Dec 2026: draft build plan written.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answer to each question.
 - 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
+- 14 Dec 2026: M2 finished by a second worker after the first was closed mid-milestone; the probe fixed and run, M1 (PR #31) merged in.
