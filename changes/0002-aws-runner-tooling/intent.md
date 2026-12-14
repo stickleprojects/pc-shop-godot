@@ -22,10 +22,8 @@ The AWS runner image will have these tools preinstalled (baked). Our CI has to u
 
 - **One pinned version file.** `tools/godot/version.env` holds `GODOT_VERSION` and `GODOT_MONO_ZIP_SHA512`, the SHA512 of the Linux .NET zip. The Makefile and `tools/fetch_godot.sh` read the version from it, and the version is written nowhere else.
 - **The download is checked against the pinned SHA512.** `tools/fetch_godot.sh` refuses a zip whose SHA512 differs from `version.env`, whatever the release's own `SHA512-SUMS.txt` says.
-- **A baked Godot is used when it matches.** If `/opt/godot/<GODOT_VERSION>/` exists and its `zip.sha512` equals `GODOT_MONO_ZIP_SHA512`, `tools/fetch_godot.sh` uses it (by a link into `.tools/godot/`) and downloads nothing. If it's missing or differs, it downloads as today.
 - **No sudo when the packages are there.** setup-stack skips its `apt-get` step when `dpkg -s` finds every package it needs, and runs it as today otherwise.
 - **Nothing changes elsewhere.** `make check` gives the same results on GitHub's hosted runners, on the laptop (`make setup`, `make test`, `make frames`) and on an AWS runner with the baked tools.
-- **Faster setup on AWS.** With the baked tools, setup-stack's Godot download and apt install no longer happen. The plan says how that is shown.
 
 ## Affected users and systems
 
@@ -41,6 +39,10 @@ The AWS runner image will have these tools preinstalled (baked). Our CI has to u
 - **Keep the agreed interface:** the file name and keys, the `/opt/godot/<GODOT_VERSION>/` layout and `zip.sha512`. Any change to it has to be agreed with the aws-build-runner session first.
 - **One package list.** The apt list stays the seven packages setup-stack installs today (`xvfb libgl1-mesa-dri libglx-mesa0 libxi6 libxcursor1 libxrandr2 libxinerama1`), unless the plan finds a reason to change it. If it changes, the aws-build-runner session must be told.
 - **The shared laptop:** heavy checks run through `~/.local/bin/heavy`.
+
+## Scope change (14 Dec 2026)
+
+After deciding to make the repo public, Kieron chose to stay on GitHub-hosted runners (aws-build-runner PR #174, option D): they're free for public repos, and self-hosted runners on a public repo add exposure. So the baked-Godot outcome (use `/opt/godot/<GODOT_VERSION>/` when its `zip.sha512` matches) and "faster setup on AWS" are dropped. The pinned version file, the pinned checksum and the apt skip stay: they're worth having on any runner. Caching the Godot download and NuGet packages on hosted runners is a follow-up change, 0004-ci-cache.
 
 ## Open questions
 
