@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the label font (assets/fonts/label.png and label.fnt, a BMFont text pair Godot imports).
 
-The glyphs are the ASCII range of Terminus Font 14 (bold), an 8x14 pixel font by Dimitar Toshkov
+The glyphs are the ASCII range (and the pound sign) of Terminus Font 14 (bold), an 8x14 pixel font by Dimitar Toshkov
 Zhekov, under the SIL Open Font License 1.1; see assets/fonts/README.md. It is read from the
 system's fonts-terminus-otb package (/usr/share/fonts/opentype/terminus/ter-u14b_unicode.otb) or
 the path given as the first argument. The result is a derivative of it, named "Shop Label" so the
@@ -18,13 +18,16 @@ SOURCE = "/usr/share/fonts/opentype/terminus/ter-u14b_unicode.otb"
 CELL_W, CELL_H = 8, 14
 COLUMNS = 16
 FIRST, LAST = 32, 126
+# Beyond ASCII: the pound sign, which the game writes its money with.
+EXTRA = (0xA3,)
 OUT = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 
 
 def main() -> None:
     source = sys.argv[1] if len(sys.argv) > 1 else SOURCE
     font = ImageFont.truetype(source, CELL_H)
-    count = LAST - FIRST + 1
+    codes = [*range(FIRST, LAST + 1), *EXTRA]
+    count = len(codes)
     rows = (count + COLUMNS - 1) // COLUMNS
     atlas = Image.new("RGBA", (COLUMNS * CELL_W, rows * CELL_H), (255, 255, 255, 0))
     lines = [
@@ -33,7 +36,7 @@ def main() -> None:
         'page id=0 file="label.png"',
         f"chars count={count}",
     ]
-    for n, code in enumerate(range(FIRST, LAST + 1)):
+    for n, code in enumerate(codes):
         glyph = Image.new("L", (CELL_W, CELL_H), 0)
         ImageDraw.Draw(glyph).text((0, 0), chr(code), font=font, fill=255)
         cx, cy = (n % COLUMNS) * CELL_W, (n // COLUMNS) * CELL_H
