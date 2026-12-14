@@ -39,10 +39,14 @@ public partial class MonitorView : Node
         _post = new PostScreen(script);
         var font = GD.Load<Font>(FontPath);
         var cell = font.GetStringSize("W");
+        Screen = monitor.FindChild(ScreenName, true, false) as MeshInstance3D
+            ?? throw new InvalidOperationException($"the monitor model has no mesh '{ScreenName}'");
+        // the screen is a flat quad in the model's X and Y: its shape is the picture's shape, so the text is not stretched
+        var face = Screen.GetAabb().Size;
         View = new SubViewport
         {
             Name = "ScreenView",
-            Size = new Vector2I((int)(cell.X * _post.Columns), (int)(cell.Y * _post.Rows)),
+            Size = ScreenLayout.ViewportSize(_post.Columns, _post.Rows, cell, new Vector2(face.X, face.Y)),
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
             TransparentBg = false,
             Disable3D = true,
@@ -50,12 +54,11 @@ public partial class MonitorView : Node
         View.AddChild(new ColorRect { Color = Background, AnchorRight = 1, AnchorBottom = 1 });
         _text = new Label { Name = "ScreenText" };
         _text.AddThemeFontOverride("font", font);
+        _text.AddThemeConstantOverride("line_spacing", 0);
         _text.AddThemeColorOverride("font_color", Ink);
         View.AddChild(_text);
         AddChild(View);
 
-        Screen = monitor.FindChild(ScreenName, true, false) as MeshInstance3D
-            ?? throw new InvalidOperationException($"the monitor model has no mesh '{ScreenName}'");
         Screen.MaterialOverride = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
