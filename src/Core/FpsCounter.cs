@@ -37,7 +37,7 @@ public sealed class FpsCounter
         }
 
         Fps = _frames / _seconds;
-        FrameMs = _seconds / _frames * 1000;
+        FrameMs = _seconds / _frames * FrameStats.MillisPerSecond;
         _seconds = 0;
         _frames = 0;
         return true;

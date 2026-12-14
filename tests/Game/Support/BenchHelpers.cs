@@ -120,7 +120,7 @@ internal static class BenchHelpers
     public static async Task TurnBy(ISceneRunner runner, float degrees)
     {
         var from = BenchPoints.EmptyBench;
-        await Drag(runner, MouseButton.Left, from, from + new Vector2(degrees / (float)CameraRig.DegreesPerPixelTurn, 0));
+        await Drag(runner, MouseButton.Left, from, from + new Vector2(degrees / (float)OrbitView.DegreesPerPixelTurn, 0));
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 

@@ -26,6 +26,11 @@ public enum CoverLeg
 /// </summary>
 public sealed class CoverSequence
 {
+    // The smoothstep curve 3t^2 - 2t^3, written t * t * (3 - 2t): its flat start and end make the cover's travel slow at both ends.
+    // These are the coefficients of its square and cube terms.
+    private const double SmoothstepSquareTerm = 3;
+    private const double SmoothstepCubeTerm = 2;
+
     /// <summary>How long the cover takes to travel, in seconds (a feel setting).</summary>
     public const double TravelSeconds = 0.6;
 
@@ -58,7 +63,7 @@ public sealed class CoverSequence
         get
         {
             var t = Math.Clamp(_elapsed / TravelSeconds, 0, 1);
-            return t * t * (3 - (2 * t));
+            return t * t * (SmoothstepSquareTerm - (SmoothstepCubeTerm * t));
         }
     }
 

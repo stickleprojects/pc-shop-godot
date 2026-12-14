@@ -13,6 +13,14 @@ public sealed class Palette
     /// <summary>The most colours a palette may hold.</summary>
     public const int MaxColours = 256;
 
+    // A colour is three channels (red, green, blue), as the palette file's lines write it.
+    private const int ChannelCount = 3;
+    private const int BlueIndex = 2;
+
+    // A packed colour is 0xRRGGBB: green sits one byte up, red two bytes up.
+    private const int GreenShift = 8;
+    private const int RedShift = 16;
+
     private readonly HashSet<int> _packed = [];
 
     private Palette(IReadOnlyList<(byte R, byte G, byte B)> colours)
@@ -35,12 +43,12 @@ public sealed class Palette
         foreach (var raw in gpl.Split('\n'))
         {
             var parts = raw.Split([' ', '\t', '\r'], StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length < 3 || !IsNumber(parts[0]))
+            if (parts.Length < ChannelCount || !IsNumber(parts[0]))
             {
                 continue;
             }
 
-            if (!TryChannel(parts[0], out var r) || !TryChannel(parts[1], out var g) || !TryChannel(parts[2], out var b))
+            if (!TryChannel(parts[0], out var r) || !TryChannel(parts[1], out var g) || !TryChannel(parts[BlueIndex], out var b))
             {
                 return ModelDataResult<Palette>.Fail($"palette line '{raw.Trim()}': a colour is three numbers from 0 to 255");
             }
@@ -64,7 +72,7 @@ public sealed class Palette
     /// <summary>True when the colour is in the table.</summary>
     public bool Contains(byte r, byte g, byte b) => _packed.Contains(Pack(r, g, b));
 
-    private static int Pack(byte r, byte g, byte b) => (r << 16) | (g << 8) | b;
+    private static int Pack(byte r, byte g, byte b) => (r << RedShift) | (g << GreenShift) | b;
 
     private static bool IsNumber(string text) => text.Length > 0 && text[0] is >= '0' and <= '9';
 

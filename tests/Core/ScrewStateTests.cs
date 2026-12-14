@@ -210,4 +210,62 @@ public class ScrewStateTests
         Assert.True(screw.IsOut);
         Assert.Equal(1, removed);
     }
+
+    // A hold setting beyond the longest the setting's range allows.
+    private const double OutOfRangeHold = ScrewState.MaxHoldSeconds + JustOutside;
+
+    // A fraction of a full hold: more than nothing and short of the screw coming out.
+    private const double PartOfHold = 0.5;
+
+    [Fact]
+    public void A_missing_hold_setting_gives_the_default_with_no_error()
+    {
+        Assert.Equal((ScrewState.DefaultHoldSeconds, (string?)null), ScrewState.HoldOrDefault(null));
+    }
+
+    [Fact]
+    public void A_hold_setting_in_range_is_used()
+    {
+        Assert.Equal((ScrewState.MaxHoldSeconds, (string?)null), ScrewState.HoldOrDefault(ScrewState.MaxHoldSeconds));
+    }
+
+    [Fact]
+    public void A_hold_setting_out_of_range_gives_the_default_and_says_why()
+    {
+        var (seconds, error) = ScrewState.HoldOrDefault(OutOfRangeHold);
+        Assert.Equal(ScrewState.DefaultHoldSeconds, seconds);
+        Assert.Contains(ScrewState.HoldSetting, error);
+    }
+
+    [Fact]
+    public void A_screw_is_visible_until_it_is_out_and_a_refit_shows_it_again()
+    {
+        var screw = new ScrewState(ScrewState.DefaultHoldSeconds);
+        Assert.True(screw.IsVisible);
+        screw.Hold(ScrewState.DefaultHoldSeconds * PartOfHold);
+        Assert.True(screw.IsVisible);
+        screw.Hold(ScrewState.DefaultHoldSeconds);
+        Assert.False(screw.IsVisible);
+        screw.Refit(ScrewState.DefaultHoldSeconds * PartOfHold);
+        Assert.True(screw.IsVisible);
+    }
+
+    [Fact]
+    public void The_turn_in_radians_is_the_turns_times_a_full_circle()
+    {
+        var screw = new ScrewState(ScrewState.DefaultHoldSeconds);
+        screw.Hold(ScrewState.DefaultHoldSeconds * PartOfHold);
+        Assert.Equal(screw.Turns * Math.Tau, screw.TurnRadians, TestValues.TightPrecision);
+        Assert.True(screw.TurnRadians > 0);
+    }
+
+    [Fact]
+    public void The_hole_shows_only_for_a_screw_that_is_out_with_the_cover_on()
+    {
+        var screw = new ScrewState(ScrewState.DefaultHoldSeconds);
+        Assert.False(screw.HoleShown(true));
+        screw.Hold(ScrewState.DefaultHoldSeconds);
+        Assert.True(screw.HoleShown(true));
+        Assert.False(screw.HoleShown(false));
+    }
 }
