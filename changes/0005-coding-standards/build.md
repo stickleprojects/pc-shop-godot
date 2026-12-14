@@ -104,6 +104,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 - **Notes:**
   - In progress (paused for CPU, 14 Dec 2026). Done and pushed: `tests/Core/TestValues.cs` (Precision, TightPrecision); every literal named in all 14 test files (one commit each); the `.editorconfig` split (PCS0001 off only for `tests/Game/**.cs`, PCS0002 and PCS0003 still off for `tests/**.cs`); `origin/main` merged in. Checked: `make lint` passes with PCS0001 on for tests/Core, 179 Core tests pass, `make test-tools` and `make validate` pass.
   - `heavy make test` passed after `origin/main` (with M1) was merged in at 7e0e478 (GODOT and GODOT_BIN pointed at the main checkout's `.tools` build).
+  - Rule for every file in `tests/Core`, and the sweep that applied it (Decided by Kieron, 14 Dec 2026): a constant's name and its comment say what the value means in the test (its role), never the number, so changing the value never makes either wrong; where an expected value follows from other values it is computed in the test from them (and from the production code's own constants), never written as a second literal or a constant named for a result worked out by hand. A number that is truly the meaning gets the meaning as its name (`MidTrip`), not the fraction. `[InlineData]` stays as data. Swept: CoverSequence, ScrewState, ScrewDrop, FpsCounter, FrameStats, OrbitView, RayBox, PartPicking, Palette, GodotAllowlist, ModelData, LookSettings and NoLiterals (comments); no test's check changed, the counts stay 179 Core.
 
 ### M6. tests/Game outside Frames
 
