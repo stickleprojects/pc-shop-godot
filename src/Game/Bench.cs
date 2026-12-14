@@ -57,6 +57,15 @@ public partial class Bench : Node3D
     /// <summary>The monitor on the bench, hidden until the job is accepted.</summary>
     public Node3D Monitor => _monitor!;
 
+    /// <summary>What the monitor's screen shows.</summary>
+    public MonitorView MonitorDisplay => GetNode<MonitorView>("MonitorView");
+
+    /// <summary>The node that plays, logs and captions every sound.</summary>
+    public SoundPlayer Sound => GetNode<SoundPlayer>("SoundPlayer");
+
+    /// <summary>The power switch's click handling.</summary>
+    public PowerSwitch Power => GetNode<PowerSwitch>("PowerSwitch");
+
     /// <summary>The card in the case's slot.</summary>
     public Node3D SlotCard => _slotCard!;
 
@@ -94,6 +103,7 @@ public partial class Bench : Node3D
         _picker = picker;
         GetNode<Screwdriver>("Screwdriver").Setup(picker, hud);
         SetUpCover(cover, benchModel, picker, hud);
+        Power.Setup(picker, hud, Shop.Machine, Sound, MonitorDisplay);
     }
 
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
@@ -104,6 +114,9 @@ public partial class Bench : Node3D
         _slotCard = BenchProps.FitCard(CaseBody);
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _restCard = BenchProps.PlaceRestCard(benchModel, _stage!);
+        Sound.Setup(Shop.Data, hud.Captions);
+        GetNode<PauseMenu>("PauseMenu").Setup(Sound.Captions);
+        MonitorDisplay.Setup(_monitor, Shop.Data.Post);
         Shop.Hand.Changed += () => _restCard.Visible = Shop.Hand.Held is not null;
         Shop.Job.Changed += ShowMachine;
         ShowMachine();
@@ -141,7 +154,7 @@ public partial class Bench : Node3D
 
         var place = (Node3D)benchModel.FindChild(ModelNames.ToGodotName(CoverBackgroundName), true, false);
         view.ScrewsIn = () => _screws.Count(s => !s.State.IsOut);
-        view.Setup(CaseBody, cover, travel.Value, place, _stage!, picker, _camera!, hud);
+        view.Setup(CaseBody, cover, travel.Value, place, _stage!, picker, _camera!, hud, Sound);
         foreach (var screw in _screws)
         {
             screw.CoverClosed = () => view.State.IsClosed;

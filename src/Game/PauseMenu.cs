@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using PcShop.Core;
 
 namespace PcShop.Game;
 
@@ -15,8 +16,19 @@ public partial class PauseMenu : CanvasLayer
     /// <summary>What Quit does; tests swap it so the test run itself is not ended.</summary>
     public Action<SceneTree> QuitGame { get; set; } = tree => tree.Quit();
 
+    /// <summary>The check button that switches captions on and off (R16).</summary>
+    public CheckButton CaptionsToggle => GetNode<CheckButton>("%CaptionsToggle");
+
     /// <summary>True while the menu is shown and the game is paused.</summary>
     public bool IsOpen => Visible;
+
+    /// <summary>Ties the captions toggle to the captions option: the button shows the option, and switching it changes the option.</summary>
+    public void Setup(Captions captions)
+    {
+        CaptionsToggle.SetPressedNoSignal(captions.Enabled);
+        CaptionsToggle.Toggled += captions.Set;
+        captions.Changed += CaptionsToggle.SetPressedNoSignal;
+    }
 
     public override void _Ready()
     {

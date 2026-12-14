@@ -14,9 +14,6 @@ namespace PcShop.Game;
 /// </summary>
 public partial class CoverView : Node
 {
-    /// <summary>The click the locked cover makes.</summary>
-    public const string ClickPath = "res://assets/sounds/click.wav";
-
     // The way the cover slides off, in the case's own frame (the screws back out the same way).
     private static readonly Vector3 Outward = new(0, 0, -1);
 
@@ -30,7 +27,7 @@ public partial class CoverView : Node
     private Transform3D _rest;
     private bool _dragging;
     private readonly CoverShake _shake = new();
-    private AudioStreamPlayer? _click;
+    private SoundPlayer? _sound;
 
     /// <summary>Where the cover is on its rails (and whether it is off them).</summary>
     public CoverState State { get; private set; } = null!;
@@ -47,11 +44,8 @@ public partial class CoverView : Node
     /// <summary>How many times the cover has started to shake.</summary>
     public int ShakeCount { get; private set; }
 
-    /// <summary>How many times the click has been played.</summary>
+    /// <summary>How many times the click has been asked for (it is played, logged and captioned by the <see cref="SoundPlayer"/>).</summary>
     public int ClickCount { get; private set; }
-
-    /// <summary>The player of the click sound.</summary>
-    public AudioStreamPlayer Click => _click!;
 
     /// <summary>True while the player holds the left button on the cover.</summary>
     public bool Dragging => _dragging;
@@ -62,7 +56,7 @@ public partial class CoverView : Node
     /// <summary>Gives the cover what it works with (the main scene does this when it is ready).</summary>
     /// <param name="background">The bench's named point where the cover's origin goes, and how it is turned, when it rests in the background.</param>
     /// <param name="stage">The fixed node the cover is put under while it is off the turntable.</param>
-    public void Setup(Node3D caseBody, Node3D cover, double travel, Node3D background, Node3D stage, PartPicker picker, CameraRig camera, Hud hud)
+    public void Setup(Node3D caseBody, Node3D cover, double travel, Node3D background, Node3D stage, PartPicker picker, CameraRig camera, Hud hud, SoundPlayer sound)
     {
         _case = caseBody;
         _cover = cover;
@@ -75,8 +69,7 @@ public partial class CoverView : Node
         _picker = picker;
         _camera = camera;
         _hud = hud;
-        _click = new AudioStreamPlayer { Name = "Click", Stream = GD.Load<AudioStream>(ClickPath) };
-        AddChild(_click);
+        _sound = sound;
     }
 
     // The eye eases out to the whole-bench zoom while the cover is off on its trip, and back to where it was after (the player's own zoom ends either).
@@ -182,7 +175,7 @@ public partial class CoverView : Node
             _shake.Start();
             ShakeCount++;
             ClickCount++;
-            _click!.Play();
+            _sound!.PlayClick();
         }
     }
 

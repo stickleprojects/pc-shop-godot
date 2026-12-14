@@ -1,26 +1,30 @@
 using Godot;
+using PcShop.Core;
 
 namespace PcShop.Game;
 
-/// <summary>The strip that shows a sound's caption (R16), like a closed caption; empty and hidden until a caption is shown.</summary>
+/// <summary>The strip that shows a sound's caption (R16), like a closed caption: empty and hidden until a caption is shown, and gone again after a few seconds (<see cref="MessageState"/>'s timing).</summary>
 public partial class CaptionStrip : PanelContainer
 {
+    private readonly MessageState _state = new();
+
     /// <summary>The label with the caption.</summary>
     public Label Text => GetNode<Label>("%CaptionText");
 
-    public override void _Ready() => Clear();
-
-    /// <summary>Shows <paramref name="caption"/> as written.</summary>
-    public void ShowCaption(string caption)
+    public override void _Ready()
     {
-        Text.Text = caption;
-        Visible = true;
+        _state.Changed += Refresh;
+        Refresh();
     }
 
-    /// <summary>Takes the caption away.</summary>
-    public void Clear()
+    public override void _Process(double delta) => _state.Tick(delta);
+
+    /// <summary>Shows <paramref name="caption"/> as written.</summary>
+    public void ShowCaption(string caption) => _state.Show(caption);
+
+    private void Refresh()
     {
-        Text.Text = string.Empty;
-        Visible = false;
+        Text.Text = _state.Text;
+        Visible = _state.IsShown;
     }
 }
