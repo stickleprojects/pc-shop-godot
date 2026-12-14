@@ -18,7 +18,7 @@ public partial class FpsBench : Node
     public static readonly Vector2I[] Sizes = { new(1280, 960), new(1920, 1440) };
 
     private const string MainScene = "res://scenes/main.tscn";
-    private const int SettleFrames = 45;
+    private const int ResizeFrames = 2;
     private const int OrbitFrames = 300;
     private const int ZoomInFrames = 150;
     private const int ZoomOutFrames = 150;
@@ -46,8 +46,10 @@ public partial class FpsBench : Node
         _frame++;
         if (!_measuring)
         {
-            WarmUp();
-            if (_frame >= SettleFrames)
+            // The scene is not interactive until it has primed itself (its first frames build the face tables
+            // and compile the highlight shaders), and after a resize the window needs a frame or two to settle;
+            // the clock starts at the first frame after that, with no input played beforehand.
+            if (_frame >= ResizeFrames && _main!.GetNode<PartPicker>("PartPicker").Primed)
             {
                 _measuring = true;
                 _frame = 0;
@@ -65,33 +67,6 @@ public partial class FpsBench : Node
         }
 
         FinishSize();
-    }
-
-    // One-off costs on first use (the first drag switches the outlines off, the first wheel step moves the eye)
-    // are paid before the clock starts, so the run measures steady play; the first run of the benchmark showed a
-    // single 22 to 33 ms frame at the start of the first drag, which this leaves out.
-    private void WarmUp()
-    {
-        switch (_frame)
-        {
-            case 10:
-                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = PressAt() });
-                break;
-            case 11:
-            case 12:
-            case 13:
-                Input.ParseInputEvent(new InputEventMouseMotion { Position = PressAt(), Relative = new Vector2(TurnPixelsPerFrame, 1), ButtonMask = MouseButtonMask.Left });
-                break;
-            case 14:
-                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = PressAt() });
-                break;
-            case 20:
-                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, Position = PressAt() });
-                break;
-            case 21:
-                Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true, Position = PressAt() });
-                break;
-        }
     }
 
     private void StartSize()
@@ -112,10 +87,18 @@ public partial class FpsBench : Node
         var wanted = Sizes[_size];
         var met = stats.MeetsBar;
         var note = actual == wanted ? string.Empty : $" (the window manager gave {actual.X}x{actual.Y})";
+        var sorted = _frames.OrderBy(f => f).ToList();
+        var median = sorted[sorted.Count / 2] * 1000.0;
+        var info = string.Format(
+            CultureInfo.InvariantCulture,
+            "median {0:F2} ms, {1} primitives, {2} draw calls",
+            median,
+            (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame),
+            (long)RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame));
         _results.Add(string.Format(
             CultureInfo.InvariantCulture,
-            "fps {0}x{1}: average {2:F1} fps, slowest frame {3:F1} ms (frame {7} of {4}): {5}{6}",
-            wanted.X, wanted.Y, stats.AverageFps, stats.SlowestMs, stats.Frames, met ? "meets AC22" : "BELOW AC22", note, _frames.IndexOf(_frames.Max()) + 1));
+            "fps {0}x{1}: average {2:F1} fps, slowest frame {3:F1} ms (frame {7} of {4}): {5}{6}; {8}",
+            wanted.X, wanted.Y, stats.AverageFps, stats.SlowestMs, stats.Frames, met ? "meets AC22" : "BELOW AC22", note, _frames.IndexOf(_frames.Max()) + 1, info));
         _size++;
         if (_size < Sizes.Length)
         {
