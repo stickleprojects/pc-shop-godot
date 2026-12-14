@@ -45,7 +45,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M2. Assets
 
-- **Status:** todo
+- **Status:** done (670da57, 14 Dec 2026, make test: 179 Core + 71 analyzer xUnit and 104 in-engine tests pass; Core 98.79% lines, 92.76% branches, analyzer 100% lines; make frames 25 of 26 pass, see notes)
 - **Goal:** the slot, the VGA card (bracket, video connector, `screw.bracket`), `badge_386`, the red rocker `power_switch`, the `monitor` with its `screen` mesh, and the bench points `place.monitor` and `place.loose_card`, made by `tools/make_models_blend.py` in `assets/models/models.blend` and exported by `tools/export_gltf.py`; `tools/make_beep.py` and `assets/sounds/beep_tone.wav`, recorded as generated in `assets/sounds/README.md`; `docs/model-data.md`; `tests/Game/AssetsTest.cs`.
 - **Plan steps:** 2
 - **Acceptance criteria:** AC18 (partial: the files, the named nodes and the licence records; the POST-text vendor grep needs M1's data and is added in M6 if M1 has not merged first), AC3 (partial: the named points and nodes exist in the models)
@@ -57,6 +57,13 @@ Commits within each milestone are small, one logical step each, and each builds 
   - `heavy make test`, `heavy make frames` (the case model changes, so the M1 frame suites must still pass)
   - the PR's CI `make check` passes, then the PR merges
 - **Notes:**
+  - Blender 5.3.1 ran on the laptop through `heavy` (plan.md Descope, approved): `make_models_blend.py` wrote `assets/models/models.blend`, then `export_gltf.py` re-exported every `.glb` (new: `vga_card.glb`, `monitor.glb`; `case_at_desktop.glb` and `bench.glb` changed; `cover.glb` and `screw_m3.glb` came out byte-identical).
+  - Case: `isa_slot` ("ISA slot"), `badge_386` ("386 AT badge", pixel lettering of our own), the point `slot.isa.1`, a motherboard plate in the body, and `power_switch` as a stepped red rocker. VGA card: bracket 2 mm proud of the third slot cover, `screw.bracket` under the cover's lip. Monitor: `screen` child mesh. Bench: `place.monitor` (left) and `place.loose_card` (front right, lying flat).
+  - Demo note: the card is its own model, placed by the game in M3, so until then the bench case shows the badge and the rocker, but not the bracket; `vga_card.glb` shows it.
+  - `ModelsTest` now expects the two new labelled parts. `HoverTest` is unchanged: the slot is hidden under the cover and the badge is tiny, so they are not in its hover list.
+  - The three commits' bodies lack a blank line before `Requested-by:`; not rewritten (no force-push).
+  - `make frames`: `CoverFramesTest.The_cover_shakes_when_locked_...` failed once at `AssertThat(cover.IsShaking)` (a 45 ms real-time wait) and then passed twice on rerun, with the laptop at load average 25. Not touched by this milestone (no cover or screw change); timing-sensitive under load, left to the 0005 session. Engineer decides: no.
+  - Not yet run: the PR's CI `make check`, which runs after the orchestrator opens the PR.
 
 ### M3. Job and HUD
 
@@ -133,3 +140,4 @@ None.
 - 14 Dec 2026: build plan drafted from plan.md (merged in #29), against `origin/main` at `9a25755`.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answers to its three questions.
 - 14 Dec 2026: M1 built (Core model and data) on `build/0006-first-customer`, in parallel with M2.
+- 14 Dec 2026: M2 (Assets) built in worktree `0006-m2` on `build/0006-first-customer-m2`; checks recorded in the milestone notes.
