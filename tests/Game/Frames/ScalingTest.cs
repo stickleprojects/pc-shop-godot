@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using PcShop.Core;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
 
@@ -81,11 +82,11 @@ public class ScalingTest
     }
 
     [TestCase]
-    public async Task At_1280x960_each_frame_pixel_is_an_exact_2x2_block() => await CheckScale(TestFrames.LowestMultiple);
+    public async Task At_1280x960_each_frame_pixel_is_an_exact_2x2_block() => await CheckScale(LookSettings.MinimumScale);
 
     // the next whole multiple up from the lowest
     [TestCase]
-    public async Task At_1920x1440_each_frame_pixel_is_an_exact_3x3_block() => await CheckScale(TestFrames.LowestMultiple + 1);
+    public async Task At_1920x1440_each_frame_pixel_is_an_exact_3x3_block() => await CheckScale(LookSettings.MinimumScale + 1);
 
     [TestCase]
     public async Task The_window_cannot_be_made_smaller_than_1280x960()
@@ -94,7 +95,7 @@ public class ScalingTest
         var window = runner.Scene().GetWindow();
         window.Size = TestFrames.Size;
         await runner.SimulateFrames(ResizeSettleFrames);
-        AssertThat(window.Size.X).IsGreaterEqual(TestFrames.LowestMultiple * TestFrames.Width);
-        AssertThat(window.Size.Y).IsGreaterEqual(TestFrames.LowestMultiple * TestFrames.Height);
+        AssertThat(window.Size.X).IsGreaterEqual(LookSettings.MinimumScale * TestFrames.Width);
+        AssertThat(window.Size.Y).IsGreaterEqual(LookSettings.MinimumScale * TestFrames.Height);
     }
 }

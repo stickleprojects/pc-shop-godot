@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using PcShop.Core;
 using PcShop.Game;
 using static GdUnit4.Assertions;
 
@@ -14,7 +15,7 @@ public class FpsBenchTest
     [TestCase]
     public void It_measures_the_lowest_multiple_of_the_frame_and_the_next_one_up()
     {
-        AssertThat(FpsBench.Sizes).IsEqual(new[] { TestFrames.Size * TestFrames.LowestMultiple, TestFrames.Size * (TestFrames.LowestMultiple + 1) });
+        AssertThat(FpsBench.Sizes).IsEqual(new[] { TestFrames.Size * LookSettings.MinimumScale, TestFrames.Size * (LookSettings.MinimumScale + 1) });
         foreach (var size in FpsBench.Sizes)
         {
             AssertThat(size.X % TestFrames.Width).IsEqual(0);

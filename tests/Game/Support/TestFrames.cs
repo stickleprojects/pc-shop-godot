@@ -14,9 +14,6 @@ internal static class TestFrames
     /// <summary>The frame as a size, for the checks that clip to it or read its pixels.</summary>
     public static readonly Vector2I Size = new(Width, Height);
 
-    /// <summary>The lowest whole multiple of the frame the window may be: the smallest the retro look still reads well at.</summary>
-    public const int LowestMultiple = 2;
-
     /// <summary>
     /// The middle of a range, as a share of it: where the far side (right or bottom) of the frame or of a rectangle
     /// begins, and where the median of a sorted list sits.

@@ -39,7 +39,7 @@ public class LookTest
     public void The_window_cannot_be_made_smaller_than_the_lowest_multiple_of_the_frame()
     {
         var runner = ISceneRunner.Load(MainScene);
-        var lowest = TestFrames.Size * TestFrames.LowestMultiple;
+        var lowest = TestFrames.Size * LookSettings.MinimumScale;
         AssertThat(runner.Scene().GetWindow().MinSize).IsEqual(lowest);
         AssertThat(RetroLook.MinimumWindowSize()).IsEqual(lowest);
     }
