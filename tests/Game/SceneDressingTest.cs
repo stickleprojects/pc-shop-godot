@@ -89,4 +89,15 @@ public class SceneDressingTest
         AssertThat(label).IsNotNull();
         runner.Dispose();
     }
+
+    [TestCase]
+    public void The_dead_card_in_the_slot_is_burnt_and_the_bought_working_card_is_clean()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        AssertThat(Nodes.Find<Node3D>(bench.SlotCard, CardView.ScorchName).Visible).IsTrue();
+        AssertThat(bench.Shop.Stock.TryTake()).IsNull();
+        AssertThat(Nodes.Find<Node3D>(bench.RestCard, CardView.ScorchName).Visible).IsFalse();
+        runner.Dispose();
+    }
 }

@@ -1,0 +1,165 @@
+using System;
+using System.Threading.Tasks;
+using GdUnit4;
+using Godot;
+using PcShop.Core;
+using PcShop.Game;
+using static PcShop.Tests.BenchHelpers;
+
+namespace PcShop.Tests;
+
+/// <summary>What the card suites share: taking the cover off, undoing the bracket screw with the screwdriver, and moving a card with the mouse.</summary>
+internal static class CardHelpers
+{
+    // Chosen, not derived: how far past the lift threshold a card is dragged up to be sure it lifts, in pixels.
+    private const float PastThreshold = 10;
+
+    // The name of the card model's body mesh, which carries its label.
+    private const string BodyName = "vga_card";
+
+    // The name of the empty hole a removed screw leaves.
+    private const string HoleName = "ScrewHole";
+
+    /// <summary>The screws taken out, then the cover pulled right off its rails and put in the background, as a test's setup (the cover's own drag is CoverTest's).</summary>
+    public static async Task TakeCoverOff(ISceneRunner runner)
+    {
+        await TakeScrewsOut(runner);
+        var view = BenchOf(runner).CoverControl;
+        var travel = view.State.Travel;
+        // a pull of more than the whole travel goes past the end of the rails and sets the cover aside
+        if (view.State.Drag(travel + travel, locked: false) == CoverDragOutcome.SetAside)
+        {
+            view.Trip.SendToBackground();
+        }
+
+        await Wait.Until(runner, () => !view.Trip.Running, CoverTripTimeout, "the cover to reach the background");
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>Takes the screwdriver or puts it back by clicking its button, the pointer having arrived there first, as a hand does.</summary>
+    public static async Task ToggleScrewdriver(ISceneRunner runner)
+    {
+        var button = HudOf(runner).Toolbar.ScrewdriverButton;
+        runner.SimulateMouseMove(button.GetGlobalRect().GetCenter());
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        await Click(runner, button);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>Presses the left button at <paramref name="at"/> after the pointer has arrived there, as a hand does.</summary>
+    public static async Task PressAt(ISceneRunner runner, Vector2 at)
+    {
+        runner.SimulateMouseMove(at);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        runner.SimulateMouseButtonPress(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+    }
+
+    /// <summary>Lets go of the left button.</summary>
+    public static async Task Release(ISceneRunner runner)
+    {
+        runner.SimulateMouseButtonRelease(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>Undoes the card's bracket screw with the screwdriver, a real hold, waits for it to land in the tray and puts the screwdriver back. The cover must be off.</summary>
+    public static async Task UndoBracketScrew(ISceneRunner runner)
+    {
+        var bench = BenchOf(runner);
+        var view = bench.BracketScrew;
+        var before = HudOf(runner).Tray.Tray.Count;
+        await ToggleScrewdriver(runner);
+        var at = await ShowPart(runner, view.Labelled) ?? throw new InvalidOperationException("no view of the case shows the bracket screw");
+        await PressAt(runner, at);
+        await Wait.Until(runner, () => view.State.IsOut, TestTimings.Beyond(Bench.HoldSeconds()), "the bracket screw to come out");
+        await Release(runner);
+        await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == before + 1, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "the bracket screw to land in the tray");
+        await ToggleScrewdriver(runner);
+    }
+
+    /// <summary>A frame position where the eye sees the card model <paramref name="card"/> (its body), turning the case to show it, or null.</summary>
+    public static Task<Vector2?> ShowCard(ISceneRunner runner, Node3D card) => ShowPart(runner, Nodes.Find<Node3D>(card, BodyName));
+
+    /// <summary>The frame position of the case's slot point now.</summary>
+    public static Vector2 SlotPoint(ISceneRunner runner)
+    {
+        var slot = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, ModelNames.ToGodotName("slot.isa.1"));
+        return CameraOf(runner).UnprojectPosition(slot.GlobalPosition);
+    }
+
+    /// <summary>The frame position of the middle of the bin panel.</summary>
+    public static Vector2 BinPoint(ISceneRunner runner) => HudOf(runner).Bin.GetGlobalRect().GetCenter();
+
+    /// <summary>Presses on a card and drags it up past the lift threshold, leaving the button down (the card is then carried).</summary>
+    public static async Task LiftCard(ISceneRunner runner, Vector2 from)
+    {
+        await PressAt(runner, from);
+        runner.SimulateMouseMove(from + (Vector2.Up * ((float)CardLift.Threshold + PastThreshold)));
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>Drags a card from <paramref name="from"/>, up past the lift threshold, to <paramref name="to"/>, and lets go there.</summary>
+    public static async Task DragCard(ISceneRunner runner, Vector2 from, Vector2 to)
+    {
+        await LiftCard(runner, from);
+        runner.SimulateMouseMove(to);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        await Release(runner);
+    }
+
+    /// <summary>Drags the card in the slot to the bin with the mouse (its screw must be out and the cover off, the power off).</summary>
+    public static async Task BinTheSlotCard(ISceneRunner runner)
+    {
+        var from = await ShowCard(runner, BenchOf(runner).SlotCard) ?? throw new InvalidOperationException("no view of the case shows the card in the slot");
+        await DragCard(runner, from, BinPoint(runner));
+    }
+
+    /// <summary>Takes the working card from stock (the Take button) and drags it from the rest spot to the slot's place.</summary>
+    public static async Task FitBoughtCard(ISceneRunner runner)
+    {
+        await Click(runner, HudOf(runner).Stock.Take);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        // the rest spot is out to the right of the case: the whole bench has to be in view to see it
+        await ZoomOutFully(runner);
+        // the wheel presses are never let go by ZoomOutFully, and a wheel button left down changes the mask of every click after
+        runner.SimulateMouseButtonRelease(MouseButton.WheelDown);
+        await runner.AwaitInputProcessed();
+        var from = await ShowCard(runner, BenchOf(runner).RestCard) ?? throw new InvalidOperationException("the resting card cannot be seen");
+        await DragCard(runner, from, SlotPoint(runner));
+        await ZoomInFully(runner);
+    }
+
+    // The wheel the other way, as many presses as ZoomOutFully makes, so the eye is back at the closest zoom.
+    private static async Task ZoomInFully(ISceneRunner runner)
+    {
+        var limits = CameraOf(runner).View?.Limits ?? throw new InvalidOperationException("the camera has no view yet, so there are no zoom limits");
+        for (var i = 0; i < BenchPoints.ZoomLimitPresses(limits); i++)
+        {
+            runner.SimulateMouseButtonPress(MouseButton.WheelUp);
+            runner.SimulateMouseButtonRelease(MouseButton.WheelUp);
+        }
+
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>Does up the bracket screw of a seated card with the screwdriver, a real hold on its empty hole, waits for the tray to give the screw up and puts the screwdriver back.</summary>
+    public static async Task DoUpBracketScrew(ISceneRunner runner)
+    {
+        var bench = BenchOf(runner);
+        var before = HudOf(runner).Tray.Tray.Count;
+        await ToggleScrewdriver(runner);
+        var hole = Nodes.Find<Node3D>(bench.SlotCard, HoleName);
+        var at = await ShowPart(runner, hole) ?? throw new InvalidOperationException("no view of the case shows the bracket screw's hole");
+        await PressAt(runner, at);
+        await Wait.Until(runner, () => !bench.BracketScrew.State.IsOut, TestTimings.Beyond(Bench.HoldSeconds()), "the bracket screw to go back in");
+        await Release(runner);
+        await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == before - 1, TestTimings.Slack, "the tray to give the screw up");
+        await ToggleScrewdriver(runner);
+    }
+}

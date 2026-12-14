@@ -75,4 +75,29 @@ public class PrimeTest
         AssertThat(picker.FacesCached).IsEqual(meshes.Count);
         runner.Dispose();
     }
+
+    [TestCase]
+    public async Task The_card_nodes_meshes_are_cached_shown_or_not_and_the_carried_card_can_be_picked_once_shown()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        var picker = PickerOf(runner);
+        var pickable = PickableMeshes(runner);
+        foreach (var card in new[] { bench.SlotCard, bench.RestCard, bench.CarriedCard })
+        {
+            foreach (var mesh in Nodes.FindAll<MeshInstance3D>(card, "*"))
+            {
+                AssertThat(pickable.Contains(mesh)).OverrideFailureMessage($"{mesh.Name} of {card.Name} is not among the picker's meshes").IsTrue();
+            }
+        }
+
+        AssertThat(picker.FacesCached).IsEqual(pickable.Count);
+        await Wait.Until(runner, () => picker.Primed, TestTimings.Slack, "the picker's load frames to end");
+        bench.CarriedCard.Visible = true;
+        bench.CarriedCard.GlobalTransform = bench.RestCard.GlobalTransform;
+        await ZoomOutFully(runner);
+        var at = await CardHelpers.ShowCard(runner, bench.CarriedCard);
+        AssertThat(at is not null).OverrideFailureMessage("the carried card cannot be picked").IsTrue();
+        runner.Dispose();
+    }
 }
