@@ -8,6 +8,22 @@ public class CoverStateTests
 {
     private const double Travel = 0.5;
 
+    // Pulls along the rails, in metres, all shorter than the travel unless a test says otherwise.
+    private const double PartWay = 0.2;
+    private const double SmallPull = 0.1;
+    private const double MiddlePull = 0.15;
+    private const double PushBack = 0.05;
+    private const double PullBackWhileLocked = 0.3;
+
+    // Just short of the end of the rails: a second pull of the same size reaches the end.
+    private const double AlmostToEnd = 0.4;
+
+    // Many times the travel, to show a pull past the end of the rails is cut off there.
+    private const double FarPastEnd = 5;
+
+    // The number of drags in the test that counts the Changed events: one for each.
+    private const int DragsMade = 3;
+
     [Fact]
     public void A_new_cover_is_closed_on_its_rails()
     {
@@ -44,9 +60,9 @@ public class CoverStateTests
     public void A_locked_cover_stays_where_it_is_even_part_way_along_its_rails()
     {
         var cover = new CoverState(Travel);
-        cover.Drag(0.2, locked: false);
-        Assert.Equal(CoverDragOutcome.Locked, cover.Drag(0.1, locked: true));
-        Assert.Equal(0.2, cover.Position, 9);
+        cover.Drag(PartWay, locked: false);
+        Assert.Equal(CoverDragOutcome.Locked, cover.Drag(SmallPull, locked: true));
+        Assert.Equal(PartWay, cover.Position, TestValues.TightPrecision);
     }
 
     [Fact]
@@ -55,22 +71,22 @@ public class CoverStateTests
         var cover = new CoverState(Travel);
         var changes = 0;
         cover.Changed += () => changes++;
-        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(0.1, locked: false));
-        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(0.15, locked: false));
-        Assert.Equal(0.25, cover.Position, 9);
+        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(SmallPull, locked: false));
+        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(MiddlePull, locked: false));
+        Assert.Equal(SmallPull + MiddlePull, cover.Position, TestValues.TightPrecision);
         Assert.False(cover.IsClosed);
         Assert.False(cover.IsAside);
-        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(-0.05, locked: false));
-        Assert.Equal(0.2, cover.Position, 9);
-        Assert.Equal(3, changes);
+        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(-PushBack, locked: false));
+        Assert.Equal(SmallPull + MiddlePull - PushBack, cover.Position, TestValues.TightPrecision);
+        Assert.Equal(DragsMade, changes);
     }
 
     [Fact]
     public void The_cover_cannot_be_pushed_past_closed()
     {
         var cover = new CoverState(Travel);
-        Assert.Equal(CoverDragOutcome.None, cover.Drag(-0.1, locked: false));
-        cover.Drag(0.1, locked: false);
+        Assert.Equal(CoverDragOutcome.None, cover.Drag(-SmallPull, locked: false));
+        cover.Drag(SmallPull, locked: false);
         Assert.Equal(CoverDragOutcome.Moved, cover.Drag(-1, locked: false));
         Assert.Equal(0, cover.Position);
         Assert.True(cover.IsClosed);
@@ -92,8 +108,8 @@ public class CoverStateTests
     public void A_drag_to_the_end_of_the_rails_sets_the_cover_aside()
     {
         var cover = new CoverState(Travel);
-        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(0.4, locked: false));
-        Assert.Equal(CoverDragOutcome.SetAside, cover.Drag(0.4, locked: false));
+        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(AlmostToEnd, locked: false));
+        Assert.Equal(CoverDragOutcome.SetAside, cover.Drag(AlmostToEnd, locked: false));
         Assert.True(cover.IsAside);
         Assert.False(cover.IsClosed);
         Assert.Equal(Travel, cover.Position);
@@ -103,7 +119,7 @@ public class CoverStateTests
     public void A_drag_that_overshoots_the_end_sets_it_aside_in_one_go()
     {
         var cover = new CoverState(Travel);
-        Assert.Equal(CoverDragOutcome.SetAside, cover.Drag(5, locked: false));
+        Assert.Equal(CoverDragOutcome.SetAside, cover.Drag(FarPastEnd, locked: false));
         Assert.True(cover.IsAside);
     }
 
@@ -111,13 +127,13 @@ public class CoverStateTests
     public void An_aside_cover_ignores_a_pull_further_away_and_comes_back_on_a_pull_towards_the_case()
     {
         var cover = new CoverState(Travel);
-        cover.Drag(5, locked: false);
-        Assert.Equal(CoverDragOutcome.None, cover.Drag(0.2, locked: false));
+        cover.Drag(FarPastEnd, locked: false);
+        Assert.Equal(CoverDragOutcome.None, cover.Drag(PartWay, locked: false));
         Assert.True(cover.IsAside);
 
-        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(-0.1, locked: false));
+        Assert.Equal(CoverDragOutcome.Moved, cover.Drag(-SmallPull, locked: false));
         Assert.False(cover.IsAside);
-        Assert.Equal(0.4, cover.Position, 9);
+        Assert.Equal(Travel - SmallPull, cover.Position, TestValues.TightPrecision);
 
         // all the way back: closed
         Assert.Equal(CoverDragOutcome.Moved, cover.Drag(-1, locked: false));
@@ -128,8 +144,8 @@ public class CoverStateTests
     public void One_long_pull_from_aside_closes_the_cover_at_once()
     {
         var cover = new CoverState(Travel);
-        cover.Drag(5, locked: false);
-        cover.Drag(-5, locked: false);
+        cover.Drag(FarPastEnd, locked: false);
+        cover.Drag(-FarPastEnd, locked: false);
         Assert.True(cover.IsClosed);
         Assert.Equal(0, cover.Position);
     }
@@ -138,8 +154,8 @@ public class CoverStateTests
     public void An_aside_cover_stays_aside_while_a_screw_is_in()
     {
         var cover = new CoverState(Travel);
-        cover.Drag(5, locked: false);
-        Assert.Equal(CoverDragOutcome.Locked, cover.Drag(-0.3, locked: true));
+        cover.Drag(FarPastEnd, locked: false);
+        Assert.Equal(CoverDragOutcome.Locked, cover.Drag(-PullBackWhileLocked, locked: true));
         Assert.True(cover.IsAside);
     }
 }
