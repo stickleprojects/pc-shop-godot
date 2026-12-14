@@ -143,6 +143,8 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 - **Milestone PRs come from `build/0005-coding-standards-m<n>` branches** (M1's PR #27, from `build/0005-coding-standards`, was closed and re-opened from `-m1`): the framework's plan-first check treats any PR from `build/<slug>` as shipping the whole change and requires change.toml `done`. `change.toml` stays `open` until M7's PR marks it done. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 - **Step 3 split into M3 (CoverView, PartPicker, Screwdriver) and M4 (Hud, FpsBench, Bench, CameraRig, ScrewView, the remaining `src/` literals, PCS0001 on for `src/`)**: seven milestones instead of about six, for smaller PRs touching `src/Game` while 0006 builds game code. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 
+- **NoLiteralsTests' stripping fixed, and two named coincidences allowed (M3):** `WithoutCommentsAndStrings` removed `//` comments before strings, so `"res://..."` in a line hid the code up to the next quote (CoverView's `= 60` and `0.12f` among it). It is now one pass (block and line comments, verbatim strings, strings, char literals). With it fixed, the guard flags `CoverSequence.LiftMetres` (0.12, a lift height) and `RailProjection.MinPixelsPerMetre` (60, a pixel scale), which match a model screw coordinate and view limit only by coincidence; an explicit allowlist in the test names those two declarations (file and constant name, not the bare number). No other hidden literal was found. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+
 ## Flaky tests
 
 None.

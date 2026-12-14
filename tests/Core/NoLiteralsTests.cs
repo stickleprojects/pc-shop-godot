@@ -65,11 +65,34 @@ public class NoLiteralsTests
         return numbers;
     }
 
-    private static string WithoutCommentsAndStrings(string source)
+    // One pass, so a "//" inside a string is not a comment and a quote inside a comment is not a string:
+    // block comments, line comments, verbatim strings, strings and char literals, whichever starts first.
+    private static readonly Regex Skipped = new(
+        @"/\*.*?\*/|//[^\n]*|@""(?:""""|[^""])*""|""(?:\\.|[^""\\\n])*""|'(?:\\.|[^'\\\n])+'",
+        RegexOptions.Singleline);
+
+    private static string WithoutCommentsAndStrings(string source) =>
+        Skipped.Replace(source, m => m.Value.StartsWith('/') ? " " : "\"\"");
+
+    // Constants whose value is the same as a model number by coincidence. Matched on the declaration (file and
+    // constant name), never on the bare number: the same number written anywhere else still fails.
+    private static readonly (string File, string Constant)[] Coincidences =
     {
-        source = Regex.Replace(source, @"/\*.*?\*/", " ", RegexOptions.Singleline);
-        source = Regex.Replace(source, @"//[^\n]*", " ");
-        return Regex.Replace(source, "\"(\\\\.|[^\"\\\\])*\"", "\"\"");
+        // The height the cover lifts to, 0.12 m, is not the screw coordinate 0.12 in the case model.
+        ("CoverSequence.cs", "LiftMetres"),
+
+        // A floor on the rails' pixel scale, 60 px per metre, is not the model's 60 degree view limit.
+        ("RailProjection.cs", "MinPixelsPerMetre"),
+    };
+
+    private static string WithoutCoincidences(string file, string code)
+    {
+        foreach (var (name, constant) in Coincidences.Where(c => c.File == Path.GetFileName(file)))
+        {
+            code = Regex.Replace(code, $@"\b{Regex.Escape(constant)}\s*=\s*[^;]+;", " ");
+        }
+
+        return code;
     }
 
     private static IEnumerable<string> GameCode() =>
@@ -101,7 +124,7 @@ public class NoLiteralsTests
         var found = new List<string>();
         foreach (var file in GameCode())
         {
-            var code = WithoutCommentsAndStrings(File.ReadAllText(file));
+            var code = WithoutCoincidences(file, WithoutCommentsAndStrings(File.ReadAllText(file)));
             foreach (var number in numbers.Where(n => LiteralOf(n).IsMatch(code)))
             {
                 found.Add($"{Path.GetFileName(file)} writes {number.ToString(CultureInfo.InvariantCulture)}");
@@ -128,7 +151,7 @@ public class NoLiteralsTests
         var found = new List<string>();
         foreach (var file in GameCode())
         {
-            var code = WithoutCommentsAndStrings(File.ReadAllText(file));
+            var code = WithoutCoincidences(file, WithoutCommentsAndStrings(File.ReadAllText(file)));
             foreach (var number in numbers.Where(n => LiteralOf(n).IsMatch(code)))
             {
                 found.Add($"{Path.GetFileName(file)} writes {number.ToString(CultureInfo.InvariantCulture)}");
