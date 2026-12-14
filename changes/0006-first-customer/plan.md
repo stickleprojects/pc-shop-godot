@@ -53,14 +53,14 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 - The Game layer reads the file path from the project setting `pc_shop/shop/data_path` (default `res://data/first_job.json`) with `FileAccess`, and passes the text to `ShopData.Parse`.
 - In-engine tests set that setting to a fixture before loading, which is how AC16 changes the values.
 
-**Sounds and captions** (Kieron, 14 Dec):
+**Sounds and captions** (R16, R17; Kieron, 14 Dec, added to the spec in PR #30):
 - The option is `pc_shop/accessibility/captions`, a toggle in the pause menu, **on by default**, so R5 and AC6 hold as written.
 - A `SoundPlayer` node plays every cue (beeps, and the existing cover click is moved onto it). Whenever a cue would play, it first writes `[sound] <id>: <caption>` to the Godot log and records the cue in `SoundLog`, then hands the stream to the player. It does this whatever the audio state: no device (headless, the Dummy driver), a muted bus or zero volume. It also shows the caption in the HUD's caption strip when the option is on.
 - The caption of each cue is data: `sounds.<id>.caption` in `data/first_job.json` (R12), so the click, the beeps and any later sound can say anything.
 - Tests trust the log (Kieron, 14 Dec): `SoundLogTest` proves the log line and the `SoundLog` entry appear with the Master bus muted and under headless Godot's Dummy driver, and that nothing is logged when no cue was asked for.
 - Tests read `SoundLog` (and the log line) instead of guessing from nodes.
 
-**Real audio output** (`make audio`, also a CI job; Kieron, 14 Dec):
+**Real audio output** (AC22: `make audio`, also a CI job; Kieron, 14 Dec):
 - `tools/tests/audio_test.sh` starts PulseAudio with a null sink (a virtual sound card with no speakers) and records its monitor with `parec` to a WAV in `reports/audio/`. On the laptop it uses PipeWire's PulseAudio layer, on a null sink of its own, so nothing is heard.
 - **Scope:** this is an explicit test of the audio path (`SoundPlayer` → `AudioStreamWAV` → the real driver → the output), not a way of testing gameplay. No gameplay test depends on it. The POST beeps and every other gameplay sound are tested through `SoundLog` and the buffer checks.
 - Meanwhile Godot runs under `xvfb-run` with `--audio-driver PulseAudio` (not headless). It runs `tests/Game/Support/audio_driver.tscn`, a driver scene like `quit_driver.tscn`. It asks `SoundPlayer` directly for a fixed test sequence: a known tone pattern rendered by `BeepCode.Render` from a fixture, plus the click. Then it quits. There is no bench, job or power-on.
@@ -162,8 +162,8 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 | AC17 | `FullLoopTest`: injected mouse events only, from accept to hand back; ticket closed, money 125; no `InputEventKey` in the file (grep in `scope_test.sh`) | pass |
 | AC18 | `AssetsTest`: `monitor.glb`, `vga_card.glb` and `beep_tone.wav` exist; the named nodes are present; the README records beep_tone as generated; no BIOS vendor name (a list in the test) in the data's POST text. The laptop Blender run is recorded in the build PR (descope below) | pass |
 | AC19 | `scope_test.sh`: no `deadline\|reputation\|damage\|order\|diagnos` identifiers in `src/`; `FaultSetTests`: exactly one fault; `MachineTests`: the parts are exactly case, ISA slot, VGA card, power switch and monitor; `StockTest`: one item; `TicketTest`: one job | pass |
-| Kieron's captions and log | `BeepTest` and `CoverTest`: the click is logged and captioned too; the pause-menu toggle switches captions; `SoundLogTest` (in engine): with the Master bus muted, and under headless Godot's Dummy driver, each cue still writes its `[sound]` log line and `SoundLog` entry; `DataFixtureTest`: a fixture caption such as "♪ weird music ♪" is shown and logged exactly as written; `SoundLogTests` and `CaptionsTests` (xUnit) | pass |
-| Real audio output (explicit audio test, not gameplay) | `heavy make audio` locally, and the CI audio job: the null sink's recording holds the fixture's test tones and the click, with their lengths, matching the `[sound]` log lines; with the driver scene changed to play nothing, `tone_check` exits non-zero (a self-test in `audio_test.sh`) | exit 0; the self-test fails as it should |
+| AC20, AC21 (R16, R17) | `BeepTest` and `CoverTest`: the click is logged and captioned too; the pause-menu toggle switches captions; `SoundLogTest` (in engine): with the Master bus muted, and under headless Godot's Dummy driver, each cue still writes its `[sound]` log line and `SoundLog` entry; `DataFixtureTest`: a fixture caption such as "♪ weird music ♪" is shown and logged exactly as written; `SoundLogTests` and `CaptionsTests` (xUnit) | pass |
+| AC22 (R17; explicit audio test, not gameplay) | `heavy make audio` locally, and the CI audio job: the null sink's recording holds the fixture's test tones and the click, with their lengths, matching the `[sound]` log lines; with the driver scene changed to play nothing, `tone_check` exits non-zero (a self-test in `audio_test.sh`) | exit 0; the self-test fails as it should |
 | All | `heavy make check` | exit 0 |
 
 ## Risks
