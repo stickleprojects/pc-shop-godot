@@ -12,8 +12,7 @@ public class ScrewStateTests
     private const double SlowHold = ScrewState.MaxHoldSeconds;
 
     // A share of a hold that is under a half, so that two of them together still leave the screw in.
-    private const double Half = 0.5;
-    private const double Part = Half * Half;
+    private const double Part = 0.25;
 
     // Most of a hold: one more Part finishes the removal.
     private const double MostOfHold = 1 - Part;
@@ -22,7 +21,7 @@ public class ScrewStateTests
     private const double JustOutside = 0.01;
 
     // A time held that is short of the whole hold on every screw in these tests: part of the quickest hold there is.
-    private const double ShortHold = QuickHold * Half;
+    private const double ShortHold = QuickHold * 0.5;
 
     // The same time held on a slow and a quick screw: short of the quick hold, so of both, and the two differ in progress.
     private const double SameHeldTime = QuickHold * MostOfHold;
