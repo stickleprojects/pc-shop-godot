@@ -32,6 +32,9 @@ RAMPS = {
     "ui": (1.0, 1.0, 1.0),
     "steel": (0.74, 0.76, 0.80),
     "steel_dark": (0.40, 0.42, 0.47),
+    "red": (0.80, 0.10, 0.08),
+    "pcb": (0.12, 0.42, 0.24),
+    "glass": (0.04, 0.06, 0.05),
 }
 
 
@@ -99,6 +102,36 @@ def paint_sticker() -> list[list[Pixel]]:
     return img
 
 
+# A 3x5 pixel font for the badge: only the glyphs "386 AT" needs ("#" is ink).
+BADGE_GLYPHS = {
+    "3": ("###", "..#", "###", "..#", "###"),
+    "8": ("###", "#.#", "###", "#.#", "###"),
+    "6": ("###", "#..", "###", "#.#", "###"),
+    "A": ("###", "#.#", "###", "#.#", "#.#"),
+    "T": ("###", ".#.", ".#.", ".#.", ".#."),
+    " ": ("...", "...", "...", "...", "..."),
+}
+
+
+def paint_badge() -> list[list[Pixel]]:
+    """The "386 AT" badge: pale pixel letters on a dark plate with a thin pale border. Our own
+    lettering and layout, with no brand mark."""
+    text = "386 AT"
+    w, h = len(text) * 4 + 3, 9
+    plate, ink = (0.10, 0.10, 0.13), (0.88, 0.86, 0.74)
+    img = _canvas(w, h, plate)
+    for x in range(w):
+        img[0][x] = img[h - 1][x] = ink
+    for y in range(h):
+        img[y][0] = img[y][w - 1] = ink
+    for i, ch in enumerate(text):
+        for row, bits in enumerate(BADGE_GLYPHS[ch]):
+            for col, bit in enumerate(bits):
+                if bit == "#":
+                    img[2 + row][2 + i * 4 + col] = ink
+    return img
+
+
 # Materials that carry a pixel texture: name -> painter.
 TEXTURES = {
     "tex_vents": paint_vents,
@@ -106,6 +139,7 @@ TEXTURES = {
     "tex_screw_head": paint_screw_head,
     "tex_cover_ribs": paint_cover_ribs,
     "tex_sticker": paint_sticker,
+    "tex_badge": paint_badge,
 }
 
 
@@ -345,6 +379,36 @@ SCREW_Z = 0.152
 SCREW_XS = (-0.24, -0.12, 0.0, 0.12, 0.24)
 VIEW_CLOSED = [0.0, 60.0, 22.0, 1.60, 0.62]
 
+# The motherboard and its one ISA slot (inside the case, seen with the cover off). The slot's top is the
+# named point slot.isa.1, where the VGA card's origin (the middle of its board's lower edge) goes.
+MOTHERBOARD_THICK = 0.004
+MOTHERBOARD_TOP = BASE_TOP + MOTHERBOARD_THICK
+MOTHERBOARD_Y = 0.02  # the plate's centre front to back; it ends short of the back panel's inner face
+MOTHERBOARD_DEPTH = 0.36
+ISA_X = -0.018  # the slot's x: the card's board stands here, and its bracket reaches to the slot cover at x = 0
+ISA_Y = 0.095  # the slot's centre along y
+ISA_LENGTH = 0.19
+ISA_WIDTH = 0.006
+ISA_HEIGHT = 0.008
+ISA_TOP = MOTHERBOARD_TOP + ISA_HEIGHT
+MONITOR_X, MONITOR_Y = -0.60, 0.05  # place.monitor: the foot's middle on the bench top
+LOOSE_CARD_X, LOOSE_CARD_Y = 0.62, -0.22  # place.loose_card: where the card's origin lies, flat
+BADGE_X, BADGE_Z = -0.1085, 0.135  # the badge's centre on the front, clear of the vents and the floppy slot
+
+# The VGA card's own frame: its origin is the middle of the board's lower edge, the board stands in
+# the (y, z) plane, the bracket plate stands at the back and its flange reaches +x. The bracket fills
+# the slot cover opening at x = 0 (the case's third slot cover).
+CARD_BOARD_BACK = PANEL_OUT - ISA_Y  # the board's back end, where the bracket plate meets the panel
+CARD_BOARD_FRONT = -ISA_Y  # the board's front end, at the motherboard's front side of the slot
+CARD_BOARD_HEIGHT = 0.085
+CARD_BOARD_THICK = 0.0016
+CARD_BRACKET_WIDTH = 0.040  # the slot cover opening's width
+CARD_BRACKET_Z0 = 0.0445 - ISA_TOP  # the bracket's bottom, level with the slot cover's
+CARD_BRACKET_Z1 = LIP_Z - 0.004 - ISA_TOP  # its top, just under the cover's lip
+CARD_BRACKET_FACE = CARD_BOARD_BACK + 0.0065  # the bracket's outer face, a little proud of the slot cover's
+CARD_BRACKET_THICK = 0.006
+CARD_SCREW_Z = 0.080  # the bracket screw's height above the card origin, near the bracket's top
+
 
 COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
 # Where the cover rests once it is out of the way (Kieron, playtest 14 Dec): in the background, standing on
@@ -403,6 +467,9 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     zc = foot + 0.025 + 0.0625
     b.box((0.105, yb + 0.003, zc - 0.03), (0.04, 0.006, 0.026), "case_dark", ("-y",))
     b.box((0.17, yb + 0.003, zc - 0.03), (0.02, 0.006, 0.014), "case_dark", ("-y",))
+    # The motherboard: a plain plate on the base, seen once the cover is off. Its one ISA slot is its own
+    # labelled part (isa_slot, below).
+    b.box((0, MOTHERBOARD_Y, BASE_TOP + MOTHERBOARD_THICK / 2), (0.44, MOTHERBOARD_DEPTH, MOTHERBOARD_THICK), "pcb", ("-z",))
     obj = b.finish("case_at_desktop")
     # The camera limits for the closed case: eye minimum, maximum and start in degrees, then the
     # zoom-out and zoom-in distances in metres (docs/model-data.md).
@@ -431,8 +498,12 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     p = Builder()
     p.cylinder_y((-0.035, -0.2235, zl), 0.009, 0.005, 12, "case_dark", ("+y",))
     parts.append(p.finish("key_lock", "Key lock"))
+    # The power switch is a big red rocker (the player's first click): a dark surround, and a stepped
+    # rocker whose upper half stands further out than its lower half.
     p = Builder()
-    p.box((0.0, -0.2235, zl), (0.020, 0.007, 0.012), "case_dark", ("+y",))
+    p.box((0.0, -0.2235, zl), (0.026, 0.007, 0.018), "case_dark", ("+y",))
+    p.box((0.0, -0.2275, zl - 0.003), (0.020, 0.005, 0.008), "red", ("+y",))
+    p.box((0.0, -0.2300, zl + 0.004), (0.020, 0.005, 0.008), "red", ("+y",))
     parts.append(p.finish("power_switch", "Power switch"))
     p = Builder()
     p.box((0.025, -0.2235, zl), (0.012, 0.007, 0.012), "case_dark", ("+y",))
@@ -479,6 +550,21 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
             ("-y",),
         )
     parts.append(p.finish("card_connectors", "Card bracket connectors"))
+
+    # The one ISA slot on the motherboard, a long dark socket running front to back (the card stands in it).
+    p = Builder()
+    p.box(
+        (ISA_X, ISA_Y, MOTHERBOARD_TOP + ISA_HEIGHT / 2),
+        (ISA_WIDTH, ISA_LENGTH, ISA_HEIGHT),
+        "case_dark",
+        ("-z",),
+    )
+    parts.append(p.finish("isa_slot", "ISA slot"))
+
+    # The 386 AT badge on the front, between the vents and the floppy slot: our own lettering.
+    p = Builder()
+    p.box((BADGE_X, -0.2225, BADGE_Z), (0.070, 0.003, 0.022), "tex_badge", ("+y",))
+    parts.append(p.finish("badge_386", "386 AT badge"))
     return obj, parts
 
 
@@ -534,6 +620,54 @@ def build_screw() -> bpy.types.Object:
     return b.finish("screw_m3", "Screw")
 
 
+def build_vga_card() -> tuple[bpy.types.Object, bpy.types.Object]:
+    """The ISA VGA card: a green board with two chips, and a steel bracket plate at its back with a
+    video connector (our own plain 15-hole socket shape, no brand) and a flange reaching over the
+    panel's top for the bracket screw. The origin is the middle of the board's lower edge, which
+    stands in the ISA slot (slot.isa.1); the bracket fills the slot cover opening at the back, so it
+    shows with the cover on. Returns the card and the empty `screw.bracket` (its child)."""
+    b = Builder()
+    length = CARD_BOARD_BACK - CARD_BOARD_FRONT
+    mid = (CARD_BOARD_BACK + CARD_BOARD_FRONT) / 2
+    b.box((0, mid, CARD_BOARD_HEIGHT / 2), (CARD_BOARD_THICK, length, CARD_BOARD_HEIGHT), "pcb")
+    top = CARD_BOARD_THICK / 2
+    b.box((top + 0.003, mid - 0.04, 0.045), (0.006, 0.040, 0.024), "case_dark", ("-x",))
+    b.box((top + 0.002, mid + 0.04, 0.050), (0.004, 0.024, 0.016), "case_dark", ("-x",))
+    b.box((top + 0.001, mid + 0.075, 0.020), (0.002, 0.020, 0.030), "steel_dark", ("-x",))
+    # The bracket plate, from the bottom of the opening to just under the cover's lip.
+    bx = CARD_BRACKET_WIDTH / 2 - CARD_BOARD_THICK
+    bz = (CARD_BRACKET_Z0 + CARD_BRACKET_Z1) / 2
+    b.box(
+        (bx, CARD_BRACKET_FACE - CARD_BRACKET_THICK / 2, bz),
+        (CARD_BRACKET_WIDTH, CARD_BRACKET_THICK, CARD_BRACKET_Z1 - CARD_BRACKET_Z0),
+        "steel",
+    )
+    # The video connector: a dark shell on the bracket's outer face, with a lighter hood round it.
+    b.box((bx, CARD_BRACKET_FACE + 0.004, 0.030), (0.028, 0.008, 0.013), "steel_dark", ("-y",))
+    b.box((bx, CARD_BRACKET_FACE + 0.0085, 0.030), (0.022, 0.001, 0.008), "case_dark", ("-y",))
+    card = b.finish("vga_card", "VGA card")
+    screw = add_empty("screw.bracket", (bx, CARD_BRACKET_FACE, CARD_SCREW_Z), card)
+    return card, screw
+
+
+def build_monitor() -> tuple[bpy.types.Object, bpy.types.Object]:
+    """A small colour monitor of our own design: a bezel and a tapered back, a neck and a foot, and
+    the `screen` mesh (its own child, flat, one UV map over the whole face so the game can put a
+    live texture on it). It faces -Y like the case; its origin is the middle of its foot on the bench."""
+    b = Builder()
+    b.box((0, 0.02, 0.012), (0.24, 0.20, 0.024), "case_dark")  # the foot
+    b.box((0, 0.02, 0.045), (0.08, 0.08, 0.042), "case")  # the neck
+    b.box((0, -0.03, 0.2), (0.36, 0.06, 0.30), "case")  # the bezel and front of the tube
+    b.box((0, 0.10, 0.2), (0.28, 0.20, 0.23), "case")  # the tapered back, drawn as a smaller block
+    b.box((0.13, -0.061, 0.075), (0.012, 0.002, 0.008), "red", ("+y",))  # a small power lamp
+    monitor = b.finish("monitor", "Monitor")
+    s = Builder()
+    s.box((0, -0.0615, 0.2), (0.28, 0.001, 0.21), "glass", ("+y", "+x", "-x", "+z", "-z"))
+    screen = s.finish("screen", "Screen")
+    screen.parent = monitor
+    return monitor, screen
+
+
 def build_bench() -> tuple[bpy.types.Object, bpy.types.Object]:
     """The workbench, and the plain wall behind it (its own child mesh, `backdrop`)."""
     b = Builder()
@@ -582,7 +716,9 @@ def main(out: str) -> None:
     cover = build_cover()
     screw = build_screw()
     bench, backdrop = build_bench()
-    for obj in (case, cover, screw, bench):
+    card, card_screw = build_vga_card()
+    monitor, screen = build_monitor()
+    for obj in (case, cover, screw, bench, card, monitor, screen, card_screw):
         models.objects.link(obj)
     for part in parts:
         part.parent = case
@@ -601,10 +737,20 @@ def main(out: str) -> None:
     # goes there). The game finds them by these names, `screw.M3.<nn>`, and nothing else.
     for n, x in enumerate(SCREW_XS, start=1):
         models.objects.link(add_empty(f"screw.M3.{n:02d}", (x, PANEL_OUT, SCREW_Z), case))
+    # The ISA slot's top, where the VGA card's origin goes (the slot is the labelled part isa_slot).
+    models.objects.link(add_empty("slot.isa.1", (ISA_X, ISA_Y, ISA_TOP), case))
     models.objects.link(add_empty("case_origin", (0.0, 0.0, 0.0), bench))
     # Where the cover's origin goes, and how it is turned, when it rests in the background.
     where, tilt = cover_background()
     models.objects.link(add_empty("place.cover_background", where, bench, tilt))
+    # The monitor stands to the left of the case, clear of it at any yaw (the case's far corner is
+    # 0.34 m from the axis) and on the side away from the cover's background place.
+    models.objects.link(add_empty("place.monitor", (MONITOR_X, MONITOR_Y, 0.0), bench))
+    # A loose card lies flat on the bench at the front right, board down and chips and bracket flange up
+    # (rotated a quarter turn about y), clear of the case at any yaw and of the cover's place at the back.
+    models.objects.link(
+        add_empty("place.loose_card", (LOOSE_CARD_X, LOOSE_CARD_Y, CARD_BOARD_THICK / 2), bench, (0.0, -math.pi / 2, 0.0))
+    )
     bpy.ops.wm.save_as_mainfile(filepath=out, compress=False)
     tris = {
         o.name: len(o.data.polygons)  # type: ignore[union-attr]
