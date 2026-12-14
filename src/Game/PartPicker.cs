@@ -23,14 +23,9 @@ public partial class PartPicker : Node
     // Metres added round a mesh's box for the early-out, so a ray grazing a thin part is not lost.
     private const float BoxMargin = 0.002f;
 
-    // The first frames draw every mesh with the highlight overlay, so its shader programs compile while the
-    // scene is loading (Compatibility has no background compile: a program is built in the first frame that
-    // draws it), not on the first hover.
-    private const int PrimeFrames = 3;
-
     private readonly Dictionary<ulong, Vector3[]> _faces = new();
     private readonly List<MeshInstance3D> _primed = new();
-    private int _primeLeft;
+    private readonly PrimeCountdown _prime = new();
     private readonly Dictionary<ulong, (Node3D? Part, string? Label)> _named = new();
     private readonly List<MeshInstance3D> _highlighted = new();
     private StandardMaterial3D? _tint;
@@ -41,7 +36,7 @@ public partial class PartPicker : Node
     private Vector2? _pointer;
 
     /// <summary>True once the load frames are over: the face tables are built and the highlight shaders compiled, so the scene is ready to play.</summary>
-    public bool Primed => _primeLeft <= 0;
+    public bool Primed => _prime.IsDone;
 
     /// <summary>How many meshes have their triangles read for the ray test.</summary>
     public int FacesCached => _faces.Count;
@@ -87,12 +82,12 @@ public partial class PartPicker : Node
         }
 
         PickAt(new Vector2(1, 1), out _);
-        _primeLeft = PrimeFrames;
+        _prime.Begin();
     }
 
     private void EndPrime()
     {
-        _primeLeft = 0;
+        _prime.Finish();
         foreach (var mesh in _primed)
         {
             if (IsInstanceValid(mesh))
@@ -119,9 +114,9 @@ public partial class PartPicker : Node
 
     public override void _Process(double delta)
     {
-        if (_primeLeft > 0)
+        if (!_prime.IsDone)
         {
-            if (--_primeLeft == 0)
+            if (_prime.Tick())
             {
                 EndPrime();
             }
@@ -135,7 +130,7 @@ public partial class PartPicker : Node
     /// <summary>Looks at what is under the pointer now and updates the highlight and the label.</summary>
     public void Refresh()
     {
-        if (_primeLeft > 0)
+        if (!_prime.IsDone)
         {
             EndPrime();
         }
