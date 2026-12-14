@@ -68,7 +68,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M3. Core: cover, picking and screwdriver logic
 
-- **Status:** todo
+- **Status:** done (75c7496, 14 Dec 2026, 376 tests: 225 Core, 66 analyzer, 85 in engine; Core 100% lines and 97.72% branches, analyzer 98.78% lines and 93.15% branches)
 - **Goal:** CoverView's decisions, lift and shake, PartPicker's countdown, hover and nearest hit (with the zero `LengthSquared` guard), and Screwdriver's state machine live in `src/Core` with xUnit tests and allowlisted Godot types; the Game classes only wire them.
 - **Plan steps:** 3 (CoverView, PartPicker, Screwdriver)
 - **Acceptance criteria:** AC13, AC14, AC24, AC29 (partial: these three)
@@ -79,6 +79,10 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - `heavy make frames`
   - the PR's CI passes, then the PR merges
 - **Notes:**
+  - Paused for CPU (coordinator, 14 Dec 2026) after 8 commits, each building and passing `make lint`; Core tests for each pass (single `dotnet test --filter` runs). Done and pushed: CoverShake (Core, tests, CoverView uses it); `CoverSequence.Lift` and `LiftMetres`; `RailProjection`; `PrimeCountdown`; `RayBox.Hits(Vector3, Vector3, Aabb)`; `RayBox.Distance` (zero direction and non-positive scale give null, R18) and `RayBox.Nearer`, used by PartPicker's `RayDistance`.
+  - Finished 14 Dec 2026: PartPicking.Resolve and ScrewdriverState done; Done when passes up to the PR (Core 100% lines, 97.72% branches; headless import left the .cs.uid files unchanged). Earlier plan was: `PartPicking.Resolve` (pointer free, pinned label: Clear, Pinned or Pick) used by `PartPicker.Refresh`; `ScrewdriverState` (classify a press: Ignore, Unscrew or Refit; Begin, Release cancelling a refit, Advance returning true when the hold ends) used by `Screwdriver`; then the Done when: `make test-tools`, `make validate`, `heavy make test`, `env -u GODOT -u GODOT_BIN make coverage` (Core at least 100% lines and 97% branches; not yet run for the new types), `heavy make frames`.
+  - New `.cs.uid` files were written by hand (random ids in Godot's alphabet); a headless import in the final run should leave them unchanged, else commit what it rewrites.
+  - Constant rules applied: a name and comment say what a value means, never the number; a constant holds an input and what follows from inputs is computed; production constants are used, never copied; a number used once is written as its number. Decided by Kieron, 14 Dec 2026.
 
 ### M4. Core: the rest of src/Game, and src/ named
 
@@ -148,6 +152,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 - **Milestones built in parallel** on their own branches (the Parallel schedule above), not one after another on `build/0005-coding-standards`. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 - **Milestone PRs come from `build/0005-coding-standards-m<n>` branches** (M1's PR #27, from `build/0005-coding-standards`, was closed and re-opened from `-m1`): the framework's plan-first check treats any PR from `build/<slug>` as shipping the whole change and requires change.toml `done`. `change.toml` stays `open` until M7's PR marks it done. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 - **Step 3 split into M3 (CoverView, PartPicker, Screwdriver) and M4 (Hud, FpsBench, Bench, CameraRig, ScrewView, the remaining `src/` literals, PCS0001 on for `src/`)**: seven milestones instead of about six, for smaller PRs touching `src/Game` while 0006 builds game code. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+- **NoLiteralsTests' stripping fixed, and two named coincidences allowed (M3):** `WithoutCommentsAndStrings` removed `//` comments before strings, so `"res://..."` in a line hid the code up to the next quote (CoverView's `= 60` and `0.12f` among it). It is now one pass (block and line comments, verbatim strings, strings, char literals). With it fixed, the guard flags `CoverSequence.LiftMetres` (0.12, a lift height) and `RailProjection.MinPixelsPerMetre` (60, a pixel scale), which match a model screw coordinate and view limit only by coincidence; an explicit allowlist in the test names those two declarations (file and constant name, not the bare number). No other hidden literal was found. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 
 ## Flaky tests
 
@@ -158,6 +163,8 @@ None.
 - 14 Dec 2026: draft build plan written.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answer to each question.
 - 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
+- 14 Dec 2026: M3 paused for CPU after eight commits (1dc03f4 the last); PartPicking.Resolve and ScrewdriverState remain.
+- 14 Dec 2026: M3 built; `make lint`, `make test-tools`, `make validate`, `heavy make test`, `make coverage` and `heavy make frames` pass.
 - 14 Dec 2026: M5 paused for CPU: literals named in all of tests/Core and PCS0001 on for it; `heavy make test` still to pass.
 - 14 Dec 2026: M5 done, 0bb05ff the last code commit; `make lint`, `make test-tools`, `make validate` and `heavy make test` pass with `origin/main` merged in.
 - 14 Dec 2026: M2 finished by a second worker after the first was closed mid-milestone; the probe fixed and run, M1 (PR #31) merged in.
