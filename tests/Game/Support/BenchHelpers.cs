@@ -21,7 +21,11 @@ internal static class BenchHelpers
     // Chosen, not derived: the step a turn takes, so each one brings a different side of the case into view.
     private const float ScrewSearchTurn = 90;
 
-    private const float CircleDegrees = 360;
+    // A triangle of a mesh's face list is this many vertices.
+    private const int VerticesPerTriangle = 3;
+
+    /// <summary>The degrees in a full turn.</summary>
+    public const float CircleDegrees = 360;
 
     /// <summary>
     /// The longest a cover trip is waited for: the eye easing out (<see cref="OrbitView.EaseSeconds"/>), the cover's
@@ -132,9 +136,15 @@ internal static class BenchHelpers
         foreach (var mesh in meshes)
         {
             var faces = mesh.Mesh.GetFaces();
-            for (var i = 0; i + 2 < faces.Length; i += 3)
+            for (var i = 0; i + VerticesPerTriangle <= faces.Length; i += VerticesPerTriangle)
             {
-                centres.Add(mesh.GlobalTransform * ((faces[i] + faces[i + 1] + faces[i + 2]) / 3f));
+                var sum = Vector3.Zero;
+                for (var corner = 0; corner < VerticesPerTriangle; corner++)
+                {
+                    sum += faces[i + corner];
+                }
+
+                centres.Add(mesh.GlobalTransform * (sum / VerticesPerTriangle));
             }
         }
 
@@ -144,7 +154,7 @@ internal static class BenchHelpers
     /// <summary>Clicks the middle of <paramref name="control"/> with the left button.</summary>
     public static async Task Click(ISceneRunner runner, Control control)
     {
-        runner.SetMousePosition(control.GlobalPosition + (control.Size / 2));
+        runner.SetMousePosition(control.GetGlobalRect().GetCenter());
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
         runner.SimulateMouseButtonRelease(MouseButton.Left);
@@ -193,6 +203,20 @@ internal static class BenchHelpers
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Lets one full hold's time pass, for a test that holds a button where nothing is to be seen to happen (so there
+    /// is no event to wait for): the time is the game's own hold setting, and the wait ends in <see cref="Wait.Until"/>.
+    /// </summary>
+    /// <param name="runner">The scene runner whose scene is left to run.</param>
+    /// <param name="what">What the time is for, named should the wait fail.</param>
+    /// <returns>The task that ends once the hold's time has passed.</returns>
+    public static async Task PassHold(ISceneRunner runner, string what)
+    {
+        var seconds = Bench.HoldSeconds();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await Wait.Until(runner, () => clock.Elapsed.TotalSeconds >= seconds, TestTimings.Beyond(seconds), what);
     }
 
     /// <summary>Chooses the screwdriver by clicking its button.</summary>

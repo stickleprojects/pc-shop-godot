@@ -8,6 +8,7 @@ using PcShop.Core;
 using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
+using static PcShop.Tests.BenchPoints;
 
 namespace PcShop.Tests;
 
@@ -18,6 +19,57 @@ public class CoverTest
 {
     private static readonly Vector3 Outward = new(0, 0, -1);
 
+    // Chosen, not derived: the distance along the rails, in metres, that the pointer's direction on screen is measured over.
+    private const float ProbeMetres = 0.1f;
+
+    // Chosen, not derived: the fewest pixels a metre of slide may count for on screen. Seen end-on the rails shrink to
+    // almost nothing, and a drag scaled by that would never move the pointer.
+    private const double MinPixelsPerMetre = 60;
+
+    // Chosen, not derived: how far the pointer moves between two mouse events of a drag, in metres of slide, small
+    // enough that the cover follows each step.
+    private const double DragStepMetres = 0.03;
+
+    // Chosen, not derived: how far the pointer moves in the first move of a drag on a locked cover, in pixels, enough to start the shake.
+    private const float FirstMovePixels = 20;
+
+    // Chosen, not derived: a slide, in metres, that a free cover would follow, tried on a locked one.
+    private const double LockedDragMetres = 0.3;
+
+    // Chosen, not derived: a slide that stops short of the end of the rails (the cover is not aside), in metres.
+    private const double ShortSlideMetres = 0.2;
+
+    // Chosen, not derived: how far past the end of the rails a pull goes, in metres, so it counts as setting the cover aside.
+    private const double OverPullMetres = 0.5;
+
+    // The cover follows the pointer to within this, in metres: the pointer moves in whole pixels.
+    private const double FollowTolerance = 0.01;
+
+    // The share of a full hold that leaves a screw still in the case.
+    private const double PartialHoldShare = 0.5;
+
+    // Chosen, not derived: a turn that brings the cover's length across the frame, and turns before and after the cover is fetched.
+    private const float CoverAcrossTurnDegrees = 90;
+    private const float TurnAwayDegrees = 70;
+    private const float TurnOnDegrees = 50;
+    private const float TurnBeforeFetchDegrees = 40;
+
+    // The longest the click may be, in seconds: it is a short sound, not a clip.
+    private const double ClickMaxSeconds = 1.0;
+
+    // A box has eight corners.
+    private const int BoxCorners = 8;
+
+    // Chosen, not derived: the lowest the standing cover may be, in metres, to count as upright against the wall.
+    private const float StandingHeightMetres = 0.2f;
+
+    // Chosen, not derived: how far the cover's corners must be from the wall's front where it starts, in metres.
+    private const float WallClearanceMetres = 0.1f;
+
+    // Chosen, not derived: how far the turntable turns between the yaws the wall test tries, and how many samples it takes along the trip.
+    private const int YawStepDegrees = 15;
+    private const int TripSamples = 20;
+
     private static CoverView CoverOf(ISceneRunner runner) => BenchOf(runner).CoverControl;
 
     // Every screw out and in the tray, as holding each for a full second does (ScrewsTest holds them for real).
@@ -26,12 +78,13 @@ public class CoverTest
         foreach (var screw in Screws(runner))
         {
             var view = ScrewView.Of(screw)!;
-            view.State.Hold(10);
+            view.State.Hold(ScrewState.MaxHoldSeconds);
             view.Apply();
         }
 
         // each screw falls into the tray, and the count goes up as it lands
-        await runner.AwaitMillis(600);
+        var screws = Screws(runner).Count;
+        await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == screws, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "every screw to land in the tray");
     }
 
     // The pointer's step, in frame pixels, for a slide of one metre along the rails at the cover's place now (as the eye sees them).
@@ -42,8 +95,8 @@ public class CoverTest
         var origin = body.ToGlobal(Outward * (float)CoverOf(runner).State.Position);
         var rails = body.GlobalBasis * Outward;
         var a = camera.UnprojectPosition(origin);
-        var b = camera.UnprojectPosition(origin + (rails * 0.1f));
-        return ((b - a).Normalized(), System.Math.Max((b - a).Length() / 0.1, 60));
+        var b = camera.UnprojectPosition(origin + (rails * ProbeMetres));
+        return ((b - a).Normalized(), System.Math.Max((b - a).Length() / ProbeMetres, MinPixelsPerMetre));
     }
 
     // Presses on the cover, moves the pointer as far as it takes to slide the cover by <metres> (back is positive), and lets go.
@@ -51,14 +104,15 @@ public class CoverTest
     {
         runner.SimulateMouseMove(pressAt);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        var steps = (int)System.Math.Ceiling(System.Math.Abs(metres) / 0.03);
+        var steps = (int)System.Math.Ceiling(System.Math.Abs(metres) / DragStepMetres);
         var at = pressAt;
         for (var i = 0; i < steps; i++)
         {
             var (direction, pixelsPerMetre) = RailsOnScreen(runner);
+            // steps is at least 1 inside the loop, so the division is safe
             at += direction * (float)(pixelsPerMetre * metres / steps);
             runner.SimulateMouseMove(at);
             await runner.AwaitInputProcessed();
@@ -71,9 +125,9 @@ public class CoverTest
     // Turns the case until the cover shows its length across the frame (the rails go sideways on screen), then returns a point on the cover.
     private static async Task<Vector2> ShowCover(ISceneRunner runner)
     {
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = CoverOf(runner).Cover;
-        await TurnBy(runner, 90);
+        await TurnBy(runner, CoverAcrossTurnDegrees);
         var at = await ShowScrew(runner, cover);
         AssertThat(at is not null).IsTrue();
         return at!.Value;
@@ -98,7 +152,7 @@ public class CoverTest
             },
             CoverTripTimeout,
             "the cover's trip to end");
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         return atTravel;
     }
 
@@ -106,7 +160,7 @@ public class CoverTest
     private static async Task TakeCoverToBackground(ISceneRunner runner, Vector2 at)
     {
         await TakeScrewsOut(runner);
-        await DragCover(runner, at, 1.0);
+        await DragCover(runner, at, PastTheEnd(CoverOf(runner)));
         AssertThat(CoverOf(runner).State.IsAside).IsTrue();
         await AwaitTrip(runner);
         AssertThat(CoverOf(runner).Trip.CanFetch).IsTrue();
@@ -123,13 +177,16 @@ public class CoverTest
         return await AwaitTrip(runner);
     }
 
+    // A slide, from the closed cover, that goes beyond the end of the rails.
+    private static double PastTheEnd(CoverView cover) => cover.State.Travel + OverPullMetres;
+
     private static Transform3D BackgroundPoint(ISceneRunner runner) =>
-        ((Node3D)BenchOf(runner).FindChild(ModelNames.ToGodotName("place.cover_background"), true, false)).GlobalTransform;
+        Nodes.Find<Node3D>(BenchOf(runner), ModelNames.ToGodotName("place.cover_background")).GlobalTransform;
 
     private static Aabb CaseOnlyBox(ISceneRunner runner)
     {
         var body = BenchOf(runner).CaseBody;
-        var meshes = body.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>()
+        var meshes = Nodes.FindAll<MeshInstance3D>(body, "*")
             .Where(m => !CoverOf(runner).Cover.IsAncestorOf(m) && !m.GetParent().IsInGroup(Bench.ScrewGroup) && !m.IsInGroup(ScrewView.HoleGroup)
                 && Screws(runner).All(s => !s.IsAncestorOf(m)))
             .ToList();
@@ -141,6 +198,10 @@ public class CoverTest
 
         return box;
     }
+
+    // Waits for the cover's shake to end.
+    private static Task ShakeEnd(CoverView cover, ISceneRunner runner) =>
+        Wait.Until(runner, () => !cover.IsShaking, TestTimings.Beyond(CoverView.ShakeSeconds), "the cover's shake to end");
 
     [TestCase]
     public async Task While_a_screw_is_in_a_drag_on_the_cover_shakes_it_and_clicks_but_does_not_move_it()
@@ -155,35 +216,35 @@ public class CoverTest
         // the first move of a drag along the rails starts the shake and the click
         runner.SimulateMouseMove(at);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        runner.SimulateMouseMove(at + (RailsOnScreen(runner).Direction * 20));
+        runner.SimulateMouseMove(at + (RailsOnScreen(runner).Direction * FirstMovePixels));
         await runner.AwaitInputProcessed();
         AssertThat(cover.IsShaking).IsTrue();
         AssertThat(cover.Click.Playing).IsTrue();
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        await runner.AwaitMillis(450);
-        AssertThat(cover.IsShaking).IsFalse();
+        await ShakeEnd(cover, runner);
+        var shakesAfterFirstMove = cover.ShakeCount;
+        AssertThat(shakesAfterFirstMove).IsEqual(1);
 
         // and the whole drag, back and further back
-        await DragCover(runner, at, 0.3);
+        await DragCover(runner, at, LockedDragMetres);
 
         AssertThat(cover.State.Position).IsEqual(0.0);
         AssertThat(cover.State.IsClosed).IsTrue();
         AssertThat(cover.ShakeCount).IsGreater(0);
         AssertThat(cover.IsShaking).IsTrue();
         AssertThat(cover.ClickCount).IsEqual(cover.ShakeCount);
-        AssertThat(cover.ShakeCount).IsEqual(2);
+        AssertThat(cover.ShakeCount).IsEqual(shakesAfterFirstMove + 1);
         AssertThat(cover.Click.Stream is not null).IsTrue();
         // shaking is a movement of the cover's own, so the net position along the rails is what it was
-        AssertThat(cover.Cover.Position.Z).IsEqualApprox(home.Z, 0.0001f);
+        AssertThat(cover.Cover.Position.Z).IsEqualApprox(home.Z, Tolerances.Unmoved);
         // and a press on the cover does not turn the view
         AssertThat(CameraOf(runner).View!.Yaw).IsEqual(yaw);
 
-        await runner.AwaitMillis(450);
-        AssertThat(cover.IsShaking).IsFalse();
+        await ShakeEnd(cover, runner);
         AssertThat(cover.Cover.Position).IsEqual(home);
     }
 
@@ -196,12 +257,12 @@ public class CoverTest
         var screws = Screws(runner);
         foreach (var screw in screws.Skip(1))
         {
-            ScrewView.Of(screw)!.State.Hold(10);
+            ScrewView.Of(screw)!.State.Hold(ScrewState.MaxHoldSeconds);
         }
 
         // the last one is half undone: still in
-        ScrewView.Of(screws[0])!.State.Hold(0.5);
-        await DragCover(runner, at, 0.3);
+        ScrewView.Of(screws[0])!.State.Hold(Bench.HoldSeconds() * PartialHoldShare);
+        await DragCover(runner, at, LockedDragMetres);
         AssertThat(cover.State.Position).IsEqual(0.0);
         AssertThat(cover.ShakeCount).IsEqual(1);
     }
@@ -213,22 +274,22 @@ public class CoverTest
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         await TakeScrewsOut(runner);
-        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(5);
+        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(Screws(runner).Count);
 
-        await DragCover(runner, at, 0.2);
-        AssertThat(cover.State.Position).IsEqualApprox(0.2, 0.01);
+        await DragCover(runner, at, ShortSlideMetres);
+        AssertThat(cover.State.Position).IsEqualApprox(ShortSlideMetres, FollowTolerance);
         AssertThat(cover.State.IsAside).IsFalse();
         AssertThat(cover.Trip.Running).IsFalse();
-        AssertThat(cover.Cover.Position.Z).IsEqualApprox(-(float)cover.State.Position, 0.0005f);
+        AssertThat(cover.Cover.Position.Z).IsEqualApprox(-(float)cover.State.Position, Tolerances.Computed);
         AssertThat(cover.ShakeCount).IsEqual(0);
         // still overlapping the case at this point: it is on its rails
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(MeshBox(cover.Cover).Intersects(CaseOnlyBox(runner))).IsTrue();
 
         // the press moves with the cover: take it again where it is, and pull on past the end of the rails
         var again = await ShowScrew(runner, cover.Cover);
         AssertThat(again is not null).IsTrue();
-        await DragCover(runner, again!.Value, 0.6);
+        await DragCover(runner, again!.Value, PastTheEnd(cover) - cover.State.Position);
         AssertThat(cover.State.IsAside).IsTrue();
         AssertThat(cover.Trip.Running).IsTrue();
         await AwaitTrip(runner);
@@ -236,16 +297,16 @@ public class CoverTest
         // it is where the bench's place.cover_background point says, off the turntable, and no longer overlaps the case
         var bench = BenchOf(runner);
         var point = BackgroundPoint(runner);
-        var origin = (Node3D)bench.FindChild(ModelNames.ToGodotName("case_origin"), true, false);
+        var origin = Nodes.Find<Node3D>(bench, ModelNames.ToGodotName("case_origin"));
         AssertThat(cover.Cover.GetParent()).IsEqual(bench.Stage);
-        AssertThat(cover.Cover.GlobalPosition.DistanceTo(point.Origin)).IsLess(0.001f);
+        AssertThat(cover.Cover.GlobalPosition.DistanceTo(point.Origin)).IsLess(Tolerances.Placed);
         AssertThat(MeshBox(cover.Cover).Intersects(CaseOnlyBox(runner))).IsFalse();
         // it stands on the bench's top, at the bench's height, leaning against the wall at the back and not through it
         var box = MeshBox(cover.Cover);
-        AssertThat(box.Position.Y).IsEqualApprox(origin.GlobalPosition.Y, 0.001f);
-        var wall = (Node3D)bench.FindChild("backdrop", true, false)!;
-        AssertThat(box.Position.Z).IsGreaterEqual(MeshBox(wall).End.Z - 0.001f);
-        AssertThat(box.Size.Y).IsGreater(0.2f);
+        AssertThat(box.Position.Y).IsEqualApprox(origin.GlobalPosition.Y, Tolerances.Placed);
+        var wall = Nodes.Find<Node3D>(bench, "backdrop");
+        AssertThat(box.Position.Z).IsGreaterEqual(MeshBox(wall).End.Z - Tolerances.Placed);
+        AssertThat(box.Size.Y).IsGreater(StandingHeightMetres);
 
         // behind the case as the eye sees it: further from the camera than the case
         var camera = CameraOf(runner);
@@ -254,12 +315,12 @@ public class CoverTest
         // and the whole of it can be seen at the whole-bench zoom, at the player's own yaw
         await ZoomOutFully(runner);
         var seen = MeshBox(cover.Cover);
-        for (var i = 0; i < 8; i++)
+        for (var i = 0; i < BoxCorners; i++)
         {
             var corner = camera.UnprojectPosition(seen.GetEndpoint(i));
             AssertThat(camera.IsPositionBehind(seen.GetEndpoint(i))).IsFalse();
-            AssertThat(corner.X).IsBetween(0f, 640f);
-            AssertThat(corner.Y).IsBetween(0f, 480f);
+            AssertThat(corner.X).IsBetween(0f, TestFrames.Width);
+            AssertThat(corner.Y).IsBetween(0f, TestFrames.Height);
         }
     }
 
@@ -267,20 +328,20 @@ public class CoverTest
     public async Task The_cover_stays_clear_of_the_backdrop_wall_at_its_slide_off_place_and_all_along_its_trip_at_any_yaw()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
         var view = CoverOf(runner);
-        var wall = (Node3D)bench.FindChild("backdrop", true, false)!;
+        var wall = Nodes.Find<Node3D>(bench, "backdrop");
         // the wall's front face, the side towards the case (the glTF's +y is -z here)
         var front = MeshBox(wall).End.Z;
 
         // the cover's corners in its own frame, as it sits now
         var toLocal = view.Cover.GlobalTransform.AffineInverse();
         var corners = new List<Vector3>();
-        foreach (var mesh in view.Cover.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(view.Cover, "*"))
         {
             var box = mesh.GlobalTransform * mesh.GetAabb();
-            for (var i = 0; i < 8; i++)
+            for (var i = 0; i < BoxCorners; i++)
             {
                 corners.Add(toLocal * box.GetEndpoint(i));
             }
@@ -288,12 +349,12 @@ public class CoverTest
 
         var slideOff = float.MaxValue;
         var trip = float.MaxValue;
-        for (var degrees = 0; degrees < 360; degrees += 15)
+        for (var degrees = 0; degrees < CircleDegrees; degrees += YawStepDegrees)
         {
             bench.Turntable.Rotation = new Vector3(0, Mathf.DegToRad(degrees), 0);
-            for (var step = 0; step <= 20; step++)
+            for (var step = 0; step <= TripSamples; step++)
             {
-                var pose = view.TripPose(toBackground: true, step / 20f);
+                var pose = view.TripPose(toBackground: true, step / (float)TripSamples);
                 var nearest = corners.Min(c => (pose * c).Z) - front;
                 trip = Mathf.Min(trip, nearest);
                 if (step == 0)
@@ -304,8 +365,8 @@ public class CoverTest
         }
 
         GD.Print($"cover to wall: slide-off place {slideOff:F3} m, whole trip {trip:F3} m");
-        // clear of the wall with a margin where it starts, and never through it on the way (it ends 1 cm short, leaning on it)
-        AssertThat(slideOff).IsGreater(0.1f);
+        // clear of the wall with a margin where it starts, and never through it on the way (it ends short of it, leaning on it)
+        AssertThat(slideOff).IsGreater(WallClearanceMetres);
         AssertThat(trip).IsGreater(0f);
     }
 
@@ -320,7 +381,7 @@ public class CoverTest
         var before = camera.View!.Distance;
         AssertThat(before).IsLess(camera.View.Limits.ZoomOut);
 
-        await DragCover(runner, at, 1.0);
+        await DragCover(runner, at, PastTheEnd(cover));
         AssertThat(cover.State.IsAside).IsTrue();
         AssertThat(cover.Trip.Running).IsTrue();
         AssertThat(cover.Trip.ToBackground).IsTrue();
@@ -330,10 +391,10 @@ public class CoverTest
 
         // the eye was all the way out when the cover set off, and is back where the player had it
         AssertThat(atTravel).IsEqual(camera.View.Limits.ZoomOut);
-        AssertThat(camera.View.Distance).IsEqualApprox(before, 0.0001);
+        AssertThat(camera.View.Distance).IsEqualApprox(before, Tolerances.Unmoved);
         AssertThat(camera.View.IsEasing).IsFalse();
         AssertThat(cover.Cover.GetParent()).IsEqual(BenchOf(runner).Stage);
-        AssertThat(cover.Cover.GlobalTransform.Origin.DistanceTo(BackgroundPoint(runner).Origin)).IsLess(0.001f);
+        AssertThat(cover.Cover.GlobalTransform.Origin.DistanceTo(BackgroundPoint(runner).Origin)).IsLess(Tolerances.Placed);
     }
 
     [TestCase]
@@ -344,7 +405,7 @@ public class CoverTest
         var cover = CoverOf(runner);
         var camera = CameraOf(runner);
         await TakeScrewsOut(runner);
-        await DragCover(runner, at, 1.0);
+        await DragCover(runner, at, PastTheEnd(cover));
         AssertThat(cover.Trip.Running).IsTrue();
 
         runner.SimulateMouseButtonPress(MouseButton.WheelUp);
@@ -353,7 +414,7 @@ public class CoverTest
         await AwaitTrip(runner);
 
         // the player's zoom stands: the eye is not pulled back to where it was
-        AssertThat(camera.View.Distance).IsEqualApprox(zoomed, 0.0001);
+        AssertThat(camera.View.Distance).IsEqualApprox(zoomed, Tolerances.Unmoved);
         AssertThat(cover.Cover.GetParent()).IsEqual(BenchOf(runner).Stage);
     }
 
@@ -365,19 +426,19 @@ public class CoverTest
         var cover = CoverOf(runner);
         var bench = BenchOf(runner);
         await TakeCoverToBackground(runner, at);
-        var benchModel = (Node3D)runner.FindChild("BenchModel");
+        var benchModel = Nodes.Find<Node3D>(runner, "BenchModel");
         var lid = cover.Cover.GlobalTransform;
         var benchBefore = benchModel.GlobalTransform;
         var caseBefore = bench.CaseBody.GlobalTransform;
         var cameraBefore = CameraOf(runner).GlobalPosition;
 
-        await TurnBy(runner, 70);
-        await TurnBy(runner, 50);
+        await TurnBy(runner, TurnAwayDegrees);
+        await TurnBy(runner, TurnOnDegrees);
 
         AssertThat(bench.CaseBody.GlobalTransform).IsNotEqual(caseBefore);
         AssertThat(cover.Cover.GlobalTransform).IsEqual(lid);
         AssertThat(benchModel.GlobalTransform).IsEqual(benchBefore);
-        AssertThat(CameraOf(runner).GlobalPosition.DistanceTo(cameraBefore)).IsLess(0.0001f);
+        AssertThat(CameraOf(runner).GlobalPosition.DistanceTo(cameraBefore)).IsLess(Tolerances.Unmoved);
     }
 
     [TestCase]
@@ -396,7 +457,7 @@ public class CoverTest
         AssertThat(label).IsEqual("Cover");
         runner.SimulateMouseMove(found.Value);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         AssertThat(HudOf(runner).LabelVisible).IsTrue();
         AssertThat(HudOf(runner).LabelText.Text).IsEqual("Cover");
     }
@@ -411,7 +472,7 @@ public class CoverTest
         var body = BenchOf(runner).CaseBody;
         await TakeCoverToBackground(runner, at);
         await ZoomOutFully(runner);
-        await TurnBy(runner, 40);
+        await TurnBy(runner, TurnBeforeFetchDegrees);
         var before = camera.View!.Distance;
         var zoomedOut = before == camera.View.Limits.ZoomOut;
         AssertThat(zoomedOut).IsTrue();
@@ -424,15 +485,15 @@ public class CoverTest
         var atTravel = await FetchCover(runner);
 
         AssertThat(atTravel).IsEqual(camera.View.Limits.ZoomOut);
-        AssertThat(camera.View.Distance).IsEqualApprox(before, 0.0001);
+        AssertThat(camera.View.Distance).IsEqualApprox(before, Tolerances.Unmoved);
         AssertThat(cover.Trip.Detached).IsFalse();
         AssertThat(cover.State.IsAside).IsTrue();
         AssertThat(cover.Cover.GetParent()).IsEqual(body);
         // at its slide-off place on the rails' line, turned with the case as it is now
         var slide = body.ToGlobal(Outward * (float)cover.State.Travel);
-        AssertThat(cover.Cover.GlobalPosition.DistanceTo(slide)).IsLess(0.001f);
-        AssertThat((cover.Cover.GlobalBasis.X - body.GlobalBasis.X).Length()).IsLess(0.001f);
-        AssertThat((cover.Cover.GlobalBasis.Y - body.GlobalBasis.Y).Length()).IsLess(0.001f);
+        AssertThat(cover.Cover.GlobalPosition.DistanceTo(slide)).IsLess(Tolerances.Placed);
+        AssertThat((cover.Cover.GlobalBasis.X - body.GlobalBasis.X).Length()).IsLess(Tolerances.Placed);
+        AssertThat((cover.Cover.GlobalBasis.Y - body.GlobalBasis.Y).Length()).IsLess(Tolerances.Placed);
         AssertThat(cover.State.Position).IsEqual(cover.State.Travel);
     }
 
@@ -460,8 +521,8 @@ public class CoverTest
         var cover = CoverOf(runner);
         await TakeCoverToBackground(runner, at);
 
-        await Drag(runner, MouseButton.Left, new Vector2(4, 475), new Vector2(4, 475));
-        await runner.AwaitMillis(200);
+        await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
 
         AssertThat(cover.Trip.Running).IsFalse();
         AssertThat(cover.Trip.CanFetch).IsTrue();
@@ -471,9 +532,9 @@ public class CoverTest
     public async Task The_cover_travel_is_the_models_data()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = CoverOf(runner);
-        var node = new[] { cover.Cover }.Concat(cover.Cover.FindChildren("*", "Node3D", true, false).Cast<Node3D>())
+        var node = new[] { cover.Cover }.Concat(Nodes.FindAll<Node3D>(cover.Cover, "*"))
             .First(n => ModelData.ParseCoverTravel(ModelExtras.Of(n)).IsValid);
         AssertThat(cover.State.Travel).IsEqual(ModelData.ParseCoverTravel(ModelExtras.Of(node)).Value);
     }
@@ -486,9 +547,8 @@ public class CoverTest
         var cover = CoverOf(runner);
         await TakeCoverToBackground(runner, at);
         var tray = HudOf(runner).Tray;
-        AssertThat(tray.Tray.Count).IsEqual(5);
-        var holes = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().ToList();
-        AssertThat(holes.Count).IsEqual(5);
+        var holes = Nodes.InGroup<Node3D>(runner.Scene(), ScrewView.HoleGroup).ToList();
+        AssertThat(tray.Tray.Count).IsEqual(holes.Count);
         // with the cover off there is nothing to screw into
         AssertThat(holes.Any(h => h.Visible)).IsFalse();
 
@@ -498,32 +558,31 @@ public class CoverTest
         var aside = await ShowScrew(runner, cover.Cover);
         AssertThat(aside is not null).IsTrue();
         await DragCover(runner, aside!.Value, -1.0);
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(cover.State.IsClosed).IsTrue();
         AssertThat(cover.State.IsAside).IsFalse();
-        AssertThat(cover.Cover.Position.Length()).IsLess(0.0005f);
+        AssertThat(cover.Cover.Position.Length()).IsLess(Tolerances.Computed);
         AssertThat(holes.All(h => h.Visible)).IsTrue();
-        AssertThat(tray.Tray.Count).IsEqual(5);
+        AssertThat(tray.Tray.Count).IsEqual(holes.Count);
 
         await ChooseScrewdriver(runner);
-        for (var n = 5; n > 0; n--)
+        for (var n = holes.Count; n > 0; n--)
         {
             var hole = holes.First(h => ScrewView.OfHole(h)!.State.IsOut);
             var found = await ShowScrew(runner, hole);
             AssertThat(found is not null).IsTrue();
             runner.SimulateMouseMove(found!.Value);
             await runner.AwaitInputProcessed();
-            await runner.SimulateFrames(2);
+            await runner.SimulateFrames(TestFrames.SettleFrames);
             runner.SimulateMouseButtonPress(MouseButton.Left);
             await runner.AwaitInputProcessed();
-            await runner.AwaitMillis(400);
+            var holeView = ScrewView.OfHole(hole)!;
+            await Wait.Until(runner, () => holeView.State.IsRefitting, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to start winding in");
             // still out of the case, the tray not yet down, the screw winding in
-            AssertThat(ScrewView.OfHole(hole)!.State.IsRefitting).IsTrue();
             AssertThat(tray.Tray.Count).IsEqual(n);
-            await runner.AwaitMillis(900);
+            await Wait.Until(runner, () => tray.Tray.Count == n - 1, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to go back and leave the tray");
             runner.SimulateMouseButtonRelease(MouseButton.Left);
             await runner.AwaitInputProcessed();
-            AssertThat(tray.Tray.Count).IsEqual(n - 1);
             AssertThat(ScrewView.OfHole(hole)!.State.IsOut).IsFalse();
             AssertThat(ScrewView.OfHole(hole)!.Screw.Visible).IsTrue();
             AssertThat(hole.Visible).IsFalse();
@@ -536,7 +595,7 @@ public class CoverTest
         AssertThat(cover.State.IsClosed).IsTrue();
         var shakes = cover.ShakeCount;
         var again = await ShowScrew(runner, cover.Cover);
-        await DragCover(runner, again!.Value, 0.3);
+        await DragCover(runner, again!.Value, LockedDragMetres);
         AssertThat(cover.State.Position).IsEqual(0.0);
         AssertThat(cover.ShakeCount).IsGreater(shakes);
     }
@@ -545,37 +604,37 @@ public class CoverTest
     public async Task Letting_go_of_a_put_back_early_leaves_the_hole_empty_and_the_tray_as_it_was()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeScrewsOut(runner);
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         await ChooseScrewdriver(runner);
-        var hole = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().First();
+        var hole = Nodes.InGroup<Node3D>(runner.Scene(), ScrewView.HoleGroup)[0];
         var found = await ShowScrew(runner, hole);
         AssertThat(found is not null).IsTrue();
         runner.SimulateMouseMove(found!.Value);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        await runner.AwaitMillis(400);
+        var view = ScrewView.OfHole(hole)!;
+        await Wait.Until(runner, () => view.State.IsRefitting, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to start winding in");
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
 
-        var view = ScrewView.OfHole(hole)!;
         AssertThat(view.State.IsOut).IsTrue();
         AssertThat(view.State.IsRefitting).IsFalse();
         AssertThat(view.Screw.Visible).IsFalse();
-        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(5);
+        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(Screws(runner).Count);
     }
 
     [TestCase]
     public async Task Holding_on_an_empty_hole_with_an_empty_tray_does_nothing()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeScrewsOut(runner);
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         var tray = HudOf(runner).Tray.Tray;
         while (tray.TryTake())
         {
@@ -583,15 +642,15 @@ public class CoverTest
 
         AssertThat(tray.Count).IsEqual(0);
         await ChooseScrewdriver(runner);
-        var hole = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().First();
+        var hole = Nodes.InGroup<Node3D>(runner.Scene(), ScrewView.HoleGroup)[0];
         var found = await ShowScrew(runner, hole);
         AssertThat(found is not null).IsTrue();
         runner.SimulateMouseMove(found!.Value);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        await runner.AwaitMillis(1300);
+        await PassHold(runner, "a full hold on a hole, with nothing in the tray to put back");
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
 
@@ -606,21 +665,21 @@ public class CoverTest
     public async Task With_no_tool_chosen_holding_on_an_empty_hole_does_nothing()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeScrewsOut(runner);
-        await runner.SimulateFrames(2);
-        var hole = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().First();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var hole = Nodes.InGroup<Node3D>(runner.Scene(), ScrewView.HoleGroup)[0];
         var found = await ShowScrew(runner, hole);
         AssertThat(found is not null).IsTrue();
         runner.SimulateMouseMove(found!.Value);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        await runner.AwaitMillis(1300);
+        await PassHold(runner, "a full hold on a hole with no tool chosen");
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(5);
+        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(Screws(runner).Count);
         AssertThat(ScrewView.OfHole(hole)!.State.IsOut).IsTrue();
     }
 
@@ -629,7 +688,7 @@ public class CoverTest
     {
         var stream = GD.Load<AudioStream>(CoverView.ClickPath);
         AssertThat(stream is not null).IsTrue();
-        AssertThat(stream!.GetLength()).IsLess(1.0);
+        AssertThat(stream!.GetLength()).IsLess(ClickMaxSeconds);
         AssertThat(stream.GetLength()).IsGreater(0.0);
 
         var readme = File.ReadAllText(ProjectSettings.GlobalizePath("res://assets/sounds/README.md"));
