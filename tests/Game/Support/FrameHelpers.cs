@@ -29,6 +29,7 @@ internal static class FrameHelpers
         return image;
     }
 
+    /// <summary>Writes <paramref name="image"/> as <paramref name="name"/> in <see cref="ReportsDir"/>, where CI uploads it.</summary>
     public static void Save(Image image, string name)
     {
         var dir = ProjectSettings.GlobalizePath(ReportsDir);
@@ -53,6 +54,7 @@ internal static class FrameHelpers
         return colours;
     }
 
+    /// <summary>The colour packed as 0xRRGGBB.</summary>
     public static int Pack(Color c) => (c.R8 << 16) | (c.G8 << 8) | c.B8;
 
     /// <summary>How light a pixel is, 0 to 255 (the usual weighting of red, green and blue).</summary>
