@@ -63,7 +63,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M3. Core: cover, picking and screwdriver logic
 
-- **Status:** in progress
+- **Status:** done (pending the PR)
 - **Goal:** CoverView's decisions, lift and shake, PartPicker's countdown, hover and nearest hit (with the zero `LengthSquared` guard), and Screwdriver's state machine live in `src/Core` with xUnit tests and allowlisted Godot types; the Game classes only wire them.
 - **Plan steps:** 3 (CoverView, PartPicker, Screwdriver)
 - **Acceptance criteria:** AC13, AC14, AC24, AC29 (partial: these three)
@@ -75,7 +75,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - the PR's CI passes, then the PR merges
 - **Notes:**
   - Paused for CPU (coordinator, 14 Dec 2026) after 8 commits, each building and passing `make lint`; Core tests for each pass (single `dotnet test --filter` runs). Done and pushed: CoverShake (Core, tests, CoverView uses it); `CoverSequence.Lift` and `LiftMetres`; `RailProjection`; `PrimeCountdown`; `RayBox.Hits(Vector3, Vector3, Aabb)`; `RayBox.Distance` (zero direction and non-positive scale give null, R18) and `RayBox.Nearer`, used by PartPicker's `RayDistance`.
-  - Still to do: `PartPicking.Resolve` (pointer free, pinned label: Clear, Pinned or Pick) used by `PartPicker.Refresh`; `ScrewdriverState` (classify a press: Ignore, Unscrew or Refit; Begin, Release cancelling a refit, Advance returning true when the hold ends) used by `Screwdriver`; then the Done when: `make test-tools`, `make validate`, `heavy make test`, `env -u GODOT -u GODOT_BIN make coverage` (Core at least 100% lines and 97% branches; not yet run for the new types), `heavy make frames`.
+  - Finished 14 Dec 2026: PartPicking.Resolve and ScrewdriverState done; Done when passes up to the PR (Core 100% lines, 97.72% branches; headless import left the .cs.uid files unchanged). Earlier plan was: `PartPicking.Resolve` (pointer free, pinned label: Clear, Pinned or Pick) used by `PartPicker.Refresh`; `ScrewdriverState` (classify a press: Ignore, Unscrew or Refit; Begin, Release cancelling a refit, Advance returning true when the hold ends) used by `Screwdriver`; then the Done when: `make test-tools`, `make validate`, `heavy make test`, `env -u GODOT -u GODOT_BIN make coverage` (Core at least 100% lines and 97% branches; not yet run for the new types), `heavy make frames`.
   - New `.cs.uid` files were written by hand (random ids in Godot's alphabet); a headless import in the final run should leave them unchanged, else commit what it rewrites.
 
 ### M4. Core: the rest of src/Game, and src/ named
@@ -154,3 +154,4 @@ None.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answer to each question.
 - 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
 - 14 Dec 2026: M3 paused for CPU after eight commits (1dc03f4 the last); PartPicking.Resolve and ScrewdriverState remain.
+- 14 Dec 2026: M3 built; `make lint`, `make test-tools`, `make validate`, `heavy make test`, `make coverage` and `heavy make frames` pass.
