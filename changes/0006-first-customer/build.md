@@ -11,24 +11,20 @@ before starting its own milestone. -->
 - **Coverage:** `make coverage`, run by `make test` (and so by `make local-check` and `make check`); Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than its figures on `origin/main` when each milestone starts (plan.md, Verification: "Core coverage stays at or above its current line and branch figures"); analyzer (`tests/Analyzers`): 90% lines, 80% branches, unchanged by this change. `tools/tone_check` (M4) is a console tool on Core's `ToneEnvelope`, whose logic is covered in Core; the tool itself is checked by `make audio`'s passing run and its silent self-test. `src/Game` has no line coverage (plan.md Descopes, approved).
 - **First demo:** after M2: the bench case shows the 386 AT badge, the big red rocker and the VGA card's bracket at the back, and the monitor and card models open in Godot. After M3 the game starts at the ticket and Accept puts the machine on the bench: the first playable step.
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 14 Dec 2026 ("approved, go with your recommendations")
 
 ## Questions before approval
 
-1. **Running M1 and M2 at the same time.** M1 (Core and data) and M2 (assets) share no files. Options:
-   - **(Recommended)** Build them in parallel: M1 here on `build/0006-first-customer`, M2 in a second worktree on `build/0006-first-customer-m2`, each with its own PR. Both are light on CPU except M2's one Blender run and its in-engine `AssetsTest`, which go through `heavy`. M3 starts once both have merged.
-   - In turn, M1 then M2, in this worktree. Slower, and uses one heavy slot at most.
-2. **What M3 waits for in 0005.** The handoff says the hooks in `Screwdriver`, `CoverView` and `Bench` wait for 0005 M3 (#35). 0005 M4 (no branch yet) also moves the logic out of `Bench`, `Hud` and `ScrewView`, which 0006 M3 (`Bench.cs` Accept flow, `hud.tscn`), M4 (`PauseMenu`, `CoverView`) and M5 (`ScrewView`/`ScrewState`, `Screwdriver`) all touch. Options:
-   - **(Recommended)** Start M3 once 0005 M3 has merged, keeping 0006's code in new files, and agree with the "0005 coding standards" session before each 0006 milestone edits `Bench.cs`, `Hud` or `ScrewView` while 0005 M4 is open: whichever PR merges second merges main and resolves. No waiting on M4 unless the two sessions find they collide.
-   - Wait for 0005 M4 to merge as well before 0006 M3. No conflicts, but M3 to M6 may sit idle for a while.
-3. **Frame references for the new frame suites** (`PanelsFramesTest` in M3, `MonitorFramesTest` in M4). Plan.md's checks are measured properties (glyph height at least 8 px, contrast at least 4.5:1, more than one colour on the screen), not reference images. Reading: these suites assert the measured properties only, and add no reference image, so nothing is taken from a local GPU (CLAUDE.md). Existing frame suites whose view changes when the accepted bench shows the monitor (plan.md, Risks) keep starting from `accepted_bench.tscn`; if one of their expectations moves, it is fixed in the milestone that moves it, with any new reference made in CI. Options:
-   - **(Recommended)** Accept this reading.
-   - Add reference images for the panels and the POST screen too, made in CI's software renderer.
+None.
 
 ## Milestones
 
 <!-- Status values: todo | in progress | done (<sha>, <date>, <N> tests, <coverage per suite>) | reopened (<reason>) -->
+
+**Schedule** (Kieron, 14 Dec 2026, approving the recommendations): M1 and M2 are built in parallel, M1 on `build/0006-first-customer`, M2 in its own worktree on `build/0006-first-customer-m2`, each with its own PR; both are light on CPU except M2's Blender run and in-engine tests, which go through `heavy`. M3 starts once M1, M2 and 0005 M3 (#35) have merged. 0006 keeps its code in new files; while 0005 M4 is open, each 0006 milestone that edits `Bench.cs`, `Hud` or `ScrewView` is agreed with the "0005 coding standards" session first, and whichever PR merges second merges main and resolves. M4, M5 and M6 follow in turn. Each milestone branch edits only its own section of this file and adds its own session-log line.
+
+**Frame suites** (Kieron, 14 Dec 2026): `PanelsFramesTest` and `MonitorFramesTest` assert measured properties only (glyph height, contrast, more than one colour), with no reference image. If an existing frame suite's expectation moves because the accepted bench shows the monitor, it is fixed in the milestone that moves it, with any new reference made in CI.
 
 Commits within each milestone are small, one logical step each, and each builds and passes `make lint` (memory: small logical commits). Every milestone follows the 0005 rules from the start: PCS0001–PCS0005, logic in `src/Core`, `tests/Game/Support` (`Wait`, `Nodes`, the shared constants), `docs/review-rules.md`.
 
@@ -75,7 +71,7 @@ Commits within each milestone are small, one logical step each, and each builds 
   - `heavy make test` (every M1 suite passes from `accepted_bench.tscn`)
   - `heavy make frames FILTER=PanelsFramesTest` (glyphs at least 8 px, contrast at least 4.5:1 at 640×480), then `heavy make frames`
   - the PR's CI `make check` passes, then the PR merges
-- **Notes:** starts after M1 and M2 have merged and 0005 M3 (#35) has merged (question 2).
+- **Notes:** starts after M1 and M2 have merged and 0005 M3 (#35) has merged (see Schedule).
 
 ### M4. Power, monitor and sound
 
@@ -105,7 +101,7 @@ Commits within each milestone are small, one logical step each, and each builds 
   - `heavy make test-game FILTER=CardRemovalTest`, `CardFitTest`, `GuardsTest`, `PrimeTest`
   - `heavy make test`, `heavy make frames`
   - the PR's CI `make check` passes, then the PR merges
-- **Notes:** the `Screwdriver` and `ScrewView` edits go in after 0005 M3 has merged, and after agreeing with the 0005 session while its M4 is open (question 2).
+- **Notes:** the `Screwdriver` and `ScrewView` edits go in after 0005 M3 has merged, and after agreeing with the 0005 session while its M4 is open (see Schedule).
 
 ### M6. Hand back and the whole loop
 
@@ -134,3 +130,4 @@ None.
 ## Session log
 
 - 14 Dec 2026: build plan drafted from plan.md (merged in #29), against `origin/main` at `9a25755`.
+- 14 Dec 2026: build plan approved by Kieron, with the recommended answers to its three questions.
