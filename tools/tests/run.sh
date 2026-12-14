@@ -164,6 +164,8 @@ done
 
 report godot_version_test "$("$root/tools/tests/godot_version_test.sh" >"$tmp/godot_version.out" 2>&1; echo $?)" "$(cat "$tmp/godot_version.out")"
 
+report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
+
 # The probe builds the real projects several times (minutes).
 report standards_probe "$("$root/tools/tests/standards_probe.sh" >"$tmp/probe.out" 2>&1; echo $?)" "$(grep -E '^FAIL|case' "$tmp/probe.out")"
 
