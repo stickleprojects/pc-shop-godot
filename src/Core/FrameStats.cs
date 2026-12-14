@@ -7,7 +7,8 @@ namespace PcShop.Core;
 /// <summary>What the frame-rate benchmark reports (AC22): the average frame rate, the slowest frame, and whether both meet the bar.</summary>
 public readonly record struct FrameStats(double AverageFps, double SlowestMs, int Frames)
 {
-    private const double MillisPerSecond = 1000;
+    /// <summary>Converts seconds to milliseconds, the unit a frame's time is reported in.</summary>
+    public const double MillisPerSecond = 1000;
 
     // The median is the frame in the middle of the sorted run: the count is divided by this to find its position.
     private const int MedianDivisor = 2;

@@ -9,9 +9,6 @@ internal static class TestValues
     /// <summary>Decimal places for comparing doubles that only add or scale, where nothing but rounding separates them.</summary>
     public const int TightPrecision = 9;
 
-    /// <summary>Converts seconds to milliseconds, the unit the frame counters report a frame's time in.</summary>
-    public const double MillisecondsPerSecond = 1000;
-
     /// <summary>How many times a duration is stretched to make a time well past it, in tests that let a whole movement finish.</summary>
     public const double WellPast = 20;
 

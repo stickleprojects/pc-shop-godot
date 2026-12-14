@@ -24,7 +24,7 @@ public class FrameStatsTests
     private static readonly double SlowAverageFrame = 1 / (FrameStats.MinimumAverageFps - JustPastLimit);
 
     // One frame just over the bar's slowest-frame limit.
-    private static readonly double OverLimitFrame = (FrameStats.MaximumFrameMs + JustPastLimit) / TestValues.MillisecondsPerSecond;
+    private static readonly double OverLimitFrame = (FrameStats.MaximumFrameMs + JustPastLimit) / FrameStats.MillisPerSecond;
 
     // A long run of quick frames with one over-limit frame at a place inside it.
     private const int LongRun = 100;
@@ -40,7 +40,7 @@ public class FrameStatsTests
         var stats = FrameStats.Of(run);
         Assert.Equal(run.Length, stats.Frames);
         Assert.Equal(run.Length / run.Sum(), stats.AverageFps, TestValues.Precision);
-        Assert.Equal(run.Max() * TestValues.MillisecondsPerSecond, stats.SlowestMs, TestValues.Precision);
+        Assert.Equal(run.Max() * FrameStats.MillisPerSecond, stats.SlowestMs, TestValues.Precision);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class FrameStatsTests
     // Three frames out of order: the middle one when sorted is the third given, and the slowest is the second given.
     private static readonly double[] ThreeFrames = { QuickFrame, SlowestFrame, LongerFrame };
 
-    private static readonly double LongerFrameMs = LongerFrame * TestValues.MillisecondsPerSecond;
+    private static readonly double LongerFrameMs = LongerFrame * FrameStats.MillisPerSecond;
 
     [Fact]
     public void The_median_is_the_middle_frame_in_milliseconds()

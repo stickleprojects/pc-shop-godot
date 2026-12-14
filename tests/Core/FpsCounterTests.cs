@@ -66,8 +66,8 @@ public class FpsCounterTests
 
         // The window ended on the frame that reached the interval, so it holds that many frames of this length.
         Assert.Equal(frames / (frames * EvenFrameSeconds), counter.Fps, TestValues.Precision);
-        Assert.Equal(EvenFrameSeconds * TestValues.MillisecondsPerSecond, counter.FrameMs, TestValues.Precision);
-        Assert.Equal(Shown(1 / EvenFrameSeconds, EvenFrameSeconds * TestValues.MillisecondsPerSecond), counter.Text);
+        Assert.Equal(EvenFrameSeconds * FrameStats.MillisPerSecond, counter.FrameMs, TestValues.Precision);
+        Assert.Equal(Shown(1 / EvenFrameSeconds, EvenFrameSeconds * FrameStats.MillisPerSecond), counter.Text);
     }
 
     [Fact]
@@ -84,8 +84,8 @@ public class FpsCounterTests
         Assert.True(renewed);
         var averageFrameSeconds = window.Sum() / window.Length;
         Assert.Equal(1 / averageFrameSeconds, counter.Fps, TestValues.Precision);
-        Assert.Equal(averageFrameSeconds * TestValues.MillisecondsPerSecond, counter.FrameMs, TestValues.Precision);
-        Assert.Equal(Shown(1 / averageFrameSeconds, averageFrameSeconds * TestValues.MillisecondsPerSecond), counter.Text);
+        Assert.Equal(averageFrameSeconds * FrameStats.MillisPerSecond, counter.FrameMs, TestValues.Precision);
+        Assert.Equal(Shown(1 / averageFrameSeconds, averageFrameSeconds * FrameStats.MillisPerSecond), counter.Text);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class FpsCounterTests
         var counter = new FpsCounter();
         FillWindow(counter, 1.0 / OddRate);
 
-        Assert.Equal(Shown(OddRate, TestValues.MillisecondsPerSecond / OddRate), counter.Text);
+        Assert.Equal(Shown(OddRate, FrameStats.MillisPerSecond / OddRate), counter.Text);
     }
 
     [Theory]
