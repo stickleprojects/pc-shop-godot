@@ -128,7 +128,7 @@ public partial class Bench : Node3D
         var coverOff = () => CoverControl.State.IsOff;
         Cards.Setup(Shop, _slotCard!, _restCards!, _carriedCard!, BenchProps.SlotPointOf(CaseBody), picker, _camera!, hud, coverOff);
         // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
-        screwdriver.Reach = part => _slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)) ? Machine.Reach(coverOff()) : null;
+        screwdriver.Reach = part => CardGuard.Reach(_slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)), coverOff());
     }
 
     private static void ShowRefusal(Hud hud, Refusal? refusal)

@@ -1,0 +1,25 @@
+namespace PcShop.Core;
+
+/// <summary>The decisions about when a card can be touched: by a press with a tool in hand, and by the screwdriver's reach.</summary>
+public static class CardGuard
+{
+    /// <summary>
+    /// What a press on a card says when a tool is in hand (a card is not moved with a tool), or null when it says nothing:
+    /// with the hands empty there is nothing to refuse, and a slot card with the cover on is left to the screwdriver's own "cover must be off".
+    /// </summary>
+    public static Refusal? GuardPress(CardOrigin origin, Tool tool, bool coverOff)
+    {
+        if (tool == Tool.None)
+        {
+            return null;
+        }
+
+        return origin == CardOrigin.Rest || coverOff ? Refusal.ToolInHand : null;
+    }
+
+    /// <summary>
+    /// Whether the screwdriver can reach what it points at: only the slot card (<paramref name="onSlotCard"/>, a visible card in the slot)
+    /// has to be reached through the cover; anything else is not a card matter, so null.
+    /// </summary>
+    public static Refusal? Reach(bool onSlotCard, bool coverOff) => onSlotCard ? Machine.Reach(coverOff) : null;
+}

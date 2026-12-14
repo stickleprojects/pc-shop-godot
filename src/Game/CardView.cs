@@ -151,9 +151,9 @@ public partial class CardView : Node
         // with a tool in hand a card is not moved: the message says so, unless the screwdriver has already said why it cannot reach the card
         if (_hud!.Toolbar.State.Selected != Tool.None)
         {
-            if (_origin == CardOrigin.Rest || _coverOff())
+            if (CardGuard.GuardPress(_origin, _hud.Toolbar.State.Selected, _coverOff()) is { } refusal)
             {
-                _hud.Message.ShowRefusal(Refusal.ToolInHand);
+                _hud.Message.ShowRefusal(refusal);
             }
 
             return;
