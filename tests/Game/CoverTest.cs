@@ -546,7 +546,7 @@ public class CoverTest
         var cover = CoverOf(runner);
         await TakeCoverToBackground(runner, at);
         var tray = HudOf(runner).Tray;
-        var holes = Nodes.InGroup<Node3D>(runner.Scene(), ScrewView.HoleGroup).ToList();
+        var holes = CaseHoles(runner);
         AssertThat(tray.Tray.Count).IsEqual(holes.Count);
         // with the cover off there is nothing to screw into
         AssertThat(holes.Any(h => h.Visible)).IsFalse();
@@ -607,7 +607,7 @@ public class CoverTest
         await TakeScrewsOut(runner);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         await ChooseScrewdriver(runner);
-        var hole = Nodes.InGroup<Node3D>(runner.Scene(), ScrewView.HoleGroup)[0];
+        var hole = CaseHoles(runner)[0];
         var found = await ShowScrew(runner, hole);
         AssertThat(found is not null).IsTrue();
         runner.SimulateMouseMove(found!.Value);
@@ -641,7 +641,7 @@ public class CoverTest
 
         AssertThat(tray.Count).IsEqual(0);
         await ChooseScrewdriver(runner);
-        var hole = Nodes.InGroup<Node3D>(runner.Scene(), ScrewView.HoleGroup)[0];
+        var hole = CaseHoles(runner)[0];
         var found = await ShowScrew(runner, hole);
         AssertThat(found is not null).IsTrue();
         runner.SimulateMouseMove(found!.Value);
@@ -667,7 +667,7 @@ public class CoverTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeScrewsOut(runner);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        var hole = Nodes.InGroup<Node3D>(runner.Scene(), ScrewView.HoleGroup)[0];
+        var hole = CaseHoles(runner)[0];
         var found = await ShowScrew(runner, hole);
         AssertThat(found is not null).IsTrue();
         runner.SimulateMouseMove(found!.Value);

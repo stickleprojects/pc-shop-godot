@@ -348,7 +348,7 @@ public class ScrewsTest
                 .Single(s => s.GetParent() == point);
             AssertThat(main.CaseBody.ToLocal(screw.GlobalPosition).DistanceTo(moved)).IsLess(Tolerances.Computed);
             // and the others are still there, one at each point
-            AssertThat(Nodes.FindAll<Node3D>(main.CaseBody, "Screw").Count).IsEqual(BenchPoints.ScrewsOnCase);
+            AssertThat(Nodes.FindAll<Node3D>(main.CaseBody, "Screw").Count(s => s.IsInGroup(Bench.ScrewGroup))).IsEqual(BenchPoints.ScrewsOnCase);
         }
         finally
         {
