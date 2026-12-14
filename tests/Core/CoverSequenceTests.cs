@@ -24,7 +24,7 @@ public class CoverSequenceTests
     // How close to 0, and to a constant-speed pace, the cover may be after the early share: it has moved, and is behind that pace.
     private const double SlowStartMargin = 0.0001;
 
-    // The middle of the trip. The ease is symmetric, so half the travel time brings the cover half way along.
+    // The middle of the trip. The ease is symmetric, so half the travel time brings the cover half way along; it is also where the lift peaks.
     private const double MidTrip = 0.5;
 
     // The travel leg must be long enough to see and short enough not to hold the player up.
@@ -200,5 +200,31 @@ public class CoverSequenceTests
         trip.Advance(1, eyeEasing: false);
         Assert.Equal(0, raised);
         Assert.Equal(CoverLeg.Idle, trip.Leg);
+    }
+
+    // Sine at 0 and at pi is zero only to the precision of pi as a double.
+    private const double LiftEpsilon = 1e-12;
+
+    // Early in the trip, before the lift peaks, and mirrored by the same distance from the end.
+    private const double EarlyTrip = 0.25;
+
+    [Fact]
+    public void The_cover_is_not_lifted_at_either_end_of_its_trip()
+    {
+        Assert.Equal(0, CoverSequence.Lift(0), LiftEpsilon);
+        Assert.Equal(0, CoverSequence.Lift(1), LiftEpsilon);
+    }
+
+    [Fact]
+    public void The_cover_is_lifted_its_full_height_in_the_middle_of_its_trip()
+    {
+        Assert.Equal(CoverSequence.LiftMetres, CoverSequence.Lift(MidTrip), LiftEpsilon);
+    }
+
+    [Fact]
+    public void The_lift_is_the_same_on_the_way_out_and_back()
+    {
+        Assert.Equal(CoverSequence.Lift(EarlyTrip), CoverSequence.Lift(1 - EarlyTrip), LiftEpsilon);
+        Assert.InRange(CoverSequence.Lift(EarlyTrip), LiftEpsilon, CoverSequence.LiftMetres - LiftEpsilon);
     }
 }
