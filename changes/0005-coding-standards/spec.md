@@ -68,6 +68,7 @@ The project gets coding standards that tools check wherever a tool can, and that
 - AC25 (R19): The camera drag distance (PR #15's ±400), the frame-settle count and the comparison epsilons each exist as one named constant in `tests/Game/Support/`, and a search of `tests/` finds no other file defining the same value under another name.
 
 - AC26 (R20): Adding a use of `Godot.Node` (and, separately, `Godot.GD`) to a file in `src/Core` makes `dotnet build` of `PcShop.Core` and `make lint` exit non-zero, naming the allowlist rule; a use of `Godot.Vector3` builds.
+- AC26a (R20): A Core fixture file using each of the 16 listed types builds with `dotnet build` and passes the allowlist test.
 - AC27 (R20): The allowlist test passes on the final branch, and fails (checked in a throwaway edit or a test fixture) when `PcShop.Core` references a Godot type outside the allowlist; `NoGodotReferenceTests` no longer exists.
 - AC28 (R20): `src/Core/PcShop.Core.csproj` references `GodotSharp` at the version in `tools/godot/version.env`, and no other Godot package (`GodotSharpEditor`, `Godot.NET.Sdk`).
 - AC29 (R20): The Core types that take or return positions, directions, boxes or colours after this change use the allowlisted Godot types, not separate float parameters, checked by the review against the review rules.

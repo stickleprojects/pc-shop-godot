@@ -55,7 +55,7 @@ Coding standards exist, and they are built into the way code is written and revi
 
 - **Lint and CI.** The analyzers work with `dotnet format --verify-no-changes` and `make lint` on the pinned .NET SDK (`global.json`), on the laptop and in CI. The build already sets `TreatWarningsAsErrors`, `AnalysisLevel` `latest-recommended` and `EnforceCodeStyleInBuild` (`Directory.Build.props`); the new rules fit with those.
 - **Licences.** Any new NuGet package has a licence that allows its use in this project, recorded as the project records sourced assets.
-- **`src/Core` stays free of Godot references** (`NoGodotReferenceTests`). Moving logic out of `src/Game` into `src/Core` must not bring Godot types with it.
+- **`src/Core` runs without the engine.** It uses only the allowlisted Godot value types (ADR 0001, Amendment 1, decided 14 Dec 2026). Moving logic out of `src/Game` into `src/Core` must not bring any other Godot type with it.
 - **Coverage.** Logic moved into `src/Core` is covered by xUnit tests, and `make coverage` keeps its 90% lines and 80% branches.
 - **No behaviour change.** Bringing existing code up to the rules changes no game behaviour; the in-engine and frame suites still pass.
 - **Not the tooling path.** The change touches `src/`, `tests/`, the project files, `CLAUDE.md` and the review rules, which are outside `Tooling paths:` (`tools/ .github/actions/ Makefile`), so it takes the normal path with a spec.
