@@ -8,7 +8,7 @@ namespace PcShop.Core;
 /// </summary>
 public sealed class PrimeCountdown
 {
-    /// <summary>How many frames the highlight overlay is drawn on every mesh.</summary>
+    /// <summary>How many frames the highlight overlay is drawn on every mesh: enough that every shader program has been compiled by a frame that drew it before the first hover.</summary>
     public const int Frames = 3;
 
     private int _left;
