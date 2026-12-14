@@ -33,8 +33,8 @@ public class NoLiteralsTests
     // A move of the decimal point by one place: a number with a digit dropped is part of another, one with two added contains it.
     private const double DigitShift = 10;
 
-    // The literals the search test writes in its sample code (the view limits' numbers, as they are in the model),
-    // and two that it must not find: 6 is only part of 60 and 1.6, and 160 only contains them.
+    // The literals the search test writes into its sample code (the case model's view limits), and two it must not
+    // find there: one that is only part of a limit's digits, and one whose digits only contain a limit's.
     private const double ElevationMax = TestValues.CaseElevationMax;
     private const double ZoomOut = TestValues.CaseZoomOut;
     private const double ZoomIn = TestValues.CaseZoomIn;
@@ -168,7 +168,14 @@ public class NoLiteralsTests
     [Fact]
     public void The_search_does_find_a_literal_that_is_there()
     {
-        var code = WithoutCommentsAndStrings("var a = 60; var b = 1.60f; var c = .62; // 22 here\nvar s = \"22\";");
+        // The sample writes each limit the ways game code might: plainly, with a trailing zero and a float suffix,
+        // and without its leading zero; the start elevation only in a comment and a string, where it does not count.
+        var plain = ElevationMax.ToString(CultureInfo.InvariantCulture);
+        var trailingZero = ZoomOut.ToString("0.0#####", CultureInfo.InvariantCulture) + "0f";
+        var noLeadingZero = ZoomIn.ToString("#.#####", CultureInfo.InvariantCulture);
+        var hidden = StartElevation.ToString(CultureInfo.InvariantCulture);
+        var code = WithoutCommentsAndStrings(
+            $"var a = {plain}; var b = {trailingZero}; var c = {noLeadingZero}; // {hidden} here\nvar s = \"{hidden}\";");
         Assert.Matches(LiteralOf(ElevationMax), code);
         Assert.Matches(LiteralOf(ZoomOut), code);
         Assert.Matches(LiteralOf(ZoomIn), code);
