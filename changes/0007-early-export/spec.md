@@ -17,7 +17,7 @@ A manually started GitHub Actions release workflow exports the game for 64-bit W
 - R7. The exported game contains no test code.
 - R8. Each zip carries the asset credits (each sourced asset's source, author and licence, from the `README.md` files beside the assets) and Godot's MIT licence notice.
 - R9. Each Release carries release notes built from the PR titles, and instructions on how to run the game, including the one-time Windows SmartScreen warning ("More info", then "Run anyway") for an unsigned executable.
-- R10. The change adds an installer-free, unsigned export only: it adds no code signing, installer, saving, menus or settings, and it leaves the Compatibility renderer as it is.
+- R10. The change adds an installer-free, unsigned export only: it adds no code signing or installer, and it leaves the Compatibility renderer as it is.
 
 ## Acceptance criteria
 
@@ -54,3 +54,9 @@ A manually started GitHub Actions release workflow exports the game for 64-bit W
 - Switching away from the Compatibility renderer (M3 planning).
 - Smoke tests in ordinary CI: they run only in the release workflow.
 - Moving the models out of `assets/models/models.blend`, or any change to the game itself.
+
+## Product owner decisions
+
+Decided by Kieron on 15 Dec 2026, in the review of PR #44:
+
+- **Saving, menus and settings** are out of scope, not requirements: they were removed from R10, which kept only the clauses AC20 tests (no code signing, no installer, the Compatibility renderer unchanged). The Out of scope list already names them, kept for M7.
