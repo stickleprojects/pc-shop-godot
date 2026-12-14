@@ -125,13 +125,30 @@ internal static class CardHelpers
         await Click(runner, HudOf(runner).Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         // the rest spot is out to the right of the case: the whole bench has to be in view to see it
+        await ShowWholeBench(runner);
+        var from = await ShowCard(runner, BenchOf(runner).RestCard) ?? throw new InvalidOperationException("the resting card cannot be seen");
+        await DragCard(runner, from, SlotPoint(runner));
+        await ZoomInFully(runner);
+    }
+
+    /// <summary>Zooms out so the whole bench is in view (the loose-card places are out to the right of the case), and lets go of the wheel.</summary>
+    public static async Task ShowWholeBench(ISceneRunner runner)
+    {
         await ZoomOutFully(runner);
         // the wheel presses are never let go by ZoomOutFully, and a wheel button left down changes the mask of every click after
         runner.SimulateMouseButtonRelease(MouseButton.WheelDown);
         await runner.AwaitInputProcessed();
-        var from = await ShowCard(runner, BenchOf(runner).RestCard) ?? throw new InvalidOperationException("the resting card cannot be seen");
-        await DragCard(runner, from, SlotPoint(runner));
-        await ZoomInFully(runner);
+    }
+
+    /// <summary>The frame position of loose-card place <paramref name="spot"/> on the bench, as the view is now.</summary>
+    public static Vector2 RestPoint(ISceneRunner runner, int spot) => CameraOf(runner).UnprojectPosition(BenchOf(runner).RestCards[spot].GlobalPosition);
+
+    /// <summary>With the whole bench in view, drags the card in the slot to loose-card place <paramref name="spot"/> and lets it go there (its screw must be out and the cover off, the power off).</summary>
+    public static async Task DragSlotCardToBench(ISceneRunner runner, int spot)
+    {
+        await ShowWholeBench(runner);
+        var from = await ShowCard(runner, BenchOf(runner).SlotCard) ?? throw new InvalidOperationException("no view of the case shows the card in the slot");
+        await DragCard(runner, from, RestPoint(runner, spot));
     }
 
     // The wheel the other way, as many presses as ZoomOutFully makes, so the eye is back at the closest zoom.

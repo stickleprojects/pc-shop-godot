@@ -31,7 +31,7 @@ public class CardFitTest
         var slot = bench.Shop.Machine.Slot;
         AssertThat(slot.State).IsEqual(SlotState.Seated);
         AssertThat(slot.Card?.IsWorking).IsEqual(true);
-        AssertThat(bench.Shop.Hand.Held).IsNull();
+        AssertThat(bench.Shop.Hand.At(0)).IsNull();
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(bench.RestCard.Visible).IsFalse();
         AssertThat(bench.Shop.Machine.Post().Boots).IsFalse();

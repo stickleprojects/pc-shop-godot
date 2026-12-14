@@ -1,41 +1,77 @@
 using System;
+using System.Linq;
 
 namespace PcShop.Core;
 
-/// <summary>The one loose-card rest spot on the bench (a card in hand rests there): at most one card at a time.</summary>
+/// <summary>
+/// The loose-card places on the bench (a card put down rests on one): <see cref="Spots"/> of them, at most one card on each. Kieron,
+/// playtesting M5 (15 Dec 2026), pulled the dead card out onto the bench and found he could not take the working card: both cards
+/// have to be able to lie on the bench together.
+/// </summary>
 public sealed class Hand
 {
-    /// <summary>Raised after the card on the rest spot changes.</summary>
+    /// <summary>How many cards the bench can hold at once.</summary>
+    public const int Spots = 2;
+
+    private readonly Card?[] _cards = new Card?[Spots];
+
+    /// <summary>Raised after a card is put down or picked up.</summary>
     public event Action? Changed;
 
-    /// <summary>The card resting on the bench, or null.</summary>
-    public Card? Held { get; private set; }
+    /// <summary>How many cards rest on the bench.</summary>
+    public int Count => _cards.Count(card => card is not null);
 
-    /// <summary>Puts a card down on the rest spot; refuses with <see cref="Refusal.PutOtherCardDown"/> when one is already there.</summary>
-    public Refusal? TryPlace(Card card)
+    /// <summary>The card resting on place <paramref name="spot"/>, or null.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">There is no such place.</exception>
+    public Card? At(int spot)
+    {
+        CheckSpot(spot);
+        return _cards[spot];
+    }
+
+    /// <summary>
+    /// Puts a card down on place <paramref name="spot"/>, or on the first free place when that one is taken; refuses with
+    /// <see cref="Refusal.BenchFull"/> when every place is taken. The place it landed on is in <paramref name="landed"/>.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">There is no such place.</exception>
+    public Refusal? TryPlace(Card card, int spot, out int landed)
     {
         ArgumentNullException.ThrowIfNull(card);
-        if (Held is not null)
+        CheckSpot(spot);
+        landed = _cards[spot] is null ? spot : Array.FindIndex(_cards, held => held is null);
+        if (landed < 0)
         {
-            return Refusal.PutOtherCardDown;
+            landed = spot;
+            return Refusal.BenchFull;
         }
 
-        Held = card;
+        _cards[landed] = card;
         Changed?.Invoke();
         return null;
     }
 
-    /// <summary>Picks the resting card up, to drop it on the slot or the bin; null (and nothing changes) when none rests there.</summary>
-    public Card? TryTake()
+    /// <summary>Puts a card down on the first free place; refuses with <see cref="Refusal.BenchFull"/> when every place is taken.</summary>
+    public Refusal? TryPlace(Card card) => TryPlace(card, 0, out _);
+
+    /// <summary>Picks up the card on place <paramref name="spot"/>, to drop it on the slot or the bin; null (and nothing changes) when none rests there.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">There is no such place.</exception>
+    public Card? TryTake(int spot)
     {
-        var card = Held;
+        CheckSpot(spot);
+        var card = _cards[spot];
         if (card is null)
         {
             return null;
         }
 
-        Held = null;
+        _cards[spot] = null;
         Changed?.Invoke();
         return card;
+    }
+
+    private static void CheckSpot(int spot)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(spot);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(spot, Spots);
     }
 }

@@ -18,7 +18,7 @@ public static class BenchProps
     private const string SlotPoint = "slot.isa.1";
     private const string BracketScrewPoint = "screw.bracket";
     private const string MonitorPlace = "place.monitor";
-    private const string LooseCardPlace = "place.loose_card";
+    private static readonly string[] LooseCardPlaces = { "place.loose_card", "place.loose_card.2" };
 
     /// <summary>
     /// Puts a card model in the case's ISA slot, with a screw model in its bracket screw's place; returns the card and the screw.
@@ -58,14 +58,20 @@ public static class BenchProps
         return monitor;
     }
 
-    /// <summary>Puts a card model on <paramref name="stage"/> at the bench's loose-card place, hidden until a card rests there.</summary>
-    public static Node3D PlaceRestCard(Node3D benchModel, Node3D stage)
+    /// <summary>Puts a card model on <paramref name="stage"/> at each of the bench's loose-card places (<see cref="Hand.Spots"/> of them), each hidden until a card rests there.</summary>
+    public static Node3D[] PlaceRestCards(Node3D benchModel, Node3D stage)
     {
-        var card = NewCard("RestCard");
-        stage.AddChild(card);
-        card.GlobalTransform = Point(benchModel, LooseCardPlace).GlobalTransform;
-        card.Visible = false;
-        return card;
+        var cards = new Node3D[LooseCardPlaces.Length];
+        for (var i = 0; i < cards.Length; i++)
+        {
+            var card = NewCard(i == 0 ? "RestCard" : $"RestCard{i + 1}");
+            stage.AddChild(card);
+            card.GlobalTransform = Point(benchModel, LooseCardPlaces[i]).GlobalTransform;
+            card.Visible = false;
+            cards[i] = card;
+        }
+
+        return cards;
     }
 
     private static Node3D NewCard(string name)

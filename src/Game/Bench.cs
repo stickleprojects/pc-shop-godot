@@ -27,7 +27,7 @@ public partial class Bench : Node3D
     private CameraRig? _camera;
     private Node3D? _monitor;
     private Node3D? _slotCard;
-    private Node3D? _restCard;
+    private Node3D[]? _restCards;
     private Node3D? _carriedCard;
     private Node3D? _bracketScrew;
     private PartPicker? _picker;
@@ -71,8 +71,11 @@ public partial class Bench : Node3D
     /// <summary>The card in the case's slot.</summary>
     public Node3D SlotCard => _slotCard!;
 
-    /// <summary>The card model on the loose-card rest spot; visible while the hand holds a card.</summary>
-    public Node3D RestCard => _restCard!;
+    /// <summary>The card model on the first loose-card place on the bench; visible while a card rests there.</summary>
+    public Node3D RestCard => _restCards![0];
+
+    /// <summary>The card models on the loose-card places on the bench, one per place (<see cref="Hand.Spots"/>); each visible while a card rests there.</summary>
+    public Node3D[] RestCards => _restCards!;
 
     /// <summary>The card model the player has lifted and moves about; visible only while one is carried.</summary>
     public Node3D CarriedCard => _carriedCard!;
@@ -123,7 +126,7 @@ public partial class Bench : Node3D
     private void SetUpCards(PartPicker picker, Hud hud, Screwdriver screwdriver)
     {
         var coverOff = () => CoverControl.State.IsOff;
-        Cards.Setup(Shop, _slotCard!, _restCard!, _carriedCard!, BenchProps.SlotPointOf(CaseBody), picker, _camera!, hud, coverOff);
+        Cards.Setup(Shop, _slotCard!, _restCards!, _carriedCard!, BenchProps.SlotPointOf(CaseBody), picker, _camera!, hud, coverOff);
         // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
         screwdriver.Reach = part => _slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)) ? Machine.Reach(coverOff()) : null;
     }
@@ -148,7 +151,7 @@ public partial class Bench : Node3D
         bracket.State.Removed += () => ShowRefusal(hud, Shop.Machine.TryUnscrew(CoverControl.State.IsOff));
         bracket.State.Refitted += () => ShowRefusal(hud, Shop.Machine.TryScrew(CoverControl.State.IsOff));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
-        _restCard = BenchProps.PlaceRestCard(benchModel, _stage!);
+        _restCards = BenchProps.PlaceRestCards(benchModel, _stage!);
         Sound.Setup(Shop.Data, hud.Captions);
         GetNode<PauseMenu>("PauseMenu").Setup(Sound.Captions);
         MonitorDisplay.Setup(_monitor, Shop.Data.Post);

@@ -44,7 +44,7 @@ public class GuardsTest
         await ClickPowerSwitch(runner);
         await FitBoughtCard(runner);
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
-        AssertThat(bench.Shop.Hand.Held?.IsWorking).IsEqual(true);
+        AssertThat(bench.Shop.Hand.At(0)?.IsWorking).IsEqual(true);
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(Said(runner)).IsEqual(Refusal.PowerMustBeOff.Reason());
         runner.Dispose();
@@ -86,6 +86,39 @@ public class GuardsTest
         AssertThat(Said(runner)).IsEqual(Refusal.CoverMustBeOff.Reason());
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
         AssertThat(bench.SlotCard.Visible).IsTrue();
+        runner.Dispose();
+    }
+
+    // Playtest 15 Dec 2026 (Kieron): the drag was ignored with the screwdriver selected, and nothing said why.
+    [TestCase]
+    public async Task A_drag_on_the_card_with_a_tool_in_hand_moves_nothing_and_says_to_pick_the_hand()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        await TakeCoverOff(runner);
+        await UndoBracketScrew(runner);
+        var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
+        await ToggleScrewdriver(runner);
+        await DragCard(runner, from, BinPoint(runner));
+        AssertThat(Said(runner)).IsEqual(Refusal.ToolInHand.Reason());
+        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
+        AssertThat(bench.SlotCard.Visible).IsTrue();
+        AssertThat(bench.CarriedCard.Visible).IsFalse();
+        runner.Dispose();
+    }
+
+    [TestCase]
+    public async Task A_drag_on_a_card_resting_on_the_bench_with_a_tool_in_hand_says_to_pick_the_hand_too()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var bench = BenchOf(runner);
+        await Click(runner, HudOf(runner).Stock.Take);
+        await ShowWholeBench(runner);
+        var from = await ShowCard(runner, bench.RestCard) ?? throw new System.InvalidOperationException("the resting card cannot be seen");
+        await ToggleScrewdriver(runner);
+        await DragCard(runner, from, BinPoint(runner));
+        AssertThat(Said(runner)).IsEqual(Refusal.ToolInHand.Reason());
+        AssertThat(bench.Shop.Hand.At(0)?.IsWorking).IsEqual(true);
         runner.Dispose();
     }
 }
