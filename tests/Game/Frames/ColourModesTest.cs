@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using PcShop.Core;
+using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
 using static PcShop.Tests.Frames.FrameHelpers;
@@ -15,6 +17,22 @@ namespace PcShop.Tests.Frames;
 [RequireGodotRuntime]
 public class ColourModesTest
 {
+    // Chosen, not derived: how far, in degrees round the colour wheel, a surface's hue may move between the modes:
+    // the palette's nearest colour may lean towards a neighbouring hue, never to another colour.
+    private const double HueTolerance = 30.0;
+
+    // Chosen, not derived: the least saturation for a surface to count as coloured rather than grey.
+    private const float ColourfulEnough = 0.1f;
+
+    // Chosen, not derived: rectangles (in the frame at the start view) on the surfaces that fill the screen: the
+    // backdrop, the bench and the top of the case.
+    private static readonly (string Name, Rect2I Area)[] Surfaces =
+    {
+        ("backdrop", new Rect2I(10, 20, 100, 100)),
+        ("bench", new Rect2I(20, 360, 100, 60)),
+        ("case top", new Rect2I(275, 185, 30, 20)),
+    };
+
     private string _originalMode = string.Empty;
 
     [BeforeTest]
@@ -26,7 +44,7 @@ public class ColourModesTest
     private static async Task<Image> FrameIn(ISceneRunner runner, ColourMode mode)
     {
         ProjectSettings.SetSetting(LookSettings.ModeSetting, LookSettings.ModeName(mode));
-        ((PcShop.Game.RetroLook)runner.FindChild("RetroLook")).Apply();
+        Nodes.Find<RetroLook>(runner, "RetroLook").Apply();
         return await Capture(runner);
     }
 
@@ -40,10 +58,11 @@ public class ColourModesTest
 
         var colours = Colours(frame);
         AssertThat(colours.Count).IsLessEqual(Palette.MaxColours);
-        AssertThat(colours.Count).IsGreater(5);
+        AssertThat(colours.Count).IsGreater(FewestSceneColours);
         foreach (var packed in colours)
         {
-            var (r, g, b) = ((byte)(packed >> 16), (byte)(packed >> 8), (byte)packed);
+            var colour = Unpack(packed);
+            var (r, g, b) = ((byte)colour.R8, (byte)colour.G8, (byte)colour.B8);
             AssertThat(palette.Contains(r, g, b)).OverrideFailureMessage($"colour {r},{g},{b} is not in the palette").IsTrue();
         }
     }
@@ -56,15 +75,15 @@ public class ColourModesTest
         var frame = await FrameIn(runner, ColourMode.Posterise);
         Save(frame, "closed_case_posterise.png");
 
-        var perChannel = new[] { new HashSet<int>(), new HashSet<int>(), new HashSet<int>() };
-        foreach (var packed in Colours(frame))
+        var (reds, greens, blues) = (new HashSet<int>(), new HashSet<int>(), new HashSet<int>());
+        foreach (var colour in Colours(frame).Select(Unpack))
         {
-            perChannel[0].Add((packed >> 16) & 0xFF);
-            perChannel[1].Add((packed >> 8) & 0xFF);
-            perChannel[2].Add(packed & 0xFF);
+            reds.Add(colour.R8);
+            greens.Add(colour.G8);
+            blues.Add(colour.B8);
         }
 
-        foreach (var set in perChannel)
+        foreach (var set in new[] { reds, greens, blues })
         {
             AssertThat(set.Count).IsLessEqual(levels);
             AssertThat(set.Count).IsGreater(1);
@@ -76,7 +95,7 @@ public class ColourModesTest
     {
         var runner = ISceneRunner.Load(MainScene);
         // The frame-rate reading changes from frame to frame, so it stays out of a byte-for-byte comparison.
-        ((Control)runner.FindChild("Fps")).Visible = false;
+        Nodes.Find<FpsView>(runner, "Fps").Visible = false;
         var palette = await FrameIn(runner, ColourMode.Palette);
         var posterise = await FrameIn(runner, ColourMode.Posterise);
         var again = await FrameIn(runner, ColourMode.Palette);
@@ -85,45 +104,35 @@ public class ColourModesTest
         AssertThat(Convert.ToBase64String(palette.GetData())).IsEqual(Convert.ToBase64String(again.GetData()));
     }
 
-    // Rectangles (in the 640x480 frame at the start view) on the surfaces that fill the screen:
-    // the backdrop, the bench and the top of the case.
-    private static readonly (string Name, Rect2I Area)[] Surfaces =
-    {
-        ("backdrop", new Rect2I(10, 20, 100, 100)),
-        ("bench", new Rect2I(20, 360, 100, 60)),
-        ("case top", new Rect2I(275, 185, 30, 20)),
-    };
-
-    private const double HueTolerance = 30.0;
-    private const float ColourfulEnough = 0.1f;
-
     // The colour in the middle of an area: the median of each channel.
     private static Color Typical(Image frame, Rect2I area)
     {
-        var channels = new[] { new List<int>(), new List<int>(), new List<int>() };
+        var (reds, greens, blues) = (new List<int>(), new List<int>(), new List<int>());
         for (var y = area.Position.Y; y < area.End.Y; y++)
         {
             for (var x = area.Position.X; x < area.End.X; x++)
             {
                 var c = frame.GetPixel(x, y);
-                channels[0].Add(c.R8);
-                channels[1].Add(c.G8);
-                channels[2].Add(c.B8);
+                reds.Add(c.R8);
+                greens.Add(c.G8);
+                blues.Add(c.B8);
             }
         }
 
-        foreach (var list in channels)
+        static byte Median(List<int> values)
         {
-            list.Sort();
+            values.Sort();
+            return (byte)values[(int)(values.Count * TestFrames.Middle)];
         }
 
-        return Color.Color8((byte)channels[0][channels[0].Count / 2], (byte)channels[1][channels[1].Count / 2], (byte)channels[2][channels[2].Count / 2]);
+        return Color.Color8(Median(reds), Median(greens), Median(blues));
     }
 
+    // How far apart two hues are, in degrees the short way round the colour wheel.
     private static double HueDifference(Color a, Color b)
     {
-        var difference = Math.Abs(a.H - b.H) * 360.0;
-        return Math.Min(difference, 360.0 - difference);
+        var difference = Math.Abs(a.H - b.H) * CircleDegrees;
+        return Math.Min(difference, CircleDegrees - difference);
     }
 
     [TestCase]
@@ -139,7 +148,7 @@ public class ColourModesTest
             AssertThat(inPalette.S).OverrideFailureMessage($"{name} is not coloured in palette mode ({inPalette})").IsGreater(ColourfulEnough);
             AssertThat(inPosterise.S).OverrideFailureMessage($"{name} is not coloured in posterise mode ({inPosterise})").IsGreater(ColourfulEnough);
             var difference = HueDifference(inPalette, inPosterise);
-            AssertThat(difference).OverrideFailureMessage($"{name}: hue {inPalette.H * 360:0} in palette mode but {inPosterise.H * 360:0} in posterise mode").IsLess(HueTolerance);
+            AssertThat(difference).OverrideFailureMessage($"{name}: hue {inPalette.H * CircleDegrees:0} in palette mode but {inPosterise.H * CircleDegrees:0} in posterise mode").IsLess(HueTolerance);
         }
     }
 }
