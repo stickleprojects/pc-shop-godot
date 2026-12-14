@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using Godot;
 using PcShop.Core;
 
@@ -19,11 +18,6 @@ public partial class FpsBench : Node
 
     private const string MainScene = "res://scenes/main.tscn";
     private const int ResizeFrames = 2;
-    private const int OrbitFrames = 300;
-    private const int ZoomInFrames = 150;
-    private const int ZoomOutFrames = 150;
-    private const int WheelEveryFrames = 3;
-    private const float TurnPixelsPerFrame = 6f;
 
     private readonly List<string> _results = new();
     private readonly List<double> _frames = new();
@@ -61,7 +55,7 @@ public partial class FpsBench : Node
 
         _frames.Add(delta);
         Drive(_frame - 1);
-        if (_frame < OrbitFrames + ZoomInFrames + ZoomOutFrames)
+        if (_frame < FpsScript.TotalFrames)
         {
             return;
         }
@@ -81,14 +75,13 @@ public partial class FpsBench : Node
 
     private void FinishSize()
     {
-        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = PressAt() });
+        Button(MouseButton.Left, false);
         var stats = FrameStats.Of(_frames);
         var actual = GetWindow().Size;
         var wanted = Sizes[_size];
         var met = stats.MeetsBar;
         var note = actual == wanted ? string.Empty : $" (the window manager gave {actual.X}x{actual.Y})";
-        var sorted = _frames.OrderBy(f => f).ToList();
-        var median = sorted[sorted.Count / 2] * 1000.0;
+        var median = FrameStats.MedianMs(_frames);
         var info = string.Format(
             CultureInfo.InvariantCulture,
             "median {0:F2} ms, {1} primitives, {2} draw calls",
@@ -98,7 +91,7 @@ public partial class FpsBench : Node
         _results.Add(string.Format(
             CultureInfo.InvariantCulture,
             "fps {0}x{1}: average {2:F1} fps, slowest frame {3:F1} ms (frame {7} of {4}): {5}{6}; {8}",
-            wanted.X, wanted.Y, stats.AverageFps, stats.SlowestMs, stats.Frames, met ? "meets AC22" : "BELOW AC22", note, _frames.IndexOf(_frames.Max()) + 1, info));
+            wanted.X, wanted.Y, stats.AverageFps, stats.SlowestMs, stats.Frames, met ? "meets AC22" : "BELOW AC22", note, FrameStats.SlowestFrameNumber(_frames), info));
         _size++;
         if (_size < Sizes.Length)
         {
@@ -118,45 +111,34 @@ public partial class FpsBench : Node
         GetTree().Quit(0);
     }
 
-    private Vector2 PressAt()
-    {
-        // Bottom-left corner: empty bench, so the left button turns the view.
-        var size = GetWindow().Size;
-        return new Vector2(6, size.Y - 6);
-    }
+    private Vector2 PressAt() => FpsScript.PressAt(GetWindow().Size);
 
-    // One scripted step a frame: turn and tilt with the left button down, then zoom in and out with the wheel.
     private void Drive(int step)
     {
-        if (step == 0)
+        var input = FpsScript.Step(step);
+        if (input.Press)
         {
-            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = PressAt() });
+            Button(MouseButton.Left, true);
         }
 
-        if (step < OrbitFrames)
+        if (input.Motion is { } motion)
         {
-            var tilt = Mathf.Sin(step / 30f) * 3f;
-            Input.ParseInputEvent(new InputEventMouseMotion
-            {
-                Position = PressAt(),
-                Relative = new Vector2(TurnPixelsPerFrame, tilt),
-                ButtonMask = MouseButtonMask.Left,
-            });
-            return;
+            Input.ParseInputEvent(new InputEventMouseMotion { Position = PressAt(), Relative = motion, ButtonMask = MouseButtonMask.Left });
         }
 
-        if (step == OrbitFrames)
+        if (input.Release)
         {
-            Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = PressAt() });
+            Button(MouseButton.Left, false);
         }
 
-        if ((step - OrbitFrames) % WheelEveryFrames != 0)
+        if (input.Wheel != WheelStep.None)
         {
-            return;
+            var wheel = input.Wheel == WheelStep.In ? MouseButton.WheelUp : MouseButton.WheelDown;
+            Button(wheel, true);
+            Button(wheel, false);
         }
-
-        var wheel = step < OrbitFrames + ZoomInFrames ? MouseButton.WheelUp : MouseButton.WheelDown;
-        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = wheel, Pressed = true, Position = PressAt() });
-        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = wheel, Pressed = false, Position = PressAt() });
     }
+
+    private void Button(MouseButton button, bool pressed) =>
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = pressed, Position = PressAt() });
 }

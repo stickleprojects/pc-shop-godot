@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace PcShop.Core;
 
@@ -7,6 +8,9 @@ namespace PcShop.Core;
 public readonly record struct FrameStats(double AverageFps, double SlowestMs, int Frames)
 {
     private const double MillisPerSecond = 1000;
+
+    // A median is the middle frame once they are sorted: the one at half the count.
+    private const int Halves = 2;
 
     /// <summary>The bar AC22 sets: an average at least this high.</summary>
     // AC22's 60 fps, written as twice 30 (NoLiteralsTests keeps the literal 60, the model's elevation limit, out of the code).
@@ -36,5 +40,39 @@ public readonly record struct FrameStats(double AverageFps, double SlowestMs, in
         }
 
         return frameSeconds.Count == 0 ? new FrameStats(0, 0, 0) : new FrameStats(frameSeconds.Count / total, slowest * MillisPerSecond, frameSeconds.Count);
+    }
+
+    /// <summary>The median frame time of a run, in milliseconds (the upper middle one for an even count); 0 for no frames.</summary>
+    public static double MedianMs(IReadOnlyList<double> frameSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(frameSeconds);
+        if (frameSeconds.Count == 0)
+        {
+            return 0;
+        }
+
+        var sorted = frameSeconds.OrderBy(f => f).ToList();
+        return sorted[sorted.Count / Halves] * MillisPerSecond;
+    }
+
+    /// <summary>The number (counting from 1) of the slowest frame of a run, the first of them when several tie; 0 for no frames.</summary>
+    public static int SlowestFrameNumber(IReadOnlyList<double> frameSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(frameSeconds);
+        if (frameSeconds.Count == 0)
+        {
+            return 0;
+        }
+
+        var slowest = frameSeconds.Max();
+        for (var i = 0; i < frameSeconds.Count; i++)
+        {
+            if (frameSeconds[i] == slowest)
+            {
+                return i + 1;
+            }
+        }
+
+        return 0;
     }
 }
