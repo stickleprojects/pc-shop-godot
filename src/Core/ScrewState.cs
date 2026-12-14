@@ -60,6 +60,15 @@ public sealed class ScrewState
     /// <summary>The turns made so far (as shown).</summary>
     public double Turns => Shown * TurnsToRemove;
 
+    /// <summary>The turn made so far, in radians (as shown), for a view that turns the screw about its axis.</summary>
+    public double TurnRadians => Turns * Math.Tau;
+
+    /// <summary>True while the screw is to be seen: it disappears once it is fully out (<see cref="Shown"/> reaches 1).</summary>
+    public bool IsVisible => Shown < 1;
+
+    /// <summary>True when the empty hole shows: the screw is out and the cover is on, since the screws go through the cover's lip.</summary>
+    public bool HoleShown(bool coverClosed) => IsOut && coverClosed;
+
     /// <summary>How far the screw has backed out, in metres (as shown).</summary>
     public double Withdrawal => Shown * WithdrawMetres;
 
@@ -73,6 +82,21 @@ public sealed class ScrewState
         }
 
         return ModelDataResult<double>.Ok(seconds);
+    }
+
+    /// <summary>
+    /// The hold to use from the project setting, <paramref name="setting"/> (null when the setting is missing): the setting
+    /// when it is in range, otherwise <see cref="DefaultHoldSeconds"/>, with the reason in <c>Error</c> when it was out of range.
+    /// </summary>
+    public static (double Seconds, string? Error) HoldOrDefault(double? setting)
+    {
+        if (setting is not { } seconds)
+        {
+            return (DefaultHoldSeconds, null);
+        }
+
+        var parsed = ParseHold(seconds);
+        return parsed.IsValid ? (parsed.Value, null) : (DefaultHoldSeconds, parsed.Error);
     }
 
     /// <summary>Holds for <paramref name="seconds"/> more. Does nothing once the screw is out.</summary>

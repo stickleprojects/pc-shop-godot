@@ -67,4 +67,28 @@ public class ScrewDropTests
         Assert.Equal(0, drop.Elapsed);
         Assert.Throws<ArgumentOutOfRangeException>(() => new ScrewDrop(0));
     }
+
+    [Fact]
+    public void With_nowhere_to_fly_to_the_screw_lands_at_once_and_never_falls()
+    {
+        var drop = new ScrewDrop();
+        var landed = 0;
+        drop.Landed += () => landed++;
+        drop.Start(hasTarget: false);
+        Assert.Equal(1, landed);
+        Assert.False(drop.IsFalling);
+        Assert.Equal(0, drop.Along);
+    }
+
+    [Fact]
+    public void With_nowhere_to_fly_to_a_fall_already_under_way_carries_on()
+    {
+        var drop = new ScrewDrop();
+        var landed = 0;
+        drop.Landed += () => landed++;
+        drop.Start();
+        drop.Start(hasTarget: false);
+        Assert.Equal(0, landed);
+        Assert.True(drop.IsFalling);
+    }
 }

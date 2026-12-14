@@ -26,6 +26,15 @@ public partial class ScrewView : Node
     private const float HoleRise = 0.0004f;
     private const float HoleThickness = 0.0002f;
 
+    // Twelve sides look round at the size a hole is seen.
+    private const int HoleSegments = 12;
+
+    // A quarter of a turn, in radians: lays the cylinder (whose axis is Y) on its side to face along the screw's axis.
+    private const float QuarterTurn = Mathf.Pi / 2;
+
+    // Near black, a touch blue: the dark of a hole in the lip, with no light on it (the material is unshaded).
+    private static readonly Color HoleColour = new(0.03f, 0.03f, 0.04f);
+
     private Node3D? _screw;
     private Node3D? _hole;
     private readonly ScrewDrop _drop = new();
@@ -97,14 +106,8 @@ public partial class ScrewView : Node
     /// <summary>Sends the screw that has just come out on its way to the tray; it lands (and the tray counts it) a moment later.</summary>
     public void StartDrop()
     {
-        if (DropTarget is null)
-        {
-            Landed?.Invoke();
-            return;
-        }
-
         _dropFrom = _screw!.GlobalPosition;
-        _drop.Start();
+        _drop.Start(DropTarget is not null);
     }
 
     private void OnLanded()
@@ -124,16 +127,16 @@ public partial class ScrewView : Node
                 TopRadius = HoleRadius,
                 BottomRadius = HoleRadius,
                 Height = HoleThickness,
-                RadialSegments = 12,
+                RadialSegments = HoleSegments,
                 Rings = 1,
             },
             MaterialOverride = new StandardMaterial3D
             {
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                AlbedoColor = new Color(0.03f, 0.03f, 0.04f),
+                AlbedoColor = HoleColour,
             },
             // a cylinder's axis is Y; the hole faces the way the screw backs out
-            Basis = new Basis(Vector3.Right, Mathf.Pi / 2),
+            Basis = new Basis(Vector3.Right, QuarterTurn),
             Position = Outward * HoleRise,
         };
         // the picker reads a part's name from its "extras", as the models' own nodes carry
@@ -142,7 +145,7 @@ public partial class ScrewView : Node
         return disc;
     }
 
-    private void ShowHole() => _hole!.Visible = State.IsOut && CoverClosed();
+    private void ShowHole() => _hole!.Visible = State.HoleShown(CoverClosed());
 
     /// <summary>The view of the screw whose empty hole is <paramref name="hole"/> (the picked part), or null when it is not a hole.</summary>
     public static ScrewView? OfHole(Node hole) =>
@@ -175,10 +178,9 @@ public partial class ScrewView : Node
             return;
         }
 
-        var angle = (float)(State.Turns * Mathf.Tau);
-        _screw!.Basis = new Basis(Outward, angle);
+        _screw!.Basis = new Basis(Outward, (float)State.TurnRadians);
         _screw.Position = Outward * (float)State.Withdrawal;
-        _screw.Visible = State.Shown < 1;
+        _screw.Visible = State.IsVisible;
         ShowHole();
     }
 }
