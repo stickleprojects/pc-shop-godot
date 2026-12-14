@@ -47,7 +47,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M2. Shared test support, docs and the probe
 
-- **Status:** todo
+- **Status:** done
 - **Goal:** `tests/Game/Support/` (Wait, Nodes, the moved helpers, the four constants classes) documented under PCS0004 and tested in engine; `docs/review-rules.md` and the CLAUDE.md Conventions section, so the review applies the rules from here on; `standards_probe.sh` proving every rule in the real projects.
 - **Plan steps:** 2
 - **Acceptance criteria:** AC7, AC8, AC10 (helper part), AC15, AC16, AC17, AC18, AC21, AC22 (helper part), AC24 (rule text); AC1, AC1a, AC1b, AC1c, AC3, AC23 (probe part), AC26 (fully, with the probe), AC26a (fully)
@@ -60,6 +60,11 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - `git diff origin/main --stat -- .sdlc/` is empty
   - the PR's CI passes, then the PR merges
 - **Notes:**
+  - Built on `build/0005-coding-standards-m2`: `tests/Game/Support/` holds Wait, Nodes, BenchHelpers, FrameHelpers (moved) and the four constants classes (TestFrames, BenchPoints, TestTimings, Tolerances); `WaitTest` and `NodesTest` run in engine; `docs/review-rules.md` maps the 13 PR #15 comments; CLAUDE.md has the Conventions section (its commit message, "M2 x", is poor; history was not rewritten).
+  - `tools/tests/standards_probe.sh` runs from `tools/tests/run.sh` (so `make test-tools`); it always runs (Kieron, 14 Dec 2026: no opt-out). It passes: all nine cases, and no ProbeScratch file left. About 3.5 minutes under `heavy`.
+  - PCS0003 also reports GdUnit4's `ISceneRunner.FindChild`, the only node lookup on that interface in api 5.1.0-rc7 (Decided by Kieron, 14 Dec 2026, in place of leaving it to M6). Same message, naming `Nodes.Find`; `tests/Game/Support/Nodes.cs` stays exempt. Analyzer tests cover the runner's `FindChild` flagged, allowed in the helper and in game code, other runner methods and a lookalike `ISceneRunner` in another namespace not flagged. The probe now expects PCS0003 on a `runner.FindChild` line. The interim `.editorconfig` line keeps PCS0003 off for `tests/**`; M6 removes it and moves the calls to `Nodes.Find(runner, ...)`.
+  - Done when, run on the branch merged with main (6b61659): `make lint`, `make validate`, `make test-tools` (the probe run on its own), `heavy make test` (core 179, analyzers 66, in engine 96, all pass; coverage 98.78% lines, 93.15% branches) and `heavy make frames` (26 pass). `make test-game FILTER=WaitTest` and `NodesTest` are covered by the full in-engine run. `git diff origin/main --stat -- .sdlc/` is empty. The PR's CI is for the orchestrator.
+  - Reworked to the 14 Dec 2026 rules (Decided by Kieron, 14 Dec 2026, on PR #33): `TestTimings` keeps only `Slack` and `Beyond(seconds)` (`Wait.PollMillis` stays in `Wait`), and the copies of the game's durations are gone, so waits take `Beyond` of the game's own constant or setting (`CoverView.ShakeSeconds`, `Bench.HoldSeconds()` and the `CameraRig` tuning constants are now `internal` for that); `BenchPoints` computes `ClampDrag` and `ZoomLimitPresses` from the view limits and the camera's own scales instead of `0.4f`, 400 and 200; `TestFrames` reads the frame size from the project settings; `NodesTest` and `WaitTest` name roles, not numbers, and assert exceptions with GdUnit4's `AssertThrown` (no hand-rolled `MessageThrownBy`). Counts after the rework: core 179, analyzers 71, in engine 96, frames 26; the done-line counts above stay as they were for core, frames and in-engine, and analyzers are 71 (main added tests).
 
 ### M3. Core: cover, picking and screwdriver logic
 
@@ -149,3 +154,4 @@ None.
 - 14 Dec 2026: draft build plan written.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answer to each question.
 - 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
+- 14 Dec 2026: M2 finished by a second worker after the first was closed mid-milestone; the probe fixed and run, M1 (PR #31) merged in.
