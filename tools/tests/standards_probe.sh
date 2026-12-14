@@ -155,7 +155,7 @@ public class ProbeData
 EOF
 }
 
-game_calls_file() { # tests/Game: a raw wait and direct lookups (ISceneRunner.FindChild is GdUnit4's, not Godot's: PCS0003 leaves it)
+game_calls_file() { # tests/Game: a raw wait and direct lookups (Godot's and the scene runner's)
   cat >"$1/Calls.cs" <<'EOF'
 using System.Threading.Tasks;
 using GdUnit4;
@@ -174,6 +174,11 @@ internal static class ProbeCalls
     {
         _ = root.GetNode<Node>("x"); // FAIL
         return root.FindChild("x", true, false)!; // FAIL
+    }
+
+    internal static Node Runner(ISceneRunner runner)
+    {
+        return runner.FindChild("x"); // FAIL
     }
 
     internal static Node Name(Node root) => root; // ok
@@ -310,7 +315,7 @@ game_build() {
   timeout_attribute_file tests/Game/ProbeScratch PcShop.ProbeTests
   gdunit_attribute_file tests/Game/ProbeScratch
   game_calls_file tests/Game/ProbeScratch
-  # The Calls.cs lines are checked per rule below: PCS0002 on the raw wait, PCS0003 on the three lookups.
+  # The Calls.cs lines are checked per rule below: PCS0002 on the raw wait, PCS0003 on the four lookups.
   local out other
   if out="$(dotnet build PcShop.csproj --no-restore -nodeReuse:false -m:2 -v:minimal 2>&1)"; then
     echo "dotnet build PcShop.csproj exited 0"
