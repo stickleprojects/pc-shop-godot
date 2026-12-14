@@ -90,7 +90,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M4. Power, monitor and sound
 
-- **Status:** todo
+- **Status:** in progress
 - **Goal:** `PowerSwitch` (select-tool click toggles power, plays the POST result's cue, starts the monitor); `MonitorView` (a `SubViewport` on the `screen` mesh showing `PostScreen.LinesAt`); `SoundPlayer` (logs `[sound] <id>: <caption>` and records `SoundLog` before playing, whatever the audio state; shows captions when the option is on); the captions toggle in the pause menu, on by default; the cover click moved onto `SoundPlayer`; `make audio` (`tools/tests/audio_test.sh`, `tests/Game/Support/audio_driver.tscn`, `tools/tone_check/`, PulseAudio in `tools/ci_packages.sh`, a CI job), run by `make check`.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC5, AC6, AC10, AC20, AC21, AC22
@@ -103,6 +103,56 @@ Commits within each milestone are small, one logical step each, and each builds 
   - `heavy make test`
   - the PR's CI `make check` and the CI audio job pass, then the PR merges
 - **Notes:** if PulseAudio cannot start on the runner, stop for a plan amendment (plan.md, Risks); don't drop the test. The working-card half of AC10 is first shown in M5, once a card can be fitted; M4 tests it by starting from a machine with the working card fitted in Core.
+  - Done: Core (`Machine.TogglePower`, `PostScreen.TextAt/Rows/Columns`, `ScreenLayout`, `Pcm16`, `WavFile`, `AudioSequence`, `ToneCheck`, xUnit; 456 Core tests, Core 99.86% lines and 97.92% branches); Game (`SoundPlayer` logs `[sound] id: caption`, records `SoundLog`, captions, plays; `PowerSwitch`; `MonitorView`; the captions toggle in the pause menu; the cover click moved onto `SoundPlayer`; `CaptionStrip` now clears after `MessageState.ShowSeconds`); tests `PowerTest`, `BeepTest`, `SoundLogTest`, `CaptionsCoverageTest`, `MonitorFramesTest`, `CoverTest` updated; `tests/Game/Fixtures/audio_sequence.json`.
+  - `beep_tone.wav.import` now imports as PCM (compress mode 0), since the game reads its samples.
+  - `make audio` is built, not run: `tools/tests/audio_test.sh` (a private PulseAudio daemon with its own socket and one null sink; refuses to start Godot unless `PULSE_SERVER` is that socket and it is the only sink; the silent self-test must fail; a missing tool fails the run), `tests/Game/Support/audio_driver.tscn` and `AudioDriver.cs`, `tools/tone_check/` (in the .sln; the decisions are Core's `ToneCheck`), `pulseaudio` and `pulseaudio-utils` in `tools/ci_packages.sh`, `.github/workflows/audio.yml`, and `make check` runs `make audio`. Unproven on CI until the PR's first run.
+  - Done when left: `heavy make audio` on the laptop (waits for Kieron to install pulseaudio and pulseaudio-utils); the CI audio job on the PR.
+  - Frame fix: with the monitor behind the case, `LidOffFramesTest`'s two near-black checks counted the monitor's black screen as a hollow part; they now call `FrameHelpers.HideMonitor` (no threshold changed).
+  - Not yet run: the PR's CI `make check`, which runs after the orchestrator opens the PR.
+
+### M3. Job and HUD
+
+- **Status:** done (d903154, 15 Dec 2026, make test: 419 Core + 77 analyzer xUnit and 122 in-engine tests pass; make frames 30 of 30 pass; Core 99.92% lines and 97.67% branches, analyzer 98.92% and 93.02%)
+- **Goal:** the game starts at the ticket; `TicketPanel`, `MoneyView`, `StockPanel`, `BinPanel`, `MessageLine` and `CaptionStrip` in `hud.tscn`, reading the data through `pc_shop/shop/data_path`; Accept shows the turntable and the monitor and adds them to picking; `accepted_bench.tscn` with `Bench.AcceptOnReady` and the one-line `BenchHelpers.MainScene` switch, so the M1 suites run unchanged.
+- **Plan steps:** 3
+- **Acceptance criteria:** AC1, AC2, AC3, AC8 (in engine), AC15a, AC19 (partial: one job, one stock item)
+- **Demo:** run the game: the ticket shows the customer, the 386 AT (1989), "won't show a picture" and £120; Accept puts the dressed case and the monitor on the bench; Take on the stock panel drops the money from £50 to £5 and puts a card on the bench; with a poor-shop fixture, Take is refused with "not enough money"
+- **Done when:**
+  - `make lint`, `make validate`
+  - `heavy make test-game FILTER=TicketTest`, `StockTest`, `SceneDressingTest`, `PrimeTest`
+  - `heavy make test` (every M1 suite passes from `accepted_bench.tscn`)
+  - `heavy make frames FILTER=PanelsFramesTest` (glyphs at least 8 px, contrast at least 4.5:1 at 640×480), then `heavy make frames`
+  - the PR's CI `make check` passes, then the PR merges
+- **Notes:**
+  - Core (new, xUnit): `Shop` (the wallet, hand, stock, job and the machine with its dead card, built from `ShopData`), `ShopText` (ticket and stock wording) and `MessageState` (the message line's timed text); `Wallet.Pounds`.
+  - Game: `ShopLoader` (reads `pc_shop/shop/data_path`, default `res://data/first_job.json`; throws naming the file and key), `TicketPanel`, `MoneyView`, `StockPanel`, `BinPanel`, `MessageLine`, `CaptionStrip` in `hud.tscn` (the caption strip is empty and hidden until M4's `SoundPlayer` shows a caption), and `BenchProps` (the card in the slot with a plain bracket-screw model in group `bracket_screws`, apart from the case's screws and with no `ScrewView` until M5; the monitor at `place.monitor`; a hidden rest-spot card at `place.loose_card`, shown while `Hand` holds one). `Bench.AcceptOnReady` is exported (false in `main.tscn`); `PartPicker.Reprime` primes again when Accept shows the case and the monitor.
+  - Tests: `BenchHelpers.MainScene` now points at `tests/Game/Support/accepted_bench.tscn`; `BenchHelpers.GameScene` is the real start. `ShopDataPath` sets the data-path setting for a test. `tests/Game/Fixtures/poor_shop.json` (money 40, below the card's 45). New: `TicketTest`, `StockTest`, `SceneDressingTest`, `PanelsFramesTest`, and a new `PrimeTest` case; `PrimeTest` now counts every mesh under `PickRoots`.
+  - Found by the frame capture: the label font had no pound sign (the money showed a missing-glyph box). `tools/make_font.py` now adds U+00A3 from the same Terminus source; `label.png` and `label.fnt` regenerated (the ASCII glyphs are unchanged).
+  - Existing frame suites changed (0005 has merged, so this is only recorded): `ColourModesTest`, `LidOffFramesTest` and `TexturesTest` hide the job's panels (`FrameHelpers.HideJobPanels`) where they sample the scene; `TexturesTest`'s ribs check samples the next slot cover (`RibbedCover`), since the card's bracket now fills the first opening.
+  - `PrimeTest.The_meshes_hidden_until_accepting_...` failed once in a full `make test` run and passed on rerun and in three repeats; the cause was probably a frame ending the priming between the click and the check, so it now accepts in the frame it checks. Engineer decides: no.
+  - On screen the monitor is partly behind the ticket panel at the default view (the ticket is at the top left, the monitor at the left of the case). The layout is a first cut for Kieron's playtest.
+  - Not yet run: the PR's CI `make check`, which runs after the orchestrator opens the PR. `make frames FILTER=...` does not take a filter (the target ignores it); `PanelsFramesTest` was run with the same command and `--filter`.
+
+### M4. Power, monitor and sound
+
+- **Status:** in progress
+- **Goal:** `PowerSwitch` (select-tool click toggles power, plays the POST result's cue, starts the monitor); `MonitorView` (a `SubViewport` on the `screen` mesh showing `PostScreen.LinesAt`); `SoundPlayer` (logs `[sound] <id>: <caption>` and records `SoundLog` before playing, whatever the audio state; shows captions when the option is on); the captions toggle in the pause menu, on by default; the cover click moved onto `SoundPlayer`; `make audio` (`tools/tests/audio_test.sh`, `tests/Game/Support/audio_driver.tscn`, `tools/tone_check/`, PulseAudio in `tools/ci_packages.sh`, a CI job), run by `make check`.
+- **Plan steps:** 4
+- **Acceptance criteria:** AC5, AC6, AC10, AC20, AC21, AC22
+- **Demo:** after Accept, click the red rocker: the dead card gives a blank monitor, the 1 long, 2 short beep and the caption "Beep: 1 long, 2 short"; captions can be switched off in the pause menu; dragging a locked cover shows "Click"
+- **Done when:**
+  - `make lint`, `make validate`, `make test-tools`
+  - `heavy make test-game FILTER=PowerTest`, `BeepTest`, `SoundLogTest`, `CaptionsCoverageTest`, `CoverTest`
+  - `heavy make frames FILTER=MonitorFramesTest`, then `heavy make frames`
+  - `heavy make audio` exits 0, and its self-test (the driver playing nothing) makes `tone_check` exit non-zero
+  - `heavy make test`
+  - the PR's CI `make check` and the CI audio job pass, then the PR merges
+- **Notes:** if PulseAudio cannot start on the runner, stop for a plan amendment (plan.md, Risks); don't drop the test. The working-card half of AC10 is first shown in M5, once a card can be fitted; M4 tests it by starting from a machine with the working card fitted in Core.
+  - Done: Core (`Machine.TogglePower`, `PostScreen.TextAt/Rows/Columns`, `ScreenLayout`, `Pcm16`, `WavFile`, `AudioSequence`, `ToneCheck`, xUnit; 456 Core tests, Core 99.86% lines and 97.92% branches); Game (`SoundPlayer` logs `[sound] id: caption`, records `SoundLog`, captions, plays; `PowerSwitch`; `MonitorView`; the captions toggle in the pause menu; the cover click moved onto `SoundPlayer`; `CaptionStrip` now clears after `MessageState.ShowSeconds`); tests `PowerTest`, `BeepTest`, `SoundLogTest`, `CaptionsCoverageTest`, `MonitorFramesTest`, `CoverTest` updated; `tests/Game/Fixtures/audio_sequence.json`.
+  - `beep_tone.wav.import` now imports as PCM (compress mode 0), since the game reads its samples.
+  - Not done (BLOCKED): `make audio` (`tools/tests/audio_test.sh`, `tests/Game/Support/audio_driver.tscn`, `tools/tone_check/`, PulseAudio in `tools/ci_packages.sh`, the CI job, `make check` running it). The laptop has no `pulseaudio`, `pactl` or `parec`, so a private sound server cannot be run here (see Deviations).
+  - Not yet run: the PR's CI `make check`; full `heavy make test` and `heavy make frames` once more at the end.
+
 
 ### M5. The card
 
@@ -139,6 +189,12 @@ Commits within each milestone are small, one logical step each, and each builds 
 - One PR per milestone, as plan.md's Steps say, rather than the skill's one PR for the whole build: the plan is the approved record of this. Engineer decides: no.
 - M1: `Refusal` has three reasons beyond plan.md's list, `SlotTaken`, `SlotEmpty` and `NoOpenJob`, because the guards for a second card on a taken slot, pulling from an empty slot and handing back with no open job need a reason, so no guard fails silently (plan.md, Approach: Refusal). The `Machine` guards take a `coverOff` bool, so Core's machine model doesn't depend on `CoverState`. Engineer decides: no.
 
+- M4, 15 Dec 2026: Kieron heard the POST beeps through the laptop speakers, because the frame suites run Godot with a real display and so the default audio driver. `.runsettings.frames` and `.runsettings` now pass `--audio-driver Dummy`, and `tools/tests/audio_driver_guard_test.sh` (run by `make test-tools`) fails if any `.runsettings*` lacks it. Decided by the orchestrator. Engineer decides: no.
+- M4, 15 Dec 2026: `make audio` uses a private PulseAudio daemon of its own (own runtime dir and socket, only a null sink, Godot and parec pointed at it with `PULSE_SERVER`; the script refuses to start Godot unless `PULSE_SERVER` is that socket), not PipeWire's PulseAudio layer on a null sink as plan.md says: the difference is how, not what. Decided by the orchestrator. Not built yet: the laptop has no `pulseaudio`. Engineer decides: no.
+- M4: the monitor moved. At M2's `place.monitor` (left of the case) the screen was mostly out of the 640x480 frame, so AC10's legibility could not hold. `tools/make_models_blend.py` now puts it behind the case and a little to its left (-0.25, 0.57), turned 13 degrees to face the eye and scaled 1.45 on the empty; `bench.glb` and `models.blend` regenerated (only those changed), `docs/model-data.md` updated. The monitor's picture is a `SubViewport` shaped like the screen. The ticket panel (top left) still covers the monitor's left edge a little at the start view; a first cut for Kieron's playtest. `SceneDressingTest`'s blank-screen check now reads `MonitorView.Text` (the screen carries the viewport's texture). Engineer decides: no.
+
+- M4: two things beyond the plan. `SoundPlayer.RenderBeep` is public, so the audio driver renders the fixture's beep code from the same tone; and the audio job is its own workflow, `.github/workflows/audio.yml`, as well as `make check` running `make audio` (so CI runs it twice). Engineer decides: no.
+
 ## Flaky tests
 
 None.
@@ -150,3 +206,4 @@ None.
 - 14 Dec 2026: M1 built (Core model and data) on `build/0006-first-customer`, in parallel with M2.
 - 14 Dec 2026: M2 (Assets) built in worktree `0006-m2` on `build/0006-first-customer-m2`; checks recorded in the milestone notes.
 - 15 Dec 2026: M3 (Job and HUD) built on `build/0006-first-customer-m3`; checks recorded in the milestone notes.
+- 15 Dec 2026: M4 (Power, monitor and sound) built on `build/0006-first-customer-m4`; `make audio` is built but not yet run (no pulseaudio on the laptop); checks recorded in the milestone notes.

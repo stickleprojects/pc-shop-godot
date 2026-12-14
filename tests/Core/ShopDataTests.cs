@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -185,6 +186,23 @@ public class PostScreenTests
         Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length)));
         Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length) + Margin));
         Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1], Prompt], screen.LinesAt(AfterLines(Texts.Length + 1)));
+    }
+
+    [Fact]
+    public void The_screen_is_as_big_as_its_widest_line_and_all_its_rows()
+    {
+        var screen = Screen();
+        Assert.Equal(screen.LinesAt(double.MaxValue).Count, screen.Rows);
+        Assert.Equal(screen.LinesAt(double.MaxValue).Max(line => line.Length), screen.Columns);
+    }
+
+    [Fact]
+    public void The_text_is_the_lines_one_to_a_row()
+    {
+        var screen = Screen();
+        Assert.Equal(string.Empty, screen.TextAt(-1));
+        Assert.Equal(string.Join('\n', screen.LinesAt(AfterLines(1))), screen.TextAt(AfterLines(1)));
+        Assert.Equal(screen.LinesAt(AfterLines(1)).Count, screen.TextAt(AfterLines(1)).Split('\n').Length);
     }
 
     [Fact]

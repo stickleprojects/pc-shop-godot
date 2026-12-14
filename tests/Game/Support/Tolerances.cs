@@ -21,6 +21,9 @@ internal static class Tolerances
     /// <summary>Degrees: how far the camera's view direction may be from the middle of the case and still count as facing it; the eye sits on an arc and looks at a point, so only the easing of a frame leaves any error.</summary>
     public const double FacingDegrees = 2.0;
 
+    /// <summary>Seconds: how far a tone measured in a beep buffer may be from the length the data gives it; the tone starts and ends at a zero crossing, so its first and last few samples fall under the silence level.</summary>
+    public const double ToneLength = 0.002;
+
     /// <summary>The highest value of a colour channel that still counts as black: the renderer's dark shading is never quite zero.</summary>
     public const int NearBlack = 24;
 }

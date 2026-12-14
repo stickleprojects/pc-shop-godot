@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -36,6 +37,9 @@ internal static class FrameHelpers
     /// </summary>
     public const int FewestSceneColours = 5;
 
+    /// <summary>The least contrast ratio body text may have against its background (WCAG 2.x).</summary>
+    public const double MinimumTextContrast = 4.5;
+
     /// <summary>Where comparison frames go; CI uploads this folder.</summary>
     public const string ReportsDir = "res://reports/frames";
 
@@ -51,6 +55,13 @@ internal static class FrameHelpers
             panel.Visible = false;
         }
     }
+
+    /// <summary>
+    /// Hides the monitor: its screen is a large black area of the bench, so a check that counts dark pixels of the case measures the case
+    /// alone with it gone. Checks on the monitor itself (<c>MonitorFramesTest</c>) leave it shown.
+    /// </summary>
+    /// <param name="runner">The scene runner whose bench the monitor is on.</param>
+    public static void HideMonitor(ISceneRunner runner) => BenchHelpers.BenchOf(runner).Monitor.Visible = false;
 
     /// <summary>The frame as the game draws it (after the colour limit).</summary>
     public static async Task<Image> Capture(ISceneRunner runner)
@@ -150,6 +161,62 @@ internal static class FrameHelpers
 
         var rect = new Rect2I((int)Mathf.Floor(low.X), (int)Mathf.Floor(low.Y), (int)Mathf.Ceil(high.X - low.X), (int)Mathf.Ceil(high.Y - low.Y));
         return rect.Intersection(new Rect2I(Vector2I.Zero, frame));
+    }
+
+    // WCAG 2.x relative luminance of an sRGB colour: the linear segment's limit and slope, the curve's offset, scale and exponent, and the flare added to both luminances.
+    private const double LinearLimit = 0.03928;
+    private const double LinearSlope = 12.92;
+    private const double CurveOffset = 0.055;
+    private const double CurveScale = 1.055;
+    private const double CurveExponent = 2.4;
+    private const double Flare = 0.05;
+
+    private static double Linear(double channel) => channel <= LinearLimit ? channel / LinearSlope : Math.Pow((channel + CurveOffset) / CurveScale, CurveExponent);
+
+    private static double Relative(Color c) => (RedWeight * Linear(c.R)) + (GreenWeight * Linear(c.G)) + (BlueWeight * Linear(c.B));
+
+    /// <summary>The contrast ratio of two colours (WCAG 2.x).</summary>
+    /// <param name="a">One colour.</param>
+    /// <param name="b">The other colour.</param>
+    /// <returns>The ratio, at least 1.</returns>
+    public static double Contrast(Color a, Color b)
+    {
+        var (high, low) = (Math.Max(Relative(a), Relative(b)), Math.Min(Relative(a), Relative(b)));
+        return (high + Flare) / (low + Flare);
+    }
+
+    /// <summary>
+    /// How legible the text in a rectangle of the frame is: its background is the colour most of the pixels have, its ink the colour
+    /// furthest in contrast from that, and the tallest glyph is the longest run of ink rows in any one column.
+    /// </summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="area">The rectangle the text is in, inside the frame.</param>
+    /// <returns>The ink's contrast with the background, and the tallest glyph in pixels.</returns>
+    public static (double Contrast, int TallestGlyph) MeasureText(Image frame, Rect2I area)
+    {
+        var counts = new Dictionary<int, int>();
+        for (var y = area.Position.Y; y < area.End.Y; y++)
+        {
+            for (var x = area.Position.X; x < area.End.X; x++)
+            {
+                var key = Pack(frame.GetPixel(x, y));
+                counts[key] = counts.TryGetValue(key, out var n) ? n + 1 : 1;
+            }
+        }
+
+        var background = Unpack(counts.MaxBy(pair => pair.Value).Key);
+        var ink = counts.Keys.Select(Unpack).MaxBy(colour => Contrast(colour, background));
+        var tallest = 0;
+        for (var x = area.Position.X; x < area.End.X; x++)
+        {
+            var rows = Enumerable.Range(area.Position.Y, area.Size.Y).Where(y => Pack(frame.GetPixel(x, y)) == Pack(ink)).ToList();
+            if (rows.Count > 0)
+            {
+                tallest = Math.Max(tallest, rows.Max() - rows.Min() + 1);
+            }
+        }
+
+        return (Contrast(ink, background), tallest);
     }
 
     /// <summary>The rectangle shrunk by a fraction of its size on every side.</summary>

@@ -10,6 +10,6 @@
   <GdUnit4>
     <DisplayName>FullyQualifiedName</DisplayName>
     <CompileProcessTimeout>120000</CompileProcessTimeout>
-    <Parameters>--headless --verbose</Parameters>
+    <Parameters>--headless --audio-driver Dummy --verbose</Parameters>
   </GdUnit4>
 </RunSettings>

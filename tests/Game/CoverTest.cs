@@ -196,7 +196,8 @@ public class CoverTest
         runner.SimulateMouseMove(at + (RailsOnScreen(runner).Direction * FirstMovePixels));
         await runner.AwaitInputProcessed();
         AssertThat(cover.IsShaking).IsTrue();
-        AssertThat(cover.Click.Playing).IsTrue();
+        AssertThat(BenchOf(runner).Sound.Player.Playing).IsTrue();
+        AssertThat(HudOf(runner).Captions.Text.Text).IsEqual(BenchOf(runner).Shop.Data.CueFor(SoundIds.Click).Caption);
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
         await ShakeEnd(cover, runner);
@@ -211,8 +212,9 @@ public class CoverTest
         AssertThat(cover.ShakeCount).IsGreater(0);
         AssertThat(cover.IsShaking).IsTrue();
         AssertThat(cover.ClickCount).IsEqual(cover.ShakeCount);
+        AssertThat(BenchOf(runner).Sound.Log.Entries.Count(entry => entry.Cue.Id == SoundIds.Click)).IsEqual(cover.ClickCount);
         AssertThat(cover.ShakeCount).IsEqual(shakesAfterFirstMove + 1);
-        AssertThat(cover.Click.Stream is not null).IsTrue();
+        AssertThat(BenchOf(runner).Sound.LastStream is not null).IsTrue();
         // shaking is a movement of the cover's own, so the net position along the rails is what it was
         AssertThat(cover.Cover.Position.Z).IsEqualApprox(home.Z, Tolerances.Unmoved);
         // and a press on the cover does not turn the view
@@ -683,7 +685,7 @@ public class CoverTest
     [TestCase]
     public void The_click_is_a_short_sound_with_its_provenance_recorded()
     {
-        var stream = GD.Load<AudioStream>(CoverView.ClickPath);
+        var stream = GD.Load<AudioStream>(SoundPlayer.ClickPath);
         AssertThat(stream is not null).IsTrue();
         AssertThat(stream!.GetLength()).IsLess(ClickMaxSeconds);
         AssertThat(stream.GetLength()).IsGreater(0.0);

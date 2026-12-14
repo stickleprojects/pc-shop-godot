@@ -197,13 +197,19 @@ internal static class BenchHelpers
     /// Turns the case until <paramref name="screw"/> can be seen and returns where; the screw's own
     /// screen position, or null when no turn shows it.
     /// </summary>
-    public static async Task<Vector2?> ShowScrew(ISceneRunner runner, Node3D screw)
+    public static Task<Vector2?> ShowScrew(ISceneRunner runner, Node3D screw) => ShowPart(runner, screw);
+
+    /// <summary>Turns the case until <paramref name="part"/> can be seen and returns a frame position on it, or null when no turn shows it.</summary>
+    /// <param name="runner">The scene runner whose case is turned.</param>
+    /// <param name="part">The part's node, as the picker names it.</param>
+    /// <returns>A point the eye sees the part at.</returns>
+    public static async Task<Vector2?> ShowPart(ISceneRunner runner, Node3D part)
     {
         // the starting view and a look after each turn all the way round the case
         var looks = SidesOfCase + 1;
         for (var turn = 0; turn < looks; turn++)
         {
-            if (PointOn(runner, screw) is { } at)
+            if (PointOn(runner, part) is { } at)
             {
                 return at;
             }
@@ -213,6 +219,54 @@ internal static class BenchHelpers
 
         return null;
     }
+
+    /// <summary>
+    /// Clicks the case's power switch with no tool in hand, as a player does: turns the case until the rocker shows, then presses and
+    /// lets go on it.
+    /// </summary>
+    /// <param name="runner">The scene runner whose bench the switch is on.</param>
+    /// <returns>The task that ends once the click has been handled.</returns>
+    public static async Task ClickPowerSwitch(ISceneRunner runner)
+    {
+        var rocker = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, PowerSwitch.PartName);
+        var at = await ShowPart(runner, rocker) ?? throw new InvalidOperationException("no view of the case shows the power switch");
+        await Drag(runner, MouseButton.Left, at, at);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>
+    /// Puts the working card in the machine's slot, through Core (a card can be fitted by hand only from M5): the screw out, the dead card
+    /// pulled, the working one seated and screwed. Nothing is drawn differently.
+    /// </summary>
+    /// <param name="machine">The machine on the bench, with its power off.</param>
+    public static void FitWorkingCard(Machine machine)
+    {
+        ArgumentNullException.ThrowIfNull(machine);
+        const bool coverOff = true;
+        var refusals = new[] { machine.TryUnscrew(coverOff), machine.TryPull(coverOff, out _), machine.TryFit(Card.WorkingVga, coverOff), machine.TryScrew(coverOff) };
+        if (refusals.Any(refusal => refusal is not null))
+        {
+            throw new InvalidOperationException($"the working card could not be fitted: {string.Join(", ", refusals)}");
+        }
+    }
+
+    /// <summary>The tones of the stream the sound player last played, as <see cref="ToneEnvelope"/> measures them.</summary>
+    /// <param name="sound">The sound player, which has played a beep code.</param>
+    /// <returns>The tones in order, with their lengths in seconds.</returns>
+    public static IReadOnlyList<ToneRun> TonesPlayed(SoundPlayer sound)
+    {
+        var stream = sound.LastStream as AudioStreamWav ?? throw new InvalidOperationException("the last sound played is not a beep stream");
+        return ToneEnvelope.Measure(SoundPlayer.SamplesOf(stream), stream.MixRate);
+    }
+
+    /// <summary>What the tones of a beep code must be, in seconds, from the data's pattern and lengths.</summary>
+    /// <param name="data">The shop data the game ran on.</param>
+    /// <param name="kind">The beep code.</param>
+    /// <returns>One length per tone, in the order they sound.</returns>
+    public static double[] ToneSeconds(ShopData data, BeepKind kind) =>
+        data.Beeps.PatternFor(kind)
+            .Select(symbol => (symbol == BeepCode.LongSymbol ? data.Beeps.Timings.LongMs : data.Beeps.Timings.ShortMs) / FrameStats.MillisPerSecond)
+            .ToArray();
 
     /// <summary>
     /// Lets one full hold's time pass, for a test that holds a button where nothing is to be seen to happen (so there

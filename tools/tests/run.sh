@@ -129,7 +129,7 @@ cat >"$stubs/sudo" <<'STUB'
 echo "$*" >>"$STUB_SUDO_LOG"
 STUB
 chmod +x "$stubs/dpkg" "$stubs/sudo"
-all_packages="xvfb libgl1-mesa-dri libglx-mesa0 libxi6 libxcursor1 libxrandr2 libxinerama1 shellcheck"
+all_packages="xvfb libgl1-mesa-dri libglx-mesa0 libxi6 libxcursor1 libxrandr2 libxinerama1 shellcheck pulseaudio pulseaudio-utils"
 
 packages_present_skips() {
   local log="$tmp/sudo-present.log" out
@@ -149,6 +149,15 @@ packages_missing_installs() {
   done
 }
 
+# make audio never skips: with its tools missing (an empty PATH) it fails, naming the tool.
+audio_fails_without_its_tools() {
+  local out rc
+  out="$(env PATH="$tmp/nowhere" "$BASH" "$root/tools/tests/audio_test.sh" 2>&1)"
+  rc=$?
+  [ "$rc" -eq 1 ] || { echo "exit $rc, wanted 1: $out"; return 1; }
+  grep -q "'pulseaudio' is missing" <<<"$out" || { echo "no message naming the missing tool: $out"; return 1; }
+}
+
 run_case() {
   local out
   out="$("$1" 2>&1)"
@@ -158,11 +167,13 @@ run_case() {
 for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_marker reuse_with_marker setup_stack_cache_keys; do
   run_case "$c"
 done
-for c in packages_present_skips packages_missing_installs; do
+for c in packages_present_skips packages_missing_installs audio_fails_without_its_tools; do
   run_case "$c"
 done
 
 report godot_version_test "$("$root/tools/tests/godot_version_test.sh" >"$tmp/godot_version.out" 2>&1; echo $?)" "$(cat "$tmp/godot_version.out")"
+
+report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
 
 # The probe builds the real projects several times (minutes).
 report standards_probe "$("$root/tools/tests/standards_probe.sh" >"$tmp/probe.out" 2>&1; echo $?)" "$(grep -E '^FAIL|case' "$tmp/probe.out")"

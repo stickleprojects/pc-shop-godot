@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- In-engine GdUnit4Net frame suites (make frames): a real renderer, so no headless flag. GODOT_BIN is set by the Makefile. -->
+<!-- In-engine GdUnit4Net frame suites (make frames): a real renderer, so no headless flag, and the Dummy audio driver so a frame run never makes sound (15 Dec 2026: the beeps came out of the laptop speakers). GODOT_BIN is set by the Makefile. -->
 <RunSettings>
   <RunConfiguration>
     <MaxCpuCount>1</MaxCpuCount>
@@ -10,6 +10,6 @@
   <GdUnit4>
     <DisplayName>FullyQualifiedName</DisplayName>
     <CompileProcessTimeout>120000</CompileProcessTimeout>
-    <Parameters>--rendering-driver opengl3 --verbose</Parameters>
+    <Parameters>--rendering-driver opengl3 --audio-driver Dummy --verbose</Parameters>
   </GdUnit4>
 </RunSettings>

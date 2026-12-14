@@ -1,0 +1,30 @@
+name: Audio
+
+# The real audio path (AC22, `make audio`): a private PulseAudio daemon with a null sink, the game's sound player through the real
+# PulseAudio driver, and tools/tone_check on the recording. `make check` runs it too; this job names it on its own, so a failure
+# says "audio" at a glance. Not part of the synced sdlc-*.yml workflows.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: audio-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  audio:
+    runs-on: ${{ vars.SDLC_RUNNER_HEAVY || vars.SDLC_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-stack
+        env:
+          SDLC_STACK_NEEDS: full
+      - name: make audio
+        run: make audio
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: audio-reports
+          path: reports/audio/
+          if-no-files-found: ignore
