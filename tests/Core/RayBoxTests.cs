@@ -5,13 +5,14 @@ namespace PcShop.Core.Tests;
 
 public class RayBoxTests
 {
-    // The box is centred on the origin, with this half size on every axis. The rays start behind it or beside it,
-    // by distances defined from its half size so they stay outside it if it changes.
+    // The box is centred on the origin, with this half size on every axis.
     private const float BoxHalf = 1;
-    private const float Margin = 1;
-    private const float JustOutside = BoxHalf + Margin;
-    private const float Aside = JustOutside + Margin;
-    private const float Back = Aside + JustOutside;
+
+    // Distances from the centre that are outside the box, as multiples of its half size so they stay outside if it
+    // changes: the nearest miss off a face, a start further to the side, and where the rays start behind it.
+    private const float JustOutside = BoxHalf * 2;
+    private const float Aside = BoxHalf * 3;
+    private const float Back = BoxHalf * 5;
 
     // A slanted ray from the centre, and a diagonal one that passes the x slab and the y slab in spans that do not overlap.
     private static readonly Vector3 Slanted = new(1, 2, 3);
