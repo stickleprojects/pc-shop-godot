@@ -23,7 +23,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M1. The analyzer, all five rules
 
-- **Status:** todo
+- **Status:** done (137ee36, 14 Dec 2026, 328 tests: 179 Core, 64 analyzer, 85 in engine; Core 100% lines and 97.36% branches, analyzer 98.78% lines and 92.95% branches)
 - **Goal:** `src/Analyzers` with PCS0001–PCS0005 at error severity, tested in `tests/Analyzers`, loaded into every project, failing `make lint` and the build; Core references GodotSharp under the allowlist.
 - **Plan steps:** 1, and the GodotSharp part of 5 (question 1)
 - **Acceptance criteria:** AC2, AC5, AC5a, AC6, AC26 (partial: build only; probe in M2), AC26a (partial: analyzer test and Core fixture), AC27, AC28; AC1, AC1a, AC1b, AC1c, AC3, AC4, AC4a (partial: analyzer tests; the probe in M2 proves them in the real projects)
@@ -38,6 +38,12 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - `git diff origin/main -- global.json` is empty
   - the PR's CI `make check` passes, then the PR merges
 - **Notes:**
+  - Ten small commits: skeleton and test project; PCS0001 to PCS0005, each with its tests; wiring in `Directory.Build.props` and the interim `.editorconfig` lines; `make lint` building the solution and `make coverage` covering the analyzer; GodotSharp, `GodotAllowlistTests` and the two fixtures; `godot_version_test.sh`; `src/Analyzers/README.md`, README and CLAUDE.md.
+  - Every folder still has literals, so the interim lines are: PCS0001 for `src/**.cs` and `tests/**.cs`; PCS0002 and PCS0003 for `tests/**.cs` (the helpers they point to arrive in M2). PCS0004 needs none (`tests/Game/Support/` does not exist yet), and PCS0005 is on for `src/Core`. No folder has PCS0001 on yet, so the demo was shown with a probe: a `src/Core/.editorconfig` section for one file set PCS0001 to `error`, and `var x = 42;` failed `dotnet build` with `error PCS0001`; the probe was removed. M2's `standards_probe.sh` automates it.
+  - `GodotAllowlistTests` holds its own copy of the 16 names (tests/Core does not reference the analyzer); a test in `tests/Analyzers` pins the analyzer's list and its length. The fixtures `tests/Core/Fixtures/OutsideAllowlist` (uses `Godot.Node`) and `AllowedTypes` (uses all 16) are projects built through `ProjectReference` from the Core test project, and get GodotSharp through the core. They are in `PcShop.sln`.
+  - `godot_version_test.sh` also checks `PcShop.csproj`'s `Godot.NET.Sdk` version and tests itself against broken copies; `tools/tests/run.sh` runs it.
+  - The Roslyn pin worked: `Microsoft.CodeAnalysis.CSharp` 4.14.0 loads in the SDK 10.0.115 compiler. The testing package needed `Microsoft.CodeAnalysis.CSharp.Workspaces` 4.14.0 beside it, or it restores Roslyn 1.0.
+  - `heavy make test` ran with `GODOT` pointing at the main checkout's `.tools` build (this worktree has none). `make frames` was not run: M1 touches no `src/Game` or frame code.
 
 ### M2. Shared test support, docs and the probe
 
@@ -141,3 +147,4 @@ None.
 
 - 14 Dec 2026: draft build plan written.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answer to each question.
+- 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
