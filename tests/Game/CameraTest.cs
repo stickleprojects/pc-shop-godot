@@ -5,6 +5,7 @@ using PcShop.Core;
 using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
+using static PcShop.Tests.BenchPoints;
 
 namespace PcShop.Tests;
 
@@ -15,7 +16,29 @@ public class CameraTest
 {
     private const double FacingTolerance = 2.0;
 
-    private static readonly Vector2 Start = new(4, 475);
+    // Chosen, not derived: how far the first drag of the turn test goes, in pixels, and how far the second goes on
+    // top of it. They differ, so the total is not simply twice the first.
+    private const float FirstTurnPixels = 50;
+    private const float SecondTurnPixels = 100;
+
+    // Chosen, not derived: how far a step of the stepwise elevation walks, in pixels, and the most steps it may take
+    // before the walk is given up as never reaching the limit (the range is crossed in far fewer).
+    private const float ElevationStepPixels = 20;
+    private const int MaxElevationSteps = 100;
+
+    // Chosen, not derived: how far the turntable's screw must move for the turn to count as having carried it,
+    // in metres: far more than float rounding, far less than a real turn.
+    private const float CarriedAtLeast = 0.01f;
+
+    // Chosen, not derived: how many sample points are taken along each edge of the frame.
+    private const int SamplesPerEdge = 32;
+
+    // Chosen, not derived: the share of the case's own maximum elevation (and start) the fixture data allows.
+    private const double LoweredShare = 0.5;
+
+    // Chosen, not derived: a right-drag that zooms a little, in pixels, and one so long that it must reach the limit.
+    private const float ZoomNudgePixels = 40;
+    private const float ZoomLimitPixels = 2000;
 
     private static ViewLimits LimitsOf(Bench bench) => ModelData.ParseView(ModelExtras.Of(bench.CaseBody)).Value;
 
@@ -25,39 +48,39 @@ public class CameraTest
         var runner = ISceneRunner.Load(MainScene);
         var bench = BenchOf(runner);
         var camera = CameraOf(runner);
-        var benchModel = (Node3D)runner.FindChild("BenchModel");
-        var backdrop = (Node3D)benchModel.FindChild("backdrop", true, false)!;
+        var benchModel = Nodes.Find<Node3D>(runner, "BenchModel");
+        var backdrop = Nodes.Find<Node3D>(benchModel, "backdrop");
         var benchBefore = benchModel.GlobalTransform;
         var backdropBefore = backdrop.GlobalTransform;
         var cameraBefore = camera.GlobalPosition;
         var yawBefore = bench.Turntable.Rotation.Y;
-        var key = (Node3D)runner.FindChild("KeyLight");
-        var fill = (Node3D)runner.FindChild("FillLight");
+        var key = Nodes.Find<Node3D>(runner, "KeyLight");
+        var fill = Nodes.Find<Node3D>(runner, "FillLight");
         var keyBefore = key.GlobalTransform;
         var fillBefore = fill.GlobalTransform;
         var screw = Screws(runner)[0];
         var screwBefore = screw.GlobalPosition;
         var axis = bench.Turntable.GlobalPosition;
 
-        await Drag(runner, MouseButton.Left, Start, Start + new Vector2(50, 0));
+        await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(FirstTurnPixels, 0));
         var small = bench.Turntable.Rotation.Y - yawBefore;
-        await Drag(runner, MouseButton.Left, Start, Start + new Vector2(100, 0));
+        await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(SecondTurnPixels, 0));
         var both = bench.Turntable.Rotation.Y - yawBefore;
 
         AssertThat(small).IsNotEqual(0f);
-        // twice the drag, twice the turn: the second drag added another 100 pixels, so the total is three times the first 50
-        AssertThat(both).IsEqualApprox(small * 3, 0.001f);
+        // the turn is proportional to the drag: the second drag came on top of the first, so the total is the whole distance dragged
+        AssertThat(both).IsEqualApprox(small * (FirstTurnPixels + SecondTurnPixels) / FirstTurnPixels, Tolerances.Placed);
         AssertThat(benchModel.GlobalTransform).IsEqual(benchBefore);
         AssertThat(backdrop.GlobalTransform).IsEqual(backdropBefore);
-        AssertThat(camera.GlobalPosition.DistanceTo(cameraBefore)).IsLess(0.0001f);
+        AssertThat(camera.GlobalPosition.DistanceTo(cameraBefore)).IsLess(Tolerances.Unmoved);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
         // the lights stay where they are, and what is on the case (a screw) turns with it, about the turntable's axis
         AssertThat(key.GlobalTransform).IsEqual(keyBefore);
         AssertThat(fill.GlobalTransform).IsEqual(fillBefore);
-        AssertThat(screw.GlobalPosition.DistanceTo(screwBefore)).IsGreater(0.01f);
+        AssertThat(screw.GlobalPosition.DistanceTo(screwBefore)).IsGreater(CarriedAtLeast);
         AssertThat(new Vector2(screw.GlobalPosition.X - axis.X, screw.GlobalPosition.Z - axis.Z).Length())
-            .IsEqualApprox(new Vector2(screwBefore.X - axis.X, screwBefore.Z - axis.Z).Length(), 0.0005f);
-        AssertThat(screw.GlobalPosition.Y).IsEqualApprox(screwBefore.Y, 0.0005f);
+            .IsEqualApprox(new Vector2(screwBefore.X - axis.X, screwBefore.Z - axis.Z).Length(), Tolerances.Computed);
+        AssertThat(screw.GlobalPosition.Y).IsEqualApprox(screwBefore.Y, Tolerances.Computed);
     }
 
     [TestCase]
@@ -71,31 +94,31 @@ public class CameraTest
 
         // dragging down raises the eye, step by step, until it stops at the model's maximum
         var last = view.Elevation;
-        for (var step = 0; step < 100 && view.Elevation < limits.ElevationMax; step++)
+        for (var step = 0; step < MaxElevationSteps && view.Elevation < limits.ElevationMax; step++)
         {
-            await Drag(runner, MouseButton.Left, Start, Start + new Vector2(0, 20));
+            await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, ElevationStepPixels));
             AssertThat(view.Elevation).IsGreaterEqual(last);
             AssertThat(view.Elevation).IsLessEqual(limits.ElevationMax);
             AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
             last = view.Elevation;
         }
 
-        await Drag(runner, MouseButton.Left, Start, Start + new Vector2(0, 400));
+        await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, ClampDrag(limits)));
         AssertThat(view.Elevation).IsEqual(limits.ElevationMax);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
 
-        for (var step = 0; step < 100 && view.Elevation > limits.ElevationMin; step++)
+        for (var step = 0; step < MaxElevationSteps && view.Elevation > limits.ElevationMin; step++)
         {
-            await Drag(runner, MouseButton.Left, Start, Start + new Vector2(0, -20));
+            await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, -ElevationStepPixels));
             AssertThat(view.Elevation).IsLessEqual(last);
             AssertThat(view.Elevation).IsGreaterEqual(limits.ElevationMin);
             AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
             last = view.Elevation;
         }
 
-        await Drag(runner, MouseButton.Left, Start, Start + new Vector2(0, -400));
+        await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, -ClampDrag(limits)));
         AssertThat(view.Elevation).IsEqual(limits.ElevationMin);
-        AssertThat(camera.GlobalPosition.Y).IsEqualApprox(camera.Target.Y, 0.001f);
+        AssertThat(camera.GlobalPosition.Y).IsEqualApprox(camera.Target.Y, Tolerances.Placed);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
     }
 
@@ -103,23 +126,27 @@ public class CameraTest
     public async Task At_the_zoom_out_limit_nothing_in_the_frame_looks_past_the_backdrops_edges()
     {
         var runner = ISceneRunner.Load(MainScene);
-        var benchModel = (Node3D)runner.FindChild("BenchModel");
+        var benchModel = Nodes.Find<Node3D>(runner, "BenchModel");
         var camera = CameraOf(runner);
-        var wall = MeshBox((Node3D)benchModel.FindChild("backdrop", true, false)!);
+        var wall = MeshBox(Nodes.Find<Node3D>(benchModel, "backdrop"));
         await ZoomOutFully(runner);
 
-        // from the lowest eye to the highest, the whole border of the 640x480 frame: a ray that reaches the wall's plane
+        // from the lowest eye to the highest, the whole border of the frame: a ray that reaches the wall's plane
         // (above the bench's feet) lands on the wall, not beside it, above it or below it
-        foreach (var drag in new[] { -400, 400 })
+        var clampDrag = ClampDrag(LimitsOf(BenchOf(runner)));
+        foreach (var drag in new[] { -clampDrag, clampDrag })
         {
-            await Drag(runner, MouseButton.Left, Start, Start + new Vector2(0, drag));
-            await runner.SimulateFrames(2);
-            for (var i = 0; i <= 32; i++)
+            await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, drag));
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+            for (var i = 0; i <= SamplesPerEdge; i++)
             {
-                foreach (var point in new[] { new Vector2(i * 20, 0), new Vector2(i * 20, 480), new Vector2(0, i * 15), new Vector2(640, i * 15) })
+                var x = (float)TestFrames.Width * i / SamplesPerEdge;
+                var y = (float)TestFrames.Height * i / SamplesPerEdge;
+                foreach (var point in new[] { new Vector2(x, 0), new Vector2(x, TestFrames.Height), new Vector2(0, y), new Vector2(TestFrames.Width, y) })
                 {
                     var origin = camera.ProjectRayOrigin(point);
                     var direction = camera.ProjectRayNormal(point);
+                    // a ray heading away from the wall never reaches it; past this, direction.Z is below zero, so the division is safe
                     if (direction.Z >= 0)
                     {
                         continue;
@@ -149,8 +176,8 @@ public class CameraTest
         var numbers = new Godot.Collections.Array
         {
             original.ElevationMin,
-            original.ElevationMax / 2,
-            original.ElevationStart / 2,
+            original.ElevationMax * LoweredShare,
+            original.ElevationStart * LoweredShare,
             original.ZoomOut,
             original.ZoomIn,
         };
@@ -158,8 +185,8 @@ public class CameraTest
         bench.CaseBody.SetMeta("extras", extras);
         bench.ApplyModelData();
 
-        await Drag(runner, MouseButton.Left, Start, Start + new Vector2(0, 400));
-        AssertThat(view.Elevation).IsEqual(original.ElevationMax / 2);
+        await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, ClampDrag(original)));
+        AssertThat(view.Elevation).IsEqual(original.ElevationMax * LoweredShare);
         AssertThat(view.Elevation).IsLess(original.ElevationMax);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
     }
@@ -177,7 +204,8 @@ public class CameraTest
         var runner = ISceneRunner.Load(MainScene);
         var limits = LimitsOf(BenchOf(runner));
         var view = CameraOf(runner).View!;
-        runner.SetMousePosition(Start);
+        var presses = ZoomLimitPresses(limits);
+        runner.SetMousePosition(EmptyBench);
 
         var start = view.Distance;
         var closer = await DistanceAfter(runner, async () =>
@@ -194,7 +222,7 @@ public class CameraTest
         });
         AssertThat(back).IsGreater(closer);
 
-        for (var i = 0; i < 200; i++)
+        for (var i = 0; i < presses; i++)
         {
             runner.SimulateMouseButtonPress(MouseButton.WheelUp);
         }
@@ -203,7 +231,7 @@ public class CameraTest
         AssertThat(view.Distance).IsEqual(limits.ZoomIn);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
 
-        for (var i = 0; i < 200; i++)
+        for (var i = 0; i < presses; i++)
         {
             runner.SimulateMouseButtonPress(MouseButton.WheelDown);
         }
@@ -219,6 +247,7 @@ public class CameraTest
         var runner = ISceneRunner.Load(MainScene);
         var limits = LimitsOf(BenchOf(runner));
         var view = CameraOf(runner).View!;
+        var presses = ZoomLimitPresses(limits);
 
         var start = view.Distance;
         runner.SimulateKeyPress(Key.Plus);
@@ -231,7 +260,7 @@ public class CameraTest
         await runner.AwaitInputProcessed();
         AssertThat(view.Distance).IsGreater(closer);
 
-        for (var i = 0; i < 200; i++)
+        for (var i = 0; i < presses; i++)
         {
             runner.SimulateKeyPress(Key.Plus);
         }
@@ -240,7 +269,7 @@ public class CameraTest
         AssertThat(view.Distance).IsEqual(limits.ZoomIn);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
 
-        for (var i = 0; i < 200; i++)
+        for (var i = 0; i < presses; i++)
         {
             runner.SimulateKeyPress(Key.Minus);
         }
@@ -260,16 +289,16 @@ public class CameraTest
         var elevation = view.Elevation;
 
         var start = view.Distance;
-        await Drag(runner, MouseButton.Right, Start, Start + new Vector2(0, -40));
+        await Drag(runner, MouseButton.Right, EmptyBench, EmptyBench + new Vector2(0, -ZoomNudgePixels));
         AssertThat(view.Distance).IsLess(start);
         var closer = view.Distance;
-        await Drag(runner, MouseButton.Right, Start, Start + new Vector2(0, 40));
+        await Drag(runner, MouseButton.Right, EmptyBench, EmptyBench + new Vector2(0, ZoomNudgePixels));
         AssertThat(view.Distance).IsGreater(closer);
 
-        await Drag(runner, MouseButton.Right, Start, Start + new Vector2(0, -2000));
+        await Drag(runner, MouseButton.Right, EmptyBench, EmptyBench + new Vector2(0, -ZoomLimitPixels));
         AssertThat(view.Distance).IsEqual(limits.ZoomIn);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
-        await Drag(runner, MouseButton.Right, Start, Start + new Vector2(0, 2000));
+        await Drag(runner, MouseButton.Right, EmptyBench, EmptyBench + new Vector2(0, ZoomLimitPixels));
         AssertThat(view.Distance).IsEqual(limits.ZoomOut);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
 
