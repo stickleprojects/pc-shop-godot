@@ -25,7 +25,6 @@ good_hash="$(sha512sum "$rel/$folder.zip" | cut -d' ' -f1)"
 bad_hash="$(printf 'x%.0s' {1..128} | tr x a)"
 printf 'GODOT_VERSION=%s\nGODOT_MONO_ZIP_SHA512=%s\n' "$ver" "$good_hash" >"$tmp/good.env"
 printf 'GODOT_VERSION=%s\nGODOT_MONO_ZIP_SHA512=%s\n' "$ver" "$bad_hash" >"$tmp/bad.env"
-nowhere="file://$tmp/nowhere"
 
 version_only_in_env() {
   local env="$root/tools/godot/version.env" found
@@ -43,7 +42,7 @@ version_only_in_env() {
 refuses_bad_zip() {
   local d="$tmp/refuse" out rc
   mkdir -p "$d"
-  out="$(GODOT_VERSION_ENV="$tmp/bad.env" GODOT_BAKED_ROOT="$d/none" GODOT_BASE_URL="file://$rel" "$fetch" "$d/dest" 2>&1)"
+  out="$(GODOT_VERSION_ENV="$tmp/bad.env" GODOT_BASE_URL="file://$rel" "$fetch" "$d/dest" 2>&1)"
   rc=$?
   [ "$rc" -eq 1 ] || { echo "exit $rc, wanted 1"; return 1; }
   grep -q "$bad_hash" <<<"$out" || { echo "message lacks the expected hash"; return 1; }
@@ -54,35 +53,9 @@ refuses_bad_zip() {
 accepts_pinned_zip() {
   local d="$tmp/accept" out
   mkdir -p "$d"
-  out="$(GODOT_VERSION_ENV="$tmp/good.env" GODOT_BAKED_ROOT="$d/none" GODOT_BASE_URL="file://$rel" "$fetch" "$d/dest" 2>/dev/null)" || { echo "non-zero exit"; return 1; }
+  out="$(GODOT_VERSION_ENV="$tmp/good.env" GODOT_BASE_URL="file://$rel" "$fetch" "$d/dest" 2>/dev/null)" || { echo "non-zero exit"; return 1; }
   [ "$out" = "$d/dest/$folder/$exe_name" ] || { echo "printed '$out'"; return 1; }
   [ -x "$out" ] || { echo "exe not executable"; return 1; }
-}
-
-make_baked() { # root, hash
-  mkdir -p "$1/$ver/$folder"
-  cp "$rel/src/$folder/$exe_name" "$1/$ver/$folder/$exe_name"
-  chmod +x "$1/$ver/$folder/$exe_name"
-  printf '%s\n' "$2" >"$1/$ver/zip.sha512"
-}
-
-uses_baked() {
-  local d="$tmp/baked" err
-  mkdir -p "$d"
-  make_baked "$d/root" "$good_hash"
-  err="$(GODOT_VERSION_ENV="$tmp/good.env" GODOT_BAKED_ROOT="$d/root" GODOT_BASE_URL="$nowhere" "$fetch" "$d/dest" 2>&1 >/dev/null)" || { echo "non-zero exit: $err"; return 1; }
-  [ -L "$d/dest/$folder" ] || { echo "no link created"; return 1; }
-  [ -x "$d/dest/$folder/$exe_name" ] || { echo "linked exe not runnable"; return 1; }
-  grep -q 'using baked Godot' <<<"$err" || { echo "stderr does not say baked: $err"; return 1; }
-}
-
-baked_mismatch_downloads() {
-  local d="$tmp/mismatch"
-  mkdir -p "$d"
-  make_baked "$d/root" "$bad_hash"
-  GODOT_VERSION_ENV="$tmp/good.env" GODOT_BAKED_ROOT="$d/root" GODOT_BASE_URL="file://$rel" "$fetch" "$d/dest" >/dev/null 2>&1 || { echo "non-zero exit"; return 1; }
-  [ -x "$d/dest/$folder/$exe_name" ] || { echo "not downloaded"; return 1; }
-  [ ! -L "$d/dest/$folder" ] || { echo "linked the mismatched baked copy"; return 1; }
 }
 
 # Stubs for dpkg and sudo first on PATH: sudo records its arguments instead of running anything.
@@ -123,7 +96,7 @@ run_case() {
   report "$1" $? "$out"
 }
 
-for c in version_only_in_env refuses_bad_zip accepts_pinned_zip uses_baked baked_mismatch_downloads; do
+for c in version_only_in_env refuses_bad_zip accepts_pinned_zip; do
   run_case "$c"
 done
 for c in packages_present_skips packages_missing_installs; do

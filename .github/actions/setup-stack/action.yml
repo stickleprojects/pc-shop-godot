@@ -16,10 +16,10 @@ runs:
         case "${SDLC_STACK_NEEDS:-full}" in
           none | validate | commit) exit 0 ;;
         esac
-        # tools/ci_packages.sh skips apt when they are all there (the AWS runners bake them in).
+        # tools/ci_packages.sh skips apt when they are all there.
         if command -v apt-get >/dev/null; then
           tools/ci_packages.sh
         fi
-        # The same script as the laptop's `make setup`: uses a baked Godot or downloads the .NET build, checked against the SHA512 pinned in tools/godot/version.env.
+        # The same script as the laptop's `make setup`: downloads the .NET build, checked against the SHA512 pinned in tools/godot/version.env.
         tools/fetch_godot.sh
         make setup

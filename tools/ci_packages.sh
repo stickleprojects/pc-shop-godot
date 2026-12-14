@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Installs the apt packages CI needs, unless they are all there already (the AWS runners have no
-# sudo and bake them in). The list lives here only. Usage: tools/ci_packages.sh
+# Installs the apt packages CI needs, unless they are all there already. The list lives here only. Usage: tools/ci_packages.sh
 set -euo pipefail
 
 # xvfb and Mesa's software GL draw the frame checks (and give headless Godot a display); shellcheck lints tools/.
