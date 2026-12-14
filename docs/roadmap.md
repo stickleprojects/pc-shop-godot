@@ -30,7 +30,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | Change | Summary | Status |
 |---|---|---|
 | [0001-bench-and-cover](../changes/0001-bench-and-cover/) | The bench, the retro look, and the cover and screws | ✅ done |
-| [0002-aws-runner-tooling](../changes/0002-aws-runner-tooling/) | CI tooling for the AWS build runners: a pinned Godot version, a setup step that uses baked tools | planned |
+| [0002-aws-runner-tooling](../changes/0002-aws-runner-tooling/) | CI tooling: a pinned Godot version and checksum, and an apt step that skips when the packages are present | ✅ done |
 
 ## M2: The first customer · `draft`
 

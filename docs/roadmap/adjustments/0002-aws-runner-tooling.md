@@ -7,7 +7,7 @@ Intent: [0002-aws-runner-tooling](../../../changes/0002-aws-runner-tooling/)
 
 ## What changes
 
-M1 (The bench and the cover) takes a second change, 0002-aws-runner-tooling, as finishing work. It's CI tooling, not game scope: a pinned Godot version file, and a CI setup step that uses tools preinstalled on the AWS build runners. M1's goal and exit criteria don't change. Adjustment 0001 said M1 would be delivered by one change; this record updates that point.
+M1 (The bench and the cover) takes a second change, 0002-aws-runner-tooling, as finishing work. It's CI tooling, not game scope: a pinned Godot version and checksum, and an apt step that skips when the packages are present. (It was first written for the AWS build runners; Kieron then chose to stay on GitHub-hosted runners, aws-build-runner PR #174.) M1's goal and exit criteria don't change. Adjustment 0001 said M1 would be delivered by one change; this record updates that point.
 
 ## Why
 

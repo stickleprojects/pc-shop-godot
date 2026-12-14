@@ -1,4 +1,4 @@
 number = "0002"
 slug = "0002-aws-runner-tooling"
 title = "CI tooling for the AWS build runners"
-status = "open"
+status = "done"
