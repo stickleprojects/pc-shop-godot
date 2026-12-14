@@ -7,14 +7,14 @@ namespace PcShop.Core.Tests;
 
 public class PaletteTests
 {
-    // The two colours of Small, black and orange: the orange is 255, 128, 1; a colour one step off it is not in the palette.
+    // The colours Small lists (black and orange), and the orange's channels: a colour one step off it is not in the palette.
     private const int ColoursInSmall = 2;
     private const byte OrangeRed = 255;
     private const byte OrangeGreen = 128;
     private const byte OrangeBlue = 1;
 
-    // A channel holds 256 values, so a count of colours past 256 spills into the next channel.
-    private const int ChannelValues = 256;
+    // The number of values a channel holds, so a count of colours past it spills into the next channel.
+    private const int ChannelValues = byte.MaxValue + 1;
 
     private const string Small = "GIMP Palette\nName: Test\nColumns: 4\n#\n  0   0   0\tblack\n255 128   1\torange\r\n";
 
@@ -37,7 +37,7 @@ public class PaletteTests
     }
 
     [Fact]
-    public void A_channel_above_255_is_refused_with_its_line()
+    public void A_channel_above_the_largest_value_is_refused_with_its_line()
     {
         var result = Palette.Parse("0 0 300 bad");
         Assert.False(result.IsValid);
@@ -51,7 +51,7 @@ public class PaletteTests
     }
 
     [Fact]
-    public void More_than_256_colours_are_refused()
+    public void More_colours_than_the_maximum_are_refused()
     {
         var text = new StringBuilder();
         for (var n = 0; n <= Palette.MaxColours; n++)
@@ -69,7 +69,7 @@ public class PaletteTests
     }
 
     [Fact]
-    public void The_shipped_palette_is_256_distinct_colours()
+    public void The_shipped_palette_is_a_full_set_of_distinct_colours()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
