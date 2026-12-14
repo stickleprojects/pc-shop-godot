@@ -37,7 +37,7 @@ public class ScrewsTest
     // The screws taken out together in the falling test: the first and the second.
     private const int ScrewsTaken = 2;
 
-    private static ScrewView ViewOf(Node3D screw) => ScrewView.Of(screw)!;
+    private static ScrewView ViewOf(Node3D screw) => Nodes.ScrewViewOf(screw);
 
     private static bool IsPartOf(Node? part, Node3D screw) => part is not null && (part == screw || screw.IsAncestorOf(part));
 

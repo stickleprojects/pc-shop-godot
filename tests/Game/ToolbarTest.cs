@@ -157,10 +157,10 @@ public class ToolbarTest
         var seen = new System.Collections.Generic.List<string> { tray.Text.Text };
         foreach (var screw in screws)
         {
-            var view = ScrewView.Of(screw)!;
+            var view = Nodes.ScrewViewOf(screw);
             view.State.Hold(ScrewState.MaxHoldSeconds);
             view.Apply();
-            var taken = screws.Count(s => ScrewView.Of(s)!.State.IsOut);
+            var taken = screws.Count(s => Nodes.ScrewViewOf(s).State.IsOut);
             await Wait.Until(runner, () => tray.Tray.Count == taken, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "the screw to land in the tray");
             seen.Add(tray.Text.Text);
         }

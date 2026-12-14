@@ -66,7 +66,7 @@ public class CoverTest
     {
         foreach (var screw in Screws(runner))
         {
-            var view = ScrewView.Of(screw)!;
+            var view = Nodes.ScrewViewOf(screw);
             view.State.Hold(ScrewState.MaxHoldSeconds);
             view.Apply();
         }
@@ -246,11 +246,11 @@ public class CoverTest
         var screws = Screws(runner);
         foreach (var screw in screws.Skip(1))
         {
-            ScrewView.Of(screw)!.State.Hold(ScrewState.MaxHoldSeconds);
+            Nodes.ScrewViewOf(screw).State.Hold(ScrewState.MaxHoldSeconds);
         }
 
         // the last one is half undone: still in
-        ScrewView.Of(screws[0])!.State.Hold(Bench.HoldSeconds() * PartialHoldShare);
+        Nodes.ScrewViewOf(screws[0]).State.Hold(Bench.HoldSeconds() * PartialHoldShare);
         await DragCover(runner, at, LockedDragMetres);
         AssertThat(cover.State.Position).IsEqual(0.0);
         AssertThat(cover.ShakeCount).IsEqual(1);
@@ -580,7 +580,7 @@ public class CoverTest
         await ChooseScrewdriver(runner);
         for (var n = holes.Count; n > 0; n--)
         {
-            var hole = holes.First(h => ScrewView.OfHole(h)!.State.IsOut);
+            var hole = holes.First(h => Nodes.ScrewViewOfHole(h).State.IsOut);
             var found = await ShowScrew(runner, hole);
             AssertThat(found is not null).IsTrue();
             runner.SimulateMouseMove(found!.Value);
@@ -588,22 +588,22 @@ public class CoverTest
             await runner.SimulateFrames(TestFrames.SettleFrames);
             runner.SimulateMouseButtonPress(MouseButton.Left);
             await runner.AwaitInputProcessed();
-            var holeView = ScrewView.OfHole(hole)!;
+            var holeView = Nodes.ScrewViewOfHole(hole);
             await Wait.Until(runner, () => holeView.State.IsRefitting, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to start winding in");
             // still out of the case, the tray not yet down, the screw winding in
             AssertThat(tray.Tray.Count).IsEqual(n);
             await Wait.Until(runner, () => tray.Tray.Count == n - 1, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to go back and leave the tray");
             runner.SimulateMouseButtonRelease(MouseButton.Left);
             await runner.AwaitInputProcessed();
-            AssertThat(ScrewView.OfHole(hole)!.State.IsOut).IsFalse();
-            AssertThat(ScrewView.OfHole(hole)!.Screw.Visible).IsTrue();
+            AssertThat(Nodes.ScrewViewOfHole(hole).State.IsOut).IsFalse();
+            AssertThat(Nodes.ScrewViewOfHole(hole).Screw.Visible).IsTrue();
             AssertThat(hole.Visible).IsFalse();
         }
 
         // the case is closed again: no screw out, tray at 0, cover locked
         AssertThat(tray.Tray.Count).IsEqual(0);
         AssertThat(tray.Text.Text).IsEqual("Tray: 0");
-        AssertThat(Screws(runner).All(s => ScrewView.Of(s)!.State.Progress == 0.0)).IsTrue();
+        AssertThat(Screws(runner).All(s => Nodes.ScrewViewOf(s).State.Progress == 0.0)).IsTrue();
         AssertThat(cover.State.IsClosed).IsTrue();
         var shakes = cover.ShakeCount;
         var again = await ShowScrew(runner, cover.Cover);
@@ -628,7 +628,7 @@ public class CoverTest
         await runner.SimulateFrames(TestFrames.SettleFrames);
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        var view = ScrewView.OfHole(hole)!;
+        var view = Nodes.ScrewViewOfHole(hole);
         await Wait.Until(runner, () => view.State.IsRefitting, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to start winding in");
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
@@ -666,7 +666,7 @@ public class CoverTest
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
 
-        var view = ScrewView.OfHole(hole)!;
+        var view = Nodes.ScrewViewOfHole(hole);
         AssertThat(view.State.IsOut).IsTrue();
         AssertThat(view.State.IsRefitting).IsFalse();
         AssertThat(tray.Count).IsEqual(0);
@@ -692,7 +692,7 @@ public class CoverTest
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
         AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(Screws(runner).Count);
-        AssertThat(ScrewView.OfHole(hole)!.State.IsOut).IsTrue();
+        AssertThat(Nodes.ScrewViewOfHole(hole).State.IsOut).IsTrue();
     }
 
     [TestCase]
