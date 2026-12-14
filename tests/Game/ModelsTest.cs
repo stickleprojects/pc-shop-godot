@@ -15,6 +15,8 @@ public class ModelsTest
     private const string CasePath = "res://assets/models/case_at_desktop.glb";
 
     // What the models were authored with (in assets/models/models.blend), which the imported files must still carry.
+    // These are the test's expectations of the model files, not copies of a game value (the game reads them from the
+    // models): docs/model-data.md lists the first two as "Today" values.
     // The case's highest eye elevation, in degrees.
     private const double CaseElevationMax = 60.0;
 
