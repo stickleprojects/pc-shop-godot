@@ -12,6 +12,7 @@ It is the successor to a DOS/486 version that was frozen on 13 Dec 2026 (README,
 Deploy targets: none
 Bug path: fast
 Tooling paths: tools/ .github/actions/ Makefile
+Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO_MERGE=merge`; squash merging is off in the repo settings). A merged branch then stays recognisably merged, so the worktree tools and `git branch -d` see it, and a bug fix keeps its failing-test commit ahead of the fix in main's history.
 
 ## Commands
 
@@ -26,7 +27,7 @@ Tooling paths: tools/ .github/actions/ Makefile
 | One core suite | `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~ModelNamesTests` |
 | One in-engine suite | `make test-game FILTER=...`, or `dotnet build PcShop.csproj && dotnet test PcShop.csproj --no-build --settings .runsettings --filter FullyQualifiedName~ModelsTest` with `GODOT_BIN` set |
 
-- Godot is the 4.7.2 **.NET** build. `make` points `GODOT` (and `GODOT_BIN`, which GdUnit4Net reads) at `.tools/godot/...`, which `tools/fetch_godot.sh` downloads; CI runs the same script in `.github/actions/setup-stack/action.yml`. `~/.local/bin/godot` is the plain build: it cannot run C#, so use `$(GODOT)`.
+- Godot is the 4.7.2 **.NET** build; `tools/godot/version.env` is the one place its version and pinned zip SHA512 live. `make` points `GODOT` (and `GODOT_BIN`, which GdUnit4Net reads) at `.tools/godot/...`, which `tools/fetch_godot.sh` downloads; CI runs the same script in `.github/actions/setup-stack/action.yml`. `~/.local/bin/godot` is the plain build: it cannot run C#, so use `$(GODOT)`.
 - The .NET SDK is pinned in `global.json` (10.0 on the laptop). The projects target net8.0 and roll forward to the installed runtime.
 - GdUnit4Net: api 5.1.0-rc7 with test adapter 3.2.0. Stable 5.0.0 does not build against 4.7.2 (its generated runner references `GdUnit4TestRunnerHost`, which it lacks). Suites in `tests/Game` carry `[TestSuite]` and `[RequireGodotRuntime]`; they compile into `PcShop.csproj` in every configuration except the two export ones, because the runner always builds Debug.
 - `src/Core` references no Godot assembly (`NoGodotReferenceTests` enforces it). Game code has no line coverage (an approved descope in change 0001's plan); every behaviour there is tested in engine.

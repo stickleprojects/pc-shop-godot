@@ -59,7 +59,7 @@ Play moves through the eras, and stock and customer demands change with them. **
 
 ### Hands-on 3D
 
-- **Turn the machine:** drag with the mouse. A horizontal drag turns the case on the bench like a turntable; the bench and backdrop stay still.
+- **Turn the machine:** drag with the mouse. A horizontal drag turns only the case, like a turntable about its vertical axis; the camera, bench, backdrop and lights stay still (so the shading changes as it turns). A vertical drag raises or lowers the eye on its arc. Everything on the case (screws, screw holes, the cover while on its rails) turns with it.
 - **Pick up a part:** click to lift it into a "hand" view, in front of a softly blurred background. Turn it on X, Y and Z to reach the screws, jumpers or connector underneath, and look closely enough to spot a burnt chip.
 - **Tools:** choose a tool from the tool bar, then use it on a target: screwdriver (Phillips, flat; Torx for some branded machines), pliers for jumpers, IC puller, anti-static strap (forget it and parts can die).
 - **Fixings:** screws have a thread state: loose, tight, or over-tightened (stripped). Cards must be screwed to the bracket, and heat sinks clipped on.
@@ -70,7 +70,7 @@ Play moves through the eras, and stock and customer demands change with them. **
 - Choose the screwdriver from the tool bar (top left). Screws under the pointer are highlighted.
 - Hold the left button on a screw for about 1 second to undo it. It visibly turns and backs out while you hold, keeps its progress if you let go early, and drops into the tray (bottom right): it falls from its hole to the tray in about half a second, and the tray's count goes up as it lands.
 - The cover won't move while any screw is in: dragging it makes it shake and gives a short click. A drag that starts on the cover is the cover's, so while it is locked it does not turn the view: turn the view by dragging the bench (empty space) instead.
-- With all five screws out, drag the cover back along its rails to take it off. It's set aside on the bench, and the view eases out to the whole-bench zoom so the whole cover is in sight; it eases back when you put the cover on again (unless you have zoomed yourself meanwhile).
+- With all five screws out, drag the cover back along its rails to take it off. Then the lid goes out of the way: the view eases out to the whole-bench zoom, the lid travels off the turntable to its resting place in the background (leaning against the wall behind the bench, to the right, in sight), and the view eases back in to where you had it (each step about half a second; zooming yourself ends the view's ease). In the background the lid is not on the turntable, so turning the case leaves it still, and hovering it names it. To put it back, click it (with the screwdriver or no tool): the view eases out, the lid returns beside the case at its slide-off place, lined up with the case as it is turned now, and the view eases back. Then drag it along the rails onto the case and screw it down as before.
 - Putting it back works the other way: slide the cover on along the rails, then hold on each empty screw hole to do a screw up from the tray.
 - The screw positions come from the model's named points (`screw.M3.01`–`05`), never from code.
 
@@ -82,7 +82,8 @@ Play moves through the eras, and stock and customer demands change with them. **
 | Left-drag up and down | Raises or lowers the eye on an arc round the case, from level with the bench (0°) to about 60° over it, always looking at the case. The limits are data on the case's model |
 | `+` / `-`, the mouse wheel, right-drag up and down | Zoom in and out, from the whole bench in view to a close look at a part |
 | Left button with a tool | Uses the tool on the part under the pointer (hold to unscrew) |
-| Left-drag on the cover | Shakes it and clicks while any screw is in; with every screw out, slides it along its rails, and past the end sets it aside (drag it back along the rails to put it on again). It does not turn the view |
+| Left-drag on the cover | Shakes it and clicks while any screw is in; with every screw out, slides it along its rails, and past the end sends it to the background. It does not turn the view |
+| Click on the cover in the background | Brings it back beside the case (drag it onto the rails from there) |
 | Esc | Menu or quit |
 | `F3` | Shows or hides the frame rate and frame time in the top right corner (on at the start) |
 
@@ -129,7 +130,7 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 
 ## Building and testing
 
-You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Make, and the Godot 4.7.2 **.NET** build. The plain Godot build cannot run C#. `make setup` downloads the .NET build into `.tools/` (git-ignored), checked against `SHA512-SUMS.txt`, and `GODOT` defaults to it. To use another .NET build, run `make GODOT=/path/to/godot-mono ...`.
+You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Make, and the Godot 4.7.2 **.NET** build. The plain Godot build cannot run C#. `make setup` downloads the .NET build into `.tools/` (git-ignored), checked against the SHA512 pinned in `tools/godot/version.env` (the one place the Godot version lives), and `GODOT` defaults to it. To use another .NET build, run `make GODOT=/path/to/godot-mono ...`.
 
 ```
 make setup     # download the Godot .NET build into .tools/, restore, build and import the project headless
@@ -168,7 +169,7 @@ tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real
 assets/models/     models.blend and its exported .glb files
 shaders/           the outline and post-process shaders
 assets/palette/    palette.gpl (our 256 colours) and the lookup texture made from it
-tools/             Blender scripts (build models.blend, export glTF), the palette, font and click scripts, fetch_godot.sh and fps.sh
+tools/             Blender scripts (build models.blend, export glTF), the palette, font and click scripts, fetch_godot.sh, ci_packages.sh and fps.sh
 docs/              the concept graphic, the roadmap, and design notes as they come
 changes/           the claude-sdlc change folders (intent, spec, plan, build)
 ```
@@ -189,6 +190,10 @@ Open questions it will settle:
 - whether hover labels are always on, or shown on request;
 - whether this change includes the inside of the case;
 - the cover-click sound.
+
+## Licence
+
+The code is under the MIT licence (`LICENSE`). Our own models, textures, palette and sounds are under CC BY-NC 4.0, and the label font keeps its SIL Open Font License; `assets/LICENSE.md` lists which is which.
 
 ## History: why Godot
 

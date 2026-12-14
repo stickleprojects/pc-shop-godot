@@ -31,6 +31,13 @@ public class CameraTest
         var backdropBefore = backdrop.GlobalTransform;
         var cameraBefore = camera.GlobalPosition;
         var yawBefore = bench.Turntable.Rotation.Y;
+        var key = (Node3D)runner.FindChild("KeyLight");
+        var fill = (Node3D)runner.FindChild("FillLight");
+        var keyBefore = key.GlobalTransform;
+        var fillBefore = fill.GlobalTransform;
+        var screw = Screws(runner)[0];
+        var screwBefore = screw.GlobalPosition;
+        var axis = bench.Turntable.GlobalPosition;
 
         await Drag(runner, MouseButton.Left, Start, Start + new Vector2(50, 0));
         var small = bench.Turntable.Rotation.Y - yawBefore;
@@ -44,6 +51,13 @@ public class CameraTest
         AssertThat(backdrop.GlobalTransform).IsEqual(backdropBefore);
         AssertThat(camera.GlobalPosition.DistanceTo(cameraBefore)).IsLess(0.0001f);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        // the lights stay where they are, and what is on the case (a screw) turns with it, about the turntable's axis
+        AssertThat(key.GlobalTransform).IsEqual(keyBefore);
+        AssertThat(fill.GlobalTransform).IsEqual(fillBefore);
+        AssertThat(screw.GlobalPosition.DistanceTo(screwBefore)).IsGreater(0.01f);
+        AssertThat(new Vector2(screw.GlobalPosition.X - axis.X, screw.GlobalPosition.Z - axis.Z).Length())
+            .IsEqualApprox(new Vector2(screwBefore.X - axis.X, screwBefore.Z - axis.Z).Length(), 0.0005f);
+        AssertThat(screw.GlobalPosition.Y).IsEqualApprox(screwBefore.Y, 0.0005f);
     }
 
     [TestCase]
@@ -83,6 +97,43 @@ public class CameraTest
         AssertThat(view.Elevation).IsEqual(limits.ElevationMin);
         AssertThat(camera.GlobalPosition.Y).IsEqualApprox(camera.Target.Y, 0.001f);
         AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+    }
+
+    [TestCase]
+    public async Task At_the_zoom_out_limit_nothing_in_the_frame_looks_past_the_backdrops_edges()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var benchModel = (Node3D)runner.FindChild("BenchModel");
+        var camera = CameraOf(runner);
+        var wall = MeshBox((Node3D)benchModel.FindChild("backdrop", true, false)!);
+        await ZoomOutFully(runner);
+
+        // from the lowest eye to the highest, the whole border of the 640x480 frame: a ray that reaches the wall's plane
+        // (above the bench's feet) lands on the wall, not beside it, above it or below it
+        foreach (var drag in new[] { -400, 400 })
+        {
+            await Drag(runner, MouseButton.Left, Start, Start + new Vector2(0, drag));
+            await runner.SimulateFrames(2);
+            for (var i = 0; i <= 32; i++)
+            {
+                foreach (var point in new[] { new Vector2(i * 20, 0), new Vector2(i * 20, 480), new Vector2(0, i * 15), new Vector2(640, i * 15) })
+                {
+                    var origin = camera.ProjectRayOrigin(point);
+                    var direction = camera.ProjectRayNormal(point);
+                    if (direction.Z >= 0)
+                    {
+                        continue;
+                    }
+
+                    var at = origin + (direction * ((wall.End.Z - origin.Z) / direction.Z));
+                    if (at.Y >= wall.Position.Y)
+                    {
+                        AssertThat(at.X).IsBetween(wall.Position.X, wall.End.X);
+                        AssertThat(at.Y).IsBetween(wall.Position.Y, wall.End.Y);
+                    }
+                }
+            }
+        }
     }
 
     [TestCase]

@@ -58,7 +58,7 @@ public sealed class OrbitView
     public bool IsEasing => _goal is not null;
 
     /// <summary>
-    /// Eases the eye out to the whole-bench zoom limit (the view that shows the cover set aside), remembering
+    /// Eases the eye out to the whole-bench zoom limit (the view that shows the cover on its trip to the background), remembering
     /// where it was. Does nothing more when it is already easing out.
     /// </summary>
     public void FrameWide()
