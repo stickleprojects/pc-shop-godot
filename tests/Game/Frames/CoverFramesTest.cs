@@ -73,6 +73,9 @@ public class CoverFramesTest
             view.Apply();
         }
 
+        // let them fall into the tray
+        await runner.AwaitMillis(600);
+
         runner.SimulateMouseMove(new Vector2(4, 475));
         await runner.AwaitInputProcessed();
         cover.State.Drag(cover.State.Travel / 2, false);
@@ -90,10 +93,10 @@ public class CoverFramesTest
         AssertThat(Colours(aside).Count).IsGreater(4);
         AssertThat(Screws(runner).All(s => !s.Visible)).IsTrue();
 
-        // the same from the front at the whole-bench zoom, where the set-aside cover lies flat to the right of the case
+        // the same from the front at the whole-bench zoom the eye eased out to by itself, where the set-aside cover lies flat to the right of the case
         // and all of it is in the frame
         await TurnBy(runner, -60);
-        await ZoomOutFully(runner);
+        await runner.AwaitMillis(1000);
         await runner.SimulateFrames(2);
         Save(await Capture(runner), "cover_4_aside_front.png");
         var camera = CameraOf(runner);

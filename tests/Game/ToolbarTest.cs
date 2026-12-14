@@ -154,6 +154,7 @@ public class ToolbarTest
             var view = ScrewView.Of(screw)!;
             view.State.Hold(2.0);
             view.Apply();
+            await runner.AwaitMillis(600);
             seen.Add(tray.Text.Text);
             AssertThat(tray.Tray.Count).IsEqual(screws.Count(s => ScrewView.Of(s)!.State.IsOut));
         }

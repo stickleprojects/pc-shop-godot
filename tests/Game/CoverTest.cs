@@ -20,7 +20,7 @@ public class CoverTest
     private static CoverView CoverOf(ISceneRunner runner) => BenchOf(runner).CoverControl;
 
     // Every screw out and in the tray, as holding each for a full second does (ScrewsTest holds them for real).
-    private static void TakeScrewsOut(ISceneRunner runner)
+    private static async Task TakeScrewsOut(ISceneRunner runner)
     {
         foreach (var screw in Screws(runner))
         {
@@ -28,6 +28,9 @@ public class CoverTest
             view.State.Hold(10);
             view.Apply();
         }
+
+        // each screw falls into the tray, and the count goes up as it lands
+        await runner.AwaitMillis(600);
     }
 
     // The pointer's step, in frame pixels, for a slide of one metre along the rails at the cover's place now (as the eye sees them).
@@ -161,7 +164,7 @@ public class CoverTest
         var runner = ISceneRunner.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
-        TakeScrewsOut(runner);
+        await TakeScrewsOut(runner);
         AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(5);
 
         await DragCover(runner, at, 0.2);
@@ -197,8 +200,10 @@ public class CoverTest
         var apart = box.GetCenter() - CaseOnlyBox(runner).GetCenter();
         AssertThat(new Vector2(apart.X, apart.Z).Length()).IsGreater(0.5f);
         var camera = CameraOf(runner);
-        await ZoomOutFully(runner);
+        // setting it aside eased the eye out by itself, so the whole of it is in the frame without any zooming by the player
+        await runner.AwaitMillis((uint)((OrbitView.EaseSeconds * 1000) + 400));
         AssertThat(camera.View!.Distance).IsEqual(camera.View.Limits.ZoomOut);
+        AssertThat(camera.View.IsEasing).IsFalse();
         var seen = MeshBox(cover.Cover);
         for (var i = 0; i < 8; i++)
         {
@@ -207,6 +212,31 @@ public class CoverTest
             AssertThat(corner.X).IsBetween(0f, 640f);
             AssertThat(corner.Y).IsBetween(0f, 480f);
         }
+    }
+
+    [TestCase]
+    public async Task Setting_the_cover_aside_eases_the_eye_out_and_putting_it_back_eases_it_to_where_it_was()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var at = await ShowCover(runner);
+        var cover = CoverOf(runner);
+        var camera = CameraOf(runner);
+        await TakeScrewsOut(runner);
+        var before = camera.View!.Distance;
+        AssertThat(before).IsLess(camera.View.Limits.ZoomOut);
+
+        await DragCover(runner, at, 1.0);
+        AssertThat(cover.State.IsAside).IsTrue();
+        AssertThat(camera.View.IsEasing).IsTrue();
+        await runner.AwaitMillis(1000);
+        AssertThat(camera.View.Distance).IsEqual(camera.View.Limits.ZoomOut);
+
+        var aside = await ShowScrew(runner, cover.Cover);
+        AssertThat(aside is not null).IsTrue();
+        await DragCover(runner, aside!.Value, -1.0);
+        AssertThat(cover.State.IsAside).IsFalse();
+        await runner.AwaitMillis(1000);
+        AssertThat(camera.View.Distance).IsEqualApprox(before, 0.0001);
     }
 
     [TestCase]
@@ -226,7 +256,7 @@ public class CoverTest
         var runner = ISceneRunner.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
-        TakeScrewsOut(runner);
+        await TakeScrewsOut(runner);
         await DragCover(runner, at, 1.0);
         AssertThat(cover.State.IsAside).IsTrue();
         await runner.SimulateFrames(2);
@@ -289,7 +319,7 @@ public class CoverTest
     {
         var runner = ISceneRunner.Load(MainScene);
         await runner.SimulateFrames(3);
-        TakeScrewsOut(runner);
+        await TakeScrewsOut(runner);
         await runner.SimulateFrames(2);
         await ChooseScrewdriver(runner);
         var hole = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().First();
@@ -317,7 +347,7 @@ public class CoverTest
     {
         var runner = ISceneRunner.Load(MainScene);
         await runner.SimulateFrames(3);
-        TakeScrewsOut(runner);
+        await TakeScrewsOut(runner);
         await runner.SimulateFrames(2);
         var tray = HudOf(runner).Tray.Tray;
         while (tray.TryTake())
@@ -350,7 +380,7 @@ public class CoverTest
     {
         var runner = ISceneRunner.Load(MainScene);
         await runner.SimulateFrames(3);
-        TakeScrewsOut(runner);
+        await TakeScrewsOut(runner);
         await runner.SimulateFrames(2);
         var hole = runner.Scene().GetTree().GetNodesInGroup(ScrewView.HoleGroup).Cast<Node3D>().First();
         var found = await ShowScrew(runner, hole);

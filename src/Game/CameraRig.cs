@@ -47,6 +47,15 @@ public partial class CameraRig : Camera3D
         Apply();
     }
 
+    public override void _Process(double delta)
+    {
+        if (View is { IsEasing: true })
+        {
+            View.Advance(delta);
+            Apply();
+        }
+    }
+
     public override void _UnhandledInput(InputEvent @event)
     {
         if (View is null)

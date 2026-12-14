@@ -28,6 +28,8 @@ public partial class ScrewView : Node
 
     private Node3D? _screw;
     private Node3D? _hole;
+    private readonly ScrewDrop _drop = new();
+    private Vector3 _dropFrom;
 
     /// <summary>How far the screw is undone.</summary>
     public ScrewState State { get; private set; } = null!;
@@ -56,6 +58,15 @@ public partial class ScrewView : Node
     /// <summary>The empty hole's node (a dark disc on the lip at the screw's point), shown only while the screw is out.</summary>
     public Node3D Hole => _hole!;
 
+    /// <summary>Where the screw lands (a world position): the tray as the camera sees it. Null means no tray to fly to, and the screw lands at once.</summary>
+    public Func<Vector3>? DropTarget { get; set; }
+
+    /// <summary>Raised when a screw that came out has landed in the tray (the tray's count goes up then).</summary>
+    public event Action? Landed;
+
+    /// <summary>True while the screw that came out is still falling to the tray.</summary>
+    public bool IsDropping => _drop.IsFalling;
+
     /// <summary>Gives the view its screw and its state.</summary>
     public void Setup(Node3D screw, ScrewState state)
     {
@@ -65,9 +76,42 @@ public partial class ScrewView : Node
         _hole = MakeHole();
         screw.GetParent().AddChild(_hole);
         _hole.Visible = false;
+        _drop.Landed += OnLanded;
     }
 
-    public override void _Process(double delta) => ShowHole();
+    public override void _Process(double delta)
+    {
+        ShowHole();
+        if (!_drop.IsFalling)
+        {
+            return;
+        }
+
+        _drop.Advance(delta);
+        if (_drop.IsFalling && DropTarget is { } target)
+        {
+            _screw!.GlobalPosition = _dropFrom.Lerp(target(), (float)_drop.Along);
+        }
+    }
+
+    /// <summary>Sends the screw that has just come out on its way to the tray; it lands (and the tray counts it) a moment later.</summary>
+    public void StartDrop()
+    {
+        if (DropTarget is null)
+        {
+            Landed?.Invoke();
+            return;
+        }
+
+        _dropFrom = _screw!.GlobalPosition;
+        _drop.Start();
+    }
+
+    private void OnLanded()
+    {
+        _screw!.Visible = false;
+        Landed?.Invoke();
+    }
 
     // A flat dark disc on the lip's outer face, facing outwards: where a screw that is out left a hole.
     private static MeshInstance3D MakeHole()
@@ -124,6 +168,13 @@ public partial class ScrewView : Node
     /// <summary>Puts the screw's turn and withdrawal where the state says; a screw that is out disappears.</summary>
     public void Apply()
     {
+        if (IsDropping)
+        {
+            // on its way to the tray: the flight, not the state, moves it
+            ShowHole();
+            return;
+        }
+
         var angle = (float)(State.Turns * Mathf.Tau);
         _screw!.Basis = new Basis(Outward, angle);
         _screw.Position = Outward * (float)State.Withdrawal;

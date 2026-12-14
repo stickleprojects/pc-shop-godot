@@ -127,4 +127,63 @@ public class OrbitViewTests
         var view = new OrbitView(Limits(0, 60, 22, 4, 1));
         Assert.Throws<ArgumentNullException>(() => view.SetLimits(null!));
     }
+
+    [Fact]
+    public void Frame_wide_eases_out_to_the_zoom_limit_in_the_ease_time_and_frame_back_returns_to_where_it_was()
+    {
+        var view = new OrbitView(Limits(0, 50, 20, 4, 1));
+        Assert.Equal(2, view.Distance, 6);
+        view.FrameWide();
+        Assert.True(view.IsEasing);
+        view.Advance(OrbitView.EaseSeconds / 2);
+        Assert.InRange(view.Distance, 2.01, 3.99);
+        view.Advance(OrbitView.EaseSeconds);
+        Assert.Equal(4, view.Distance);
+        Assert.False(view.IsEasing);
+        view.FrameBack();
+        Assert.True(view.IsEasing);
+        view.Advance(OrbitView.EaseSeconds * 2);
+        Assert.Equal(2, view.Distance, 6);
+        Assert.False(view.IsEasing);
+    }
+
+    [Fact]
+    public void The_players_zoom_ends_the_ease_and_then_frame_back_leaves_their_zoom_alone()
+    {
+        var view = new OrbitView(Limits(0, 50, 20, 4, 1));
+        view.FrameWide();
+        view.Advance(OrbitView.EaseSeconds * 2);
+        view.Zoom(0.25);
+        Assert.Equal(3, view.Distance, 6);
+        view.FrameBack();
+        Assert.False(view.IsEasing);
+        view.Advance(1);
+        Assert.Equal(3, view.Distance, 6);
+
+        var other = new OrbitView(Limits(0, 50, 20, 4, 1));
+        other.FrameWide();
+        other.Advance(0.1);
+        other.Zoom(0);
+        Assert.False(other.IsEasing);
+    }
+
+    [Fact]
+    public void Frame_back_without_a_frame_wide_does_nothing_and_new_limits_pull_the_ease_inside_them()
+    {
+        var view = new OrbitView(Limits(0, 50, 20, 4, 1));
+        view.FrameBack();
+        Assert.False(view.IsEasing);
+        view.Advance(1);
+        Assert.Equal(2, view.Distance, 6);
+
+        view.FrameWide();
+        view.SetLimits(Limits(0, 50, 20, 3, 1));
+        view.Advance(10);
+        Assert.Equal(3, view.Distance, 6);
+        view.Advance(0);
+        view.FrameBack();
+        view.SetLimits(Limits(0, 50, 20, 3, 2.5));
+        view.Advance(10);
+        Assert.Equal(2.5, view.Distance, 6);
+    }
 }

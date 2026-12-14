@@ -72,9 +72,10 @@ public class ScrewFramesTest
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
         await runner.AwaitMillis(450);
+        // read before the capture: on the software renderer the capture's frames take long enough for the hold to finish
+        var progress = view.State.Progress;
         var mid = await Capture(runner);
         Save(mid, "screw_1_mid_hold.png");
-        var progress = view.State.Progress;
         AssertThat(progress).IsGreater(0.3);
         AssertThat(progress).IsLess(1.0);
 

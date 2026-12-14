@@ -81,11 +81,74 @@ public class ScrewsTest
 
         await runner.AwaitMillis(600);
         AssertThat(view.State.IsOut).IsTrue();
+        // it falls to the tray first, then is gone and counted
+        await runner.AwaitMillis(500);
         AssertThat(screw.Visible).IsFalse();
         AssertThat(tray.Tray.Count).IsEqual(1);
         AssertThat(tray.Text.Text).IsEqual("Tray: 1");
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
+    }
+
+    [TestCase]
+    public async Task A_screw_that_comes_out_falls_from_its_hole_to_the_tray_and_is_counted_only_when_it_lands()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(3);
+        var screw = Screws(runner)[0];
+        var view = ViewOf(screw);
+        var tray = Hud(runner).Tray;
+        var camera = CameraOf(runner);
+
+        view.State.Hold(10);
+        view.Apply();
+        AssertThat(view.State.IsOut).IsTrue();
+        AssertThat(view.IsDropping).IsTrue();
+        AssertThat(screw.Visible).IsTrue();
+        var start = screw.GlobalPosition;
+        var target = tray.GetGlobalRect().GetCenter();
+        var startDistance = camera.UnprojectPosition(start).DistanceTo(target);
+
+        // part way: it has left the hole towards the tray, and the tray has not counted it yet
+        await runner.AwaitMillis(250);
+        AssertThat(view.IsDropping).IsTrue();
+        AssertThat(screw.Visible).IsTrue();
+        AssertThat(screw.GlobalPosition.DistanceTo(start)).IsGreater(0.01f);
+        AssertThat(camera.UnprojectPosition(screw.GlobalPosition).DistanceTo(target)).IsLess(startDistance);
+        AssertThat(tray.Tray.Count).IsEqual(0);
+
+        // landed: the count goes up and the screw is gone
+        await runner.AwaitMillis(500);
+        AssertThat(view.IsDropping).IsFalse();
+        AssertThat(screw.Visible).IsFalse();
+        AssertThat(tray.Tray.Count).IsEqual(1);
+        AssertThat(tray.Text.Text).IsEqual("Tray: 1");
+    }
+
+    [TestCase]
+    public async Task While_a_screw_is_falling_the_next_screw_can_start_and_the_count_follows_each_landing()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(3);
+        var screws = Screws(runner);
+        var tray = Hud(runner).Tray;
+        var first = ViewOf(screws[0]);
+        var second = ViewOf(screws[1]);
+
+        first.State.Hold(10);
+        first.Apply();
+        second.State.Hold(0.5);
+        second.Apply();
+        AssertThat(first.IsDropping).IsTrue();
+        AssertThat(second.IsDropping).IsFalse();
+        // the state does not break: the second goes on from where it was
+        second.State.Hold(10);
+        second.Apply();
+        await runner.AwaitMillis(800);
+        AssertThat(second.State.IsOut).IsTrue();
+        AssertThat(tray.Tray.Count).IsEqual(2);
+        AssertThat(first.IsDropping).IsFalse();
+        AssertThat(second.IsDropping).IsFalse();
     }
 
     [TestCase]
@@ -117,6 +180,7 @@ public class ScrewsTest
         AssertThat(view.State.Progress).IsGreater(kept);
         await runner.AwaitMillis((uint)(1000 - (int)(kept * 1000) + 300));
         AssertThat(view.State.IsOut).IsTrue();
+        await runner.AwaitMillis(500);
         AssertThat(Hud(runner).Tray.Tray.Count).IsEqual(1);
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();

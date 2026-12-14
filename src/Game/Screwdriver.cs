@@ -59,7 +59,7 @@ public partial class Screwdriver : Node
         {
             Begin(screw, false);
         }
-        else if (hole is not null && hole.State.IsOut && _hud.Tray.Tray.Count > 0)
+        else if (hole is not null && hole.State.IsOut && !hole.IsDropping && _hud.Tray.Tray.Count > 0)
         {
             // an empty hole, and a screw in the tray to put in it
             Begin(hole, true);

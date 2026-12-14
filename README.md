@@ -68,9 +68,9 @@ Play moves through the eras, and stock and customer demands change with them. **
 ### The cover and screws (the first piece of gameplay)
 
 - Choose the screwdriver from the tool bar (top left). Screws under the pointer are highlighted.
-- Hold the left button on a screw for about 1 second to undo it. It visibly turns and backs out while you hold, keeps its progress if you let go early, and drops into the tray (bottom right), which shows the count.
+- Hold the left button on a screw for about 1 second to undo it. It visibly turns and backs out while you hold, keeps its progress if you let go early, and drops into the tray (bottom right): it falls from its hole to the tray in about half a second, and the tray's count goes up as it lands.
 - The cover won't move while any screw is in: dragging it makes it shake and gives a short click. A drag that starts on the cover is the cover's, so while it is locked it does not turn the view: turn the view by dragging the bench (empty space) instead.
-- With all five screws out, drag the cover back along its rails to take it off. It's set aside on the bench.
+- With all five screws out, drag the cover back along its rails to take it off. It's set aside on the bench, and the view eases out to the whole-bench zoom so the whole cover is in sight; it eases back when you put the cover on again (unless you have zoomed yourself meanwhile).
 - Putting it back works the other way: slide the cover on along the rails, then hold on each empty screw hole to do a screw up from the tray.
 - The screw positions come from the model's named points (`screw.M3.01`–`05`), never from code.
 

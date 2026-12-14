@@ -31,6 +31,7 @@ public partial class CoverView : Node
     private Node3D? _cover;
     private Vector3 _asideAt;
     private bool _dragging;
+    private bool _wasAside;
     private double _shakeAge = ShakeSeconds;
     private AudioStreamPlayer? _click;
 
@@ -67,11 +68,34 @@ public partial class CoverView : Node
         _asideAt = aside;
         State = new CoverState(travel);
         State.Changed += Place;
+        State.Changed += FrameForCover;
         _picker = picker;
         _camera = camera;
         _hud = hud;
         _click = new AudioStreamPlayer { Name = "Click", Stream = GD.Load<AudioStream>(ClickPath) };
         AddChild(_click);
+    }
+
+    // The cover set aside has to be in view (R14): the eye eases out to the whole-bench zoom while it lies there, and back when it goes on again.
+    private void FrameForCover()
+    {
+        if (State.IsAside == _wasAside)
+        {
+            return;
+        }
+
+        _wasAside = State.IsAside;
+        if (_camera?.View is { } view)
+        {
+            if (_wasAside)
+            {
+                view.FrameWide();
+            }
+            else
+            {
+                view.FrameBack();
+            }
+        }
     }
 
     /// <summary>The cover's position in its parent's frame for a place along the rails.</summary>

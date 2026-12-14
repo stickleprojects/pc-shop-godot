@@ -17,6 +17,9 @@ public partial class Bench : Node3D
     private const string CoverAsideName = "place.cover_aside";
     private const string ScrewPath = "res://assets/models/screw_m3.glb";
 
+    // How far from the eye, as a fraction of the way to the case, the screw lands (it lands nearer than the case).
+    private const float TrayDepthFraction = 0.6f;
+
     private Node3D? _turntable;
     private Node3D? _caseModel;
     private CameraRig? _camera;
@@ -160,7 +163,9 @@ public partial class Bench : Node3D
             var view = new ScrewView();
             instance.AddChild(view);
             view.Setup(instance, new ScrewState(hold));
-            view.State.Removed += () => hud.Tray.Tray.Add();
+            view.DropTarget = () => TrayPoint(hud);
+            view.State.Removed += view.StartDrop;
+            view.Landed += () => hud.Tray.Tray.Add();
             view.State.Refitted += () => hud.Tray.Tray.TryTake();
             _screws.Add(view);
             count++;
@@ -168,6 +173,10 @@ public partial class Bench : Node3D
 
         return count;
     }
+
+    // Where a screw lands: the middle of the tray on screen, a little in front of the case (the screw is never seen to pass through it).
+    private Vector3 TrayPoint(Hud hud) =>
+        _camera!.ProjectPosition(hud.Tray.GetGlobalRect().GetCenter(), _camera.GlobalPosition.DistanceTo(_camera.Target) * TrayDepthFraction);
 
     // How long a full hold takes: the project setting, or the default when it is missing or out of range.
     private static double HoldSeconds()

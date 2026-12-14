@@ -101,6 +101,9 @@ public class LidOffFramesTest
             view.Apply();
         }
 
+        // let them fall into the tray
+        await runner.AwaitMillis(600);
+
         cover.State.Drag(cover.State.Travel, false);
         await runner.SimulateFrames(3);
 
