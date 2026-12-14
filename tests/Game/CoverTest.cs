@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -258,6 +259,52 @@ public class CoverTest
             AssertThat(corner.X).IsBetween(0f, 640f);
             AssertThat(corner.Y).IsBetween(0f, 480f);
         }
+    }
+
+    [TestCase]
+    public async Task The_cover_stays_clear_of_the_backdrop_wall_at_its_slide_off_place_and_all_along_its_trip_at_any_yaw()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        await runner.SimulateFrames(3);
+        var bench = BenchOf(runner);
+        var view = CoverOf(runner);
+        var wall = (Node3D)bench.FindChild("backdrop", true, false)!;
+        // the wall's front face, the side towards the case (the glTF's +y is -z here)
+        var front = MeshBox(wall).End.Z;
+
+        // the cover's corners in its own frame, as it sits now
+        var toLocal = view.Cover.GlobalTransform.AffineInverse();
+        var corners = new List<Vector3>();
+        foreach (var mesh in view.Cover.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
+        {
+            var box = mesh.GlobalTransform * mesh.GetAabb();
+            for (var i = 0; i < 8; i++)
+            {
+                corners.Add(toLocal * box.GetEndpoint(i));
+            }
+        }
+
+        var slideOff = float.MaxValue;
+        var trip = float.MaxValue;
+        for (var degrees = 0; degrees < 360; degrees += 15)
+        {
+            bench.Turntable.Rotation = new Vector3(0, Mathf.DegToRad(degrees), 0);
+            for (var step = 0; step <= 20; step++)
+            {
+                var pose = view.TripPose(toBackground: true, step / 20f);
+                var nearest = corners.Min(c => (pose * c).Z) - front;
+                trip = Mathf.Min(trip, nearest);
+                if (step == 0)
+                {
+                    slideOff = Mathf.Min(slideOff, nearest);
+                }
+            }
+        }
+
+        GD.Print($"cover to wall: slide-off place {slideOff:F3} m, whole trip {trip:F3} m");
+        // clear of the wall with a margin where it starts, and never through it on the way (it ends 1 cm short, leaning on it)
+        AssertThat(slideOff).IsGreater(0.1f);
+        AssertThat(trip).IsGreater(0f);
     }
 
     [TestCase]

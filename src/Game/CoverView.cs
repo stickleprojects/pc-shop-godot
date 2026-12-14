@@ -266,11 +266,17 @@ public partial class CoverView : Node
             return;
         }
 
-        var (from, to) = Trip.ToBackground ? (SlideOffTransform(), BackgroundTransform()) : (BackgroundTransform(), SlideOffTransform());
-        var along = (float)Trip.Along;
+        var at = TripPose(Trip.ToBackground, (float)Trip.Along);
+        _cover!.GlobalTransform = at;
+    }
+
+    /// <summary>Where the cover is, in the world, <paramref name="along"/> (0 to 1) of the way on its trip, lifted on the way: to the background from its slide-off place at the case's yaw now, or back.</summary>
+    public Transform3D TripPose(bool toBackground, float along)
+    {
+        var (from, to) = toBackground ? (SlideOffTransform(), BackgroundTransform()) : (BackgroundTransform(), SlideOffTransform());
         var at = from.InterpolateWith(to, along);
         // up and over: the cover is lifted on its way so it does not drag through the bench or the case
         at.Origin += Vector3.Up * (Mathf.Sin(along * Mathf.Pi) * LiftMetres);
-        _cover!.GlobalTransform = at;
+        return at;
     }
 }

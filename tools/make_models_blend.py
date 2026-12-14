@@ -353,7 +353,11 @@ COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off
 # place and tilt (degrees about x) for that: the lowest corner is on the bench top and the highest touches the wall.
 COVER_LEAN = 80.0  # about x: 90 would stand it upright, less leans its top back against the wall
 COVER_BACKGROUND_X = 0.58
-WALL_Y = 0.40  # the front face of the backdrop is at 0.41; the cover stops 1 cm short of it
+# The backdrop's front face. It has to clear the cover's slide-off place at any yaw: the cover's far
+# corner is sqrt(0.265^2 + (PANEL_OUT + COVER_TRAVEL)^2) = 0.68 m from the turntable's axis, so the wall
+# is 0.85 m behind it (0.17 m of margin). The bench top runs back to the wall, so the cover can stand on it.
+BACKDROP_FRONT = 0.85
+WALL_Y = BACKDROP_FRONT - 0.01  # the cover stops 1 cm short of the wall
 
 
 def cover_background() -> tuple[tuple[float, float, float], tuple[float, float, float]]:
@@ -534,18 +538,22 @@ def build_bench() -> tuple[bpy.types.Object, bpy.types.Object]:
     """The workbench, and the plain wall behind it (its own child mesh, `backdrop`)."""
     b = Builder()
     top = 0.04
-    b.box((0, 0, -top / 2), (1.80, 0.80, top), "bench")
+    # The top runs from the front edge (y = -0.40) back to the backdrop, so the cover can stand on it.
+    front, back = -0.40, BACKDROP_FRONT
+    mid, depth = (front + back) / 2, back - front
+    b.box((0, mid, -top / 2), (1.80, depth, top), "bench")
     for x in (-0.84, 0.84):
-        for y in (-0.34, 0.34):
+        for y in (front + 0.06, back - 0.06):
             b.box((x, y, -top - 0.36), (0.06, 0.06, 0.72), "case_dark")
-    b.box((0, 0.34, -top - 0.08), (1.62, 0.04, 0.12), "bench")  # back rail
-    b.box((0, -0.34, -top - 0.08), (1.62, 0.04, 0.12), "bench")  # front rail
-    b.box((0, 0, -0.60), (1.70, 0.70, 0.03), "bench")  # lower shelf
+    b.box((0, back - 0.06, -top - 0.08), (1.62, 0.04, 0.12), "bench")  # back rail
+    b.box((0, front + 0.06, -top - 0.08), (1.62, 0.04, 0.12), "bench")  # front rail
+    b.box((0, mid, -0.60), (1.70, depth - 0.10, 0.03), "bench")  # lower shelf
     # A drawer under the top, on the right.
     b.box((0.45, -0.372, -top - 0.075), (0.60, 0.016, 0.11), "case_dark")
     b.box((0.45, -0.384, -top - 0.075), (0.12, 0.008, 0.015), "case")
     w = Builder()
-    w.box((0, 0.41, 0.55), (3.00, 0.02, 1.70), "backdrop", ("+y",))
+    # Wide and tall enough that the eye never sees past its edges, at the whole-bench zoom, at any elevation.
+    w.box((0, BACKDROP_FRONT + 0.01, 0.40), (4.00, 0.02, 2.40), "backdrop", ("+y",))
     return b.finish("bench"), w.finish("backdrop")
 
 

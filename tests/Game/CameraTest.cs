@@ -100,6 +100,43 @@ public class CameraTest
     }
 
     [TestCase]
+    public async Task At_the_zoom_out_limit_nothing_in_the_frame_looks_past_the_backdrops_edges()
+    {
+        var runner = ISceneRunner.Load(MainScene);
+        var benchModel = (Node3D)runner.FindChild("BenchModel");
+        var camera = CameraOf(runner);
+        var wall = MeshBox((Node3D)benchModel.FindChild("backdrop", true, false)!);
+        await ZoomOutFully(runner);
+
+        // from the lowest eye to the highest, the whole border of the 640x480 frame: a ray that reaches the wall's plane
+        // (above the bench's feet) lands on the wall, not beside it, above it or below it
+        foreach (var drag in new[] { -400, 400 })
+        {
+            await Drag(runner, MouseButton.Left, Start, Start + new Vector2(0, drag));
+            await runner.SimulateFrames(2);
+            for (var i = 0; i <= 32; i++)
+            {
+                foreach (var point in new[] { new Vector2(i * 20, 0), new Vector2(i * 20, 480), new Vector2(0, i * 15), new Vector2(640, i * 15) })
+                {
+                    var origin = camera.ProjectRayOrigin(point);
+                    var direction = camera.ProjectRayNormal(point);
+                    if (direction.Z >= 0)
+                    {
+                        continue;
+                    }
+
+                    var at = origin + (direction * ((wall.End.Z - origin.Z) / direction.Z));
+                    if (at.Y >= wall.Position.Y)
+                    {
+                        AssertThat(at.X).IsBetween(wall.Position.X, wall.End.X);
+                        AssertThat(at.Y).IsBetween(wall.Position.Y, wall.End.Y);
+                    }
+                }
+            }
+        }
+    }
+
+    [TestCase]
     public async Task ElevationLimitsComeFromTheCaseModelData()
     {
         var runner = ISceneRunner.Load(MainScene);
