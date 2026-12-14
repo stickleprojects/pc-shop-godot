@@ -5,3 +5,4 @@
 
 Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
+PCS0001 | Standards | Error | Magic number: a numeric literal other than 0, 1 and -1 outside a named constant
