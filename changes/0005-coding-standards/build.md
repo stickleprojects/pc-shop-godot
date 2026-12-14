@@ -86,7 +86,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M4. Core: the rest of src/Game, and src/ named
 
-- **Status:** done (2670bb3, 14 Dec 2026, 416 tests: 265 Core, 66 analyzer, 85 in engine; Core 100% lines and 97.72% branches, analyzer 98.78% lines and 93.15% branches)
+- **Status:** done (cd5b4e3, 14 Dec 2026, 432 tests: 265 Core, 71 analyzer, 96 in engine; Core 100% lines and 97.72% branches, analyzer 98.79% lines and 92.76% branches)
 - **Goal:** Hud, FpsBench, Bench, CameraRig and ScrewView logic moved to Core with xUnit tests; every remaining literal in `src/` named with its reason; PCS0001's interim lines for `src/` removed.
 - **Plan steps:** 3 (the rest)
 - **Acceptance criteria:** AC1, AC1a, AC1b (src projects, now without interim lines), AC12 (partial: `src/`), AC12a, AC13, AC14, AC29
@@ -175,3 +175,4 @@ None.
 - 14 Dec 2026: M5 done, 0bb05ff the last code commit; `make lint`, `make test-tools`, `make validate` and `heavy make test` pass with `origin/main` merged in.
 - 14 Dec 2026: M2 finished by a second worker after the first was closed mid-milestone; the probe fixed and run, M1 (PR #31) merged in.
 - 14 Dec 2026: M4 built; `make lint`, `make test-tools`, `make validate`, `heavy make test`, `make coverage` and `heavy make frames` pass.
+- 14 Dec 2026: M4 merged with origin/main after M2, M3 and M5 landed; `make lint`, `make test-tools`, `make validate`, `make coverage`, `heavy make test` and `heavy make frames` pass again.
