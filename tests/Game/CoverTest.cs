@@ -197,7 +197,7 @@ public class CoverTest
 
     // Waits for the cover's shake to end.
     private static Task ShakeEnd(CoverView cover, ISceneRunner runner) =>
-        Wait.Until(runner, () => !cover.IsShaking, TestTimings.Beyond(CoverView.ShakeSeconds), "the cover's shake to end");
+        Wait.Until(runner, () => !cover.IsShaking, TestTimings.Beyond(CoverShake.Seconds), "the cover's shake to end");
 
     [TestCase]
     public async Task While_a_screw_is_in_a_drag_on_the_cover_shakes_it_and_clicks_but_does_not_move_it()
