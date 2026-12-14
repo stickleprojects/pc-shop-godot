@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted (Kieron Wray, 2026-12-13)
+accepted (Kieron Wray, 2026-12-13); amended 2026-12-14: the core may use Godot's managed value types (see *Amendment 1*)
 
 ## Context
 
@@ -24,7 +24,7 @@ accepted (Kieron Wray, 2026-12-13)
 
 All game code is written in C# with the Godot .NET build, desktop first:
 
-- **The core** (`PcShop.Core`) is a plain C# library with no reference to Godot. It holds the rules, state and maths: the fault model, the screws and cover, the camera limits and so on. It is tested with `dotnet test` and xUnit, with line and branch coverage from coverlet.
+- **The core** (`PcShop.Core`) is a plain C# library that never needs the engine running. Its only Godot reference is the `GodotSharp` package, for the allowlisted managed value types (*Amendment 1*). It holds the rules, state and maths: the fault model, the screws and cover, the camera limits and so on. It is tested with `dotnet test` and xUnit, with line and branch coverage from coverlet.
 - **The Godot layer** (scenes, nodes, input, rendering) is a thin C# layer over the core. It has a small number of in-engine tests for what only the engine can show, such as input through the scene and rendered frames.
 - **Android is accepted as a risk, not a target for now.** Keeping Godot types out of the core keeps a port possible.
 - There's no web build.
@@ -50,12 +50,41 @@ All game code is written in C# with the Godot .NET build, desktop first:
 - **We maintain:**
   - the solution and project files;
   - the analyser and formatting settings (`dotnet format`, `.editorconfig`);
-  - the rule that `PcShop.Core` never references Godot, checked by a test.
+  - the rule that `PcShop.Core` uses only the allowlisted Godot value types, checked by an analyzer rule and a test (*Amendment 1*).
 - **Change 0001 switches the stack** in its first build milestone: the Godot .NET build in CI, xUnit and coverlet, gdUnit4 and gdtoolkit removed, and the Makefile, CLAUDE.md and README updated. Its spec's GDScript wording is amended to C#.
 
 ## Revisit when
 
 - A plan needs a web build of the game.
 - A plan targets Android or iOS for release, or Godot's C# platform-support docs stop marking Android as experimental.
-- A plan adds a reference from `PcShop.Core` to Godot, or puts game rules in the Godot layer instead of the core.
+- A plan adds a Godot type to the core's allowlist, or any other reference from `PcShop.Core` to Godot, or puts game rules in the Godot layer instead of the core.
+- A Godot upgrade makes an allowlisted value type call into the engine (the allowlist's tests fail outside it).
 - `make test` takes longer than 2 minutes on the laptop or in CI.
+
+## Amendment 1: Godot value types in the core (2026-12-14)
+
+**Context.** Planning change 0005 (coding standards), which moves the logic left in `src/Game` into the core, showed a cost of the no-Godot rule. Every vector, box and colour crosses the boundary between the layers as loose floats, and the core rebuilds what Godot already provides (`RayBox`, and the bounds and rail maths). Godot 4's C# maths types are written entirely in managed C# in `GodotSharp.dll`, with no call into the engine.
+
+**Spike (14 Dec 2026, Godot 4.7.2).** A plain xUnit project referencing the `GodotSharp` 4.7.2 NuGet package, with no engine running, used each of these:
+- `Vector2`, `Vector3`, `Basis`, `Transform3D`, `Quaternion`, `Aabb`, `Rect2` and `Plane`;
+- `Color` (including `Lerp` and `FromHtml`), `Colors` and `Mathf`;
+- `ToString`.
+
+All 12 tests passed in 0.2 s, and coverlet measured the code (100% lines and branches). One gap: the C# `Aabb` has no ray test, only `IntersectsSegment`, so the core keeps its own ray test where it needs one.
+
+**Decision.** `PcShop.Core` may reference the `GodotSharp` package, at Godot's pinned version (`tools/godot/version.env`), and use only these types: `Vector2`, `Vector2I`, `Vector3`, `Vector3I`, `Vector4`, `Basis`, `Quaternion`, `Transform2D`, `Transform3D`, `Aabb`, `Rect2`, `Rect2I`, `Plane`, `Color`, `Colors` and `Mathf`. Everything else in the `Godot` namespace stays out of the core:
+- `Node`, `StringName`, `NodePath`, `Variant`, `GD` and resources need the engine and fail at run time outside it;
+- `GodotSharpEditor` is never referenced.
+
+**Enforced by** an analyzer rule that fails the build on any other `Godot` symbol in `src/Core`, and by a test (replacing `NoGodotReferenceTests`) that reads the core's type references and fails on any Godot type outside the allowlist. Both arrive with change 0005.
+
+**Consequences.**
+- **Easier:** the layers share one set of vector, box and colour types, with no conversion at the boundary; the core reuses Godot's maths instead of rebuilding it.
+- **Harder:** the core's package version moves with every Godot upgrade.
+- **Unchanged:**
+  - the core's tests still run without Godot, at plain xUnit speed and with real coverage;
+  - an Android port is no harder, because these types ship with Godot on every platform.
+
+**Alternatives considered.**
+- **Keep the rule, using `System.Numerics`:** it has no `Aabb`, `Rect2`, `Basis` or `Color`, so the core would still hand-build those and convert at the boundary.
+- **Keep the rule as it was:** loose floats across the boundary, and hand-built maths in the core.
