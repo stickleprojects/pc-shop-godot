@@ -23,6 +23,10 @@ public partial class PartPicker : Node
     // Metres added round a mesh's box for the early-out, so a ray grazing a thin part is not lost.
     private const float BoxMargin = 0.002f;
 
+    // The face table lists every triangle's three corners one after the other.
+    private const int VerticesPerTriangle = 3;
+    private const int LastVertex = 2;
+
     private readonly Dictionary<ulong, Vector3[]> _faces = new();
     private readonly List<MeshInstance3D> _primed = new();
     private readonly PrimeCountdown _prime = new();
@@ -270,9 +274,9 @@ public partial class PartPicker : Node
 
         var from = local * Scale;
         double? nearest = null;
-        for (var i = 0; i + 2 < faces.Length; i += 3)
+        for (var i = 0; i + LastVertex < faces.Length; i += VerticesPerTriangle)
         {
-            var hit = Geometry3D.RayIntersectsTriangle(from, along, faces[i], faces[i + 1], faces[i + 2]);
+            var hit = Geometry3D.RayIntersectsTriangle(from, along, faces[i], faces[i + 1], faces[i + LastVertex]);
             if (hit.VariantType == Variant.Type.Nil)
             {
                 continue;

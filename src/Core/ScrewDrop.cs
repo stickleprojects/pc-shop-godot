@@ -33,11 +33,20 @@ public sealed class ScrewDrop
     /// <summary>How far along the path the screw is, 0 (at its hole) to 1 (in the tray): it starts slowly and speeds up.</summary>
     public double Along => Elapsed * Elapsed;
 
-    /// <summary>Begins the flight; does nothing when one is already under way.</summary>
-    public void Start()
+    /// <summary>
+    /// Begins the flight; does nothing when one is already under way. With nowhere to fly to
+    /// (<paramref name="hasTarget"/> false) the screw lands at once: <see cref="Landed"/> is raised and it never falls.
+    /// </summary>
+    public void Start(bool hasTarget = true)
     {
         if (IsFalling)
         {
+            return;
+        }
+
+        if (!hasTarget)
+        {
+            Landed?.Invoke();
             return;
         }
 

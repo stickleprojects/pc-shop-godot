@@ -33,7 +33,7 @@ internal static class BenchPoints
     public static float ClampDrag(ViewLimits limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        return (float)((limits.ElevationMax - limits.ElevationMin) / CameraRig.DegreesPerPixelTilt * RangesPerClampDrag);
+        return (float)((limits.ElevationMax - limits.ElevationMin) / OrbitView.DegreesPerPixelTilt * RangesPerClampDrag);
     }
 
     /// <summary>
@@ -45,7 +45,7 @@ internal static class BenchPoints
     public static int ZoomLimitPresses(ViewLimits limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        var presses = Math.Log(limits.ZoomOut / limits.ZoomIn) / Math.Log(1 + CameraRig.ZoomPerStep);
+        var presses = Math.Log(limits.ZoomOut / limits.ZoomIn) / Math.Log(1 + OrbitView.ZoomPerStep);
         return (int)Math.Ceiling(presses) + SparePress;
     }
 }

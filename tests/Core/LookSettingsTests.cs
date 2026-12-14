@@ -1,10 +1,13 @@
 using System;
+using Godot;
 using Xunit;
 
 namespace PcShop.Core.Tests;
 
 public class LookSettingsTests
 {
+    private static readonly Vector2I Frame = TestValues.FrameSize;
+
     // A number of colour levels inside the allowed range, and another one.
     private const long Levels = 8;
     private const long FewerLevels = 4;
@@ -72,5 +75,11 @@ public class LookSettingsTests
     public void A_mode_that_does_not_exist_has_no_name()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => LookSettings.ModeName((ColourMode)NoSuchMode));
+    }
+
+    [Fact]
+    public void The_smallest_window_is_the_frame_at_the_minimum_whole_multiple()
+    {
+        Assert.Equal(new Vector2I(Frame.X * LookSettings.MinimumScale, Frame.Y * LookSettings.MinimumScale), LookSettings.MinimumWindowSize(Frame));
     }
 }

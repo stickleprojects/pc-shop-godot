@@ -1,4 +1,5 @@
 using System;
+using Godot;
 
 namespace PcShop.Core;
 
@@ -21,8 +22,32 @@ public sealed class OrbitView
     /// <summary>How long an automatic zoom takes to cross the whole zoom range, in seconds (a feel setting).</summary>
     public const double EaseSeconds = 0.6;
 
+    /// <summary>Degrees the case turns for each pixel of a sideways drag (a feel setting, not a model limit).</summary>
+    public const double DegreesPerPixelTurn = 0.4;
+
+    /// <summary>Degrees the eye moves on its arc for each pixel of an up or down drag (a feel setting).</summary>
+    public const double DegreesPerPixelTilt = 0.3;
+
+    /// <summary>The fraction of the distance a pixel of right-drag zooms (a feel setting).</summary>
+    public const double ZoomPerPixel = 0.004;
+
+    /// <summary>The fraction of the distance a wheel notch or a +/- key zooms (a feel setting).</summary>
+    public const double ZoomPerStep = 0.1;
+
+    // Degrees in half a turn (pi radians): the conversion from the elevation in degrees to radians.
+    private const double HalfTurnDegrees = 180;
+
     private double? _goal;
     private double? _before;
+
+    /// <summary>True while the left button is held: a drag turns the case and moves the eye on its arc.</summary>
+    public bool Turning { get; set; }
+
+    /// <summary>True while the right button is held: a drag up or down zooms.</summary>
+    public bool Zooming { get; set; }
+
+    /// <summary>True while a button that moves the view is held.</summary>
+    public bool Dragging => Turning || Zooming;
 
     /// <summary>The limits the view is held within.</summary>
     public ViewLimits Limits { get; private set; }
@@ -52,6 +77,32 @@ public sealed class OrbitView
         _goal = null;
         _before = null;
         Distance = Math.Clamp(Distance * (1 - fraction), Limits.ZoomIn, Limits.ZoomOut);
+    }
+
+    /// <summary>Zooms one step (a wheel notch or a key) in, or out when <paramref name="zoomIn"/> is false.</summary>
+    public void ZoomStep(bool zoomIn) => Zoom(zoomIn ? ZoomPerStep : -ZoomPerStep);
+
+    /// <summary>
+    /// Moves the view for a pointer motion of <paramref name="relative"/> pixels with a button held: the left button turns
+    /// the case (sideways) and tilts the eye (dragging down brings the top of the case towards you, so the eye rises); the
+    /// right button zooms in on a drag up, as the wheel does. Returns true when the view was moved, false with no button held.
+    /// </summary>
+    public bool Drag(Vector2 relative)
+    {
+        if (Turning)
+        {
+            Turn(relative.X * DegreesPerPixelTurn);
+            Tilt(relative.Y * DegreesPerPixelTilt);
+            return true;
+        }
+
+        if (Zooming)
+        {
+            Zoom(-relative.Y * ZoomPerPixel);
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>True while the eye is easing towards a distance (<see cref="FrameWide"/> or <see cref="FrameBack"/>).</summary>
@@ -115,9 +166,9 @@ public sealed class OrbitView
     /// Where the eye is relative to the point it looks at: in front of the case (+Z) and above the
     /// bench (+Y), <see cref="Distance"/> away. The case turns, so the eye never goes round it.
     /// </summary>
-    public (double X, double Y, double Z) EyeOffset()
+    public Vector3 EyeOffset()
     {
-        var elevation = Elevation * Math.PI / 180;
-        return (0, Distance * Math.Sin(elevation), Distance * Math.Cos(elevation));
+        var elevation = Elevation * Math.PI / HalfTurnDegrees;
+        return new Vector3(0, (float)(Distance * Math.Sin(elevation)), (float)(Distance * Math.Cos(elevation)));
     }
 }
