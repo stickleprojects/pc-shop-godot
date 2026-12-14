@@ -22,6 +22,8 @@ Kieron, after playtesting on 14 Dec 2026:
 - In the background it isn't part of the case: turning the case leaves it where it is. Only the case turns; the camera, bench, backdrop and lights stay still.
 - To put it back on, the player clicks it: it comes back beside the case the same way, lined up with the case, and is slid on along the rails and screwed down as before.
 
+- Found in the playtest of the fix: the cover's slide-off place was partly behind the backdrop wall, only 0.2 m behind the case; Kieron chose to move the wall back.
+
 This replaces 0001's R14 ("it is set aside on the bench") and the start of R15, and their tests AC18 and AC19.
 
 ## Steps to reproduce
