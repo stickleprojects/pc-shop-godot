@@ -32,9 +32,10 @@ public class TexturesTest
     // Chosen, not derived: more red pixels than a stray few, so the heading is really seen.
     private const int FewestHeadingPixels = 3;
 
-    // Chosen, not derived: the upper left of the first slot cover, as shares of the covers' rectangle on screen
-    // (position and size): clear of the gaps between the covers and of the white tab.
-    private static readonly Rect2 FirstCover = new(0.05f, 0.1f, 0.2f, 0.4f);
+    // Chosen, not derived: the upper left of the first slot cover that is still a ribbed cover, as shares of the covers'
+    // rectangle on screen (position and size): clear of the gaps between the covers. The card's bracket fills the opening
+    // to its left, so it starts after that.
+    private static readonly Rect2 RibbedCover = new(0.4f, 0.1f, 0.2f, 0.4f);
 
     // Turns the case so that the face the part is on (the front or the back) looks at the eye, and zooms in.
     private static async Task FacePart(ISceneRunner runner, MeshInstance3D part)
@@ -145,15 +146,16 @@ public class TexturesTest
     public async Task The_slot_cover_ribs_run_across()
     {
         var runner = ISceneRunner.Load(MainScene);
+        HideJobPanels(runner);
         var part = CasePart(runner, "slot_covers");
         await FacePart(runner, part);
         var frame = await Capture(runner);
         var all = ScreenRect(CameraOf(runner), MeshBox(part), TestFrames.Size);
         var first = new Rect2I(
-            all.Position.X + (int)(all.Size.X * FirstCover.Position.X),
-            all.Position.Y + (int)(all.Size.Y * FirstCover.Position.Y),
-            (int)(all.Size.X * FirstCover.Size.X),
-            (int)(all.Size.Y * FirstCover.Size.Y));
+            all.Position.X + (int)(all.Size.X * RibbedCover.Position.X),
+            all.Position.Y + (int)(all.Size.Y * RibbedCover.Position.Y),
+            (int)(all.Size.X * RibbedCover.Size.X),
+            (int)(all.Size.Y * RibbedCover.Size.Y));
         var (alongRows, alongColumns) = Crossings(frame, first);
         AssertThat(alongColumns).OverrideFailureMessage($"slot cover ribs cross {alongRows:0.0} times a row and {alongColumns:0.0} a column: they stand on end").IsGreater(alongRows * StripeRatio);
     }

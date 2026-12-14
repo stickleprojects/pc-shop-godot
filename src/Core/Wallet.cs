@@ -19,7 +19,10 @@ public sealed class Wallet
     public int Money { get; private set; }
 
     /// <summary>What the money readout says.</summary>
-    public string Text => $"£{Money}";
+    public string Text => Pounds(Money);
+
+    /// <summary>An amount as the game writes money.</summary>
+    public static string Pounds(int amount) => $"£{amount}";
 
     /// <summary>Takes <paramref name="price"/> out; refuses with <see cref="Refusal.NotEnoughMoney"/> (money unchanged) when it is more than is held.</summary>
     public Refusal? TryDeduct(int price)

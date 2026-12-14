@@ -1,7 +1,7 @@
 # Label font
 
 `label.png` and `label.fnt` (a BMFont text pair) are the hover label's font, "Shop Label": a bitmap of
-the ASCII glyphs of **Terminus Font 14 (bold)**, 8x14 pixels, made by `tools/make_font.py`.
+the ASCII glyphs and the pound sign (the game's money) of **Terminus Font 14 (bold)**, 8x14 pixels, made by `tools/make_font.py`.
 
 - **Source:** Terminus Font, http://terminus-font.sourceforge.net/ (taken from Debian's
   `fonts-terminus-otb` package, file `ter-u14b_unicode.otb`).

@@ -39,6 +39,19 @@ internal static class FrameHelpers
     /// <summary>Where comparison frames go; CI uploads this folder.</summary>
     public const string ReportsDir = "res://reports/frames";
 
+    /// <summary>
+    /// Hides the job's panels (ticket, money, stock, bin): a check on how the scene looks then measures the scene, not a panel
+    /// drawn over it. Checks on the panels themselves (<c>PanelsFramesTest</c>) leave them shown.
+    /// </summary>
+    public static void HideJobPanels(ISceneRunner runner)
+    {
+        var hud = BenchHelpers.HudOf(runner);
+        foreach (Control panel in new Control[] { hud.Ticket, hud.Money, hud.Stock, hud.Bin })
+        {
+            panel.Visible = false;
+        }
+    }
+
     /// <summary>The frame as the game draws it (after the colour limit).</summary>
     public static async Task<Image> Capture(ISceneRunner runner)
     {

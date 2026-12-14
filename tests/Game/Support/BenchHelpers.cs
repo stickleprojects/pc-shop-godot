@@ -12,8 +12,14 @@ namespace PcShop.Tests;
 /// <summary>What the bench tests share: finding the parts of the main scene, and driving the mouse.</summary>
 internal static class BenchHelpers
 {
-    /// <summary>The game's main scene, the one the bench tests load.</summary>
-    public const string MainScene = "res://scenes/main.tscn";
+    /// <summary>
+    /// The scene the bench tests load: the game's main scene with the job already accepted, so the case and the monitor are
+    /// on the bench (the game itself starts at the ticket, <see cref="GameScene"/>).
+    /// </summary>
+    public const string MainScene = "res://tests/Game/Support/accepted_bench.tscn";
+
+    /// <summary>The game's main scene as a player gets it: at the ticket, before the job is accepted.</summary>
+    public const string GameScene = "res://scenes/main.tscn";
 
     /// <summary>How far, in pixels, a point must be from the tool bar's edge to count as clear of the bar.</summary>
     public const float ToolbarClearance = 8;
