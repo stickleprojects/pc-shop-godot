@@ -103,4 +103,6 @@ for c in packages_present_skips packages_missing_installs; do
   run_case "$c"
 done
 
+report godot_version_test "$("$root/tools/tests/godot_version_test.sh" >"$tmp/godot_version.out" 2>&1; echo $?)" "$(cat "$tmp/godot_version.out")"
+
 [ "$failures" -eq 0 ] || { echo "$failures case(s) failed"; exit 1; }
