@@ -11,6 +11,7 @@ It is the successor to a DOS/486 version that was frozen on 13 Dec 2026 (README,
 
 Deploy targets: none
 Bug path: fast
+Tooling paths: tools/ .github/actions/ Makefile
 
 ## Commands
 
