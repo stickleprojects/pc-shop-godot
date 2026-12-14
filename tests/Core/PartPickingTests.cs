@@ -6,20 +6,24 @@ namespace PcShop.Core.Tests;
 
 public class PartPickingTests
 {
-    // How far from the case a hit is, in tolerances: well inside the flush tolerance, and just beyond it.
+    // How far from the case a hit is, in flush tolerances: well inside the tolerance, and well beyond it.
     private const double WellInside = 0.5;
     private const double WellOutside = 2;
 
-    // The second part's id; the first is 1.
+    // The second part's id, different from the first part's.
     private const int SecondId = 2;
 
-    // Distances of hits along the ray, in metres, from the case's 1.0: further off, and behind it.
-    private const double FarDistance = 2.0;
-    private const double BehindDistance = 1.5;
+    // Where the case is hit along the ray, in metres, and two other hits: further off, and behind it.
+    private const double CaseDistance = 1.0;
+    private const double FarDistance = CaseDistance * 2;
+    private const double BehindDistance = CaseDistance * 1.5;
 
-    // Two hits flush with the case's 1.0, that is closer than PartPicking.FlushTolerance: the nearer one wins.
-    private const double FlushFar = 1.0005;
-    private const double FlushNear = 1.0001;
+    // Two hits flush with the case, that is closer than PartPicking.FlushTolerance: the nearer one wins.
+    private const double FlushFar = CaseDistance + (PartPicking.FlushTolerance * WellInside);
+    private const double FlushNear = CaseDistance + (PartPicking.FlushTolerance * NearShare);
+
+    // How near to the case, as a share of the tolerance, the nearer of two flush hits is: nearer than WellInside.
+    private const double NearShare = WellInside / 5;
 
     [Fact]
     public void Nothing_hit_picks_nothing()
@@ -31,14 +35,14 @@ public class PartPickingTests
     public void The_nearest_labelled_hit_wins()
     {
         var far = new PartHit(1, FarDistance, "Far");
-        var near = new PartHit(SecondId, 1.0, "Near");
+        var near = new PartHit(SecondId, CaseDistance, "Near");
         Assert.Same(near, PartPicking.Choose(new[] { far, near }));
     }
 
     [Fact]
     public void An_unnamed_part_in_front_hides_a_named_one_behind_it()
     {
-        var body = new PartHit(1, 1.0, null);
+        var body = new PartHit(1, CaseDistance, null);
         var behind = new PartHit(SecondId, BehindDistance, "Back port");
         Assert.Null(PartPicking.Choose(new[] { behind, body }));
     }
@@ -46,16 +50,16 @@ public class PartPickingTests
     [Fact]
     public void A_named_part_flush_with_the_case_beats_the_case()
     {
-        var body = new PartHit(1, 1.0, null);
-        var button = new PartHit(SecondId, 1.0 + (PartPicking.FlushTolerance * WellInside), "Reset button");
+        var body = new PartHit(1, CaseDistance, null);
+        var button = new PartHit(SecondId, CaseDistance + (PartPicking.FlushTolerance * WellInside), "Reset button");
         Assert.Same(button, PartPicking.Choose(new[] { body, button }));
     }
 
     [Fact]
     public void A_named_part_just_beyond_the_tolerance_does_not_beat_the_case()
     {
-        var body = new PartHit(1, 1.0, null);
-        var button = new PartHit(SecondId, 1.0 + (PartPicking.FlushTolerance * WellOutside), "Reset button");
+        var body = new PartHit(1, CaseDistance, null);
+        var button = new PartHit(SecondId, CaseDistance + (PartPicking.FlushTolerance * WellOutside), "Reset button");
         Assert.Null(PartPicking.Choose(new[] { body, button }));
     }
 
