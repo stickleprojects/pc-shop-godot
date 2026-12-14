@@ -1,0 +1,49 @@
+using Xunit;
+
+namespace PcShop.Core.Tests;
+
+public class CardGuardTests
+{
+    private const bool CoverOff = true;
+    private const bool CoverOn = false;
+
+    [Theory]
+    [InlineData(CardOrigin.Rest, CoverOff)]
+    [InlineData(CardOrigin.Rest, CoverOn)]
+    [InlineData(CardOrigin.Slot, CoverOff)]
+    public void A_tool_in_hand_refuses_the_card_it_could_reach(CardOrigin origin, bool coverOff)
+    {
+        Assert.Equal(Refusal.ToolInHand, CardGuard.GuardPress(origin, Tool.Screwdriver, coverOff));
+    }
+
+    [Fact]
+    public void A_slot_card_under_the_cover_is_left_to_the_screwdrivers_own_message()
+    {
+        Assert.Null(CardGuard.GuardPress(CardOrigin.Slot, Tool.Screwdriver, CoverOn));
+    }
+
+    [Theory]
+    [InlineData(CardOrigin.Rest, CoverOff)]
+    [InlineData(CardOrigin.Rest, CoverOn)]
+    [InlineData(CardOrigin.Slot, CoverOff)]
+    [InlineData(CardOrigin.Slot, CoverOn)]
+    public void Empty_hands_refuse_nothing(CardOrigin origin, bool coverOff)
+    {
+        Assert.Null(CardGuard.GuardPress(origin, Tool.None, coverOff));
+    }
+
+    [Fact]
+    public void The_slot_card_is_reached_only_with_the_cover_off()
+    {
+        Assert.Null(CardGuard.Reach(onSlotCard: true, CoverOff));
+        Assert.Equal(Refusal.CoverMustBeOff, CardGuard.Reach(onSlotCard: true, CoverOn));
+    }
+
+    [Theory]
+    [InlineData(CoverOff)]
+    [InlineData(CoverOn)]
+    public void Anything_but_the_slot_card_is_not_a_reach_matter(bool coverOff)
+    {
+        Assert.Null(CardGuard.Reach(onSlotCard: false, coverOff));
+    }
+}
