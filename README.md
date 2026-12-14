@@ -130,7 +130,7 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 
 ## Building and testing
 
-You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Make, and the Godot 4.7.2 **.NET** build. The plain Godot build cannot run C#. `make setup` downloads the .NET build into `.tools/` (git-ignored), checked against `SHA512-SUMS.txt`, and `GODOT` defaults to it. To use another .NET build, run `make GODOT=/path/to/godot-mono ...`.
+You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Make, and the Godot 4.7.2 **.NET** build. The plain Godot build cannot run C#. `make setup` downloads the .NET build into `.tools/` (git-ignored), checked against the SHA512 pinned in `tools/godot/version.env` (the one place the Godot version lives), and `GODOT` defaults to it. To use another .NET build, run `make GODOT=/path/to/godot-mono ...`.
 
 ```
 make setup     # download the Godot .NET build into .tools/, restore, build and import the project headless
@@ -169,7 +169,7 @@ tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real
 assets/models/     models.blend and its exported .glb files
 shaders/           the outline and post-process shaders
 assets/palette/    palette.gpl (our 256 colours) and the lookup texture made from it
-tools/             Blender scripts (build models.blend, export glTF), the palette, font and click scripts, fetch_godot.sh and fps.sh
+tools/             Blender scripts (build models.blend, export glTF), the palette, font and click scripts, fetch_godot.sh, ci_packages.sh and fps.sh
 docs/              the concept graphic, the roadmap, and design notes as they come
 changes/           the claude-sdlc change folders (intent, spec, plan, build)
 ```

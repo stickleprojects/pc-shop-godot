@@ -1,11 +1,12 @@
-.PHONY: setup fmt lint test test-core test-game frames fps coverage validate check
+.PHONY: setup fmt lint test-tools test test-core test-game frames fps coverage validate check
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
 
-# The Godot .NET build. `make setup` downloads it into .tools/ (git-ignored), checked against
-# SHA512-SUMS.txt; override GODOT to use another .NET build. The plain (non-.NET) build cannot run C#.
-GODOT_VERSION ?= 4.7.2-stable
+# The Godot .NET build. `make setup` provides it in .tools/ (git-ignored), checked against the SHA512
+# pinned in tools/godot/version.env (the one place the version lives); override GODOT to use another
+# .NET build. The plain (non-.NET) build cannot run C#.
+include tools/godot/version.env
 GODOT ?= $(abspath .tools/godot/Godot_v$(GODOT_VERSION)_mono_linux_x86_64/Godot_v$(GODOT_VERSION)_mono_linux.x86_64)
 export GODOT_BIN := $(GODOT)
 
@@ -15,7 +16,7 @@ CORE_TESTS := tests/Core/PcShop.Core.Tests.csproj
 
 setup:
 	@dotnet --version >/dev/null || { echo "setup: the .NET SDK is missing (global.json names the version)"; exit 1; }
-	@if [ "$(GODOT)" = "$(abspath .tools/godot/Godot_v$(GODOT_VERSION)_mono_linux_x86_64/Godot_v$(GODOT_VERSION)_mono_linux.x86_64)" ]; then GODOT_VERSION=$(GODOT_VERSION) tools/fetch_godot.sh >/dev/null; fi
+	@if [ "$(GODOT)" = "$(abspath .tools/godot/Godot_v$(GODOT_VERSION)_mono_linux_x86_64/Godot_v$(GODOT_VERSION)_mono_linux.x86_64)" ]; then tools/fetch_godot.sh >/dev/null; fi
 	@test -x "$(GODOT)" || { echo "setup: GODOT=$(GODOT) is not executable"; exit 1; }
 	dotnet restore PcShop.sln
 	dotnet build PcShop.csproj -c Debug --no-restore
@@ -30,6 +31,11 @@ fmt:
 
 lint:
 	dotnet format PcShop.sln --verify-no-changes --exclude $(FMT_EXCLUDE)
+	shellcheck tools/*.sh tools/tests/*.sh
+
+# The shell tooling's own tests (fetch_godot.sh, ci_packages.sh): plain bash, no network.
+test-tools:
+	tools/tests/run.sh
 
 # Core: xUnit, fast, no Godot. `make coverage` adds coverlet and its 90% line / 80% branch floor.
 test-core:
@@ -64,4 +70,4 @@ test: coverage test-game
 validate:
 	@$(SDLC) check
 
-check: lint test frames validate exec-bits
+check: lint test-tools test frames validate exec-bits
