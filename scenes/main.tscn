@@ -30,6 +30,8 @@ environment = SubResource("Environment_1")
 
 [node name="Case" parent="Turntable" instance=ExtResource("4")]
 
+[node name="Stage" type="Node3D" parent="."]
+
 [node name="Camera" type="Camera3D" parent="."]
 fov = 45.0
 script = ExtResource("2")

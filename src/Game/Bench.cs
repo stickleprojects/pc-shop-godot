@@ -14,13 +14,15 @@ public partial class Bench : Node3D
     private const string CasePointsName = "case_at_desktop";
     private const string CoverPath = "res://assets/models/cover.glb";
     private const string ScrewPointPrefix = "screw.M3.";
-    private const string CoverAsideName = "place.cover_aside";
+    private const string CoverBackgroundName = "place.cover_background";
     private const string ScrewPath = "res://assets/models/screw_m3.glb";
 
     // How far from the eye, as a fraction of the way to the case, the screw lands (it lands nearer than the case).
     private const float TrayDepthFraction = 0.6f;
 
     private Node3D? _turntable;
+    private Node3D? _stage;
+    private Node3D[]? _pickRoots;
     private Node3D? _caseModel;
     private CameraRig? _camera;
     private readonly List<ScrewView> _screws = new();
@@ -34,6 +36,12 @@ public partial class Bench : Node3D
     /// <summary>The node that turns the case about its vertical axis.</summary>
     public Node3D Turntable => _turntable!;
 
+    /// <summary>The fixed part of the bench's props: what is put down off the turntable (the cover in the background) is a child of this, so turning the case leaves it still.</summary>
+    public Node3D Stage => _stage!;
+
+    /// <summary>The roots the picker looks under: the turntable and the stage.</summary>
+    public Node3D[] PickRoots => _pickRoots ??= new[] { _turntable!, _stage! };
+
     /// <summary>The case's own node (the Blender root of case_at_desktop), which carries its extras.</summary>
     public Node3D CaseBody => (Node3D)_caseModel!.FindChild(CasePointsName, true, false);
 
@@ -41,6 +49,7 @@ public partial class Bench : Node3D
     {
         var benchModel = GetNode<Node3D>("BenchModel");
         _turntable = GetNode<Node3D>("Turntable");
+        _stage = GetNode<Node3D>("Stage");
         _caseModel = _turntable.GetNode<Node3D>("Case");
         _camera = GetNode<CameraRig>("Camera");
 
@@ -58,14 +67,14 @@ public partial class Bench : Node3D
         var picker = GetNode<PartPicker>("PartPicker");
         picker.Setup(this, _camera, hud, outlines);
         GetNode<Screwdriver>("Screwdriver").Setup(picker, hud);
-        SetUpCover(cover, benchModel, origin, picker, hud);
+        SetUpCover(cover, benchModel, picker, hud);
     }
 
     /// <summary>The state and view of the cover.</summary>
     public CoverView CoverControl => GetNode<CoverView>("CoverView");
 
-    // The cover's travel is the model's data (cover.travel), and where it goes aside is the bench's named point.
-    private void SetUpCover(Node3D cover, Node3D benchModel, Node3D origin, PartPicker picker, Hud hud)
+    // The cover's travel is the model's data (cover.travel), and where it rests in the background is the bench's named point.
+    private void SetUpCover(Node3D cover, Node3D benchModel, PartPicker picker, Hud hud)
     {
         var view = GetNode<CoverView>("CoverView");
         var travel = ReadTravel(cover);
@@ -75,12 +84,9 @@ public partial class Bench : Node3D
             return;
         }
 
-        var place = (Node3D)benchModel.FindChild(ModelNames.ToGodotName(CoverAsideName), true, false);
-        // Where the point is from the case origin, turned with the case at yaw 0, in the case body's frame.
-        var offset = place.GlobalPosition - origin.GlobalPosition;
-        var aside = CaseBody.GlobalBasis.Inverse() * (_turntable!.GlobalBasis.Inverse() * offset);
+        var place = (Node3D)benchModel.FindChild(ModelNames.ToGodotName(CoverBackgroundName), true, false);
         view.ScrewsIn = () => _screws.Count(s => !s.State.IsOut);
-        view.Setup(CaseBody, cover, travel.Value, aside, picker, _camera!, hud);
+        view.Setup(CaseBody, cover, travel.Value, place, _stage!, picker, _camera!, hud);
         foreach (var screw in _screws)
         {
             screw.CoverClosed = () => view.State.IsClosed;
