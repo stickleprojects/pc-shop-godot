@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.Linq;
 using PcShop.Core;
 using Xunit;
 
@@ -6,24 +8,45 @@ namespace PcShop.Core.Tests;
 
 public class FpsCounterTests
 {
-    // A window of 40 equal frames: its average, 40 frames in the interval (half a second), is 80 fps and 12.5 ms a frame.
-    private const int FramesInWindow = 40;
-    private const double FullWindowFps = 80;
-    private const double FrameMsInWindow = 12.5;
+    private const double MillisecondsPerSecond = 1000;
 
-    // One slow frame and one short one fill a window: 2 frames in half a second is 4 fps.
+    // A guard on the loops that add frames until a window ends: a counter that never ends one fails instead of hanging.
+    private const int MaxFrames = 1000;
+
+    // A frame time that is a whole fraction of the window interval and exact in binary, so the frames of a window add up with no rounding.
+    private const double EvenFrameSeconds = 1.0 / 64;
+
+    // One slow frame and one short one that together fill a window.
     private const double SlowFrame = 0.4;
     private const double ShortFrame = 0.1;
-    private const double SlowWindowFps = 4;
 
-    // One frame, then a little more time: the new window holds the frame times since the last one ended.
+    // A little more time, to start the next window with.
     private const double JustAfterWindow = 0.01;
-    private const double OneFrameFps = 2;
-    private const int TwoFrames = 2;
 
-    // 163 frames in a second is not a whole number of frames per interval; the interval is half a second.
+    // A frame rate that does not divide the window interval into a whole number of frames.
     private const int OddRate = 163;
-    private const int IntervalsPerSecond = 2;
+
+    // What the counter's text says for a rate and a frame time: the rate rounded, the frame time to a tenth of a millisecond.
+    private static string Shown(double fps, double frameMs)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{Math.Round(fps):0} fps {frameMs:0.0} ms");
+    }
+
+    // Adds frames of this length until a window ends; returns how many it took.
+    private static int FillWindow(FpsCounter counter, double frameSeconds)
+    {
+        var frames = 0;
+        bool renewed;
+        do
+        {
+            renewed = counter.Add(frameSeconds);
+            frames++;
+        }
+        while (!renewed && frames < MaxFrames);
+
+        Assert.True(renewed);
+        return frames;
+    }
 
     [Fact]
     public void It_reads_zero_before_the_first_window_ends()
@@ -38,50 +61,53 @@ public class FpsCounterTests
     public void It_averages_the_frames_of_a_window()
     {
         var counter = new FpsCounter();
-        var renewed = false;
-        for (var i = 0; i < FramesInWindow; i++)
-        {
-            renewed = counter.Add(FpsCounter.IntervalSeconds / FramesInWindow);
-        }
+        var frames = FillWindow(counter, EvenFrameSeconds);
 
-        Assert.True(renewed);
-        Assert.Equal(FullWindowFps, counter.Fps, TestValues.Precision);
-        Assert.Equal(FrameMsInWindow, counter.FrameMs, TestValues.Precision);
-        Assert.Equal("80 fps 12.5 ms", counter.Text);
+        // The window ended on the frame that reached the interval, so it holds that many frames of this length.
+        Assert.Equal(frames / (frames * EvenFrameSeconds), counter.Fps, TestValues.Precision);
+        Assert.Equal(EvenFrameSeconds * MillisecondsPerSecond, counter.FrameMs, TestValues.Precision);
+        Assert.Equal(Shown(1 / EvenFrameSeconds, EvenFrameSeconds * MillisecondsPerSecond), counter.Text);
     }
 
     [Fact]
     public void One_slow_frame_is_averaged_not_shown_alone()
     {
         var counter = new FpsCounter();
-        counter.Add(SlowFrame);
-        Assert.True(counter.Add(ShortFrame));
-        Assert.Equal(SlowWindowFps, counter.Fps, TestValues.Precision);
-        Assert.Equal("4 fps 250.0 ms", counter.Text);
+        var window = new[] { SlowFrame, ShortFrame };
+        var renewed = false;
+        foreach (var frame in window)
+        {
+            renewed = counter.Add(frame);
+        }
+
+        Assert.True(renewed);
+        var averageFrameSeconds = window.Sum() / window.Length;
+        Assert.Equal(1 / averageFrameSeconds, counter.Fps, TestValues.Precision);
+        Assert.Equal(averageFrameSeconds * MillisecondsPerSecond, counter.FrameMs, TestValues.Precision);
+        Assert.Equal(Shown(1 / averageFrameSeconds, averageFrameSeconds * MillisecondsPerSecond), counter.Text);
     }
 
     [Fact]
     public void Each_window_starts_afresh()
     {
         var counter = new FpsCounter();
-        counter.Add(FpsCounter.IntervalSeconds);
-        Assert.False(counter.Add(JustAfterWindow));
-        Assert.Equal(OneFrameFps, counter.Fps, TestValues.Precision);
-        Assert.True(counter.Add(FpsCounter.IntervalSeconds));
-        Assert.Equal(TwoFrames / (FpsCounter.IntervalSeconds + JustAfterWindow), counter.Fps, TestValues.Precision);
+        var firstWindow = new[] { FpsCounter.IntervalSeconds };
+        var secondWindow = new[] { JustAfterWindow, FpsCounter.IntervalSeconds };
+        counter.Add(firstWindow[0]);
+        Assert.False(counter.Add(secondWindow[0]));
+        // The reading stays that of the window that ended.
+        Assert.Equal(firstWindow.Length / firstWindow.Sum(), counter.Fps, TestValues.Precision);
+        Assert.True(counter.Add(secondWindow[1]));
+        Assert.Equal(secondWindow.Length / secondWindow.Sum(), counter.Fps, TestValues.Precision);
     }
 
     [Fact]
     public void The_rate_is_rounded_to_a_whole_number()
     {
         var counter = new FpsCounter();
-        counter.Add(FpsCounter.IntervalSeconds * IntervalsPerSecond / OddRate);
-        for (var i = 0; i < OddRate - 1; i++)
-        {
-            counter.Add(FpsCounter.IntervalSeconds * IntervalsPerSecond / OddRate);
-        }
+        FillWindow(counter, 1.0 / OddRate);
 
-        Assert.Equal("163 fps 6.1 ms", counter.Text);
+        Assert.Equal(Shown(OddRate, MillisecondsPerSecond / OddRate), counter.Text);
     }
 
     [Theory]
