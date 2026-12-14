@@ -29,7 +29,7 @@ public sealed class CoverSequence
     /// <summary>How long the cover takes to travel, in seconds (a feel setting).</summary>
     public const double TravelSeconds = 0.6;
 
-    /// <summary>How high the cover is lifted at the middle of its trip, in metres, so it does not drag through the bench or the case (a feel setting).</summary>
+    /// <summary>How high the cover is lifted at the middle of its trip, in metres, so it clears the bench and the case (a feel setting).</summary>
     public const double LiftMetres = 0.12;
 
     private double _elapsed;
