@@ -29,8 +29,11 @@ Added for 0006 (the first customer), all in the same files:
 - On the case: `isa_slot` ("ISA slot"), the one slot on the motherboard (the motherboard is a plate in the case body, with no
   label); `badge_386` ("386 AT badge"), a pixel-lettered plate on the front. The game's machine name matches the badge.
   `power_switch` is now a big red rocker (the same node and label).
-- `vga_card` ("VGA card", its own model and `.glb`): a board, two chips, and a bracket plate at the back with a video
-  connector and a flange. The bracket fills the third slot cover's opening and sits 2 mm proud of it, so it shows with the
+- `vga_card` ("VGA card", its own model and `.glb`): a green board with a large black graphics chip, six black memory
+  chips, a crystal can, four capacitors, silkscreen lines, gold edge-connector fingers and a maker sticker (the invented
+  maker name ZELTRA, no real brand), and a bracket plate at the back with a video connector and a flange. Named child
+  meshes: `gpu_chip`, `edge_fingers`, `maker_sticker`, and `scorch`, a burnt patch on the graphics chip that the game
+  shows on the dead card only (Kieron, 15 Dec 2026: "keep it burnt for now"); the working card is clean. The bracket fills the third slot cover's opening and sits 2 mm proud of it, so it shows with the
   cover on. Its origin is the middle of the board's lower edge, which stands in the slot.
 - `monitor` ("Monitor", its own model and `.glb`): a small colour monitor facing -Y whose origin is the middle of its foot.
   Its child mesh `screen` ("Screen") is a flat one-quad face with a UV map over the whole face, for a live texture.
