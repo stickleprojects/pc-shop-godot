@@ -96,11 +96,17 @@ public sealed class Machine
         Changed?.Invoke();
     }
 
+    /// <summary>How many bracket screws the machine has: one, for its one ISA slot.</summary>
+    public const int BracketScrews = 1;
+
+    /// <summary>Whether the card and its bracket can be reached: only with the cover off. The screwdriver asks this before it touches the bracket.</summary>
+    public static Refusal? Reach(bool coverOff) => coverOff ? null : Refusal.CoverMustBeOff;
+
     /// <summary>Undoes the bracket screw (the screw goes to the tray). Needs the cover off (<paramref name="coverOff"/>) and a card in the slot.</summary>
-    public Refusal? TryUnscrew(bool coverOff) => coverOff ? Slot.TryUnscrew() : Refusal.CoverMustBeOff;
+    public Refusal? TryUnscrew(bool coverOff) => Reach(coverOff) ?? Slot.TryUnscrew();
 
     /// <summary>Does the bracket screw up. Needs the cover off and a card in the slot.</summary>
-    public Refusal? TryScrew(bool coverOff) => coverOff ? Slot.TryScrew() : Refusal.CoverMustBeOff;
+    public Refusal? TryScrew(bool coverOff) => Reach(coverOff) ?? Slot.TryScrew();
 
     /// <summary>
     /// Pulls the card out. Refuses, nothing changing, with the cover on, with the power on, with the slot empty, or with the screw still in,

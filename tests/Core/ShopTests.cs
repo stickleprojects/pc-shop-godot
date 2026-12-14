@@ -6,7 +6,7 @@ namespace PcShop.Core.Tests;
 
 public class ShopTests
 {
-    private static ShopData Shipped()
+    internal static ShopData Shipped()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))

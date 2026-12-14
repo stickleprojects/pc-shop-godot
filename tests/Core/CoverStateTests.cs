@@ -158,4 +158,17 @@ public class CoverStateTests
         Assert.Equal(CoverDragOutcome.Locked, cover.Drag(-PullBackWhileLocked, locked: true));
         Assert.True(cover.IsAside);
     }
+
+    [Fact]
+    public void The_cover_is_off_when_slid_to_the_end_of_its_rails_or_set_aside_and_not_before()
+    {
+        var cover = new CoverState(Travel);
+        Assert.False(cover.IsOff);
+        cover.Drag(PartWay, locked: false);
+        Assert.False(cover.IsOff);
+        cover.Drag(Travel, locked: false);
+        Assert.True(cover.IsOff);
+        cover.Drag(FarPastEnd, locked: false);
+        Assert.True(cover.IsOff);
+    }
 }

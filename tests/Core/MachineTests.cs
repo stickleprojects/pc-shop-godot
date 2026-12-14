@@ -211,4 +211,12 @@ public class MachineTests
         Assert.Equal(new PostResult(false, BeepKind.VideoFault), machine.TogglePower());
         Assert.False(machine.BootedSinceChange);
     }
+
+    [Fact]
+    public void Reaching_the_card_needs_the_cover_off()
+    {
+        Assert.Null(Machine.Reach(CoverOff));
+        Assert.Equal(Refusal.CoverMustBeOff, Machine.Reach(CoverOn));
+        Assert.Equal(1, Machine.BracketScrews);
+    }
 }
