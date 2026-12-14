@@ -92,7 +92,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M5. tests/Core named
 
-- **Status:** todo
+- **Status:** done (0bb05ff, 14 Dec 2026, 330 tests: 179 Core, 66 analyzer, 85 in engine; Core 100% lines and 97.36% branches, analyzer 98.78% lines and 93.15% branches)
 - **Goal:** every literal in `tests/Core` named (per-file `const`s, shared ones in `tests/Core/TestValues.cs`), `[InlineData]` kept; PCS0001 on for `tests/Core`.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC1c (tests/Core), AC12 (partial), AC12a
@@ -103,7 +103,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - the PR's CI passes, then the PR merges
 - **Notes:**
   - In progress (paused for CPU, 14 Dec 2026). Done and pushed: `tests/Core/TestValues.cs` (Precision, TightPrecision); every literal named in all 14 test files (one commit each); the `.editorconfig` split (PCS0001 off only for `tests/Game/**.cs`, PCS0002 and PCS0003 still off for `tests/**.cs`); `origin/main` merged in. Checked: `make lint` passes with PCS0001 on for tests/Core, 179 Core tests pass, `make test-tools` and `make validate` pass.
-  - Left: `heavy make test` (started, then paused; GODOT and GODOT_BIN point at the main checkout's `.tools` build), then mark M5 done with the commit sha and add the session-log line.
+  - `heavy make test` passed after `origin/main` (with M1) was merged in at 7e0e478 (GODOT and GODOT_BIN pointed at the main checkout's `.tools` build).
 
 ### M6. tests/Game outside Frames
 
@@ -152,3 +152,4 @@ None.
 - 14 Dec 2026: build plan approved by Kieron, with the recommended answer to each question.
 - 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
 - 14 Dec 2026: M5 paused for CPU: literals named in all of tests/Core and PCS0001 on for it; `heavy make test` still to pass.
+- 14 Dec 2026: M5 done, 0bb05ff the last code commit; `make lint`, `make test-tools`, `make validate` and `heavy make test` pass with `origin/main` merged in.
