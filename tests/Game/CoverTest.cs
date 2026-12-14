@@ -19,13 +19,6 @@ public class CoverTest
 {
     private static readonly Vector3 Outward = new(0, 0, -1);
 
-    // Chosen, not derived: the distance along the rails, in metres, that the pointer's direction on screen is measured over.
-    private const float ProbeMetres = 0.1f;
-
-    // Chosen, not derived: the fewest pixels a metre of slide may count for on screen. Seen end-on the rails shrink to
-    // almost nothing, and a drag scaled by that would never move the pointer.
-    private const double MinPixelsPerMetre = 60;
-
     // Chosen, not derived: how far the pointer moves between two mouse events of a drag, in metres of slide, small
     // enough that the cover follows each step.
     private const double DragStepMetres = 0.03;
@@ -91,8 +84,8 @@ public class CoverTest
         var origin = body.ToGlobal(Outward * (float)CoverOf(runner).State.Position);
         var rails = body.GlobalBasis * Outward;
         var a = camera.UnprojectPosition(origin);
-        var b = camera.UnprojectPosition(origin + (rails * ProbeMetres));
-        return ((b - a).Normalized(), System.Math.Max((b - a).Length() / ProbeMetres, MinPixelsPerMetre));
+        var b = camera.UnprojectPosition(origin + (rails * RailProjection.RulerMetres));
+        return ((b - a).Normalized(), System.Math.Max((b - a).Length() / RailProjection.RulerMetres, RailProjection.MinPixelsPerMetre));
     }
 
     // Presses on the cover, moves the pointer as far as it takes to slide the cover by <metres> (back is positive), and lets go.
