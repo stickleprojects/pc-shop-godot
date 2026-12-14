@@ -13,11 +13,8 @@ public class ModelDataTests
     private const double ZoomOut = TestValues.CaseZoomOut;
     private const double ZoomIn = TestValues.CaseZoomIn;
 
-    // Half of a limit.
-    private const double Half = 0.5;
-
     // Another zoom-in limit, in the cases that are refused for something else: below the zoom-out limit, as the data needs.
-    private const double OtherZoomIn = ZoomIn * Half;
+    private const double OtherZoomIn = ZoomIn * 0.5;
 
     // An elevation past straight up, and a step in degrees that puts one just outside a limit.
     private const double BeyondVertical = 95;

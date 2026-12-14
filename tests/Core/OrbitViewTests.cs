@@ -12,11 +12,10 @@ public class OrbitViewTests
     private const double ZoomIn = 1;
     private const double ZoomOut = 4;
 
-    // A share of a usual limit, and a half: for limits that differ from the usual ones.
+    // Shares of a usual limit, for limits that differ from the usual ones.
     private const double Taller = 1.2;
     private const double Wider = 1.5;
     private const double Narrower = 0.6;
-    private const double Half = 0.5;
 
     // The distance the eye starts at: between the zoom limits, at their geometric mean.
     private static readonly double StartDistance = Math.Sqrt(ZoomIn * ZoomOut);
@@ -27,14 +26,16 @@ public class OrbitViewTests
     // Limits that differ from the usual ones: a taller range with another start, and a narrower and a wider range.
     private const double TallMax = MaxElevation * Taller;
     private const double OtherStart = StartElevation * Taller;
-    private const double SlantedElevation = MaxElevation * Half;
+    private const double SlantedElevation = MaxElevation * 0.5;
     private const double NarrowMax = MaxElevation * Narrower;
     private const double WideMax = MaxElevation * Wider;
-    private const double NarrowStart = NarrowMax * Half;
+    private const double NarrowStart = NarrowMax * 0.5;
     private const double NarrowZoomOut = ZoomOut * Narrower;
 
-    // A new zoom-in limit between the start distance and the narrow zoom-out limit: above where the ease back would end.
-    private static readonly double NewZoomIn = (StartDistance + NarrowZoomOut) * Half;
+    // A new zoom-in limit between the start distance and the narrow zoom-out limit, above where the ease back would
+    // end: this share of the way from the one to the other.
+    private const double NewZoomInShare = 0.5;
+    private static readonly double NewZoomIn = StartDistance + ((NarrowZoomOut - StartDistance) * NewZoomInShare);
 
     // Turns, in degrees; the yaw is not limited, so a turn left past the start is allowed.
     private const double TurnRight = 100;
