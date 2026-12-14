@@ -1,4 +1,5 @@
 using Godot;
+using PcShop.Core;
 
 namespace PcShop.Game;
 
@@ -8,9 +9,6 @@ namespace PcShop.Game;
 /// </summary>
 public partial class Hud : CanvasLayer
 {
-    // The label sits just below and to the right of the pointer, so the pointer does not cover it.
-    private static readonly Vector2 LabelOffset = new(14, 18);
-
     private Control? _panel;
     private Label? _text;
 
@@ -37,18 +35,7 @@ public partial class Hud : CanvasLayer
         LabelPanel.ResetSize();
         var size = LabelPanel.GetCombinedMinimumSize();
         var frame = GetViewport().GetVisibleRect().Size;
-        var at = cursor + LabelOffset;
-        if (at.X + size.X > frame.X)
-        {
-            at.X = cursor.X - LabelOffset.X - size.X;
-        }
-
-        if (at.Y + size.Y > frame.Y)
-        {
-            at.Y = cursor.Y - LabelOffset.Y - size.Y;
-        }
-
-        LabelPanel.Position = new Vector2(Mathf.Max(0, at.X), Mathf.Max(0, at.Y));
+        LabelPanel.Position = LabelPlacement.Place(cursor, size, frame);
     }
 
     /// <summary>Hides the label.</summary>
