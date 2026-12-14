@@ -15,4 +15,8 @@
          Source Link git reader (Microsoft.Build.Tasks.Git) rejects; we don't use Source Link. -->
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
   </PropertyGroup>
+  <!-- The coding-standards analyzer (change 0005, src/Analyzers) is loaded into every project but its own and its tests. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'PcShop.Analyzers' And '$(MSBuildProjectName)' != 'PcShop.Analyzers.Tests'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Analyzers/PcShop.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
 </Project>

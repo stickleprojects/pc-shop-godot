@@ -1,0 +1,58 @@
+using System.Threading.Tasks;
+using Microsoft.CodeAnalysis;
+using Xunit;
+
+namespace PcShop.Analyzers.Tests;
+
+/// <summary>PCS0003 (AC23).</summary>
+public class DirectLookupTests
+{
+    private const string GodotStub =
+        "namespace Godot { public class Node { public Node FindChild(string p) => null; public Node[] FindChildren(string p) => null; "
+        + "public Node GetNode(string p) => null; public T GetNode<T>(string p) where T : Node => null; "
+        + "public Node GetNodeOrNull(string p) => null; public T GetNodeOrNull<T>(string p) where T : Node => null; "
+        + "public Node GetParent() => null; } "
+        + "public class SceneTree { public Node[] GetNodesInGroup(string g) => null; } }\n"
+        + "namespace Mine { public class Tree { public object FindChild(string p) => null; } }\n";
+
+    private static Task Run(string path, string body) =>
+        Check.Run<DirectLookupAnalyzer>(
+            path,
+            "class T { void M(Godot.Node n, Godot.SceneTree t, Mine.Tree m) { " + body + " } }\n" + GodotStub);
+
+    [Fact]
+    public void Severity_is_error_by_default()
+    {
+        var descriptor = Assert.Single(new DirectLookupAnalyzer().SupportedDiagnostics);
+        Assert.Equal("PCS0003", descriptor.Id);
+        Assert.Equal(DiagnosticSeverity.Error, descriptor.DefaultSeverity);
+        Assert.Contains("Nodes.Find", descriptor.MessageFormat.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public Task Every_lookup_in_a_test_file_is_flagged() =>
+        Run(
+            "tests/Game/CameraTest.cs",
+            "{|PCS0003:n.FindChild(\"a\")|}; {|PCS0003:n.FindChildren(\"a\")|}; {|PCS0003:n.GetNode(\"a\")|}; {|PCS0003:n.GetNode<Godot.Node>(\"a\")|}; "
+            + "{|PCS0003:n.GetNodeOrNull(\"a\")|}; {|PCS0003:n.GetNodeOrNull<Godot.Node>(\"a\")|}; {|PCS0003:t.GetNodesInGroup(\"g\")|};");
+
+    [Fact]
+    public Task A_lookup_in_a_nested_tests_folder_is_flagged() =>
+        Run("/repo/tests/Core/Deep/X.cs", "{|PCS0003:n.FindChild(\"a\")|};");
+
+    [Fact]
+    public Task Other_node_methods_are_not_flagged() =>
+        Run("tests/Game/X.cs", "n.GetParent();");
+
+    [Fact]
+    public Task A_lookup_by_a_type_outside_godot_is_not_flagged() =>
+        Run("tests/Game/X.cs", "m.FindChild(\"a\");");
+
+    [Fact]
+    public Task Game_code_may_look_nodes_up() =>
+        Run("src/Game/Bench.cs", "n.FindChild(\"a\"); n.GetNode(\"b\");");
+
+    [Fact]
+    public Task The_lookup_helper_itself_is_allowed() =>
+        Run("/repo/tests/Game/Support/Nodes.cs", "n.FindChild(\"a\"); n.GetNode<Godot.Node>(\"b\");");
+}

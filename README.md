@@ -121,7 +121,7 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 | Part | Choice |
 |---|---|
 | Engine | Godot 4.7 |
-| Language | C# on the Godot .NET build, formatted and checked with `dotnet format` and the .NET analysers. A plain core (`src/Core`, no Godot references) under a thin Godot layer (`src/Game`); see ADR 0001 |
+| Language | C# on the Godot .NET build, formatted and checked with `dotnet format` and the .NET analysers. A plain core (`src/Core`, Godot's value types only) under a thin Godot layer (`src/Game`); see ADR 0001 |
 | Tests | The core: xUnit with coverlet (90% lines, 80% branches). In engine: GdUnit4Net 5.1.0-rc7 with its test adapter 3.2.0, run headless (stable 5.0.0 does not build against Godot 4.7.2) |
 | Look | The Compatibility (OpenGL 3) renderer. A 640×480 viewport, stretch mode `viewport` with integer scaling and nearest-neighbour filtering, and a window never smaller than 1280×960; a key light with shadows and a fill light; a screen-space outline pass (`shaders/outline.gdshader`: a full-screen quad that reads the depth buffer and draws a one-pixel near-black edge at every silhouette, and at the valley where two surfaces meet at a sharp fold); a post-process pass (`shaders/retro_post.gdshader`) for the palette or posterise mode |
 | Models | Blender, exported to glTF (`.glb`) |
@@ -162,9 +162,11 @@ To play, open the project in the Godot .NET editor (from Rider or VS Code, with 
 ```
 project.godot      the Godot project (640×480 viewport, crisp scaling)
 scenes/            game scenes (main.tscn for now)
-src/Core/          the plain C# core: rules, state and maths, no Godot references
+src/Core/          the plain C# core: rules, state and maths, no Godot types but Godot's value types (Vector3, Aabb, Color ...; ADR 0001)
+src/Analyzers/     the coding-standards analyzer (PCS0001 to PCS0005, errors), loaded into every project
 src/Game/          the Godot layer (nodes and scenes' scripts)
 tests/Core/        xUnit suites for the core
+tests/Analyzers/   xUnit suites for the analyzer
 tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames)
 assets/models/     models.blend and its exported .glb files
 shaders/           the outline and post-process shaders

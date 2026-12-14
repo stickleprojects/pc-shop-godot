@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A fixture for GodotAllowlistTests: a library that uses each of the 16 allowlisted Godot types,
+       to show the test passes on them (AC26a). The test project builds it and loads it by file name. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>AllowedTypes</AssemblyName>
+    <RootNamespace>PcShop.Core.Fixtures</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- GodotSharp comes through the core, at the one pinned version. -->
+    <ProjectReference Include="../../../../src/Core/PcShop.Core.csproj" />
+  </ItemGroup>
+</Project>
