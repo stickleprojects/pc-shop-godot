@@ -151,7 +151,8 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ## Flaky tests
 
-None.
+- `CoverTest.Going_to_the_background_eases_the_eye_out_then_moves_the_cover_then_eases_the_eye_back_to_where_it_was` (found on M3's branch, fixed in M6). It failed once in a full `heavy make test` while other heavy runs loaded the laptop, at "the cover is still on the turntable while the eye eases out": `cover.Cover.GetParent()` was the stage, not `CaseBody`. Cause: the assert ran after `DragCover` (about 33 frames), and the trip runs on real time, so under load the eye's ease-out (`OrbitView.EaseSeconds`) could end during the drag and the cover had already set off. Fix: the test subscribes to `Trip.LegChanged` before the drag and records the cover's parent when the `EasingOut` leg starts, the eye's distance when `Travelling` starts, and the order of the legs; it asserts on those, then waits for the trip's end with `Wait.Until`. No timeout was lengthened. Shown by repeated runs under load: see M6's notes. Engineer decides: no (fixed).
+- `CoverFramesTest.The_cover_shakes_when_locked_...` (tests/Game/Frames; seen by the 0006 session, not fixed in M6). It failed once in 3 runs of the class under `heavy make frames` at a load average of about 25. It asserts `cover.IsShaking` after a fixed 45 ms real-time wait, a race under load. Owner: M7, which moves the frame suites onto `Wait.Until`: wait for the shake to start, observed through the cover's state, with `TestTimings.Beyond(CoverShake.Seconds)` as the timeout. Engineer decides: no (fixed in M7).
 
 ## Session log
 
