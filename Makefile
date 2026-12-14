@@ -40,7 +40,8 @@ fmt:
 lint:
 	dotnet format PcShop.sln --verify-no-changes --exclude $(FMT_EXCLUDE)
 	dotnet build PcShop.sln --no-restore
-	shellcheck tools/*.sh tools/tests/*.sh
+	shellcheck tools/*.sh tools/tests/*.sh tools/release/*.sh
+	ruff check tools/tests
 
 # The shell tooling's own tests (fetch_godot.sh, ci_packages.sh): plain bash, no network.
 test-tools:
