@@ -85,6 +85,38 @@ baked_mismatch_downloads() {
   [ ! -L "$d/dest/$folder" ] || { echo "linked the mismatched baked copy"; return 1; }
 }
 
+# Stubs for dpkg and sudo first on PATH: sudo records its arguments instead of running anything.
+stubs="$tmp/stubs"
+mkdir -p "$stubs"
+cat >"$stubs/dpkg" <<'STUB'
+#!/bin/sh
+exit "${STUB_DPKG_RC:-0}"
+STUB
+cat >"$stubs/sudo" <<'STUB'
+#!/bin/sh
+echo "$*" >>"$STUB_SUDO_LOG"
+STUB
+chmod +x "$stubs/dpkg" "$stubs/sudo"
+all_packages="xvfb libgl1-mesa-dri libglx-mesa0 libxi6 libxcursor1 libxrandr2 libxinerama1 shellcheck"
+
+packages_present_skips() {
+  local log="$tmp/sudo-present.log" out
+  : >"$log"
+  out="$(PATH="$stubs:$PATH" STUB_DPKG_RC=0 STUB_SUDO_LOG="$log" "$root/tools/ci_packages.sh" 2>&1)" || { echo "non-zero exit"; return 1; }
+  [ ! -s "$log" ] || { echo "sudo was called: $(cat "$log")"; return 1; }
+  grep -q 'all present, skipping apt' <<<"$out" || { echo "no skip message: $out"; return 1; }
+}
+
+packages_missing_installs() {
+  local log="$tmp/sudo-missing.log" p
+  : >"$log"
+  PATH="$stubs:$PATH" STUB_DPKG_RC=1 STUB_SUDO_LOG="$log" "$root/tools/ci_packages.sh" >/dev/null 2>&1 || { echo "non-zero exit"; return 1; }
+  grep -q '^apt-get install -y' "$log" || { echo "no apt-get install: $(cat "$log")"; return 1; }
+  for p in $all_packages; do
+    grep '^apt-get install' "$log" | grep -qw -- "$p" || { echo "package $p not installed"; return 1; }
+  done
+}
+
 run_case() {
   local out
   out="$("$1" 2>&1)"
@@ -94,6 +126,8 @@ run_case() {
 for c in version_only_in_env refuses_bad_zip accepts_pinned_zip uses_baked baked_mismatch_downloads; do
   run_case "$c"
 done
-# ci_packages cases are appended below.
+for c in packages_present_skips packages_missing_installs; do
+  run_case "$c"
+done
 
 [ "$failures" -eq 0 ] || { echo "$failures case(s) failed"; exit 1; }
