@@ -13,6 +13,7 @@ export GODOT_BIN := $(GODOT)
 # The GdUnit4Net runner writes its scene here; it is generated, never ours.
 FMT_EXCLUDE := gdunit4_testadapter_v5 .artifacts .tools
 CORE_TESTS := tests/Core/PcShop.Core.Tests.csproj
+ANALYZER_TESTS := tests/Analyzers/PcShop.Analyzers.Tests.csproj
 
 setup:
 	@dotnet --version >/dev/null || { echo "setup: the .NET SDK is missing (global.json names the version)"; exit 1; }
@@ -29,8 +30,11 @@ fmt:
 	  if [ -n "$(CS_FMT)" ]; then dotnet format PcShop.sln --include $(CS_FMT); fi; \
 	else dotnet format PcShop.sln --exclude $(FMT_EXCLUDE); fi
 
+# The build is part of lint: the coding-standards analyzer (src/Analyzers, PCS0001 to PCS0005) runs inside it,
+# at error severity, so a breach fails lint as it fails the build.
 lint:
 	dotnet format PcShop.sln --verify-no-changes --exclude $(FMT_EXCLUDE)
+	dotnet build PcShop.sln --no-restore
 	shellcheck tools/*.sh tools/tests/*.sh
 
 # The shell tooling's own tests (fetch_godot.sh, ci_packages.sh): plain bash, no network.
@@ -40,9 +44,12 @@ test-tools:
 # Core: xUnit, fast, no Godot. `make coverage` adds coverlet and its 90% line / 80% branch floor.
 test-core:
 	dotnet test $(CORE_TESTS)
+	dotnet test $(ANALYZER_TESTS)
 
+# The analyzer's own suite (tests/Analyzers) has the same floor.
 coverage:
 	dotnet test $(CORE_TESTS) -p:Coverage=true
+	dotnet test $(ANALYZER_TESTS) -p:Coverage=true
 
 # In-engine GdUnit4Net suites (tests/Game) in headless Godot. The runner builds Debug itself, without
 # its project references, so build those first.
