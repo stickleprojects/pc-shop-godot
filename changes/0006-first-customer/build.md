@@ -11,7 +11,7 @@ before starting its own milestone. -->
 - **Coverage:** `make coverage`, run by `make test` (and so by `make local-check` and `make check`); Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than its figures on `origin/main` when each milestone starts (plan.md, Verification: "Core coverage stays at or above its current line and branch figures"); analyzer (`tests/Analyzers`): 90% lines, 80% branches, unchanged by this change. `tools/tone_check` (M4) is a console tool on Core's `ToneEnvelope`, whose logic is covered in Core; the tool itself is checked by `make audio`'s passing run and its silent self-test. `src/Game` has no line coverage (plan.md Descopes, approved).
 - **First demo:** after M2: the bench case shows the 386 AT badge, the big red rocker and the VGA card's bracket at the back, and the monitor and card models open in Godot. After M3 the game starts at the ticket and Accept puts the machine on the bench: the first playable step.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#48)
 - **Approved:** Kieron, 14 Dec 2026 ("approved, go with your recommendations")
 
 ## Questions before approval
@@ -90,7 +90,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M4. Power, monitor and sound
 
-- **Status:** in progress
+- **Status:** PR open (#48)
 - **Goal:** `PowerSwitch` (select-tool click toggles power, plays the POST result's cue, starts the monitor); `MonitorView` (a `SubViewport` on the `screen` mesh showing `PostScreen.LinesAt`); `SoundPlayer` (logs `[sound] <id>: <caption>` and records `SoundLog` before playing, whatever the audio state; shows captions when the option is on); the captions toggle in the pause menu, on by default; the cover click moved onto `SoundPlayer`; `make audio` (`tools/tests/audio_test.sh`, `tests/Game/Support/audio_driver.tscn`, `tools/tone_check/`, PulseAudio in `tools/ci_packages.sh`, a CI job), run by `make check`.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC5, AC6, AC10, AC20, AC21, AC22
@@ -135,7 +135,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M4. Power, monitor and sound
 
-- **Status:** in progress
+- **Status:** PR open (#48)
 - **Goal:** `PowerSwitch` (select-tool click toggles power, plays the POST result's cue, starts the monitor); `MonitorView` (a `SubViewport` on the `screen` mesh showing `PostScreen.LinesAt`); `SoundPlayer` (logs `[sound] <id>: <caption>` and records `SoundLog` before playing, whatever the audio state; shows captions when the option is on); the captions toggle in the pause menu, on by default; the cover click moved onto `SoundPlayer`; `make audio` (`tools/tests/audio_test.sh`, `tests/Game/Support/audio_driver.tscn`, `tools/tone_check/`, PulseAudio in `tools/ci_packages.sh`, a CI job), run by `make check`.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC5, AC6, AC10, AC20, AC21, AC22
