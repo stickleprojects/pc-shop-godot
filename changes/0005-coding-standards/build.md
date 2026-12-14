@@ -118,7 +118,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M6. tests/Game outside Frames
 
-- **Status:** done (e6d8e5c, 14 Dec 2026, 392 tests: 225 Core, 71 analyzer, 96 in engine; Core 100% lines and 97.72% branches, analyzer 98.79% lines and 92.76% branches)
+- **Status:** done (be41f48, 14 Dec 2026, 392 tests: 225 Core, 71 analyzer, 96 in engine; Core 100% lines and 97.72% branches, analyzer 98.79% lines and 92.76% branches)
 - **Goal:** CameraTest (8 PR #15 comments) and CoverTest (4) first, then the other suites: lookups through `Nodes`, literals named or shared from `Support/`, waits through `Wait.Until`, no `!` on a lookup, the CameraTest division guarded; PCS0001–PCS0003 on for `tests/Game` outside Frames.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC11, AC11a, AC22, AC23, AC24, AC25 (partial: outside Frames), AC12 (partial)
@@ -134,6 +134,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - CameraTest: the eight PR #15 comments are handled (`Nodes.Find` for BenchModel and the lights, `ClampDrag(limits)` and `ZoomLimitPresses(limits)` for the 400 and the 200 presses, `TestFrames.SettleFrames`, the frame border sampled from `TestFrames.Width` and `Height`, the division commented as safe because rays heading away are skipped). CoverTest: the waits are `Wait.Until` on the tray count, the shake (`CoverShake.Seconds`) and the screw's winding; the drags go past the end of the rails by `Travel + OverPullMetres`. ScrewsTest and ToolbarTest wait for the screw's own progress and landing (`ScrewDrop.DefaultSeconds`, `Bench.HoldSeconds()`) instead of fixed milliseconds.
   - No `src/` file changed. `CameraRig`'s private zoom-per-pixel scale is not used: the right-drag tests use a drag long enough to reach the limit as a free choice.
   - The cover trip test's flake (see Flaky tests) was fixed in this milestone; it passed 5 of 5 runs on its own with four busy loops running at the same time.
+  - Copies of production values removed (14 Dec 2026, review-rules rules 2 and 6): `CoverTest` read its ruler length and pixel floor from `RailProjection.RulerMetres` and `RailProjection.MinPixelsPerMetre`, not its own `ProbeMetres` and `MinPixelsPerMetre`. The other M6 constants were checked against `src/` and kept: the model values in `ModelsTest` are expectations of the model files (docs/model-data.md lists the elevation and travel), and the rest are the tests' free choices. No production code changed.
 
 
 ### M7. tests/Game/Frames, no interim lines, verify
