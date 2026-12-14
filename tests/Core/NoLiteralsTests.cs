@@ -15,6 +15,28 @@ namespace PcShop.Core.Tests;
 /// </summary>
 public class NoLiteralsTests
 {
+    // In a .glb, the JSON chunk's length is at byte 12 (after the 12-byte header), and its JSON starts at byte 20 (after
+    // the 4-byte length and 4-byte type).
+    private const int JsonLengthOffset = 12;
+    private const int JsonOffset = 20;
+
+    // The case model: five view numbers, five screw points of three coordinates each. Screw coordinates are compared
+    // to 5 decimal places, as the model stores them, and the points must differ in at least 4 of their numbers.
+    private const int ViewNumberCount = 5;
+    private const int ScrewPoints = 5;
+    private const int CoordinatesPerPoint = 3;
+    private const int CoordinatePlaces = 5;
+    private const int FewestDistinctNumbers = 4;
+
+    // The literals the search test writes in its sample code (the view limits' numbers, as they are in the model),
+    // and two that it must not find: 6 is only part of 60 and 1.6, and 160 only contains them.
+    private const double ElevationMax = 60;
+    private const double ZoomOut = 1.6;
+    private const double ZoomIn = 0.62;
+    private const double StartElevation = 22;
+    private const double PartOfAnother = 6;
+    private const double ContainsAnother = 160;
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -30,8 +52,8 @@ public class NoLiteralsTests
     private static JsonDocument GlbJson(string path)
     {
         var bytes = File.ReadAllBytes(path);
-        var length = (int)BitConverter.ToUInt32(bytes, 12);
-        return JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, 20, length));
+        var length = (int)BitConverter.ToUInt32(bytes, JsonLengthOffset);
+        return JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, JsonOffset, length));
     }
 
     private static List<double> ViewNumbers()
@@ -58,7 +80,7 @@ public class NoLiteralsTests
             var name = node.GetProperty("name").GetString() ?? "";
             if (name.StartsWith("screw.M3.", StringComparison.Ordinal))
             {
-                numbers.AddRange(node.GetProperty("translation").EnumerateArray().Select(n => Math.Round(n.GetDouble(), 5)));
+                numbers.AddRange(node.GetProperty("translation").EnumerateArray().Select(n => Math.Round(n.GetDouble(), CoordinatePlaces)));
             }
         }
 
@@ -89,7 +111,7 @@ public class NoLiteralsTests
     [Fact]
     public void The_case_model_has_view_limits_to_look_for()
     {
-        Assert.Equal(5, ViewNumbers().Count);
+        Assert.Equal(ViewNumberCount, ViewNumbers().Count);
     }
 
     [Fact]
@@ -115,8 +137,8 @@ public class NoLiteralsTests
     public void The_case_model_has_five_screw_points_to_look_for()
     {
         var numbers = ScrewPointNumbers();
-        Assert.Equal(15, numbers.Count);
-        Assert.True(numbers.Distinct().Count(n => n != 0) >= 4, "the points differ in more than one number");
+        Assert.Equal(ScrewPoints * CoordinatesPerPoint, numbers.Count);
+        Assert.True(numbers.Distinct().Count(n => n != 0) >= FewestDistinctNumbers, "the points differ in more than one number");
     }
 
     [Fact]
@@ -142,11 +164,11 @@ public class NoLiteralsTests
     public void The_search_does_find_a_literal_that_is_there()
     {
         var code = WithoutCommentsAndStrings("var a = 60; var b = 1.60f; var c = .62; // 22 here\nvar s = \"22\";");
-        Assert.Matches(LiteralOf(60), code);
-        Assert.Matches(LiteralOf(1.6), code);
-        Assert.Matches(LiteralOf(0.62), code);
-        Assert.DoesNotMatch(LiteralOf(22), code);
-        Assert.DoesNotMatch(LiteralOf(6), code);
-        Assert.DoesNotMatch(LiteralOf(160), code);
+        Assert.Matches(LiteralOf(ElevationMax), code);
+        Assert.Matches(LiteralOf(ZoomOut), code);
+        Assert.Matches(LiteralOf(ZoomIn), code);
+        Assert.DoesNotMatch(LiteralOf(StartElevation), code);
+        Assert.DoesNotMatch(LiteralOf(PartOfAnother), code);
+        Assert.DoesNotMatch(LiteralOf(ContainsAnother), code);
     }
 }
