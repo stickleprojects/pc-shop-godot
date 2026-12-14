@@ -257,7 +257,7 @@ public partial class PartPicker : Node
         var box = mesh.GetAabb().Grow(BoxMargin);
         var local = inverse * origin;
         var along = inverse.Basis * direction;
-        if (!RayBox.Hits(local.X, local.Y, local.Z, along.X, along.Y, along.Z, (box.Position.X, box.Position.Y, box.Position.Z), (box.End.X, box.End.Y, box.End.Z)))
+        if (!RayBox.Hits(local, along, box))
         {
             return null;
         }
