@@ -5,18 +5,18 @@ namespace PcShop.Core.Tests;
 
 public class RayBoxTests
 {
-    // The box runs from -1 to 1 on each axis. Rays start 5 short of it, along z.
+    // The box is centred on the origin and the same size on each axis. Rays start this far short of it, along z.
     private const double StartBehind = 5;
 
-    // A start 3 to the side, or 2 off the middle, is outside the box; 2 is the nearest miss that is not on a face.
+    // A start well to the side of the box, and one just outside it: the nearest miss that is not on a face.
     private const double Beside = 3;
     private const double JustOutside = 2;
 
-    // A ray from inside the box hits it whatever way it points; these are some other directions' y and z.
+    // A ray from inside the box hits it whatever way it points; these are the y and z of a slanting direction.
     private const double SlantY = 2;
     private const double SlantZ = 3;
 
-    // Starting up at 4 and 3 to the side, going down at a slope of 3 to 1: it passes the corner, not the box.
+    // A start high above the box: going down and across, the ray passes the corner, not the box.
     private const double CornerHeight = 4;
 
     private static readonly (double, double, double) Low = (-1, -1, -1);
