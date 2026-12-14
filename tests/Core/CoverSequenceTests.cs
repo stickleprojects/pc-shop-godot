@@ -11,17 +11,15 @@ public class CoverSequenceTests
     // The length of one call to Advance in Run.
     private const double CallSeconds = 0.05;
 
-    // A short step, shorter than the travel and the eases, for checking what the first moments do.
-    private const double ShortStep = 0.1;
+    // An early share of the travel time, still in the slow start of the ease, and a step of that share for checking the first moments.
+    private const double EarlyShare = 0.1;
+    private const double ShortStep = CoverSequence.TravelSeconds * EarlyShare;
 
     // How many calls the eye is made to ease for at each end of a trip, unless a test says otherwise.
     private const int EyeEasingCalls = 2;
 
     // A step about one frame long: short next to every leg, so it only takes a leg's first moments.
     private const double FrameLikeStep = 0.016;
-
-    // An early share of the travel time, still in the slow start of the ease.
-    private const double EarlyShare = 0.1;
 
     // How close to 0, and to a constant-speed pace, the cover may be after the early share: it has moved, and is behind that pace.
     private const double SlowStartMargin = 0.0001;

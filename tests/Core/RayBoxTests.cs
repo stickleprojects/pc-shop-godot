@@ -5,22 +5,25 @@ namespace PcShop.Core.Tests;
 
 public class RayBoxTests
 {
-    // The box is centred on the origin and the same size on each axis. Rays start this far short of it, along z.
-    private const double StartBehind = 5;
+    // The box is centred on the origin and the same size on each axis: this far from the centre to each face.
+    private const double HalfSize = 1;
+
+    // Rays start short of the box along z, at some multiple of its half size.
+    private const double StartBehind = HalfSize * 5;
 
     // A start well to the side of the box, and one just outside it: the nearest miss that is not on a face.
-    private const double Beside = 3;
-    private const double JustOutside = 2;
+    private const double Beside = HalfSize * 3;
+    private const double JustOutside = HalfSize * 2;
 
     // A ray from inside the box hits it whatever way it points; these are the y and z of a slanting direction.
     private const double SlantY = 2;
     private const double SlantZ = 3;
 
     // A start high above the box: going down and across, the ray passes the corner, not the box.
-    private const double CornerHeight = 4;
+    private const double CornerHeight = HalfSize * 4;
 
-    private static readonly (double, double, double) Low = (-1, -1, -1);
-    private static readonly (double, double, double) High = (1, 1, 1);
+    private static readonly (double, double, double) Low = (-HalfSize, -HalfSize, -HalfSize);
+    private static readonly (double, double, double) High = (HalfSize, HalfSize, HalfSize);
 
     [Fact]
     public void A_ray_aimed_at_the_box_hits_it()

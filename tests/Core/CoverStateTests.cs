@@ -8,18 +8,18 @@ public class CoverStateTests
 {
     private const double Travel = 0.5;
 
-    // Pulls along the rails, in metres, all shorter than the travel unless a test says otherwise.
-    private const double PartWay = 0.2;
-    private const double SmallPull = 0.1;
-    private const double MiddlePull = 0.15;
-    private const double PushBack = 0.05;
-    private const double PullBackWhileLocked = 0.3;
+    // Pulls along the rails, in metres, each a part of the travel (so short of the end) unless a test says otherwise.
+    private const double PartWay = Travel * 0.4;
+    private const double SmallPull = Travel * 0.2;
+    private const double MiddlePull = Travel * 0.3;
+    private const double PushBack = Travel * 0.1;
+    private const double PullBackWhileLocked = Travel * 0.6;
 
-    // Just short of the end of the rails: a second pull of the same size reaches the end.
-    private const double AlmostToEnd = 0.4;
+    // Most of the travel: short of the end, but a second pull of the same size goes past it.
+    private const double AlmostToEnd = Travel * 0.8;
 
     // Many times the travel, to show a pull past the end of the rails is cut off there.
-    private const double FarPastEnd = 5;
+    private const double FarPastEnd = Travel * 10;
 
     // The number of drags in the test that counts the Changed events: one for each.
     private const int DragsMade = 3;
@@ -45,8 +45,8 @@ public class CoverStateTests
     }
 
     [Theory]
-    [InlineData(0.2)]
-    [InlineData(-0.2)]
+    [InlineData(PartWay)]
+    [InlineData(-PartWay)]
     [InlineData(0)]
     public void While_a_screw_is_in_the_cover_does_not_move(double metres)
     {
