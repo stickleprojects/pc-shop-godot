@@ -18,8 +18,6 @@ public static class BeepCode
     /// <summary>The pattern symbol for a short tone.</summary>
     public const char ShortSymbol = '.';
 
-    private const int MillisPerSecond = 1000;
-
     /// <summary>True when <paramref name="pattern"/> is one or more long and short symbols and nothing else.</summary>
     public static bool IsValidPattern(string pattern) =>
         !string.IsNullOrEmpty(pattern) && pattern.AsSpan().IndexOfAnyExcept(LongSymbol, ShortSymbol) < 0;
@@ -62,5 +60,5 @@ public static class BeepCode
     }
 
     private static int Samples(int milliseconds, int sampleRate) =>
-        checked((int)((long)milliseconds * sampleRate / MillisPerSecond));
+        checked((int)((long)milliseconds * sampleRate / FrameStats.MillisPerSecond));
 }

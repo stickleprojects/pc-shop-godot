@@ -14,7 +14,7 @@ public class BeepCodeTests
     // A loud square wave (never inside the silence band), a few samples long, so looping it is visible.
     private static readonly short[] Tone = [20000, 20000, -20000, -20000];
 
-    private static double Seconds(int milliseconds) => milliseconds / TestValues.MillisecondsPerSecond;
+    private static double Seconds(int milliseconds) => milliseconds / FrameStats.MillisPerSecond;
 
     private static void AssertRuns(string pattern, params int[] lengthsMs)
     {
