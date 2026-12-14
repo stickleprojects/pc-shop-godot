@@ -22,8 +22,8 @@ public class ModelDataTests
     private static Dictionary<string, object?> Extras(string key, object? value) =>
         new() { [key] = value };
 
-    // The same five numbers as ValidView, as the types a model file can hold: int, long, float, double and decimal.
-    private static readonly List<object?> MixedTypes = [0, 60L, 22f, 1.6, 0.62m];
+    // The same numbers as ValidView, as the types a model file can hold: int, long, float, double and decimal.
+    private static readonly List<object?> MixedTypes = [0, (long)ElevationMax, (float)StartElevation, ZoomOut, (decimal)ZoomIn];
 
     // The values the case model carries today (docs/model-data.md).
     private static readonly double[] ValidView = [0.0, ElevationMax, StartElevation, ZoomOut, ZoomIn];
@@ -67,15 +67,16 @@ public class ModelDataTests
     {
         var result = ModelData.ParseView(Extras("view.closed", notAList));
         Assert.False(result.IsValid);
-        Assert.Contains("list of 5 numbers", result.Error, StringComparison.Ordinal);
+        Assert.Contains($"list of {ValidView.Length} numbers", result.Error, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ParseView_wrong_count_is_refused()
     {
-        var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, ElevationMax, StartElevation }));
+        var tooFew = new[] { 0.0, ElevationMax, StartElevation };
+        var result = ModelData.ParseView(Extras("view.closed", tooFew));
         Assert.False(result.IsValid);
-        Assert.Contains("5 numbers, not 3", result.Error, StringComparison.Ordinal);
+        Assert.Contains($"{ValidView.Length} numbers, not {tooFew.Length}", result.Error, StringComparison.Ordinal);
     }
 
     [Theory]
