@@ -1,0 +1,141 @@
+# Build: The first customer, a thin shop loop from job to payment
+
+<!-- Stage 3 (Build), written by the /sdlc-build skill once plan.md is merged. It splits the plan into
+milestones, one per session. The person reviews this file as a draft and approves it before any code
+is written. After that, each session checks the previous one (committed, pushed, Done-when passing)
+before starting its own milestone. -->
+
+- **Change:** `changes/0006-first-customer/` ([spec](spec.md), [plan](plan.md))
+- **Branch:** `build/0006-first-customer` for M1; each milestone merges as its own PR (plan.md, Steps: "about 6 milestones, one PR each"), so later milestones are built on `build/0006-first-customer-m<n>`, cut from `origin/main` once the milestones they depend on have merged. Every milestone merges `origin/main` in before its PR. Merge commits only.
+- **Built against:** `origin/main` at `9a25755` (14 Dec 2026, 0005 M1 #31 and M2 #33 merged)
+- **Coverage:** `make coverage`, run by `make test` (and so by `make local-check` and `make check`); Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than its figures on `origin/main` when each milestone starts (plan.md, Verification: "Core coverage stays at or above its current line and branch figures"); analyzer (`tests/Analyzers`): 90% lines, 80% branches, unchanged by this change. `tools/tone_check` (M4) is a console tool on Core's `ToneEnvelope`, whose logic is covered in Core; the tool itself is checked by `make audio`'s passing run and its silent self-test. `src/Game` has no line coverage (plan.md Descopes, approved).
+- **First demo:** after M2: the bench case shows the 386 AT badge, the big red rocker and the VGA card's bracket at the back, and the monitor and card models open in Godot. After M3 the game starts at the ticket and Accept puts the machine on the bench: the first playable step.
+- **Locked tests:** none
+- **Status:** in progress
+- **Approved:** Kieron, 14 Dec 2026 ("approved, go with your recommendations")
+
+## Questions before approval
+
+None.
+
+## Milestones
+
+<!-- Status values: todo | in progress | done (<sha>, <date>, <N> tests, <coverage per suite>) | reopened (<reason>) -->
+
+**Schedule** (Kieron, 14 Dec 2026, approving the recommendations): M1 and M2 are built in parallel, M1 on `build/0006-first-customer`, M2 in its own worktree on `build/0006-first-customer-m2`, each with its own PR; both are light on CPU except M2's Blender run and in-engine tests, which go through `heavy`. M3 starts once M1, M2 and 0005 M3 (#35) have merged. 0006 keeps its code in new files; while 0005 M4 is open, each 0006 milestone that edits `Bench.cs`, `Hud` or `ScrewView` is agreed with the "0005 coding standards" session first, and whichever PR merges second merges main and resolves. M4, M5 and M6 follow in turn. Each milestone branch edits only its own section of this file and adds its own session-log line.
+
+**Frame suites** (Kieron, 14 Dec 2026): `PanelsFramesTest` and `MonitorFramesTest` assert measured properties only (glyph height, contrast, more than one colour), with no reference image. If an existing frame suite's expectation moves because the accepted bench shows the monitor, it is fixed in the milestone that moves it, with any new reference made in CI.
+
+Commits within each milestone are small, one logical step each, and each builds and passes `make lint` (memory: small logical commits). Every milestone follows the 0005 rules from the start: PCS0001–PCS0005, logic in `src/Core`, `tests/Game/Support` (`Wait`, `Nodes`, the shared constants), `docs/review-rules.md`.
+
+### M1. Core model and data
+
+- **Status:** todo
+- **Goal:** the whole shop loop as Core rules with xUnit tests: `ShopData` (the strict parser for `data/first_job.json`), `Card`, `IsaSlot`, `Machine`, `PostResult`, `BeepCode`, `FaultSet`, `Wallet`, `Stock`, `Hand`, `Job`, `Refusal`, `PostScreen`, `ToneEnvelope`, `SoundCue`, `SoundIds`, `SoundLog`, `Captions` and `CardLift`; `data/first_job.json` (start £50, pay £120, card £45, the beep patterns and tone lengths, our own POST text, a caption for every sound) and `docs/shop-data.md`.
+- **Plan steps:** 1
+- **Acceptance criteria:** AC4; AC8 (partial: Core deduction and refusal), AC11 (partial: Core arithmetic), AC12 (partial: `JobTests`, booted-since-change), AC19 (partial: `FaultSetTests` and the parts in `MachineTests`), AC20 and AC21 (partial: `CaptionsTests`, `SoundLogTests`, `SoundIds` complete), AC16 (partial: every value parsed from data, with valid and invalid fixtures in `tests/Core/Fixtures/shop/`)
+- **Demo:** nothing, backend only (the `ShopData` errors name their keys; `make coverage` shows the new suites)
+- **Done when:**
+  - `make lint`, `make validate`
+  - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter "FullyQualifiedName~MachineTests|FullyQualifiedName~PostTests"`
+  - `env -u GODOT -u GODOT_BIN make coverage` (Core at or above its starting figures and 90/80; `GodotAllowlistTests` pass)
+  - `heavy make test` (the in-engine suites still pass; nothing in `src/Game` changes)
+  - the PR's CI `make check` passes, then the PR merges
+- **Notes:**
+
+### M2. Assets
+
+- **Status:** done (670da57, 14 Dec 2026, make test: 179 Core + 71 analyzer xUnit and 104 in-engine tests pass; Core 98.79% lines, 92.76% branches, analyzer 100% lines; make frames 25 of 26 pass, see notes)
+- **Goal:** the slot, the VGA card (bracket, video connector, `screw.bracket`), `badge_386`, the red rocker `power_switch`, the `monitor` with its `screen` mesh, and the bench points `place.monitor` and `place.loose_card`, made by `tools/make_models_blend.py` in `assets/models/models.blend` and exported by `tools/export_gltf.py`; `tools/make_beep.py` and `assets/sounds/beep_tone.wav`, recorded as generated in `assets/sounds/README.md`; `docs/model-data.md`; `tests/Game/AssetsTest.cs`.
+- **Plan steps:** 2
+- **Acceptance criteria:** AC18 (partial: the files, the named nodes and the licence records; the POST-text vendor grep needs M1's data and is added in M6 if M1 has not merged first), AC3 (partial: the named points and nodes exist in the models)
+- **Demo:** the bench case shows the badge, the red rocker and the card's bracket at the back; `monitor.glb` and `vga_card.glb` open in Godot
+- **Done when:**
+  - `make lint`, `make validate`
+  - `heavy python3 tools/make_models_blend.py` and `heavy` the export (recorded in the PR, plan.md Descopes)
+  - `heavy make test-game FILTER=AssetsTest`
+  - `heavy make test`, `heavy make frames` (the case model changes, so the M1 frame suites must still pass)
+  - the PR's CI `make check` passes, then the PR merges
+- **Notes:**
+  - Blender 5.3.1 ran on the laptop through `heavy` (plan.md Descope, approved): `make_models_blend.py` wrote `assets/models/models.blend`, then `export_gltf.py` re-exported every `.glb` (new: `vga_card.glb`, `monitor.glb`; `case_at_desktop.glb` and `bench.glb` changed; `cover.glb` and `screw_m3.glb` came out byte-identical).
+  - Case: `isa_slot` ("ISA slot"), `badge_386` ("386 AT badge", pixel lettering of our own), the point `slot.isa.1`, a motherboard plate in the body, and `power_switch` as a stepped red rocker. VGA card: bracket 2 mm proud of the third slot cover, `screw.bracket` under the cover's lip. Monitor: `screen` child mesh. Bench: `place.monitor` (left) and `place.loose_card` (front right, lying flat).
+  - Demo note: the card is its own model, placed by the game in M3, so until then the bench case shows the badge and the rocker, but not the bracket; `vga_card.glb` shows it.
+  - `ModelsTest` now expects the two new labelled parts. `HoverTest` is unchanged: the slot is hidden under the cover and the badge is tiny, so they are not in its hover list.
+  - The three commits' bodies lack a blank line before `Requested-by:`; not rewritten (no force-push).
+  - `make frames`: `CoverFramesTest.The_cover_shakes_when_locked_...` failed once at `AssertThat(cover.IsShaking)` (a 45 ms real-time wait) and then passed twice on rerun, with the laptop at load average 25. Not touched by this milestone (no cover or screw change); timing-sensitive under load, left to the 0005 session. Engineer decides: no.
+  - Not yet run: the PR's CI `make check`, which runs after the orchestrator opens the PR.
+
+### M3. Job and HUD
+
+- **Status:** todo
+- **Goal:** the game starts at the ticket; `TicketPanel`, `MoneyView`, `StockPanel`, `BinPanel`, `MessageLine` and `CaptionStrip` in `hud.tscn`, reading the data through `pc_shop/shop/data_path`; Accept shows the turntable and the monitor and adds them to picking; `accepted_bench.tscn` with `Bench.AcceptOnReady` and the one-line `BenchHelpers.MainScene` switch, so the M1 suites run unchanged.
+- **Plan steps:** 3
+- **Acceptance criteria:** AC1, AC2, AC3, AC8 (in engine), AC15a, AC19 (partial: one job, one stock item)
+- **Demo:** run the game: the ticket shows the customer, the 386 AT (1989), "won't show a picture" and £120; Accept puts the dressed case and the monitor on the bench; Take on the stock panel drops the money from £50 to £5 and puts a card on the bench; with a poor-shop fixture, Take is refused with "not enough money"
+- **Done when:**
+  - `make lint`, `make validate`
+  - `heavy make test-game FILTER=TicketTest`, `StockTest`, `SceneDressingTest`, `PrimeTest`
+  - `heavy make test` (every M1 suite passes from `accepted_bench.tscn`)
+  - `heavy make frames FILTER=PanelsFramesTest` (glyphs at least 8 px, contrast at least 4.5:1 at 640×480), then `heavy make frames`
+  - the PR's CI `make check` passes, then the PR merges
+- **Notes:** starts after M1 and M2 have merged and 0005 M3 (#35) has merged (see Schedule).
+
+### M4. Power, monitor and sound
+
+- **Status:** todo
+- **Goal:** `PowerSwitch` (select-tool click toggles power, plays the POST result's cue, starts the monitor); `MonitorView` (a `SubViewport` on the `screen` mesh showing `PostScreen.LinesAt`); `SoundPlayer` (logs `[sound] <id>: <caption>` and records `SoundLog` before playing, whatever the audio state; shows captions when the option is on); the captions toggle in the pause menu, on by default; the cover click moved onto `SoundPlayer`; `make audio` (`tools/tests/audio_test.sh`, `tests/Game/Support/audio_driver.tscn`, `tools/tone_check/`, PulseAudio in `tools/ci_packages.sh`, a CI job), run by `make check`.
+- **Plan steps:** 4
+- **Acceptance criteria:** AC5, AC6, AC10, AC20, AC21, AC22
+- **Demo:** after Accept, click the red rocker: the dead card gives a blank monitor, the 1 long, 2 short beep and the caption "Beep: 1 long, 2 short"; captions can be switched off in the pause menu; dragging a locked cover shows "Click"
+- **Done when:**
+  - `make lint`, `make validate`, `make test-tools`
+  - `heavy make test-game FILTER=PowerTest`, `BeepTest`, `SoundLogTest`, `CaptionsCoverageTest`, `CoverTest`
+  - `heavy make frames FILTER=MonitorFramesTest`, then `heavy make frames`
+  - `heavy make audio` exits 0, and its self-test (the driver playing nothing) makes `tone_check` exit non-zero
+  - `heavy make test`
+  - the PR's CI `make check` and the CI audio job pass, then the PR merges
+- **Notes:** if PulseAudio cannot start on the runner, stop for a plan amendment (plan.md, Risks); don't drop the test. The working-card half of AC10 is first shown in M5, once a card can be fitted; M4 tests it by starting from a machine with the working card fitted in Core.
+
+### M5. The card
+
+- **Status:** todo
+- **Goal:** `CardView` for both cards (lift past `CardLift.Threshold`, follow on the slot's plane, drop on the slot, the bin or the rest spot); the bracket screw on `ScrewState`/`ScrewView`, kept out of the cover's screw list, with the tray's capacity grown by one; the `Screwdriver` reach hook ("cover must be off"); every action through Core's guards, refusals to `MessageLine`.
+- **Plan steps:** 5
+- **Acceptance criteria:** AC7, AC9, AC13, AC14, AC15
+- **Demo:** with the cover off and the power off: unscrew the bracket screw into the tray, drag the dead card out and onto the bin, take a working card, drag it into the slot, screw it in, power on and see the POST screen and hear one short beep; each guard's message shows when it is broken
+- **Done when:**
+  - `make lint`, `make validate`
+  - `heavy make test-game FILTER=CardRemovalTest`, `CardFitTest`, `GuardsTest`, `PrimeTest`
+  - `heavy make test`, `heavy make frames`
+  - the PR's CI `make check` passes, then the PR merges
+- **Notes:** the `Screwdriver` and `ScrewView` edits go in after 0005 M3 has merged, and after agreeing with the 0005 session while its M4 is open (see Schedule).
+
+### M6. Hand back and the whole loop
+
+- **Status:** todo
+- **Goal:** the ticket's hand-back through `Job.TryHandBack`; `HandBackTest`, `DataFixtureTest` (`tests/Game/Fixtures/alt_shop.json`, including the "♪ weird music ♪" caption) and `FullLoopTest` (injected mouse events only); `tools/tests/scope_test.sh` (no counter scene, no literals for the data values, no deadline/reputation/damage/order/diagnostic identifiers, no `InputEventKey` in `FullLoopTest`, no BIOS vendor name), run by `make test-tools`; the change marked done.
+- **Plan steps:** 6
+- **Acceptance criteria:** AC11, AC12, AC16, AC17, AC18 (the vendor grep, if not already in M2), AC19 (the greps); every criterion fully passing
+- **Demo:** the whole loop with the mouse alone: accept, find the fault, swap the card, boot, hand back, and the money reads £125 with the ticket closed
+- **Done when:**
+  - `make lint`, `make validate`, `make test-tools` (with `scope_test.sh`)
+  - `heavy make test-game FILTER=HandBackTest`, `DataFixtureTest`, `FullLoopTest`, `GuardsTest`
+  - `heavy make check` (lint, tests, frames, validate, exec-bits) and `heavy make audio`
+  - `make sync-changes CHANGE=0006-first-customer STATUS=done FIX=1`, and the roadmap row marked `✅ done`
+  - `make local-check`, then the `sdlc-verifier` subagent on `changes/0006-first-customer`
+  - the PR, with the human checks listed (the under-5-minutes playtest, hearing the beeps through the speakers, the originality review); CI passes, then the PR merges
+- **Notes:**
+
+## Deviations from the plan
+
+- One PR per milestone, as plan.md's Steps say, rather than the skill's one PR for the whole build: the plan is the approved record of this. Engineer decides: no.
+
+## Flaky tests
+
+None.
+
+## Session log
+
+- 14 Dec 2026: build plan drafted from plan.md (merged in #29), against `origin/main` at `9a25755`.
+- 14 Dec 2026: build plan approved by Kieron, with the recommended answers to its three questions.
+- 14 Dec 2026: M2 (Assets) built in worktree `0006-m2` on `build/0006-first-customer-m2`; checks recorded in the milestone notes.
