@@ -111,7 +111,7 @@ Commits within each milestone are small, one logical step each, and each builds 
 
 ### M5. The card
 
-- **Status:** todo
+- **Status:** done (see the commits on `build/0006-first-customer-m5`, 15 Dec 2026, make test: 471 Core + 77 analyzer xUnit and 158 in-engine tests pass; make frames 31 of 31 pass; Core 99.74% lines and 98.04% branches, analyzer 98.92% and 93.02%; not run: the PR's CI `make check`)
 - **Goal:** `CardView` for both cards (lift past `CardLift.Threshold`, follow on the slot's plane, drop on the slot, the bin or the rest spot); the bracket screw on `ScrewState`/`ScrewView`, kept out of the cover's screw list, with the tray's capacity grown by one; the `Screwdriver` reach hook ("cover must be off"); every action through Core's guards, refusals to `MessageLine`.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC7, AC9, AC13, AC14, AC15
@@ -122,6 +122,13 @@ Commits within each milestone are small, one logical step each, and each builds 
   - `heavy make test`, `heavy make frames`
   - the PR's CI `make check` passes, then the PR merges
 - **Notes:** the `Screwdriver` and `ScrewView` edits go in after 0005 M3 has merged, and after agreeing with the 0005 session while its M4 is open (see Schedule).
+  - Kieron's decisions from playtesting M3, 15 Dec 2026: the card model gets real detail ("the graphics for the card are really plane its just a green circuitboard"); the dead card is visibly burnt and the working card clean ("keep it burnt for now"); the fault grades go on the roadmap ("add the extra bits for later game thoughts").
+  - Assets: `tools/make_models_blend.py` builds the card with a large black graphics chip (`gpu_chip`), six black memory chips, a crystal can, four capacitors, silkscreen lines, gold edge-connector fingers (`edge_fingers`) and a sticker (`maker_sticker`, our invented maker name ZELTRA, a painted texture `tex_card_sticker`); `scorch` is a burnt patch on the graphics chip. `models.blend`, `vga_card.glb` and the texture's PNG are regenerated (no other `.glb` changed); `docs/model-data.md` and `AssetsTest` cover the new named nodes. The Blender run was on the laptop through `heavy`: the build and the export took 13 s in all (plan.md's approved descope: the laptop run is recorded in the PR).
+  - Core (xUnit, 471 Core tests): `CardCarry` (lift from the slot or the rest spot, drop on the slot, the bin or the bench; a refused drop sends the card back where it came from), `CardDrop.Choose`, `Machine.Reach` and `Machine.BracketScrews`, `CoverState.IsOff` (slid to the end of its rails, or set aside).
+  - Game: `CardView` (three card models: in the slot, on the rest spot, and the carried one on the stage; the scorch is shown from the card's `IsWorking`), the bracket screw as a `ScrewView` (kept out of the `screws` group and the cover's list; the tray's capacity is the case's screws plus `Machine.BracketScrews`), and `Screwdriver.Reach` (the card's bracket with the cover on shows "the cover must be off"). `CardView` ignores a press while a tool is in hand, so the screwdriver's press is the screwdriver's.
+  - Tests: `CardRemovalTest` (AC7), `CardFitTest` (AC9), `GuardsTest` (AC13, AC14, AC15, and the screw-still-in refusal), a `PrimeTest` case for the card nodes, a `SceneDressingTest` case for the scorch, and `tests/Game/Support/CardHelpers.cs`. The cover is taken off in setup through `CoverState` and the cover trip (the cover's own drag is `CoverTest`'s); every card action in the tests is injected mouse events.
+  - Found by the full runs: M4's monitor (moved into the frame) made `LidOffFramesTest` fail, its blank screen being a large solid dark area, so both its tests now call `FrameHelpers.HideMonitor` (its own commit, `fix(0006-first-customer): M4 ...`). `CoverTest`, `ScrewsTest` and `ToolbarTest` assumed the tray held only the case's screws and that every hole and every `Screw` node was the case's; they now use `BenchHelpers.CaseHoles`, the `screws` group and the tray's capacity.
+  - `ZoomOutFully` leaves the wheel button pressed, which stops a later click on a button from registering; `CardHelpers.FitBoughtCard` zooms out to see the rest spot and releases the wheel itself. The shared helper is unchanged.
 
 ### M6. Hand back and the whole loop
 
@@ -148,6 +155,11 @@ Commits within each milestone are small, one logical step each, and each builds 
 - M4, 15 Dec 2026: `make audio` uses a private PulseAudio daemon of its own (own runtime dir and socket, only a null sink, Godot and parec pointed at it with `PULSE_SERVER`; the script refuses to start Godot unless `PULSE_SERVER` is that socket), not PipeWire's PulseAudio layer on a null sink as plan.md says: the difference is how, not what. Decided by the orchestrator. Not built yet: the laptop has no `pulseaudio`. Engineer decides: no.
 - M4: the monitor moved. At M2's `place.monitor` (left of the case) the screen was mostly out of the 640x480 frame, so AC10's legibility could not hold. `tools/make_models_blend.py` now puts it behind the case and a little to its left (-0.25, 0.57), turned 13 degrees to face the eye and scaled 1.45 on the empty; `bench.glb` and `models.blend` regenerated (only those changed), `docs/model-data.md` updated. The monitor's picture is a `SubViewport` shaped like the screen. The ticket panel (top left) still covers the monitor's left edge a little at the start view; a first cut for Kieron's playtest. `SceneDressingTest`'s blank-screen check now reads `MonitorView.Text` (the screen carries the viewport's texture). Engineer decides: no.
 
+- M5, 15 Dec 2026: the VGA card model has real detail and the dead card is burnt (Kieron, playtesting M3: "the graphics for the card are really plane its just a green circuitboard", and "keep it burnt for now"). plan.md's Assets paragraph says only "a `vga_card` model"; the detail, the named nodes `gpu_chip`, `edge_fingers`, `maker_sticker` and `scorch`, and the dead and working cards looking different are additions. The scorch is shown by the card's own state (`Card.IsWorking`) and the working card is clean. Engineer decides: no.
+- M5, 15 Dec 2026: `docs/roadmap.md`, M4 "Power and diagnosis", Scope, gains one bullet: fault grades, an easy grade with a visible clue on the part (such as a burnt chip) and a hard grade with a hidden fault in one chip that only measuring finds (Kieron: "add the extra bits for later game thoughts"). Nothing else in the roadmap changed. Engineer decides: no.
+- M5: an M4 bug fixed here in its own commit: the lid-off frame checks failed with the monitor in the frame (above). Engineer decides: no.
+- M5: the card's bracket screw is reachable only with the cover off the case (`CoverState.IsOff`: slid to the end of its rails or set aside), and `CardView` does not take a press while a tool is in hand. plan.md says only that the screwdriver asks Core's reach guard and "cover must be off" shows. Engineer decides: no.
+
 ## Flaky tests
 
 None.
@@ -160,3 +172,4 @@ None.
 - 14 Dec 2026: M2 (Assets) built in worktree `0006-m2` on `build/0006-first-customer-m2`; checks recorded in the milestone notes.
 - 15 Dec 2026: M3 (Job and HUD) built on `build/0006-first-customer-m3`; checks recorded in the milestone notes.
 - 15 Dec 2026: M4 (Power, monitor and sound) built on `build/0006-first-customer-m4` except `make audio`, which is BLOCKED (no pulseaudio on the laptop); checks recorded in the milestone notes.
+- 15 Dec 2026: M5 (The card) built on `build/0006-first-customer-m5`, cut from M4; checks recorded in the milestone notes.
