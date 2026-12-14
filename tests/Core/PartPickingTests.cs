@@ -57,4 +57,14 @@ public class PartPickingTests
     {
         Assert.Throws<ArgumentNullException>(() => PartPicking.Choose(null!));
     }
+
+    [Theory]
+    [InlineData(false, null, PickAction.Clear)]
+    [InlineData(false, "Screw", PickAction.Clear)]
+    [InlineData(true, null, PickAction.Pick)]
+    [InlineData(true, "Screw", PickAction.Pinned)]
+    public void Resolve_decides_what_a_refresh_does(bool free, string? pinned, PickAction expected)
+    {
+        Assert.Equal(expected, PartPicking.Resolve(free, pinned));
+    }
 }

@@ -140,22 +140,28 @@ public partial class PartPicker : Node
             return;
         }
 
-        if (_pointer is not { } pointer || GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
-        {
-            Clear();
-            return;
-        }
-
-        Node3D? part;
-        string? label;
+        var pointer = _pointer ?? Vector2.Zero;
+        var free = _pointer is not null && !GetTree().Paused && GetViewport().GuiGetHoveredControl() is null;
+        string? pinnedLabel = null;
         if (Pinned is { } pinned && IsInstanceValid(pinned) && ModelData.ParseLabel(ModelExtras.Of(pinned)) is { IsValid: true } named)
         {
-            part = pinned;
-            label = named.Value;
+            pinnedLabel = named.Value;
         }
-        else
+
+        Node3D? part = null;
+        string? label = null;
+        switch (PartPicking.Resolve(free, pinnedLabel))
         {
-            part = PickAt(pointer, out label);
+            case PickAction.Clear:
+                Clear();
+                return;
+            case PickAction.Pinned:
+                part = Pinned;
+                label = pinnedLabel;
+                break;
+            default:
+                part = PickAt(pointer, out label);
+                break;
         }
 
         if (part is null || label is null)
