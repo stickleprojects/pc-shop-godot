@@ -10,16 +10,17 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class WaitTest
 {
-    // Long enough that a condition which turns true after a few polls is not cut off, even on a loaded machine.
-    private static readonly TimeSpan Generous = TimeSpan.FromSeconds(30);
+    // How many polls fit inside the short timeout: enough that the clock, not the first check, ends the never-true wait.
+    private const int PollsWithinBrief = 3;
 
-    // Short, so the never-true case ends quickly; a few polls (Wait.PollMillis each) still fit inside it.
-    private const int BriefPolls = 3;
+    // Short, so the never-true case ends quickly.
+    private static readonly TimeSpan Brief = TimeSpan.FromMilliseconds(Wait.PollMillis * PollsWithinBrief);
 
-    private static readonly TimeSpan Brief = TimeSpan.FromMilliseconds(Wait.PollMillis * BriefPolls);
+    // The condition turns true on the last ask that still falls inside Brief, so the wait has to poll before it returns.
+    private const int AsksBeforeTrue = PollsWithinBrief;
 
-    // How many times the condition is asked before it turns true, in the becomes-true case.
-    private const int AsksBeforeTrue = 3;
+    // Long enough that a condition which turns true within Brief is not cut off, even on a loaded machine.
+    private static readonly TimeSpan Generous = TestTimings.Beyond(Brief.TotalSeconds);
 
     /// <summary>A condition already true is checked once and returns without waiting.</summary>
     /// <returns>The test's task.</returns>

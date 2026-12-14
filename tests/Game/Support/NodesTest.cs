@@ -12,11 +12,16 @@ public class NodesTest
 {
     private const string RootName = "NodesTestRoot";
 
-    // The tree built by Tree() has two meshes whose names start with Part_, and a Node3D between them.
-    private const int MeshParts = 2;
+    // The names, starting with Part_, of the meshes Tree() builds; it also builds a Part_ Node3D that is no mesh.
+    private static readonly string[] MeshPartNames = ["Part_a", "Part_c"];
+
+    private const string NonMeshPartName = "Part_b";
+
+    // The meshes the tree has, counted from the names it is built from.
+    private static int MeshParts => MeshPartNames.Length;
 
     // One more than the tree has: asking for this many must fail.
-    private const int TooManyMeshParts = MeshParts + 1;
+    private static int TooManyMeshParts => MeshParts + 1;
 
     /// <summary>Runs <paramref name="act"/>, which must throw an <see cref="InvalidOperationException"/>, and returns its message.</summary>
     private static string MessageThrownBy(Action act)
@@ -40,9 +45,11 @@ public class NodesTest
         camera = new Camera3D { Name = "Eye" };
         root.AddChild(middle);
         middle.AddChild(camera);
-        middle.AddChild(new MeshInstance3D { Name = "Part_a" });
-        middle.AddChild(new Node3D { Name = "Part_b" });
-        middle.AddChild(new MeshInstance3D { Name = "Part_c" });
+        middle.AddChild(new Node3D { Name = NonMeshPartName });
+        foreach (var name in MeshPartNames)
+        {
+            middle.AddChild(new MeshInstance3D { Name = name });
+        }
         return root;
     }
 
