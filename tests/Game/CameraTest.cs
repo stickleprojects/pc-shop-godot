@@ -14,8 +14,6 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class CameraTest
 {
-    private const double FacingTolerance = 2.0;
-
     // Chosen, not derived: how far the first drag of the turn test goes, in pixels, and how far the second goes on
     // top of it. They differ, so the total is not simply twice the first.
     private const float FirstTurnPixels = 50;
@@ -25,10 +23,6 @@ public class CameraTest
     // before the walk is given up as never reaching the limit (the range is crossed in far fewer).
     private const float ElevationStepPixels = 20;
     private const int MaxElevationSteps = 100;
-
-    // Chosen, not derived: how far the turntable's screw must move for the turn to count as having carried it,
-    // in metres: far more than float rounding, far less than a real turn.
-    private const float CarriedAtLeast = 0.01f;
 
     // Chosen, not derived: how many sample points are taken along each edge of the frame.
     private const int SamplesPerEdge = 32;
@@ -73,11 +67,11 @@ public class CameraTest
         AssertThat(benchModel.GlobalTransform).IsEqual(benchBefore);
         AssertThat(backdrop.GlobalTransform).IsEqual(backdropBefore);
         AssertThat(camera.GlobalPosition.DistanceTo(cameraBefore)).IsLess(Tolerances.Unmoved);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
         // the lights stay where they are, and what is on the case (a screw) turns with it, about the turntable's axis
         AssertThat(key.GlobalTransform).IsEqual(keyBefore);
         AssertThat(fill.GlobalTransform).IsEqual(fillBefore);
-        AssertThat(screw.GlobalPosition.DistanceTo(screwBefore)).IsGreater(CarriedAtLeast);
+        AssertThat(screw.GlobalPosition.DistanceTo(screwBefore)).IsGreater(Tolerances.Moved);
         AssertThat(new Vector2(screw.GlobalPosition.X - axis.X, screw.GlobalPosition.Z - axis.Z).Length())
             .IsEqualApprox(new Vector2(screwBefore.X - axis.X, screwBefore.Z - axis.Z).Length(), Tolerances.Computed);
         AssertThat(screw.GlobalPosition.Y).IsEqualApprox(screwBefore.Y, Tolerances.Computed);
@@ -99,27 +93,27 @@ public class CameraTest
             await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, ElevationStepPixels));
             AssertThat(view.Elevation).IsGreaterEqual(last);
             AssertThat(view.Elevation).IsLessEqual(limits.ElevationMax);
-            AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+            AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
             last = view.Elevation;
         }
 
         await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, ClampDrag(limits)));
         AssertThat(view.Elevation).IsEqual(limits.ElevationMax);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
 
         for (var step = 0; step < MaxElevationSteps && view.Elevation > limits.ElevationMin; step++)
         {
             await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, -ElevationStepPixels));
             AssertThat(view.Elevation).IsLessEqual(last);
             AssertThat(view.Elevation).IsGreaterEqual(limits.ElevationMin);
-            AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+            AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
             last = view.Elevation;
         }
 
         await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, -ClampDrag(limits)));
         AssertThat(view.Elevation).IsEqual(limits.ElevationMin);
         AssertThat(camera.GlobalPosition.Y).IsEqualApprox(camera.Target.Y, Tolerances.Placed);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
     }
 
     [TestCase]
@@ -188,13 +182,13 @@ public class CameraTest
         await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(0, ClampDrag(original)));
         AssertThat(view.Elevation).IsEqual(original.ElevationMax * LoweredShare);
         AssertThat(view.Elevation).IsLess(original.ElevationMax);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
     }
 
     private static async Task<double> DistanceAfter(ISceneRunner runner, System.Func<Task> input)
     {
         await input();
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
         return CameraOf(runner).View!.Distance;
     }
 
@@ -229,7 +223,7 @@ public class CameraTest
 
         await runner.AwaitInputProcessed();
         AssertThat(view.Distance).IsEqual(limits.ZoomIn);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
 
         for (var i = 0; i < presses; i++)
         {
@@ -238,7 +232,7 @@ public class CameraTest
 
         await runner.AwaitInputProcessed();
         AssertThat(view.Distance).IsEqual(limits.ZoomOut);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
     }
 
     [TestCase]
@@ -254,7 +248,7 @@ public class CameraTest
         await runner.AwaitInputProcessed();
         var closer = view.Distance;
         AssertThat(closer).IsLess(start);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
 
         runner.SimulateKeyPress(Key.Minus);
         await runner.AwaitInputProcessed();
@@ -267,7 +261,7 @@ public class CameraTest
 
         await runner.AwaitInputProcessed();
         AssertThat(view.Distance).IsEqual(limits.ZoomIn);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
 
         for (var i = 0; i < presses; i++)
         {
@@ -276,7 +270,7 @@ public class CameraTest
 
         await runner.AwaitInputProcessed();
         AssertThat(view.Distance).IsEqual(limits.ZoomOut);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
     }
 
     [TestCase]
@@ -297,10 +291,10 @@ public class CameraTest
 
         await Drag(runner, MouseButton.Right, EmptyBench, EmptyBench + new Vector2(0, -ZoomLimitPixels));
         AssertThat(view.Distance).IsEqual(limits.ZoomIn);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
         await Drag(runner, MouseButton.Right, EmptyBench, EmptyBench + new Vector2(0, ZoomLimitPixels));
         AssertThat(view.Distance).IsEqual(limits.ZoomOut);
-        AssertThat(AngleToCase(runner)).IsLess(FacingTolerance);
+        AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
 
         // a right-drag only zooms: the case is not turned and the eye does not move on its arc
         AssertThat(BenchOf(runner).Turntable.Rotation.Y).IsEqual(yaw);

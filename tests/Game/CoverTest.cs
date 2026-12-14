@@ -45,11 +45,7 @@ public class CoverTest
     // The cover follows the pointer to within this, in metres: the pointer moves in whole pixels.
     private const double FollowTolerance = 0.01;
 
-    // The share of a full hold that leaves a screw still in the case.
-    private const double PartialHoldShare = 0.5;
-
-    // Chosen, not derived: a turn that brings the cover's length across the frame, and turns before and after the cover is fetched.
-    private const float CoverAcrossTurnDegrees = 90;
+    // Chosen, not derived: turns before the cover is taken off, and before and after it is fetched.
     private const float TurnAwayDegrees = 70;
     private const float TurnOnDegrees = 50;
     private const float TurnBeforeFetchDegrees = 40;
@@ -127,7 +123,7 @@ public class CoverTest
     {
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = CoverOf(runner).Cover;
-        await TurnBy(runner, CoverAcrossTurnDegrees);
+        await TurnBy(runner, SideTurnDegrees);
         var at = await ShowScrew(runner, cover);
         AssertThat(at is not null).IsTrue();
         return at!.Value;
