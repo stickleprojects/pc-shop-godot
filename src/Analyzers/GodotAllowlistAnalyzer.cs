@@ -21,7 +21,7 @@ public sealed class GodotAllowlistAnalyzer : DiagnosticAnalyzer
     /// <summary>The folder the rule covers.</summary>
     public const string CoreFolder = "src/Core";
 
-    /// <summary>The Godot value types the core may use (R20); <c>GodotAllowlistTests</c> reads the same list from this analyzer.</summary>
+    /// <summary>The Godot value types the core may use (R20); <c>GodotAllowlistTests</c> in tests/Core holds a copy, and a test here pins this one's length.</summary>
     public static readonly ImmutableArray<string> Allowed = ImmutableArray.Create(
         "Vector2", "Vector2I", "Vector3", "Vector3I", "Vector4", "Basis", "Quaternion", "Transform2D", "Transform3D",
         "Aabb", "Rect2", "Rect2I", "Plane", "Color", "Colors", "Mathf");

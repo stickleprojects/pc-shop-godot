@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Xunit;
@@ -49,6 +50,16 @@ public class GodotAllowlistTests
     [Fact]
     public Task Var_is_not_reported_for_a_forbidden_inferred_type() =>
         Run("src/Core/A.cs", "void M() { var n = new {|PCS0005:Node|}(); }");
+
+    [Fact]
+    public Task Each_of_the_sixteen_allowlisted_types_builds()
+    {
+        const string Types = "Vector2 Vector2I Vector3 Vector3I Vector4 Basis Quaternion Transform2D Transform3D Aabb Rect2 Rect2I Plane Color Colors Mathf";
+        Assert.Equal(Types.Split(' '), GodotAllowlistAnalyzer.Allowed);
+        var stub = "namespace Godot { " + string.Join(" ", Types.Split(' ').Select(t => "public class " + t + " { }")) + " }\n";
+        var fields = string.Join(" ", Types.Split(' ').Select((t, i) => "Godot." + t + " f" + i + ";"));
+        return Check.Run<GodotAllowlistAnalyzer>("src/Core/A.cs", "class C { " + fields + " }\n" + stub);
+    }
 
     [Fact]
     public Task Files_outside_src_core_are_not_checked() =>
