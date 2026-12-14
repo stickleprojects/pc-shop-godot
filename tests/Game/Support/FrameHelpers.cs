@@ -56,6 +56,10 @@ internal static class FrameHelpers
         }
     }
 
+    /// <summary>Hides the monitor, for a frame check of the case: a blank monitor screen is a large solid dark area that is not the case's.</summary>
+    /// <param name="runner">The scene runner whose bench the monitor is on.</param>
+    public static void HideMonitor(ISceneRunner runner) => BenchHelpers.BenchOf(runner).Monitor.Visible = false;
+
     /// <summary>The frame as the game draws it (after the colour limit).</summary>
     public static async Task<Image> Capture(ISceneRunner runner)
     {
