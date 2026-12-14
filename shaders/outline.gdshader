@@ -76,7 +76,8 @@ void fragment() {
 			if (d.z > on.z) { on = d; }
 		}
 		vec3 local = (highlight_to_local * INV_VIEW_MATRIX * vec4(on, 1.0)).xyz;
-		float margin = highlight_margin * max(1.0, dist);
+		// widened by the distance of the part's own pixel, not of this one: beside a silhouette this pixel can be the far wall of the world
+		float margin = highlight_margin * max(1.0, -on.z);
 		for (int i = 0; i < highlight_count; i++) {
 			if (all(greaterThan(local, highlight_min[i] - margin)) && all(lessThan(local, highlight_max[i] + margin))) {
 				colour = highlight_colour.rgb;
