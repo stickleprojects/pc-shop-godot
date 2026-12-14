@@ -16,7 +16,7 @@ The project gets coding standards that tools check wherever a tool can, and that
 - R6. The wait loop at `tests/Game/Frames/LidOffFramesTest.cs` (PR #15 comment: hard-coded 200, `for` doing a `while`'s job, silent on timeout) is replaced by the shared wait helper, so it uses no unnamed number, uses a `while`-style wait, and fails with a named reason on timeout.
 - R7. The magic numbers at `tests/Game/CameraTest.cs` (PR #15 comment: "suspicious magic numbers, these should at least be const or config") are replaced by named constants or config values whose name or comment says why the value is what it is.
 - R8. Every magic number in `src/Core`, `src/Game` and `tests/` that the analyzer flags is a named constant, or comes from config, and its name or a comment says why it is that value. Only `0`, `1` and `-1` may appear unnamed. Test code follows the same rule; literal test data passed as test-case arguments (for example `[TestCase(3, 4)]`) is data, not a tuning value, and is allowed. A named value is a `const` in the class that uses it, or in a shared static class in `tests/Game/Support/` (or `src/Core`) when more than one file uses it; it moves to config only when a change needs it to be tunable.
-- R9. Logic in `src/Game` is limited to wiring nodes, input and drawing to `src/Core`. Any decision, state machine or arithmetic beyond simple glue that exists in `src/Game` when this change ships is moved to `src/Core`, with xUnit tests, and `src/Core` still references no Godot assembly.
+- R9. Logic in `src/Game` is limited to wiring nodes, input and drawing to `src/Core`. Any decision, state machine or arithmetic beyond simple glue that exists in `src/Game` when this change ships is moved to `src/Core`, with xUnit tests. `src/Core` still runs without the engine: its only Godot reference is the `GodotSharp` package, used for the allowlisted value types of R20.
 - R10. Project review rules are written in a project file (`docs/review-rules.md`, or `.sdlc-local/REVIEW.md` if the product owner so decides), never in `.sdlc/REVIEW.md`. They state, with examples, the conventions no analyzer covers: minimal code in `src/Game`, no magic numbers, SOLID (as a short list of named smells), and fail loudly (no silent timeouts).
 - R11. A breach of the coding standards (a magic number, logic in `src/Game` that belongs in `src/Core`, a SOLID problem, a silent timeout) is rated Important in the review rules, and pure style or naming is rated Nit.
 - R12. `CLAUDE.md` has a short Conventions section (about 5 lines) giving the intent of the rules and pointing at where they live (analyzer settings, helpers, review rules) without restating them.
@@ -29,6 +29,7 @@ The project gets coding standards that tools check wherever a tool can, and that
 - R18. Every division in `src/` and `tests/` whose divisor could be zero is guarded (the zero case handled or asserted with a named reason) or has a comment saying why the divisor can't be zero. The review rules state this, with a breach rated Important.
 - R19. A value that more than one test file uses (for example the camera drag distance, the frame-settle count or a comparison epsilon) is one shared named constant in `tests/Game/Support/`, not repeated literals or per-file copies.
 
+- R20. `src/Core` may use only these Godot types, from the `GodotSharp` package at Godot's pinned version: `Vector2`, `Vector2I`, `Vector3`, `Vector3I`, `Vector4`, `Basis`, `Quaternion`, `Transform2D`, `Transform3D`, `Aabb`, `Rect2`, `Rect2I`, `Plane`, `Color`, `Colors` and `Mathf` (ADR 0001, Amendment 1). Any other `Godot` symbol in `src/Core` fails the build, naming the rule, and a test that reads `PcShop.Core`'s type references fails on any Godot type outside the allowlist; it replaces `NoGodotReferenceTests`. Moved and new Core code uses these types where it works with vectors, boxes or colours, instead of loose numbers.
 ## Acceptance criteria
 
 - AC1 (R1): Adding `var x = 42;`-style code with an unnamed numeric literal (other than `0`, `1` and `-1`) to a file in each of `src/Core`, `src/Game`, `tests/Core` and `tests/Game` makes `make lint` exit non-zero, naming the magic-number rule; removing it makes `make lint` exit 0.
@@ -51,7 +52,7 @@ The project gets coding standards that tools check wherever a tool can, and that
 - AC11a (R8): `tests/Game/CoverTest.cs` has no unnamed numeric literal other than `0`, `1` and `-1` (the 2 at line 99, the epsilons at lines 220 and 331 and the 1.0 at line 345 in PR #15 are named), and `make test-game FILTER=CoverTest` passes.
 - AC12 (R8): `make lint` exits 0 with the magic-number analyzer on and no unapproved suppressions in `src/` or `tests/`.
 - AC12a (R8): Each constant this change adds has a name or a comment giving the reason for its value, checked by the review against the review rules.
-- AC13 (R9): A review of `src/Game` against the review rule finds no decision, state machine or arithmetic beyond glue; each piece moved is in `src/Core` with an xUnit test, and `NoGodotReferenceTests` passes.
+- AC13 (R9): A review of `src/Game` against the review rule finds no decision, state machine or arithmetic beyond glue; each piece moved is in `src/Core` with an xUnit test, and the Core xUnit suite runs with no Godot engine present (`make coverage`, which starts no Godot process).
 - AC14 (R9): `make coverage` exits 0 (90% lines, 80% branches) with the moved logic included.
 - AC15 (R10): `docs/review-rules.md` (or `.sdlc-local/REVIEW.md`) exists, covers minimal code in `src/Game`, no magic numbers, SOLID and fail loudly, each with at least one example; its SOLID section lists named smells (for example a class with two reasons to change, a `switch` on type, an interface a caller only half uses), each with an example; and `git diff` of the change shows no edit to `.sdlc/REVIEW.md` or other framework-owned files.
 - AC16 (R11): The review-rules file states "Important" for each of the four breach kinds and "Nit" for pure style or naming (checked by reading the file).
@@ -66,6 +67,10 @@ The project gets coding standards that tools check wherever a tool can, and that
 - AC24 (R18): The review-rules file states the guarded-division rule as Important with an example; the division at `CameraTest.cs` (PR #15 line 128) is guarded or carries a comment saying why its divisor can't be zero, and a review of `src/` and `tests/` against the rule finds no unguarded division.
 - AC25 (R19): The camera drag distance (PR #15's ±400), the frame-settle count and the comparison epsilons each exist as one named constant in `tests/Game/Support/`, and a search of `tests/` finds no other file defining the same value under another name.
 
+- AC26 (R20): Adding a use of `Godot.Node` (and, separately, `Godot.GD`) to a file in `src/Core` makes `dotnet build` of `PcShop.Core` and `make lint` exit non-zero, naming the allowlist rule; a use of `Godot.Vector3` builds.
+- AC27 (R20): The allowlist test passes on the final branch, and fails (checked in a throwaway edit or a test fixture) when `PcShop.Core` references a Godot type outside the allowlist; `NoGodotReferenceTests` no longer exists.
+- AC28 (R20): `src/Core/PcShop.Core.csproj` references `GodotSharp` at the version in `tools/godot/version.env`, and no other Godot package (`GodotSharpEditor`, `Godot.NET.Sdk`).
+- AC29 (R20): The Core types that take or return positions, directions, boxes or colours after this change use the allowlisted Godot types, not separate float parameters, checked by the review against the review rules.
 ## Policy concerns
 
 Checked `sdlc-security-policy`: the only item that touches it is the new NuGet analyzer packages (external dependencies). They are build-time analyzers that don't ship in the game; they need a recorded licence (R4/AC6) and a pinned version. No conflict with any policy was found.
@@ -85,6 +90,7 @@ Decided by Kieron on 14 Dec 2026, in the review of PR #18:
 - **Where named values live:** a `const` beside its use, or a shared static class when more than one file uses it; config only when a change needs the value tunable.
 - **SOLID:** a short list of named smells, each with an example.
 - **The review rules' home:** `docs/review-rules.md`, applied by the standard review.
+- **Godot value types in the core** (14 Dec 2026, while planning, after a spike proved they run without the engine): `src/Core` may use an allowlist of Godot's managed value types (R20). ADR 0001 is amended to match (Amendment 1).
 - **Suppressions:** none unless the plan lists it with its reason and the product owner approves it; the existing test-only `.editorconfig` relaxations stay, listed as approved (AC20a).
 
 ## Out of scope
