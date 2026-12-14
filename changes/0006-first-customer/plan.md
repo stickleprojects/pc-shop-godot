@@ -7,8 +7,9 @@ Spec: ./spec.md
 M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds the first playable loop: one ticket, one 386 AT with a dead ISA VGA card, a monitor, beeps, a stock panel, a bin, and money (start £50, card £45, pay £120, so 50 → 5 → 125). Kieron's decisions are recorded in the spec (PR #26). The planning answers of 14 Dec 2026:
 - a loose card rests on the bench;
 - hand-back needs a real boot;
-- the audio is tested in engine;
-- sounds are captioned behind an option and logged for tests.
+- every sound is logged whenever it would have played, so tests trust the log even with no audio device, and the log replaces any audio capture;
+- a real-audio test plays the beeps through a virtual sound card (a PulseAudio null sink) and measures what comes out, in CI and on the laptop (Kieron, 14 Dec);
+- each sound carries a free-text caption, such as "Beep" or "♪ weird music ♪", shown behind an option.
 
 0005 (coding standards) is being built alongside. This plan follows its rules from the start:
 - the PCS0001–PCS0005 analyzer rules;
@@ -41,9 +42,9 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
   No guard throws or fails silently.
 - `PostScreen.LinesAt(seconds)`: the memory count rising, then the lines, then `C:\>`, all from the data.
 - `BeepCode.Render(toneSamples, pattern, rate)`: one PCM16 buffer per code, with long and short tones and gaps of the data's lengths.
-- `ToneEnvelope.Measure(samples, rate)`: finds the on and off runs in captured audio, for the audio test.
+- `ToneEnvelope.Measure(samples, rate)`: finds the on and off runs in a PCM buffer, so a test can check the buffer handed to the player has the right tone lengths.
 - `Captions` and `SoundLog`:
-  - every sound the game plays goes through one `SoundCue` (an id and a caption text, such as "[Beep: 1 long, 2 short]" or "[Click]");
+  - every sound the game plays goes through one `SoundCue`: an id, and a caption that is free text from the data, such as "Beep", "Beep: 1 long, 2 short", "Click" or "♪ weird music ♪". The caption strip shows it as written, like a closed caption;
   - `SoundLog` records each cue with its time;
   - `Captions` decides whether a cue's caption shows, from the option.
 
@@ -54,8 +55,17 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 
 **Sounds and captions** (Kieron, 14 Dec):
 - The option is `pc_shop/accessibility/captions`, a toggle in the pause menu, **on by default**, so R5 and AC6 hold as written.
-- A `SoundPlayer` node plays every cue (beeps, and the existing cover click is moved onto it). It writes `[sound] <id>: <caption>` to the Godot log, records the cue in `SoundLog`, and shows the caption in the HUD's caption strip when the option is on.
+- A `SoundPlayer` node plays every cue (beeps, and the existing cover click is moved onto it). Whenever a cue would play, it first writes `[sound] <id>: <caption>` to the Godot log and records the cue in `SoundLog`, then hands the stream to the player. It does this whatever the audio state: no device (headless, the Dummy driver), a muted bus or zero volume. It also shows the caption in the HUD's caption strip when the option is on.
+- The caption of each cue is data: `sounds.<id>.caption` in `data/first_job.json` (R12), so the click, the beeps and any later sound can say anything.
+- Tests trust the log (Kieron, 14 Dec): `SoundLogTest` proves the log line and the `SoundLog` entry appear with the Master bus muted and under headless Godot's Dummy driver, and that nothing is logged when no cue was asked for.
 - Tests read `SoundLog` (and the log line) instead of guessing from nodes.
+
+**Real audio output** (`make audio`, also a CI job; Kieron, 14 Dec):
+- `tools/tests/audio_test.sh` starts PulseAudio with a null sink (a virtual sound card with no speakers) and records its monitor with `parec` to a WAV in `reports/audio/`. On the laptop it uses PipeWire's PulseAudio layer, on a null sink of its own, so nothing is heard.
+- Meanwhile Godot runs under `xvfb-run` with `--audio-driver PulseAudio` (not headless). It runs `tests/Game/Support/audio_driver.tscn`, a driver scene like `quit_driver.tscn` that accepts the job, powers on with the dead card, swaps in the working card through the Core model, powers on again, and quits.
+- `tools/tone_check` (a small console project on `PcShop.Core`'s `ToneEnvelope`) reads the WAV and exits non-zero unless it finds 1 long and 2 short tones, then 1 short, with the data's lengths within a tolerance of one mix buffer. It also checks that the driver's `[sound]` log lines match the tones found.
+- `audio_test.sh` itself fails the run, never skips, when PulseAudio or `parec` is missing. `pulseaudio` and `pulseaudio-utils` join the CI packages (`tools/ci_packages.sh`).
+- It is heavy: run it through `heavy`.
 
 **Assets** (`tools/make_models_blend.py`, then `tools/export_gltf.py`, committed `.glb` files):
 - **Inside the case:** a plain motherboard plate with one ISA slot, and the named point `slot.isa.1` on `case_at_desktop`.
@@ -88,7 +98,7 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 
 **Build or adopt:**
 - **JSON:** System.Text.Json (BCL), not a Godot `Resource`, because a `Resource` would put the parsing in the Godot layer.
-- **Audio:** Godot's `AudioStreamWAV` and `AudioEffectCapture`, not a synth library: one tone buffer is all the change needs.
+- **Audio:** Godot's `AudioStreamWAV`, not a synth library: one tone buffer is all the change needs.
 - **Card drag:** follows `CoverView`'s pattern. Nothing new is adopted.
 
 ## Steps
@@ -110,8 +120,8 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
    - Suites: `TicketTest`, `StockTest`, `SceneDressingTest`, and `PanelsFramesTest` (glyph height and contrast).
 4. **Power, monitor and sound.**
    - `PowerSwitch`, `MonitorView`, `SoundPlayer`, the captions option in the pause menu, and the cover click moved onto `SoundPlayer`.
-   - Suites: `PowerTest`, `BeepTest` (cues, log, captions with the option on and off, and the bus capture measured by `ToneEnvelope`), and `MonitorFramesTest`.
-   - **This milestone starts with a spike:** does headless Godot's Dummy driver feed `AudioEffectCapture`? If it doesn't, stop and amend the plan with Kieron.
+   - Suites: `PowerTest`, `BeepTest` (cues, log, captions with the option on and off, and the tone lengths of the buffer handed to the player, measured by `ToneEnvelope`), `SoundLogTest` (logged with no audio output), and `MonitorFramesTest`.
+   - `make audio`: `tools/tests/audio_test.sh`, `tests/Game/Support/audio_driver.tscn`, `tools/tone_check/`, and the CI packages and job (`tools/ci_packages.sh`, `.github/workflows`). `make check` runs it.
 5. **The card.**
    - `CardView`, the bracket screw (`ScrewView`/`ScrewState`, tray capacity) and the `Screwdriver` reach hook.
    - Suites: `CardRemovalTest`, `CardFitTest` and `GuardsTest`.
@@ -123,7 +133,8 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 
 ## Verification
 
-- **Definition of done:** Any code, UI, Data or schema
+- **Definition of done:** Any code, UI, Data or schema, Command or CLI
+  - **Command or CLI:** `make audio` and `tone_check` are run as a developer and CI run them. The checks look at the exit code and the tones reported, both for a passing run and for the self-test's silent run, which must fail.
   - **Any code:** every rule has xUnit tests that fail without it. Core coverage stays at or above its current line and branch figures (and above `make coverage`'s 90/80). `make lint` (the format check and the 0005 analyzer) exits 0. Game nodes are tested in engine (the 0001 descope, confirmed below).
   - **UI:** every player-facing behaviour is driven through injected mouse events or button clicks, and checked by reading the labels, the money readout, the message line, the captions and the monitor. `PanelsFramesTest` checks that the panel text is at least 8 px tall with a contrast ratio of at least 4.5:1 at 640×480.
   - **Data or schema:** `ShopData.Parse` is the schema. Valid and invalid fixtures each give a named error. There is no migration, because there is no older format.
@@ -135,11 +146,11 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 | AC3 | `SceneDressingTest`: the card is at `slot.isa.1` with its bracket screw in, `badge_386` is present and matches the data's name, the monitor is at `place.monitor` beside the case, and the screen is blank | pass |
 | AC4 | `dotnet test tests/Core --filter "MachineTests\|PostTests"`: dead → video code; working → one short; no card → fail; 10 power cycles; swaps dead→working→dead→working; `GodotAllowlistTests`; `make coverage` | pass; exit 0 |
 | AC5 | `PowerTest`: a no-tool click on `power_switch` (injected events), cover on, then cover off → on; a second click → off | pass |
-| AC6 | `BeepTest` (dead card): monitor blank; the `SoundLog` cue is the video code with the data's lengths; the caption is shown in the same frame as the cue; the captured audio measured by `ToneEnvelope` matches 1 long and 2 short within one mix buffer; the log line is present; with captions off, no caption shows but the cue is logged | pass |
+| AC6 | `BeepTest` (dead card): monitor blank; the `SoundLog` cue is the video code with the data's lengths; the caption is shown in the same frame as the cue; the buffer handed to the player, measured by `ToneEnvelope`, holds 1 long and 2 short tones of the data's lengths; the log line is present; with captions off, no caption shows but the cue is logged | pass |
 | AC7 | `CardRemovalTest`: the screwdriver hold on the bracket screw puts it in the tray (+1); a drag up lifts the card and leaves the slot empty; a drop on the bin panel removes it; a drag with the screw in leaves the card seated | pass |
 | AC8 | `StockTest`: the price comes from the data; Take lowers the readout by exactly the price and puts the card at the rest spot. `StockTests`/`WalletTests` (xUnit): the deduction, and a refusal with the money unchanged | pass |
 | AC9 | `CardFitTest`: a drag onto the slot → seated, not fitted; the screwdriver hold → fitted and the tray −1; seated but unscrewed → POST fails | pass |
-| AC10 | `BeepTest`/`PowerTest` (working card): the monitor text shows the memory count, then `C:\>`, in order; one short beep (log, caption and capture). `heavy make frames FILTER=MonitorFramesTest`: the screen region has more than one colour and the glyphs are at least 8 px tall | pass |
+| AC10 | `BeepTest`/`PowerTest` (working card): the monitor text shows the memory count, then `C:\>`, in order; one short beep (log, caption, and the buffer's tone length). `heavy make frames FILTER=MonitorFramesTest`: the screen region has more than one colour and the glyphs are at least 8 px tall | pass |
 | AC11 | `HandBackTest`: the money reads 50 → 5 (buy) → 125 (hand back); the ticket closes and the hand-back button is gone or disabled. `JobTests` (xUnit): the same arithmetic | pass |
 | AC12 | `GuardsTest`: hand back with the dead card fitted, and with the power off and the working card unscrewed → refused, money and ticket unchanged, the message says it doesn't boot. `JobTests`: a working card fitted but not powered on since → refused | pass |
 | AC13 | `GuardsTest`: pull with the power on (screw out, cover off) → still seated, "power must be off" | pass |
@@ -150,13 +161,15 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 | AC17 | `FullLoopTest`: injected mouse events only, from accept to hand back; ticket closed, money 125; no `InputEventKey` in the file (grep in `scope_test.sh`) | pass |
 | AC18 | `AssetsTest`: `monitor.glb`, `vga_card.glb` and `beep_tone.wav` exist; the named nodes are present; the README records beep_tone as generated; no BIOS vendor name (a list in the test) in the data's POST text. The laptop Blender run is recorded in the build PR (descope below) | pass |
 | AC19 | `scope_test.sh`: no `deadline\|reputation\|damage\|order\|diagnos` identifiers in `src/`; `FaultSetTests`: exactly one fault; `MachineTests`: the parts are exactly case, ISA slot, VGA card, power switch and monitor; `StockTest`: one item; `TicketTest`: one job | pass |
-| Kieron's captions and log | `BeepTest` and `CoverTest`: the click is logged and captioned too; the pause-menu toggle switches captions; `SoundLogTests` and `CaptionsTests` (xUnit) | pass |
+| Kieron's captions and log | `BeepTest` and `CoverTest`: the click is logged and captioned too; the pause-menu toggle switches captions; `SoundLogTest` (in engine): with the Master bus muted, and under headless Godot's Dummy driver, each cue still writes its `[sound]` log line and `SoundLog` entry; `DataFixtureTest`: a fixture caption such as "♪ weird music ♪" is shown and logged exactly as written; `SoundLogTests` and `CaptionsTests` (xUnit) | pass |
+| Real audio output | `heavy make audio` locally, and the CI audio job: the null sink's recording holds 1 long and 2 short tones, then 1 short, with the data's lengths, matching the `[sound]` log lines; with the driver scene changed to play nothing, `tone_check` exits non-zero (a self-test in `audio_test.sh`) | exit 0; the self-test fails as it should |
 | All | `heavy make check` | exit 0 |
 
 ## Risks
 
 - **Waits on 0005:** building starts only after 0005's milestones 1–2 (the analyzer, the review rules and `tests/Game/Support`) merge. Later 0005 milestones touch `Screwdriver.cs`, `CoverView.cs`, `Bench.cs` and the `tests/Game` suites. 0006 keeps its code in new files, and each milestone merges from main first. The small hooks in `Screwdriver`, `CoverView` and `Bench` go in after 0005's step 3 has moved their logic.
-- **Headless audio capture** (Kieron chose to test the audio): Godot's Dummy driver may not mix into `AudioEffectCapture`. Milestone 4 spikes it first, and if it fails, the build stops for a plan amendment. Nothing is quietly downgraded.
+- **Trusting the log:** the tests check the log and the buffer, not sound coming out of a speaker. `SoundLog` is written before playback is handed over, so a broken audio device can't hide a cue, but it can't show that a speaker made a sound either. `make audio` covers the real output path through a virtual sound card. Only the speaker itself is left to the human check below.
+- **PulseAudio in CI:** the runner has to start a user PulseAudio daemon (`pulseaudio -D --exit-idle-time=-1`, then `pactl load-module module-null-sink`). If that can't work on the runner, the build stops for a plan amendment. It doesn't drop the test.
 - **The frame suites change:** the accepted bench now shows the monitor and the ticket panel, so frame expectations in `tests/Game/Frames` may move. References are made in CI's software renderer (CLAUDE.md).
 - **Picking new meshes:** `PartPicker` caches faces during priming. The card, the monitor and the shown turntable must be primed and cached too. `PrimeTest` covers it.
 - **Exports:** `data/*.json` isn't a Godot resource, so a future export preset must include it. There is no export preset yet, so nothing is broken now. Noted for the first release change.
@@ -169,4 +182,5 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 - Descope: `tools/make_models_blend.py` and `tools/export_gltf.py` are run by the builder on the laptop (through `heavy`), not in CI, because the runners have no Blender. CI checks the committed `.glb` files and their named nodes. Approved: Kieron Wray, 2026-12-14.
 - Descope: the new `src/Game` nodes have no line coverage (0001's approved descope, unchanged), because they are wiring and every behaviour is tested in engine. Approved: Kieron Wray, 2026-12-14.
 - Human check: a first-time player plays the loop from the ticket to being paid in under 5 minutes, with no help, timed by Kieron, because only a person new to the game can show it. Approved: Kieron Wray, 2026-12-14.
+- Human check: during the playtest, Kieron hears the beeps through the laptop's speakers, because `make audio` stops at a virtual sound card and can't show that a speaker made a sound. Approved: Kieron Wray, 2026-12-14.
 - Human check: Kieron reviews the customer's name, the BIOS text, the beep patterns, the card, the badge and the monitor for originality and the absence of vendor branding, because originality can't be tested by a machine. Approved: Kieron Wray, 2026-12-14.
