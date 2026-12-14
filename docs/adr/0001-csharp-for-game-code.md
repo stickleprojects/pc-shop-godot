@@ -26,7 +26,7 @@ All game code is written in C# with the Godot .NET build, desktop first:
 
 - **The core** (`PcShop.Core`) is a plain C# library that never needs the engine running. Its only Godot reference is the `GodotSharp` package, for the allowlisted managed value types (*Amendment 1*). It holds the rules, state and maths: the fault model, the screws and cover, the camera limits and so on. It is tested with `dotnet test` and xUnit, with line and branch coverage from coverlet.
 - **The Godot layer** (scenes, nodes, input, rendering) is a thin C# layer over the core. It has a small number of in-engine tests for what only the engine can show, such as input through the scene and rendered frames.
-- **Android is accepted as a risk, not a target for now.** Keeping Godot types out of the core keeps a port possible.
+- **Android is accepted as a risk, not a target for now.** The core uses only Godot's managed value types, which ship with Godot on every platform and need no engine, so a port stays possible (*Amendment 1*).
 - There's no web build.
 
 ## Alternatives considered
