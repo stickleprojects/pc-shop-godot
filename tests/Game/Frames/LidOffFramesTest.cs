@@ -121,6 +121,7 @@ public class LidOffFramesTest
     {
         var runner = ISceneRunner.Load(MainScene);
         HideJobPanels(runner);
+        HideMonitor(runner);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = BenchOf(runner).CoverControl;
         await TakeScrewsOut(runner);
@@ -154,6 +155,7 @@ public class LidOffFramesTest
     {
         var runner = ISceneRunner.Load(MainScene);
         HideJobPanels(runner);
+        HideMonitor(runner);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ZoomIn(runner, CloseUpPresses);
 
