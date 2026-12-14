@@ -12,6 +12,11 @@ public class CaseBoundsTests
     // Two overlapping boxes: the case spans from the bottom of the lower one to the top of the higher one.
     private static readonly Aabb Low = new(new Vector3(-1, 0.2f, -1), new Vector3(2, 0.2f, 2));
     private static readonly Aabb High = new(new Vector3(-1, 0.3f, -1), new Vector3(2, 0.5f, 2));
+    // Chosen, not derived: how many boxes a cluster may hold in each case below, and where a third box lies, well clear of the other two.
+    private const int RoomForTwo = 2;
+    private const int RoomForThree = 3;
+    private const float ClearOfTheOthers = 5;
+
     private static readonly float MiddleOfCase = (Low.Position.Y + High.End.Y) / 2;
 
     [Fact]
@@ -62,5 +67,31 @@ public class CaseBoundsTests
         Assert.Equal(Low, CaseBounds.Union(new[] { Low }));
         Assert.Null(CaseBounds.Union(new List<Aabb>()));
         Assert.Throws<ArgumentNullException>(() => CaseBounds.Union(null!));
+    }
+
+    [Fact]
+    public void Few_enough_boxes_are_kept_as_they_are()
+    {
+        Assert.Equal(new[] { Low, High }, CaseBounds.Cluster(new[] { Low, High }, RoomForTwo));
+        Assert.Equal(new[] { Low }, CaseBounds.Cluster(new[] { Low }, RoomForThree));
+        Assert.Empty(CaseBounds.Cluster(new List<Aabb>(), RoomForTwo));
+    }
+
+    [Fact]
+    public void Too_many_boxes_keep_the_first_ones_and_merge_the_rest_into_the_last()
+    {
+        var third = new Aabb(Vector3.One * ClearOfTheOthers, Vector3.One);
+        var clustered = CaseBounds.Cluster(new[] { Low, High, third }, RoomForTwo);
+        Assert.Equal(RoomForTwo, clustered.Count);
+        Assert.Equal(Low, clustered[0]);
+        Assert.Equal(High.Merge(third), clustered[1]);
+        Assert.Single(CaseBounds.Cluster(new[] { Low, High, third }, 1));
+    }
+
+    [Fact]
+    public void Clustering_needs_boxes_and_room_for_at_least_one()
+    {
+        Assert.Throws<ArgumentNullException>(() => CaseBounds.Cluster(null!, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CaseBounds.Cluster(new[] { Low }, 0));
     }
 }

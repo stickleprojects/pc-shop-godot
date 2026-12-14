@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace PcShop.Core;
@@ -21,6 +22,27 @@ public static class CaseBounds
         }
 
         return union;
+    }
+
+    /// <summary>
+    /// At most <paramref name="most"/> boxes that cover all of <paramref name="boxes"/>: each of the first <c>most - 1</c> as it is, and the rest
+    /// merged into the last. A part made of several meshes is outlined by one box each, so a thin board with a wide bracket on it does not
+    /// claim the whole box round both.
+    /// </summary>
+    public static IReadOnlyList<Aabb> Cluster(IReadOnlyList<Aabb> boxes, int most)
+    {
+        ArgumentNullException.ThrowIfNull(boxes);
+        ArgumentOutOfRangeException.ThrowIfLessThan(most, 1);
+        if (boxes.Count <= most)
+        {
+            return boxes;
+        }
+
+        var kept = new List<Aabb>(boxes.Take(most - 1))
+        {
+            Union(boxes.Skip(most - 1))!.Value,
+        };
+        return kept;
     }
 
     /// <summary>
