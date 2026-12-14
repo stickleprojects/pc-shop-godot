@@ -21,7 +21,7 @@ public class NoLiteralsTests
     private const int JsonOffset = 20;
 
     // The case model: five view numbers, five screw points of three coordinates each. Screw coordinates are compared
-    // to 5 decimal places, as the model stores them, and the points must differ in at least 4 of their numbers.
+    // to the decimal places the model stores them to, and the points must differ in at least some of their numbers.
     private const int ViewNumberCount = 5;
     private const int ScrewPoints = 5;
     private const int CoordinatesPerPoint = 3;
@@ -144,7 +144,7 @@ public class NoLiteralsTests
     [Fact]
     public void No_code_writes_a_screw_coordinate_as_a_literal()
     {
-        // The model's own numbers (5 points, 3 coordinates), 0 left out as in the view limits test.
+        // The model's own numbers (each screw point's coordinates), 0 left out as in the view limits test.
         var numbers = ScrewPointNumbers().Where(n => n != 0).Select(Math.Abs).Distinct().ToList();
         Assert.NotEmpty(numbers);
         var found = new List<string>();
