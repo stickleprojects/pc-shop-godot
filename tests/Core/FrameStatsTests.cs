@@ -101,15 +101,15 @@ public class FrameStatsTests
     // The slowest of the frames in the median and slowest-frame tests: longer again than the longer frame.
     private static readonly double SlowestFrame = LongerFrame * Stretch;
 
-    // Three frames out of order: the middle one when sorted is the third given, and the slowest is the second given.
-    private static readonly double[] ThreeFrames = { QuickFrame, SlowestFrame, LongerFrame };
+    // A run out of order, with one slowest frame in it and a different frame in the middle when sorted.
+    private static readonly double[] RunWithOneSlowestFrame = { QuickFrame, SlowestFrame, LongerFrame };
 
     private static readonly double LongerFrameMs = LongerFrame * FrameStats.MillisPerSecond;
 
     [Fact]
     public void The_median_is_the_middle_frame_in_milliseconds()
     {
-        Assert.Equal(LongerFrameMs, FrameStats.MedianMs(ThreeFrames), TestValues.TightPrecision);
+        Assert.Equal(LongerFrameMs, FrameStats.MedianMs(RunWithOneSlowestFrame), TestValues.TightPrecision);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class FrameStatsTests
     [Fact]
     public void The_slowest_frame_is_numbered_from_one()
     {
-        Assert.Equal(Array.IndexOf(ThreeFrames, SlowestFrame) + 1, FrameStats.SlowestFrameNumber(ThreeFrames));
+        Assert.Equal(Array.IndexOf(RunWithOneSlowestFrame, SlowestFrame) + 1, FrameStats.SlowestFrameNumber(RunWithOneSlowestFrame));
     }
 
     [Fact]

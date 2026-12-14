@@ -5,7 +5,7 @@ namespace PcShop.Core.Tests;
 
 public class LabelPlacementTests
 {
-    private static readonly Vector2 Frame = new(640, 480);
+    private static readonly Vector2 Frame = TestValues.FrameSize;
     private static readonly Vector2 Label = new(100, 20);
 
     // How near the pointer is to an edge of the frame, too near for the label to fit beside it.

@@ -1,8 +1,13 @@
+using Godot;
+
 namespace PcShop.Core.Tests;
 
 /// <summary>Values that more than one test file in this project uses; a value used by one file is a const in that file.</summary>
 internal static class TestValues
 {
+    /// <summary>A frame size, in pixels, for tests that place something in a frame: the tests' own choice, not a value read from the game.</summary>
+    public static readonly Vector2I FrameSize = new(640, 480);
+
     /// <summary>Decimal places for comparing computed doubles: enough to catch a wrong formula, loose enough for rounding.</summary>
     public const int Precision = 6;
 

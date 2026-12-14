@@ -6,8 +6,7 @@ namespace PcShop.Core.Tests;
 
 public class LookSettingsTests
 {
-    // A frame the game is drawn at, in pixels.
-    private static readonly Vector2I Frame = new(640, 480);
+    private static readonly Vector2I Frame = TestValues.FrameSize;
 
     // A number of colour levels inside the allowed range, and another one.
     private const long Levels = 8;
