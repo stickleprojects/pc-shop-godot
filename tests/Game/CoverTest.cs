@@ -85,17 +85,19 @@ public class CoverTest
         var cover = CoverOf(runner);
         var view = CameraOf(runner).View!;
         var atTravel = double.NaN;
-        for (var i = 0; i < 200 && cover.Trip.Running; i++)
-        {
-            if (cover.Trip.Leg == CoverLeg.Travelling && double.IsNaN(atTravel))
+        await Wait.Until(
+            runner,
+            () =>
             {
-                atTravel = view.Distance;
-            }
+                if (cover.Trip.Leg == CoverLeg.Travelling && double.IsNaN(atTravel))
+                {
+                    atTravel = view.Distance;
+                }
 
-            await runner.AwaitMillis(40);
-        }
-
-        AssertThat(cover.Trip.Running).IsFalse();
+                return !cover.Trip.Running;
+            },
+            CoverTripTimeout,
+            "the cover's trip to end");
         await runner.SimulateFrames(2);
         return atTravel;
     }

@@ -107,10 +107,7 @@ public class LidOffFramesTest
         cover.State.Drag(cover.State.Travel, false);
         // as in play, the cover goes to the background (the drag here is made on the state, so the trip is started by hand)
         AssertThat(cover.Trip.SendToBackground()).IsTrue();
-        for (var i = 0; i < 200 && cover.Trip.Running; i++)
-        {
-            await runner.AwaitMillis(40);
-        }
+        await Wait.Until(runner, () => !cover.Trip.Running, CoverTripTimeout, "the cover's trip to the background to end");
 
         await runner.SimulateFrames(3);
 
