@@ -1,0 +1,30 @@
+{
+  "customer": "Mr Albert Quill",
+  "machine": { "name": "286 XT", "year": 1987 },
+  "complaint": "makes a funny noise",
+  "money": { "start": 80, "pay": 200 },
+  "card": { "name": "EGA card", "price": 60 },
+  "beeps": {
+    "longMs": 500,
+    "shortMs": 150,
+    "gapMs": 100,
+    "patterns": { "video": "--.", "ok": ".." }
+  },
+  "post": {
+    "memoryKb": 2048,
+    "countSeconds": 1.0,
+    "lineSeconds": 0.3,
+    "memoryLine": "RAM check: {kb} KB",
+    "lines": [
+      "Fixture ROM v9.99",
+      "Disk ... none",
+      "Video ... found"
+    ],
+    "prompt": "A:\\>"
+  },
+  "sounds": {
+    "click": { "caption": "Clack" },
+    "beep.video": { "caption": "Three beeps, then a pause" },
+    "beep.ok": { "caption": "♪ weird music ♪" }
+  }
+}

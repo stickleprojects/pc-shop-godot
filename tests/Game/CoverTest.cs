@@ -9,6 +9,7 @@ using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
 using static PcShop.Tests.BenchPoints;
+using static PcShop.Tests.CoverHelpers;
 
 namespace PcShop.Tests;
 
@@ -17,12 +18,6 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class CoverTest
 {
-    private static readonly Vector3 Outward = new(0, 0, -1);
-
-    // Chosen, not derived: how far the pointer moves between two mouse events of a drag, in metres of slide, small
-    // enough that the cover follows each step.
-    private const double DragStepMetres = 0.03;
-
     // Chosen, not derived: how far the pointer moves in the first move of a drag on a locked cover, in pixels, enough to start the shake.
     private const float FirstMovePixels = 20;
 
@@ -31,9 +26,6 @@ public class CoverTest
 
     // Chosen, not derived: a slide that stops short of the end of the rails (the cover is not aside), in metres.
     private const double ShortSlideMetres = 0.2;
-
-    // Chosen, not derived: how far past the end of the rails a pull goes, in metres, so it counts as setting the cover aside.
-    private const double OverPullMetres = 0.5;
 
     // The cover follows the pointer to within this, in metres: the pointer moves in whole pixels.
     private const double FollowTolerance = 0.01;
@@ -58,43 +50,6 @@ public class CoverTest
     // Chosen, not derived: how far the turntable turns between the yaws the wall test tries, and how many samples it takes along the trip.
     private const int YawStepDegrees = 15;
     private const int TripSamples = 20;
-
-    private static CoverView CoverOf(ISceneRunner runner) => BenchOf(runner).CoverControl;
-
-    // The pointer's step, in frame pixels, for a slide of one metre along the rails at the cover's place now (as the eye sees them).
-    private static (Vector2 Direction, double PixelsPerMetre) RailsOnScreen(ISceneRunner runner)
-    {
-        var body = BenchOf(runner).CaseBody;
-        var camera = CameraOf(runner);
-        var origin = body.ToGlobal(Outward * (float)CoverOf(runner).State.Position);
-        var rails = body.GlobalBasis * Outward;
-        var a = camera.UnprojectPosition(origin);
-        var b = camera.UnprojectPosition(origin + (rails * RailProjection.RulerMetres));
-        return ((b - a).Normalized(), System.Math.Max((b - a).Length() / RailProjection.RulerMetres, RailProjection.MinPixelsPerMetre));
-    }
-
-    // Presses on the cover, moves the pointer as far as it takes to slide the cover by <metres> (back is positive), and lets go.
-    private static async Task DragCover(ISceneRunner runner, Vector2 pressAt, double metres)
-    {
-        runner.SimulateMouseMove(pressAt);
-        await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(TestFrames.SettleFrames);
-        runner.SimulateMouseButtonPress(MouseButton.Left);
-        await runner.AwaitInputProcessed();
-        var steps = (int)System.Math.Ceiling(System.Math.Abs(metres) / DragStepMetres);
-        var at = pressAt;
-        for (var i = 0; i < steps; i++)
-        {
-            var (direction, pixelsPerMetre) = RailsOnScreen(runner);
-            // steps is at least 1 inside the loop, so the division is safe
-            at += direction * (float)(pixelsPerMetre * metres / steps);
-            runner.SimulateMouseMove(at);
-            await runner.AwaitInputProcessed();
-        }
-
-        runner.SimulateMouseButtonRelease(MouseButton.Left);
-        await runner.AwaitInputProcessed();
-    }
 
     // Turns the case until the cover shows its length across the frame (the rails go sideways on screen), then returns a point on the cover.
     private static async Task<Vector2> ShowCover(ISceneRunner runner)
@@ -150,9 +105,6 @@ public class CoverTest
         AssertThat(cover.Trip.Running).IsTrue();
         return await AwaitTrip(runner);
     }
-
-    // A slide, from the closed cover, that goes beyond the end of the rails.
-    private static double PastTheEnd(CoverView cover) => cover.State.Travel + OverPullMetres;
 
     private static Transform3D BackgroundPoint(ISceneRunner runner) =>
         Nodes.Find<Node3D>(BenchOf(runner), ModelNames.ToGodotName("place.cover_background")).GlobalTransform;
