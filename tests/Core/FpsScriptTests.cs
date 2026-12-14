@@ -7,6 +7,9 @@ public class FpsScriptTests
 {
     // A mid-orbit step that is not the first, with a tilt that is not zero.
     private const int MidOrbit = 45;
+    // A window size the benchmark runs at, in pixels.
+    private static readonly Vector2I Window = new(1280, 960);
+
     private const float Epsilon = 1e-5f;
 
     [Fact]
@@ -67,7 +70,6 @@ public class FpsScriptTests
     [Fact]
     public void The_pointer_is_pressed_in_the_windows_bottom_left_corner()
     {
-        var window = new Vector2I(1280, 960);
-        Assert.Equal(new Vector2(FpsScript.CornerInsetPixels, window.Y - FpsScript.CornerInsetPixels), FpsScript.PressAt(window));
+        Assert.Equal(new Vector2(FpsScript.CornerInsetPixels, Window.Y - FpsScript.CornerInsetPixels), FpsScript.PressAt(Window));
     }
 }

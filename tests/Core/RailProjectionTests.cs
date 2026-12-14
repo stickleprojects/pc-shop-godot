@@ -5,12 +5,17 @@ namespace PcShop.Core.Tests;
 
 public class RailProjectionTests
 {
-    // A drag of ten pixels is a handy size, and a ruler 100 pixels long is 1000 pixels a metre: well above the floor.
+    // The drag is any size: what a drag moves the cover is computed from it.
     private const float DragPixels = 10;
-    private const float LongRulerPixels = 100;
 
-    // A ruler of one pixel is 10 pixels a metre: below the floor, so the floor applies.
-    private const float ShortRulerPixels = 1;
+    // How far each ruler is from the point where the pixels a metre meets its floor.
+    private const double FloorMargin = 2;
+
+    // A ruler whose pixels a metre is above the floor, so the ruler decides the scale.
+    private const float LongRulerPixels = (float)(RailProjection.MinPixelsPerMetre * RailProjection.RulerMetres * FloorMargin);
+
+    // A ruler whose pixels a metre is below the floor, so the floor decides the scale.
+    private const float ShortRulerPixels = (float)(RailProjection.MinPixelsPerMetre * RailProjection.RulerMetres / FloorMargin);
 
     // The result is a double from float inputs: close to the precision of a float.
     private const double Epsilon = 1e-6;

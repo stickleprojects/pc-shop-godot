@@ -1,0 +1,103 @@
+# Review rules
+
+The project's own rules for the automated review (`.sdlc/REVIEW.md`, pass 6 reads this file). They are the coding standards of change 0005: each one is checked by a tool where a tool can check it (the analyzer in `src/Analyzers`, `.editorconfig`, `make lint`), and by the review where none can. The engineer decides each finding unless it says otherwise.
+
+## Severity
+
+- **Important:** a breach of any rule below: a magic number, logic in `src/Game` that belongs in `src/Core`, a SOLID smell, a silent timeout or wait, an unchecked lookup, an unguarded division, a test value repeated instead of shared, a suppression nobody approved.
+- **Nit:** pure style or naming: a constant whose name is vague but whose reason is given, a comment that could be shorter, the order of members.
+
+## 1. Minimal code in `src/Game`
+
+`src/Game` wires nodes, input and drawing to `src/Core`. A decision, a state machine, or arithmetic beyond simple glue belongs in `src/Core`, with an xUnit test and no engine.
+
+- `src/Core` may use only Godot's value types (`Vector2`, `Vector2I`, `Vector3`, `Vector3I`, `Vector4`, `Basis`, `Quaternion`, `Transform2D`, `Transform3D`, `Aabb`, `Rect2`, `Rect2I`, `Plane`, `Color`, `Colors`, `Mathf`; PCS0005 and `GodotAllowlistTests` check it). Core code that takes or returns a position, direction, box or colour uses them, not loose floats.
+- Breach: Important.
+- Example. This is a decision in a node, so it moves to Core:
+
+  ```csharp
+  // src/Game/Hud.cs
+  var x = target.X > Width / 2 ? target.X - labelWidth : target.X; // which side the label goes on
+  ```
+
+  Right: `LabelPlacement.Place(target, labelSize, frame)` in `src/Core`, tested; the Hud passes the result to the label.
+
+## 2. No magic numbers
+
+Only `0`, `1` and `-1` appear unnamed. Every other number is a named constant whose name or a comment says why it is that value. PCS0001 flags the rest in every project (an error, so `make lint` and the build fail). Test-case arguments (`[TestCase(3, 4)]`, `[InlineData]`, `[DataRow]`) are test data, and pass.
+
+- A value used in one file is a `const` there. A value used by more than one test file is one shared constant in `tests/Game/Support/` (see Shared test constants). It moves to config only when a change needs it tunable.
+- Each new constant gives its reason, in its name or a comment. `const int Frames = 2;` with no reason is Important: say why 2. A reason given but a vague name is a Nit.
+- A constant's name and comment say what the value means, never the number itself, so a change of value never makes them wrong. `Tenths = 10`, `FourTenths = 4`, `EightMs = 0.008`, `TwoFrames = 2` and a comment such as "one 60 fps frame" or "0.6 s is half of 1.2 s" restate the number: Important. Name the role (`EarlyShare`, `MidTrip`, `SecondsPerFrame`), and compute an expected value from the constants it follows from, not as a second literal. Where the number is the meaning (the middle of a symmetric ease), name the meaning, not the fraction. Decided by Kieron, 14 Dec 2026, on PR #34.
+- No formulae disguised as constants. A constant holds an input that the code or test chooses; a value that follows from other values is computed from them where it is used. `FramesInWindow = 40`, `FullWindowFps = 80` and `FrameMsInWindow = 12.5`, each worked out by hand from the frame time and the window, are Important: keep the inputs, compute the rest (`var expectedFps = framesInWindow / FpsCounter.Interval;`), and use the production code's own constant rather than a copy of its value. Decided by Kieron, 14 Dec 2026, on PR #34.
+- **Naming a literal PCS0001 flags: decide what the number is before you name it.** Renaming it in place (`2` becomes `Two`, `0.016` becomes `FrameSeconds` with "one 60 fps frame") silences the rule and keeps the problem. Ask in this order:
+  1. *Is it the production code's value?* (a drag scale, a duration, a limit) Use the production constant, made `internal` or `public` if it has to be. A test that copies the value goes on passing after the code changes. Important.
+  2. *Does it follow from other values?* (an expected fps, a distance after a zoom, half the travel time) Compute it where it is used, from those values.
+  3. *Is it the test's free choice?* (a step, a drag, a sample time) Name its role, and where it matters, define it from what it must relate to: `Limit + Margin` for "just over the limit", `TravelSeconds * EarlyShare` for "early in the travel". It then stays on the right side when the limit changes.
+  4. *Is it a tolerance?* Use the shared one for its kind (`Tolerances`, `TestValues`), whose comment says why it is that size.
+- **A comment says why, never the sum.** A comment that repeats numbers from the code or does arithmetic ("6 along a 2-long direction is 3", "the box spans -1 to 1", "a ruler 100 pixels long is 1000 pixels a metre") goes stale when a value changes: say what the value is for, and let the code compute the rest. Important.
+- Example. Wrong: `await runner.SimulateFrames(2);`. Right: `await runner.SimulateFrames(TestFrames.SettleFrames);`, where `TestFrames.SettleFrames` says input is handled at the start of a frame and the node reacts in the next.
+
+## 3. SOLID, as named smells
+
+Raise one when you see it in the diff. Each is Important.
+
+- **Two reasons to change.** A class that parses and draws, or decides and renders. Example: `CoverView` working out the lift curve and also moving the node; the curve is `CoverSequence.Lift` in Core, the node only applies it.
+- **A `switch` on type.** `switch (node) { case Screw: ...; case Cover: ... }` where a method on each type, or data, would do. Adding a kind means editing the switch.
+- **An interface a caller half uses.** A caller that takes `IBench` for one method, so a test must fake ten. Take the one method, or a smaller interface.
+- **A subclass that refuses its base's contract.** An override that throws `NotSupportedException`, does nothing, or narrows what the base accepts. The type should not extend that base.
+- **A dependency made inside.** A class that calls `new` on its collaborator, or reaches a global, so the test cannot give it another.
+
+## 4. Fail loudly
+
+A failure names itself. Nothing carries on after something went wrong.
+
+- **Waits.** A wait ends in an exception that names what was waited for. Tests wait only through `Wait.Until(runner, done, timeout, what)` (`tests/Game/Support/Wait.cs`): never `AwaitMillis` in a polling loop, never a `for` doing a `while`'s job, never a timeout that just falls through. PCS0002 bans `AwaitMillis` outside `Wait.cs`. A wait waits for the event itself (the screw is counted, the shake has ended), not for a fixed time. Its timeout comes from the game's own duration through `TestTimings.Beyond(seconds)`, which adds the one shared `TestTimings.Slack`. A fixed wait stays only where there is nothing to observe, and is computed the same way.
+- **Lookups.** A test finds a node through `Nodes.Find<T>`, `Nodes.FindAll<T>` or `Nodes.InGroup<T>` (`tests/Game/Support/Nodes.cs`), which throw naming the node, the type and where they looked. `FindChild`, `GetNode` and `GetNodesInGroup` in a test are banned (PCS0003). The null-forgiving `!` on a lookup's result, and a cast of an unchecked lookup, are breaches too.
+- **Silent defaults.** A `catch` that swallows, a `?? default` that hides a missing required value, a result nobody checks. Report it where the failure would otherwise be invisible.
+
+## 5. Guarded division
+
+Every division whose divisor could be zero either handles the zero case, asserts it is not zero with a named reason, or has a comment saying why it cannot be zero. A divisor that is a named non-zero constant needs nothing. Breach: Important.
+
+- Example. Wrong: `var scale = expected / actual;`. Right: `AssertThat(actual).IsGreater(0.0).OverrideFailureMessage("the capture has no extent")` before it, or `actual > 0 ? expected / actual : 0`.
+
+## 6. Shared test constants
+
+A value that more than one test file uses (the camera drag distance, the frame-settle count, a comparison epsilon, a wait) is one named constant in `tests/Game/Support/`, in the class for its theme:
+
+- `TestFrames`: the frame size the tests capture at, the settle and capture frame counts.
+- `BenchPoints`: the empty-bench start point, the clamp-reaching drag, the zoom-limit presses.
+- `TestTimings`: only what the tests own: how often `Wait.Until` polls, the `Slack` for headless and CI frame jitter, and `Beyond(seconds)`.
+- `Tolerances`: the position epsilons and what counts as near black.
+
+A second definition of the same value, under another name or in another file, is Important. So is a copy of a value the game already holds: a production constant (a drag scale, a fall's duration) is used through that constant, and a setting (a hold time) is read from the settings the game reads, never copied into a test constant. Decided by Kieron, 14 Dec 2026. A value used by one file stays a `const` there.
+
+## 7. Suppressions
+
+None, unless the plan lists it with its reason and the product owner approves it. `#pragma warning disable`, `[SuppressMessage]` and a severity lowered in `.editorconfig` for first-party code are Important findings. The approved ones are CA1707, CA1861 and CA1822 under `[tests/**.cs]` (approved by Kieron, 14 Dec 2026).
+
+## 8. The guardrail habit
+
+When a review finds a pattern, its fix comes with a lint or analyzer rule where one is possible, so the next one fails the build instead of waiting for a reviewer. Say in the finding which rule would catch it. If none is possible, add the rule to this file.
+
+## The 13 comments of PR #15
+
+Every comment on PR #15 maps to a rule, a tool check or a review check.
+
+| Comment | Said | Covered by |
+|---|---|---|
+| `LidOffFramesTest.cs:110` | hard-coded 200, a `for` doing a `while`'s job, silent on timeout | Rule 4 (Waits): `Wait.Until`; PCS0001 for the 200; PCS0002 for `AwaitMillis` |
+| `CameraTest.cs:106` | a missing `BenchModel` would give a poor error | Rule 4 (Lookups): `Nodes.Find<T>`; PCS0003 |
+| `CameraTest.cs:107` | might this be null, and how would we know | Rule 4 (Lookups): no `!`; `Nodes.Find<T>` throws |
+| `CameraTest.cs:113` | the 400: config or const, and should other tests use it | Rule 2, Rule 6: `BenchPoints.ClampDrag` |
+| `CameraTest.cs:116` | the 2 frames | Rule 2, Rule 6: `TestFrames.SettleFrames` |
+| `CameraTest.cs:117` | the 32 | Rule 2: PCS0001; a named constant with its reason |
+| `CameraTest.cs:119` | suspicious magic numbers | Rule 2: PCS0001 |
+| `CameraTest.cs:128` | what avoids a divide by zero | Rule 5: guarded division |
+| `CoverTest.cs:88` | replace 200 with the wait helper | Rule 4 (Waits): `Wait.Until`; PCS0002 |
+| `CoverTest.cs:99` | magic number 2 | Rule 2, Rule 6: `TestFrames.SettleFrames`; PCS0001 |
+| `CoverTest.cs:220` and `CoverTest.cs:331` | the epsilons | Rule 6: `Tolerances`; PCS0001 |
+| `CoverTest.cs:345` | the 1.0 | Rule 2: PCS0001 (a named constant); `1.0` itself is exempt, so the review checks a real tuning value is not hiding as `1.0f` |
+
+That is 13 comments: `LidOffFramesTest.cs:110`, the six `CameraTest.cs` lines 106, 107, 113, 116, 117 and 119, the one at 128, and the five `CoverTest.cs` lines 88, 99, 220, 331 and 345.

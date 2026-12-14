@@ -13,7 +13,6 @@ public class CaseBoundsTests
     private static readonly Aabb Low = new(new Vector3(-1, 0.2f, -1), new Vector3(2, 0.2f, 2));
     private static readonly Aabb High = new(new Vector3(-1, 0.3f, -1), new Vector3(2, 0.5f, 2));
     private static readonly float MiddleOfCase = (Low.Position.Y + High.End.Y) / 2;
-    private const float Epsilon = 1e-6f;
 
     [Fact]
     public void The_centre_is_on_the_axis_half_way_between_the_lowest_and_highest_points()
@@ -21,7 +20,7 @@ public class CaseBoundsTests
         var centre = CaseBounds.Centre(Axis, new[] { Low, High });
         Assert.Equal(Axis.X, centre.X);
         Assert.Equal(Axis.Z, centre.Z);
-        Assert.Equal(MiddleOfCase, centre.Y, Epsilon);
+        Assert.Equal(MiddleOfCase, centre.Y, TestValues.Precision);
     }
 
     [Fact]
@@ -33,7 +32,7 @@ public class CaseBoundsTests
     [Fact]
     public void One_box_gives_the_middle_of_its_height()
     {
-        Assert.Equal(Low.Position.Y + (Low.Size.Y / 2), CaseBounds.Centre(Axis, new[] { Low }).Y, Epsilon);
+        Assert.Equal(Low.GetCenter().Y, CaseBounds.Centre(Axis, new[] { Low }).Y, TestValues.Precision);
     }
 
     [Fact]
@@ -53,8 +52,8 @@ public class CaseBoundsTests
     {
         var union = CaseBounds.Union(new[] { Low, High });
         Assert.NotNull(union);
-        Assert.Equal(Low.Position.Y, union!.Value.Position.Y, Epsilon);
-        Assert.Equal(High.End.Y, union.Value.End.Y, Epsilon);
+        Assert.Equal(Low.Position.Y, union!.Value.Position.Y, TestValues.Precision);
+        Assert.Equal(High.End.Y, union.Value.End.Y, TestValues.Precision);
     }
 
     [Fact]

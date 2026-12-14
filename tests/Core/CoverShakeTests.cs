@@ -5,8 +5,8 @@ namespace PcShop.Core.Tests;
 
 public class CoverShakeTests
 {
-    // A step that is a quarter of a wobble: the sine is at its peak there, so the offset is not zero.
-    private const double QuarterWobbleSeconds = 1 / (CoverShake.Hertz * 4);
+    // Where the first wobble peaks: the sine is at its extreme there, so the offset is not zero.
+    private const double PeakSeconds = 1 / (CoverShake.Hertz * 4);
 
     // The offset is a float: it only has to match to the precision of a metre measured in float.
     private const float FloatEpsilon = 1e-6f;
@@ -33,7 +33,7 @@ public class CoverShakeTests
     {
         var shake = new CoverShake();
         shake.Start();
-        shake.Advance(QuarterWobbleSeconds);
+        shake.Advance(PeakSeconds);
         var offset = shake.Offset;
         Assert.NotEqual(0f, offset.X);
         Assert.Equal(0f, offset.Y);
@@ -45,8 +45,8 @@ public class CoverShakeTests
     {
         var shake = new CoverShake();
         shake.Start();
-        shake.Advance(QuarterWobbleSeconds);
-        var fade = 1 - (QuarterWobbleSeconds / CoverShake.Seconds);
+        shake.Advance(PeakSeconds);
+        var fade = 1 - (PeakSeconds / CoverShake.Seconds);
         Assert.Equal((float)fade * CoverShake.Metres, shake.Offset.X, FloatEpsilon);
     }
 
@@ -64,7 +64,7 @@ public class CoverShakeTests
     public void Time_passing_with_no_shake_running_does_not_start_one()
     {
         var shake = new CoverShake();
-        shake.Advance(QuarterWobbleSeconds);
+        shake.Advance(PeakSeconds);
         Assert.False(shake.IsShaking);
     }
 
@@ -73,7 +73,7 @@ public class CoverShakeTests
     {
         var shake = new CoverShake();
         shake.Start();
-        shake.Advance(QuarterWobbleSeconds);
+        shake.Advance(PeakSeconds);
         shake.Start();
         Assert.Equal(Vector3.Zero, shake.Offset);
     }

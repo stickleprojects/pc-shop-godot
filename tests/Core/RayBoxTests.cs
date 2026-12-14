@@ -5,18 +5,22 @@ namespace PcShop.Core.Tests;
 
 public class RayBoxTests
 {
-    // The box spans -1 to 1 on every axis; rays start well outside it, or beside it by Aside.
-    private const float Half = 1;
-    private const float Back = 5;
-    private const float Aside = 3;
-    private const float JustOutside = 2;
+    // The box is centred on the origin, with this half size on every axis.
+    private const float BoxHalf = 1;
+
+    // Distances from the centre that are outside the box, as multiples of its half size so they stay outside if it
+    // changes: the nearest miss off a face, a start further to the side, and where the rays start behind it.
+    private const float JustOutside = BoxHalf * 2;
+    private const float Aside = BoxHalf * 3;
+    private const float Back = BoxHalf * 5;
 
     // A slanted ray from the centre, and a diagonal one that passes the x slab and the y slab in spans that do not overlap.
     private static readonly Vector3 Slanted = new(1, 2, 3);
     private static readonly Vector3 CornerOrigin = new(-3, 4, 0);
     private static readonly Vector3 CornerDirection = new(1, -3, 0);
 
-    private static readonly Aabb Box = new(new Vector3(-Half, -Half, -Half), new Vector3(Half, Half, Half) * JustOutside);
+    private static readonly Vector3 BoxCorner = new(BoxHalf, BoxHalf, BoxHalf);
+    private static readonly Aabb Box = new(-BoxCorner, BoxCorner + BoxCorner);
 
     // A ray along +z from (x, y, -Back): it meets the box when x and y are inside it.
     private static bool ShotAlongZ(float x, float y) => RayBox.Hits(new Vector3(x, y, -Back), Vector3.Back, Box);
@@ -61,12 +65,13 @@ public class RayBoxTests
         Assert.False(ShotAlongZ(JustOutside, 0));
     }
 
-    // Distances along a ray: the ray starts at the origin and runs along +z, its direction two metres long.
+    // Distances along a ray: the ray starts at the origin and runs along +z, its direction not one unit long, so the
+    // distance in direction lengths differs from the distance in metres.
     private const float DirectionLength = 2;
     private const float HitAt = 6;
     private const double Scale = 1000;
 
-    // 6 along a ray whose direction is 2 long is 3 direction lengths, and the scale is divided out; float arithmetic.
+    // The distance is computed in float and then divided by the scale: it matches the expected one to that precision.
     private const double DistanceEpsilon = 1e-9;
 
     [Fact]
