@@ -63,7 +63,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M3. Core: cover, picking and screwdriver logic
 
-- **Status:** done (pending the PR)
+- **Status:** done (75c7496, 14 Dec 2026, 376 tests: 225 Core, 66 analyzer, 85 in engine; Core 100% lines and 97.72% branches, analyzer 98.78% lines and 93.15% branches)
 - **Goal:** CoverView's decisions, lift and shake, PartPicker's countdown, hover and nearest hit (with the zero `LengthSquared` guard), and Screwdriver's state machine live in `src/Core` with xUnit tests and allowlisted Godot types; the Game classes only wire them.
 - **Plan steps:** 3 (CoverView, PartPicker, Screwdriver)
 - **Acceptance criteria:** AC13, AC14, AC24, AC29 (partial: these three)
