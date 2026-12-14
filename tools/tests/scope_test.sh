@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# What 0006-first-customer must not contain (AC16, AC17, AC18, AC19): greps the repo and fails, naming each hit.
+#   - no counter or walk-in scene in scenes/
+#   - no literal for the data's money, pay, price, prompt or beep patterns in src/Core and src/Game
+#     (the values are read from data/first_job.json, so changing the data moves this check too)
+#   - no deadline, reputation, damage, order or diagnostic identifier in src/Core and src/Game
+#     (an identifier is split into its words, so Borderless and OrderBy-free code pass; LINQ's OrderBy is allowed;
+#     src/Analyzers is the coding-standards analyzer and names Roslyn's Diagnostic freely)
+#   - no key event in tests/Game/FullLoopTest.cs (the loop is played with the mouse alone)
+#   - no real BIOS vendor name in the POST text of data/first_job.json
+# SCOPE_ROOT points the checks at another tree (tools/tests/run.sh probes them on a copy with one fault each).
+# Usage: tools/tests/scope_test.sh
+set -uo pipefail
+root="${SCOPE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+status=0
+fail() { echo "FAIL $1"; status=1; }
+
+# The C# of the game, one file per line of the list, comments removed (line and block comments are English prose, not code).
+game_files() { find "$root/src/Core" "$root/src/Game" -name '*.cs' -print 2>/dev/null | sort; }
+code_of() { # file -> the file's code with comments cut away, line numbers kept
+  sed -E 's://.*$::' "$1" | awk 'BEGIN{c=0} {line=$0; out=""; while (length(line)>0) { if (c) { i=index(line,"*/"); if (i==0) {line=""} else {line=substr(line,i+2); c=0} } else { i=index(line,"/*"); if (i==0) {out=out line; line=""} else {out=out substr(line,1,i-1); line=substr(line,i+2); c=1} } } print out }'
+}
+
+# 1. No counter or walk-in scene.
+hits="$(find "$root/scenes" -maxdepth 1 -type f 2>/dev/null | grep -iE 'counter|walk' || true)"
+[ -z "$hits" ] || fail "a counter or walk-in scene exists: $hits"
+
+# 2. No literal for the data's values.
+data="$root/data/first_job.json"
+values="$(python3 -I - "$data" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+for n in (d["money"]["start"], d["money"]["pay"], d["card"]["price"]):
+    print("number", n)
+print("text", d["post"]["prompt"])
+for p in d["beeps"]["patterns"].values():
+    print("pattern", p)
+PY
+)" || fail "cannot read the values from $data"
+while read -r kind value; do
+  [ -n "${kind:-}" ] || continue
+  while IFS= read -r file; do
+    case "$kind" in
+      number) found="$(code_of "$file" | grep -nwE -- "$value" || true)" ;;
+      text) found="$(code_of "$file" | grep -nF -- "${value%%\\*}" || true)" ;;
+      pattern) found="$(code_of "$file" | grep -nF -- "\"$value\"" || true)" ;;
+    esac
+    [ -z "$found" ] || fail "the data's $kind '$value' is a literal in ${file#"$root"/}: $(head -1 <<<"$found")"
+  done < <(game_files)
+done <<<"$values"
+
+# 3. No deadline, reputation, damage, order or diagnostic identifiers.
+words='^(deadline|deadlines|reputation|damage|damaged|damages|order|orders|diagnos.*)$'
+found="$(
+  while IFS= read -r file; do
+    code_of "$file" | sed -E 's/@?"([^"\\]|\\.)*"//g' | grep -oE '[A-Za-z_][A-Za-z0-9_]*' | sort -u | while read -r ident; do
+      if [ "$ident" = OrderBy ] || [ "$ident" = OrderByDescending ]; then continue; fi
+      for word in $(sed -E 's/([a-z0-9])([A-Z])/\1 \2/g; s/([A-Z]+)([A-Z][a-z])/\1 \2/g; s/_/ /g' <<<"$ident" | tr '[:upper:]' '[:lower:]'); do
+        if [[ "$word" =~ $words ]]; then echo "the identifier '$ident' in ${file#"$root"/} names out-of-scope code ('$word')"; fi
+      done
+    done
+  done < <(game_files)
+)"
+[ -z "$found" ] || fail "$found"
+
+# 4. No key event in the whole-loop test.
+loop="$root/tests/Game/FullLoopTest.cs"
+if [ -f "$loop" ]; then
+  ! grep -q 'InputEventKey' "$loop" || fail "tests/Game/FullLoopTest.cs mentions InputEventKey"
+else
+  fail "tests/Game/FullLoopTest.cs is missing"
+fi
+
+# 5. No real BIOS vendor name in the POST text.
+post="$(python3 -I - "$data" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1], encoding="utf-8"))["post"]
+print(p["memoryLine"]); print(*p["lines"], sep="\n"); print(p["prompt"])
+PY
+)"
+vendors='AMI|American Megatrends|Award|Phoenix|Quadtel|MR BIOS|Compaq|IBM|Dell|Acer|Olivetti'
+hit="$(grep -iwE -- "$vendors" <<<"$post" || true)"
+[ -z "$hit" ] || fail "a BIOS vendor name is in the POST text: $hit"
+
+[ "$status" -eq 0 ] && echo "PASS scope"
+exit "$status"
