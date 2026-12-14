@@ -10,6 +10,11 @@ include tools/godot/version.env
 GODOT ?= $(abspath .tools/godot/Godot_v$(GODOT_VERSION)_mono_linux_x86_64/Godot_v$(GODOT_VERSION)_mono_linux.x86_64)
 export GODOT_BIN := $(GODOT)
 
+# Every dotnet build here (ours, the GdUnit4Net runner's and Godot's) runs with MSBuild node reuse off.
+# Reused nodes outlive the build, about 8 per run; on a shared laptop with several worktrees they
+# piled up to 124 processes (~9.7 GB) and the OOM killer stopped other apps (14 Dec 2026).
+export MSBUILDDISABLENODEREUSE := 1
+
 # The GdUnit4Net runner writes its scene here; it is generated, never ours.
 FMT_EXCLUDE := gdunit4_testadapter_v5 .artifacts .tools
 CORE_TESTS := tests/Core/PcShop.Core.Tests.csproj
