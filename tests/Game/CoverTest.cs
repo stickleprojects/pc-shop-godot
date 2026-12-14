@@ -377,13 +377,36 @@ public class CoverTest
         var before = camera.View!.Distance;
         AssertThat(before).IsLess(camera.View.Limits.ZoomOut);
 
+        // The trip runs on real time while the drag takes frames, so on a loaded machine a leg can end before the
+        // drag does: what each leg looked like is recorded as the leg starts, not read after the drag.
+        var legs = new List<CoverLeg>();
+        Node? parentWhenEasingOut = null;
+        var atTravel = double.NaN;
+        cover.Trip.LegChanged += leg =>
+        {
+            legs.Add(leg);
+            if (leg == CoverLeg.EasingOut)
+            {
+                parentWhenEasingOut = cover.Cover.GetParent();
+            }
+            else if (leg == CoverLeg.Travelling)
+            {
+                atTravel = camera.View!.Distance;
+            }
+        };
+
         await DragCover(runner, at, PastTheEnd(cover));
         AssertThat(cover.State.IsAside).IsTrue();
-        AssertThat(cover.Trip.Running).IsTrue();
+        AssertThat(legs.Count).IsGreater(0);
+        AssertThat(legs[0]).IsEqual(CoverLeg.EasingOut);
         AssertThat(cover.Trip.ToBackground).IsTrue();
         // the cover is still on the turntable while the eye eases out
-        AssertThat(cover.Cover.GetParent()).IsEqual(BenchOf(runner).CaseBody);
-        var atTravel = await AwaitTrip(runner);
+        AssertThat(parentWhenEasingOut).IsEqual(BenchOf(runner).CaseBody);
+        await Wait.Until(runner, () => !cover.Trip.Running, CoverTripTimeout, "the cover's trip to end");
+        // out, then the cover, then back: each leg starts after the one before it
+        AssertThat(legs.IndexOf(CoverLeg.EasingOut)).IsEqual(0);
+        AssertThat(legs.IndexOf(CoverLeg.Travelling)).IsGreater(legs.IndexOf(CoverLeg.EasingOut));
+        AssertThat(legs.IndexOf(CoverLeg.EasingIn)).IsGreater(legs.IndexOf(CoverLeg.Travelling));
 
         // the eye was all the way out when the cover set off, and is back where the player had it
         AssertThat(atTravel).IsEqual(camera.View.Limits.ZoomOut);
