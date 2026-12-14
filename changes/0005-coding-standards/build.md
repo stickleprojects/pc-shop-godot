@@ -19,6 +19,8 @@ None.
 
 Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2026), and each builds and passes `make lint`.
 
+**Parallel schedule** (Kieron, 14 Dec 2026: "try to run these in parallel too"): M1 first, alone. Once M1 is green and pushed, M2, M3 and M5 are built at once, each on its own branch `build/0005-coding-standards-m<n>` in its own worktree, cut from M1's head and merged with `origin/main` once M1 lands. M4 starts once M3 is green, and M6 once M2 is green. M7 runs last. Merge order stays M1, M2 first (plan.md, Steps), then the rest as they go green. Each milestone branch edits only its own section of this file and adds its own session-log line.
+
 ### M1. The analyzer, all five rules
 
 - **Status:** todo
@@ -128,6 +130,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 - **PCS0005, the GodotSharp reference on PcShop.Core, `GodotAllowlistTests` (with its `OutsideAllowlist` fixture) and `godot_version_test.sh` are built in M1**, not under step 3/5 as plan.md places them; plan.md's step 1 says "PCS0001–PCS0004" though the Approach has five rules. Reason: the rule is cheapest to land before any Core code uses Godot types, and M3 needs it. Plan: Steps 1, 5. Decided by Kieron, 14 Dec 2026 ("approved, go with your recommendations"). Engineer decides: no (decided).
 - **No `make local-check` target:** each milestone's Done when runs `make lint`, `make test-tools`, `make validate` and `heavy make test`, plus `heavy make frames` where it touches `src/Game` or the frame suites; the last runs `heavy make check`, and every milestone PR runs `make check` in CI before merging. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+- **Milestones built in parallel** on their own branches (the Parallel schedule above), not one after another on `build/0005-coding-standards`. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 - **Step 3 split into M3 (CoverView, PartPicker, Screwdriver) and M4 (Hud, FpsBench, Bench, CameraRig, ScrewView, the remaining `src/` literals, PCS0001 on for `src/`)**: seven milestones instead of about six, for smaller PRs touching `src/Game` while 0006 builds game code. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 
 ## Flaky tests
