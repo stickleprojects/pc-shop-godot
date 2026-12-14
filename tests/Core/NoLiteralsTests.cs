@@ -15,10 +15,12 @@ namespace PcShop.Core.Tests;
 /// </summary>
 public class NoLiteralsTests
 {
-    // In a .glb, the JSON chunk's length is at byte 12 (after the 12-byte header), and its JSON starts at byte 20 (after
-    // the 4-byte length and 4-byte type).
-    private const int JsonLengthOffset = 12;
-    private const int JsonOffset = 20;
+    // In a .glb, a header comes first; the JSON chunk follows it, led by its length and its type, and then the JSON itself.
+    private const int HeaderBytes = 12;
+    private const int ChunkLengthBytes = 4;
+    private const int ChunkTypeBytes = 4;
+    private const int JsonLengthOffset = HeaderBytes;
+    private const int JsonOffset = HeaderBytes + ChunkLengthBytes + ChunkTypeBytes;
 
     // The case model: five view numbers, five screw points of three coordinates each. Screw coordinates are compared
     // to the decimal places the model stores them to, and the points must differ in at least some of their numbers.
@@ -28,14 +30,17 @@ public class NoLiteralsTests
     private const int CoordinatePlaces = 5;
     private const int FewestDistinctNumbers = 4;
 
+    // A move of the decimal point by one place: a number with a digit dropped is part of another, one with two added contains it.
+    private const double DigitShift = 10;
+
     // The literals the search test writes in its sample code (the view limits' numbers, as they are in the model),
     // and two that it must not find: 6 is only part of 60 and 1.6, and 160 only contains them.
-    private const double ElevationMax = 60;
-    private const double ZoomOut = 1.6;
-    private const double ZoomIn = 0.62;
-    private const double StartElevation = 22;
-    private const double PartOfAnother = 6;
-    private const double ContainsAnother = 160;
+    private const double ElevationMax = TestValues.CaseElevationMax;
+    private const double ZoomOut = TestValues.CaseZoomOut;
+    private const double ZoomIn = TestValues.CaseZoomIn;
+    private const double StartElevation = TestValues.CaseStartElevation;
+    private const double PartOfAnother = ElevationMax / DigitShift;
+    private const double ContainsAnother = ZoomOut * DigitShift * DigitShift;
 
     private static string RepoRoot()
     {
@@ -48,7 +53,7 @@ public class NoLiteralsTests
         return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
     }
 
-    // The JSON chunk of a .glb: a 12-byte header, then 4-byte length, 4-byte type, the JSON.
+    // The JSON chunk of a .glb.
     private static JsonDocument GlbJson(string path)
     {
         var bytes = File.ReadAllBytes(path);

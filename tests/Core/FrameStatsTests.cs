@@ -7,8 +7,6 @@ namespace PcShop.Core.Tests;
 
 public class FrameStatsTests
 {
-    private const double MillisecondsPerSecond = 1000;
-
     // How far past the bar's limits a run is, to be just outside them: in frames per second, and in milliseconds.
     private const double JustPastLimit = 0.1;
 
@@ -26,7 +24,7 @@ public class FrameStatsTests
     private static readonly double SlowAverageFrame = 1 / (FrameStats.MinimumAverageFps - JustPastLimit);
 
     // One frame just over the bar's slowest-frame limit.
-    private static readonly double OverLimitFrame = (FrameStats.MaximumFrameMs + JustPastLimit) / MillisecondsPerSecond;
+    private static readonly double OverLimitFrame = (FrameStats.MaximumFrameMs + JustPastLimit) / TestValues.MillisecondsPerSecond;
 
     // A long run of quick frames with one over-limit frame at a place inside it.
     private const int LongRun = 100;
@@ -42,7 +40,7 @@ public class FrameStatsTests
         var stats = FrameStats.Of(run);
         Assert.Equal(run.Length, stats.Frames);
         Assert.Equal(run.Length / run.Sum(), stats.AverageFps, TestValues.Precision);
-        Assert.Equal(run.Max() * MillisecondsPerSecond, stats.SlowestMs, TestValues.Precision);
+        Assert.Equal(run.Max() * TestValues.MillisecondsPerSecond, stats.SlowestMs, TestValues.Precision);
     }
 
     [Fact]

@@ -7,14 +7,22 @@ namespace PcShop.Core.Tests;
 
 public class ModelDataTests
 {
-    // The case model's view limits (docs/model-data.md): the highest elevation, the start elevation, and the zoom limits.
-    private const double ElevationMax = 60.0;
-    private const double StartElevation = 22.0;
-    private const double ZoomOut = 1.6;
-    private const double ZoomIn = 0.62;
+    // The case model's view limits (docs/model-data.md), which the tests share.
+    private const double ElevationMax = TestValues.CaseElevationMax;
+    private const double StartElevation = TestValues.CaseStartElevation;
+    private const double ZoomOut = TestValues.CaseZoomOut;
+    private const double ZoomIn = TestValues.CaseZoomIn;
 
-    // Another zoom-in limit, in the cases that are refused for something else: it is below ZoomOut, as the data needs.
-    private const double OtherZoomIn = 0.6;
+    // Half of a limit.
+    private const double Half = 0.5;
+
+    // Another zoom-in limit, in the cases that are refused for something else: below the zoom-out limit, as the data needs.
+    private const double OtherZoomIn = ZoomIn * Half;
+
+    // An elevation past straight up, and a step in degrees that puts one just outside a limit.
+    private const double BeyondVertical = 95;
+    private const double OutsideBy = 10;
+    private const double JustOutside = 1;
 
     // The case's cover travel, in metres.
     private const double CoverTravel = 0.42;
@@ -112,9 +120,9 @@ public class ModelDataTests
     }
 
     [Theory]
-    [InlineData(-1.0, 60.0, 22.0, 1.6, 0.6)]
-    [InlineData(0.0, 95.0, 22.0, 1.6, 0.6)]
-    [InlineData(70.0, 60.0, 65.0, 1.6, 0.6)]
+    [InlineData(-OutsideBy, ElevationMax, StartElevation, ZoomOut, OtherZoomIn)]
+    [InlineData(0.0, BeyondVertical, StartElevation, ZoomOut, OtherZoomIn)]
+    [InlineData(ElevationMax + OutsideBy, ElevationMax, ElevationMax + OutsideBy, ZoomOut, OtherZoomIn)]
     public void ParseView_bad_elevation_range_is_refused(double a, double b, double c, double d, double e)
     {
         var result = ModelData.ParseView(Extras("view.closed", new[] { a, b, c, d, e }));
@@ -123,8 +131,8 @@ public class ModelDataTests
     }
 
     [Theory]
-    [InlineData(-5.0)]
-    [InlineData(61.0)]
+    [InlineData(-JustOutside)]
+    [InlineData(ElevationMax + JustOutside)]
     public void ParseView_start_outside_range_is_refused(double start)
     {
         var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, ElevationMax, start, ZoomOut, OtherZoomIn }));
@@ -133,9 +141,9 @@ public class ModelDataTests
     }
 
     [Theory]
-    [InlineData(1.6, 0.0)]
-    [InlineData(0.6, 1.6)]
-    [InlineData(1.0, 1.0)]
+    [InlineData(ZoomOut, 0.0)]
+    [InlineData(ZoomIn, ZoomOut)]
+    [InlineData(ZoomOut, ZoomOut)]
     public void ParseView_bad_zoom_is_refused(double zoomOut, double zoomIn)
     {
         var result = ModelData.ParseView(Extras("view.closed", new[] { 0.0, ElevationMax, StartElevation, zoomOut, zoomIn }));
@@ -186,7 +194,7 @@ public class ModelDataTests
 
     [Theory]
     [InlineData(0.0)]
-    [InlineData(-0.4)]
+    [InlineData(-CoverTravel)]
     [InlineData("far")]
     [InlineData(double.NaN)]
     public void ParseCoverTravel_bad_value_is_refused(object bad)

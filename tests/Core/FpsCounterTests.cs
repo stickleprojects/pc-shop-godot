@@ -8,25 +8,24 @@ namespace PcShop.Core.Tests;
 
 public class FpsCounterTests
 {
-    private const double MillisecondsPerSecond = 1000;
-
     // A guard on the loops that add frames until a window ends: a counter that never ends one fails instead of hanging.
     private const int MaxFrames = 1000;
 
-    // A frame time that is a whole fraction of the window interval and exact in binary, so the frames of a window add up with no rounding.
-    private const double EvenFrameSeconds = 1.0 / 64;
+    // A frame time that is the window interval split into a number of frames that is a power of two, so it is exact in binary
+    // and the frames of a window add up with no rounding.
+    private const double FramesPerEvenWindow = 32;
+    private const double EvenFrameSeconds = FpsCounter.IntervalSeconds / FramesPerEvenWindow;
 
-    // One slow frame and one short one that together fill a window.
-    private const double SlowFrame = 0.4;
-    private const double ShortFrame = 0.1;
+    // One slow frame and one short one that together fill a window: the slow one takes most of it, the short one the rest.
+    private const double SlowShare = 0.8;
+    private const double SlowFrame = FpsCounter.IntervalSeconds * SlowShare;
+    private const double ShortFrame = FpsCounter.IntervalSeconds - SlowFrame;
 
-    // A little more time, to start the next window with.
-    private const double JustAfterWindow = 0.01;
-
-    // A frame rate that does not divide the window interval into a whole number of frames: a known rate (the bar's minimum)
-    // moved off it by an offset, which leaves the window a part of a frame over.
-    private const int RateOffset = 1;
-    private const int OddRate = (int)FrameStats.MinimumAverageFps + RateOffset;
+    // A frame rate that does not divide the window interval into a whole number of frames: the rate at which a whole number of
+    // frames fills the window, moved off it by an offset, which leaves the window a part of a frame over.
+    private const double WholeFramesPerWindow = 30;
+    private const double RateOffset = 1;
+    private const double OddRate = (WholeFramesPerWindow / FpsCounter.IntervalSeconds) + RateOffset;
 
     // What the counter's text says for a rate and a frame time: the rate rounded, the frame time to a tenth of a millisecond.
     private static string Shown(double fps, double frameMs)
@@ -67,8 +66,8 @@ public class FpsCounterTests
 
         // The window ended on the frame that reached the interval, so it holds that many frames of this length.
         Assert.Equal(frames / (frames * EvenFrameSeconds), counter.Fps, TestValues.Precision);
-        Assert.Equal(EvenFrameSeconds * MillisecondsPerSecond, counter.FrameMs, TestValues.Precision);
-        Assert.Equal(Shown(1 / EvenFrameSeconds, EvenFrameSeconds * MillisecondsPerSecond), counter.Text);
+        Assert.Equal(EvenFrameSeconds * TestValues.MillisecondsPerSecond, counter.FrameMs, TestValues.Precision);
+        Assert.Equal(Shown(1 / EvenFrameSeconds, EvenFrameSeconds * TestValues.MillisecondsPerSecond), counter.Text);
     }
 
     [Fact]
@@ -85,8 +84,8 @@ public class FpsCounterTests
         Assert.True(renewed);
         var averageFrameSeconds = window.Sum() / window.Length;
         Assert.Equal(1 / averageFrameSeconds, counter.Fps, TestValues.Precision);
-        Assert.Equal(averageFrameSeconds * MillisecondsPerSecond, counter.FrameMs, TestValues.Precision);
-        Assert.Equal(Shown(1 / averageFrameSeconds, averageFrameSeconds * MillisecondsPerSecond), counter.Text);
+        Assert.Equal(averageFrameSeconds * TestValues.MillisecondsPerSecond, counter.FrameMs, TestValues.Precision);
+        Assert.Equal(Shown(1 / averageFrameSeconds, averageFrameSeconds * TestValues.MillisecondsPerSecond), counter.Text);
     }
 
     [Fact]
@@ -94,7 +93,7 @@ public class FpsCounterTests
     {
         var counter = new FpsCounter();
         var firstWindow = new[] { FpsCounter.IntervalSeconds };
-        var secondWindow = new[] { JustAfterWindow, FpsCounter.IntervalSeconds };
+        var secondWindow = new[] { ShortFrame, FpsCounter.IntervalSeconds };
         counter.Add(firstWindow[0]);
         Assert.False(counter.Add(secondWindow[0]));
         // The reading stays that of the window that ended.
@@ -109,7 +108,7 @@ public class FpsCounterTests
         var counter = new FpsCounter();
         FillWindow(counter, 1.0 / OddRate);
 
-        Assert.Equal(Shown(OddRate, MillisecondsPerSecond / OddRate), counter.Text);
+        Assert.Equal(Shown(OddRate, TestValues.MillisecondsPerSecond / OddRate), counter.Text);
     }
 
     [Theory]
