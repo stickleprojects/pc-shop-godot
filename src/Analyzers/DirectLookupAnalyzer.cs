@@ -7,7 +7,9 @@ namespace PcShop.Analyzers;
 
 /// <summary>
 /// PCS0003: a scene lookup called directly in a test. A lookup that returns null leads to a <c>!</c> or a vague
-/// failure; <c>Nodes</c> throws, naming the node, its type and where it looked (R17, AC23).
+/// failure; <c>Nodes</c> throws, naming the node, its type and where it looked (R17, AC23). Covers the lookups in the
+/// <c>Godot</c> namespace and GdUnit4's scene-runner lookup, <c>ISceneRunner.FindChild</c> (the only node lookup on that
+/// interface in GdUnit4 api 5.1.0-rc7).
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
@@ -22,6 +24,10 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
 
     private static readonly ImmutableHashSet<string> Lookups = ImmutableHashSet.Create(
         "FindChild", "FindChildren", "GetNode", "GetNodeOrNull", "GetNodesInGroup");
+
+    private const string SceneRunnerType = "GdUnit4.ISceneRunner";
+
+    private const string SceneRunnerLookup = "FindChild";
 
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
@@ -46,7 +52,9 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeInvocation(OperationAnalysisContext context)
     {
         var method = ((IInvocationOperation)context.Operation).TargetMethod;
-        if (!Lookups.Contains(method.Name) || method.ContainingNamespace?.ToDisplayString() != "Godot")
+        var isGodotLookup = Lookups.Contains(method.Name) && method.ContainingNamespace?.ToDisplayString() == "Godot";
+        var isRunnerLookup = method.Name == SceneRunnerLookup && method.ContainingType?.ToDisplayString() == SceneRunnerType;
+        if (!isGodotLookup && !isRunnerLookup)
         {
             return;
         }
