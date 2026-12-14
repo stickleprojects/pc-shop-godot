@@ -149,4 +149,13 @@ public class NoLiteralsTests
         Assert.DoesNotMatch(LiteralOf(6), code);
         Assert.DoesNotMatch(LiteralOf(160), code);
     }
+
+    [Fact]
+    public void The_search_does_find_a_literal_on_a_line_after_a_path_string()
+    {
+        var code = WithoutCommentsAndStrings("var p = \"res://a/b.wav\";\nconst double A = 60;\nvar c = '\"'; var d = 22; var v = @\"x\"\"//y\"; var e = 0.62;");
+        Assert.Matches(LiteralOf(60), code);
+        Assert.Matches(LiteralOf(22), code);
+        Assert.Matches(LiteralOf(0.62), code);
+    }
 }
