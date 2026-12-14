@@ -64,15 +64,15 @@ public readonly record struct FrameStats(double AverageFps, double SlowestMs, in
             return 0;
         }
 
-        var slowest = frameSeconds.Max();
-        for (var i = 0; i < frameSeconds.Count; i++)
+        var slowestAt = 0;
+        for (var i = 1; i < frameSeconds.Count; i++)
         {
-            if (frameSeconds[i] == slowest)
+            if (frameSeconds[i] > frameSeconds[slowestAt])
             {
-                return i + 1;
+                slowestAt = i;
             }
         }
 
-        return 0;
+        return slowestAt + 1;
     }
 }
