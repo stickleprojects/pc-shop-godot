@@ -5,7 +5,7 @@ namespace PcShop.Core.Tests;
 
 public class LookSettingsTests
 {
-    // A number of colour levels inside the allowed range of 2 to 256, and another one.
+    // A number of colour levels inside the allowed range, and another one.
     private const long Levels = 8;
     private const long FewerLevels = 4;
 
