@@ -34,7 +34,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0002-aws-runner-tooling](../changes/0002-aws-runner-tooling/) | CI tooling: a pinned Godot version and checksum, and an apt step that skips when the packages are present | ✅ done |
 | [0005-coding-standards](../changes/0005-coding-standards/) | Coding standards, enforced by analyzers and the Claude review | planned |
 
-## M2: The first customer · `draft`
+## M2: The first customer · `agreed`
 
 **Goal:** a thin version of the whole shop loop can be played from start to finish: take a job, find the fault, fix it, hand the machine back and get paid. It comes straight after M1 so the game is a game early, and every later milestone deepens a loop that already works, instead of building layers no one can play yet.
 
@@ -44,14 +44,19 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Open the case, pull the faulty part and fit a working one from stock. Only what this one fault needs: the full inside of the machine is M3.
 - Power on again: it boots. Hand back, and the money goes up.
 - Deliberately thin: no deadlines, reputation, damage or ordering in parts yet.
+- The fault is a dead ISA VGA card in the bench case, dressed as a 386 AT. Failure shows on a monitor on the bench with a beep code, also captioned. The job is one ticket on a 2D panel, and the working card comes from a stock panel at a cost ([adjustment 0005](roadmap/adjustments/0005-agree-m2-scope.md)).
 
 **Exit criteria**
-<!-- To be agreed before the milestone is. -->
+- [ ] The whole loop can be played from accepting the ticket to being paid, with no developer keys: power on fails, the card is swapped, power on boots, the machine is handed back and the money goes up.
+- [ ] The fault lives in the Core machine model: a dead card fails POST with its beep code, and a working card boots, every time.
+- [ ] A machine that doesn't boot can't be handed back, and a card can't be pulled or fitted with the power on; each refusal shows its reason.
+- [ ] A first-time player finishes the loop in under 5 minutes (a playtest).
 
 ### Changes
 
 | Change | Summary | Status |
 |---|---|---|
+| [0006-first-customer](../changes/0006-first-customer/) | The first customer: a thin shop loop from job to payment | planned |
 
 ## M3: Inside the machine · `draft`
 
