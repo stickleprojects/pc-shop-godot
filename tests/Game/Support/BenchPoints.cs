@@ -5,7 +5,7 @@ using PcShop.Game;
 
 namespace PcShop.Tests;
 
-/// <summary>Where and how far the tests move the mouse, and how hard they zoom, on the main scene's bench.</summary>
+/// <summary>Where and how far the tests move the mouse, and how hard they zoom, on the main scene's bench, and what the bench has on it.</summary>
 internal static class BenchPoints
 {
     // Chosen, not derived: how far in from the frame's corner the empty-bench point sits, so it is inside the frame.
@@ -17,6 +17,12 @@ internal static class BenchPoints
 
     // The extra press that makes up for the rounding of the count that is just enough.
     private const int SparePress = 1;
+
+    /// <summary>How many screws the case has: one at each screw point of the case model.</summary>
+    public const int ScrewsOnCase = 5;
+
+    /// <summary>The share of a full hold that leaves a screw still in the case: a screw held this long is part way out, not out.</summary>
+    public const double PartialHoldShare = 0.5;
 
     /// <summary>
     /// A point in the frame, in pixels, that is empty bench in every view the tests use: the bottom-left corner,

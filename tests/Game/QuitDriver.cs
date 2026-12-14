@@ -13,6 +13,9 @@ public partial class QuitDriver : Node
     private const int FramesBeforeEsc = 10;
     private const int FramesBeforeQuit = 10;
 
+    // The process's exit code when the menu did not open, so the test can tell that failure from a clean quit (0).
+    private const int MenuNotOpenExitCode = 2;
+
     private Node? _main;
     private int _frames;
 
@@ -32,12 +35,12 @@ public partial class QuitDriver : Node
         }
         else if (_frames == FramesBeforeEsc + FramesBeforeQuit)
         {
-            var quit = (Button)_main!.FindChild("Quit", true, false)!;
+            var quit = Nodes.Find<Button>(_main!, "Quit");
             // The button must be showing: the menu really opened on Esc.
             if (!quit.IsVisibleInTree())
             {
                 GD.PrintErr("QuitDriver: the Quit button is not visible, so Esc did not open the menu");
-                GetTree().Quit(2);
+                GetTree().Quit(MenuNotOpenExitCode);
                 return;
             }
 

@@ -14,30 +14,36 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class ToolbarTest
 {
+    // Chosen, not derived: how far from the frame's edge the corner bars may start, in pixels, and the most of the
+    // frame the tool bar may take up in a corner.
+    private const float EdgeMargin = 32;
+    private const float ToolbarMaxWidth = 320;
+    private const float ToolbarMaxHeight = 120;
+
     private static Button ScrewdriverOf(ISceneRunner runner) => HudOf(runner).Toolbar.ScrewdriverButton;
 
     private static async Task MoveTo(ISceneRunner runner, Vector2 at)
     {
         runner.SimulateMouseMove(at);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
     [TestCase]
     public async Task The_tool_bar_is_at_the_top_left_with_a_screwdriver_button()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bar = HudOf(runner).Toolbar;
         var button = ScrewdriverOf(runner);
         AssertThat(bar.IsVisibleInTree()).IsTrue();
         AssertThat(button.IsVisibleInTree()).IsTrue();
         AssertThat(button.Text).IsEqual("Screwdriver");
         var rect = bar.GetGlobalRect();
-        AssertThat(rect.Position.X).IsLess(32f);
-        AssertThat(rect.Position.Y).IsLess(32f);
-        AssertThat(rect.End.X).IsLess(320f);
-        AssertThat(rect.End.Y).IsLess(120f);
+        AssertThat(rect.Position.X).IsLess(EdgeMargin);
+        AssertThat(rect.Position.Y).IsLess(EdgeMargin);
+        AssertThat(rect.End.X).IsLess(ToolbarMaxWidth);
+        AssertThat(rect.End.Y).IsLess(ToolbarMaxHeight);
         AssertThat(bar.State.Selected).IsEqual(Tool.None);
     }
 
@@ -45,7 +51,7 @@ public class ToolbarTest
     public async Task Clicking_the_screwdriver_chooses_it_and_clicking_again_puts_it_back()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bar = HudOf(runner).Toolbar;
         await Click(runner, ScrewdriverOf(runner));
         AssertThat(bar.State.Selected).IsEqual(Tool.Screwdriver);
@@ -59,7 +65,7 @@ public class ToolbarTest
     public async Task With_the_screwdriver_a_screw_is_highlighted_and_the_case_body_is_not()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         await Click(runner, ScrewdriverOf(runner));
         var camera = CameraOf(runner);
         var picker = PickerOf(runner);
@@ -67,15 +73,15 @@ public class ToolbarTest
         // a screw, from whichever side it is on
         Vector2? onScrew = null;
         Node3D? screw = null;
-        for (var turn = 0; turn < 4 && onScrew is null; turn++)
+        for (var turn = 0; turn < SidesOfCase && onScrew is null; turn++)
         {
-            foreach (Node3D candidate in runner.Scene().GetTree().GetNodesInGroup(Bench.ScrewGroup))
+            foreach (var candidate in Nodes.InGroup<Node3D>(runner.Scene(), Bench.ScrewGroup))
             {
                 foreach (var centre in TriangleCentres(candidate))
                 {
                     var at = camera.UnprojectPosition(centre);
-                    if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < 640 && at.Y < 480
-                        && !HudOf(runner).Toolbar.GetGlobalRect().Grow(8).HasPoint(at)
+                    if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < TestFrames.Width && at.Y < TestFrames.Height
+                        && !HudOf(runner).Toolbar.GetGlobalRect().Grow(ToolbarClearance).HasPoint(at)
                         && picker.PickAt(at, out var label) is not null && label == "Screw")
                     {
                         onScrew = at;
@@ -92,7 +98,7 @@ public class ToolbarTest
 
             if (onScrew is null)
             {
-                await TurnBy(runner, 90);
+                await TurnBy(runner, SideTurnDegrees);
             }
         }
 
@@ -100,9 +106,9 @@ public class ToolbarTest
         await MoveTo(runner, onScrew!.Value);
         AssertThat(picker.HoveredLabel).IsEqual("Screw");
         AssertThat(picker.HoveredPart is not null && (screw!.IsAncestorOf(picker.HoveredPart) || picker.HoveredPart == screw)).IsTrue();
-        foreach (var node in picker.HoveredPart!.FindChildren("*", "MeshInstance3D", true, false))
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(picker.HoveredPart!, "*", atLeast: 0))
         {
-            AssertThat(((MeshInstance3D)node).MaterialOverlay is not null).IsTrue();
+            AssertThat(mesh.MaterialOverlay is not null).IsTrue();
         }
 
         // the case body: a point on its mesh where nothing named is flush with it
@@ -111,8 +117,8 @@ public class ToolbarTest
         foreach (var centre in TriangleCentres(body))
         {
             var at = camera.UnprojectPosition(centre);
-            if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < 640 && at.Y < 480
-                && !HudOf(runner).Toolbar.GetGlobalRect().Grow(8).HasPoint(at)
+            if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < TestFrames.Width && at.Y < TestFrames.Height
+                && !HudOf(runner).Toolbar.GetGlobalRect().Grow(ToolbarClearance).HasPoint(at)
                 && picker.PickAt(at, out var label) is null && label is null)
             {
                 onBody = at;
@@ -123,9 +129,9 @@ public class ToolbarTest
         AssertThat(onBody is not null).IsTrue();
         await MoveTo(runner, onBody!.Value);
         AssertThat(picker.HoveredPart).IsNull();
-        foreach (var node in runner.Scene().FindChildren("*", "MeshInstance3D", true, false))
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(runner.Scene(), "*", atLeast: 0))
         {
-            AssertThat(((MeshInstance3D)node).MaterialOverlay).IsNull();
+            AssertThat(mesh.MaterialOverlay).IsNull();
         }
     }
 
@@ -133,35 +139,35 @@ public class ToolbarTest
     public async Task Tray()
     {
         var runner = ISceneRunner.Load(MainScene);
-        await runner.SimulateFrames(3);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         var tray = HudOf(runner).Tray;
         AssertThat(tray.IsVisibleInTree()).IsTrue();
         var rect = tray.GetGlobalRect();
-        AssertThat(rect.End.X).IsGreater(640f - 32f);
-        AssertThat(rect.End.Y).IsGreater(480f - 32f);
-        AssertThat(rect.Position.X).IsGreater(320f);
-        AssertThat(rect.Position.Y).IsGreater(240f);
-        AssertThat(rect.End.X).IsLessEqual(640f);
-        AssertThat(rect.End.Y).IsLessEqual(480f);
+        AssertThat(rect.End.X).IsGreater(TestFrames.Width - EdgeMargin);
+        AssertThat(rect.End.Y).IsGreater(TestFrames.Height - EdgeMargin);
+        AssertThat(rect.Position.X).IsGreater(TestFrames.Width * TestFrames.FarSideFrom);
+        AssertThat(rect.Position.Y).IsGreater(TestFrames.Height * TestFrames.FarSideFrom);
+        AssertThat(rect.End.X).IsLessEqual(TestFrames.Width);
+        AssertThat(rect.End.Y).IsLessEqual(TestFrames.Height);
         AssertThat(tray.Text.Text).IsEqual("Tray: 0");
 
-        // the count follows the screws that are out: 0 to 5 (the case has five)
+        // the count follows the screws that are out, from none to all of them
         var screws = Screws(runner);
-        AssertThat(screws.Count).IsEqual(5);
+        AssertThat(screws.Count).IsEqual(BenchPoints.ScrewsOnCase);
         var seen = new System.Collections.Generic.List<string> { tray.Text.Text };
         foreach (var screw in screws)
         {
-            var view = ScrewView.Of(screw)!;
-            view.State.Hold(2.0);
+            var view = Nodes.ScrewViewOf(screw);
+            view.State.Hold(ScrewState.MaxHoldSeconds);
             view.Apply();
-            await runner.AwaitMillis(600);
+            var taken = screws.Count(s => Nodes.ScrewViewOf(s).State.IsOut);
+            await Wait.Until(runner, () => tray.Tray.Count == taken, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "the screw to land in the tray");
             seen.Add(tray.Text.Text);
-            AssertThat(tray.Tray.Count).IsEqual(screws.Count(s => ScrewView.Of(s)!.State.IsOut));
         }
 
-        AssertThat(string.Join(",", seen)).IsEqual("Tray: 0,Tray: 1,Tray: 2,Tray: 3,Tray: 4,Tray: 5");
-        // a sixth would not fit
+        AssertThat(string.Join(",", seen)).IsEqual(string.Join(",", Enumerable.Range(0, screws.Count + 1).Select(n => $"Tray: {n}")));
+        // one more would not fit
         AssertThat(tray.Tray.Add()).IsFalse();
-        AssertThat(tray.Text.Text).IsEqual("Tray: 5");
+        AssertThat(tray.Text.Text).IsEqual($"Tray: {screws.Count}");
     }
 }

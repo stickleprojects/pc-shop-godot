@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using GdUnit4;
 using Godot;
 using PcShop.Core;
@@ -16,10 +14,33 @@ public class ModelsTest
 {
     private const string CasePath = "res://assets/models/case_at_desktop.glb";
 
+    // What the models were authored with (in assets/models/models.blend), which the imported files must still carry.
+    // These are the test's expectations of the model files, not copies of a game value (the game reads them from the
+    // models): docs/model-data.md lists the first two as "Today" values.
+    // The case's highest eye elevation, in degrees.
+    private const double CaseElevationMax = 60.0;
+
+    // How far the cover slides off its rails, in metres.
+    private const double CoverTravelMetres = 0.42;
+
+    // The screw's length along its axis (head and shank), in metres: it is not a head alone.
+    private const float ScrewLengthMin = 0.010f;
+    private const float ScrewLengthMax = 0.013f;
+
+    // A threaded shank is many facets: a plain cylinder would be far fewer.
+    private const int ScrewMinTriangles = 200;
+
+    // The base's top face, measured up from the bench, in metres: a ray that hits a foot's top instead hits lower than this.
+    private const float BaseTopMin = 0.03f;
+
+    // Where the test shoots rays down at the base from, as offsets from the case's middle along x and z, in metres.
+    private static readonly float[] RayXs = { -0.15f, 0f, 0.15f };
+    private static readonly float[] RayZs = { -0.1f, 0f, 0.1f };
+
     private static List<string> NamesIn(Node scene)
     {
         var names = new List<string>();
-        foreach (var node in scene.FindChildren("*", "", true, false))
+        foreach (var node in Nodes.FindAll<Node>(scene, "*", atLeast: 0))
         {
             names.Add(node.Name.ToString());
         }
@@ -27,12 +48,12 @@ public class ModelsTest
     }
 
     [TestCase]
-    public void Case_has_five_screw_points()
+    public void Case_has_a_point_for_each_screw()
     {
         var caseScene = GD.Load<PackedScene>(CasePath).Instantiate();
         var screws = NamesIn(caseScene).FindAll(n => n.StartsWith("screw", System.StringComparison.Ordinal));
         caseScene.Free();
-        AssertThat(screws.Count).IsEqual(5);
+        AssertThat(screws.Count).IsEqual(BenchPoints.ScrewsOnCase);
     }
 
     [TestCase]
@@ -61,7 +82,7 @@ public class ModelsTest
         var caseScene = GD.Load<PackedScene>(CasePath).Instantiate();
         var names = NamesIn(caseScene);
         caseScene.Free();
-        for (var n = 1; n <= 5; n++)
+        for (var n = 1; n <= BenchPoints.ScrewsOnCase; n++)
         {
             AssertThat(names.Contains(ModelNames.ToGodotName($"screw.M3.0{n}"))).IsTrue();
         }
@@ -70,12 +91,12 @@ public class ModelsTest
     private static Node Load(string path) => GD.Load<PackedScene>(path).Instantiate();
 
     // The model's own (Blender root) node: Godot puts it under the scene's root node.
-    private static Node RootNode(Node scene, string name) => scene.FindChild(name, true, false)!;
+    private static Node RootNode(Node scene, string name) => Nodes.Find<Node>(scene, name);
 
     private static Dictionary<string, string> LabelsIn(Node scene)
     {
         var labels = new Dictionary<string, string>();
-        foreach (var node in scene.FindChildren("*", "", true, false))
+        foreach (var node in Nodes.FindAll<Node>(scene, "*", atLeast: 0))
         {
             var extras = ModelExtras.Of(node);
             if (extras.ContainsKey(ModelData.LabelKey))
@@ -126,7 +147,7 @@ public class ModelsTest
         var caseScene = Load(CasePath);
         foreach (var name in LabelsIn(caseScene).Keys)
         {
-            AssertThat(caseScene.FindChild(name, true, false) is MeshInstance3D).IsTrue();
+            AssertThat(Nodes.Find<MeshInstance3D>(caseScene, name)).IsNotNull();
         }
 
         caseScene.Free();
@@ -139,7 +160,7 @@ public class ModelsTest
         var result = ModelData.ParseView(ModelExtras.Of(RootNode(caseScene, "case_at_desktop")));
         caseScene.Free();
         AssertThat(result.IsValid).IsTrue();
-        AssertThat(result.Value.ElevationMax).IsEqual(60.0);
+        AssertThat(result.Value.ElevationMax).IsEqual(CaseElevationMax);
     }
 
     [TestCase]
@@ -149,7 +170,7 @@ public class ModelsTest
         var coverExtras = ModelExtras.Of(RootNode(cover, "cover"));
         cover.Free();
         AssertThat(ModelData.ParseLabel(coverExtras).Value).IsEqual("Cover");
-        AssertThat(ModelData.ParseCoverTravel(coverExtras).Value).IsEqual(0.42);
+        AssertThat(ModelData.ParseCoverTravel(coverExtras).Value).IsEqual(CoverTravelMetres);
 
         var screw = Load("res://assets/models/screw_m3.glb");
         var screwExtras = ModelExtras.Of(RootNode(screw, "screw_m3"));
@@ -160,22 +181,22 @@ public class ModelsTest
     [TestCase]
     public void Screw_has_a_threaded_shank_behind_its_head()
     {
-        // Playtest 14 Dec 2026: the screw had only a head. Its axis (Blender +Y) is Godot -Z: the head is 3 mm
-        // thick, and the M3 shank runs about 8 mm behind it, as a core cylinder and a helical ridge.
+        // Playtest 14 Dec 2026: the screw had only a head. Its axis (Blender +Y) is Godot -Z: the shank runs behind
+        // the head, as a core cylinder and a helical ridge.
         var screw = Load("res://assets/models/screw_m3.glb");
-        var meshes = screw.FindChildren("*", "MeshInstance3D", true, false);
+        var meshes = Nodes.FindAll<MeshInstance3D>(screw, "*");
         var box = default(Aabb);
         var triangles = 0;
-        foreach (MeshInstance3D mesh in meshes)
+        foreach (var mesh in meshes)
         {
             box = box.Size == Vector3.Zero ? mesh.GetAabb() : box.Merge(mesh.GetAabb());
-            triangles += mesh.Mesh.GetFaces().Length / 3;
+            triangles += mesh.Mesh.GetFaces().Length / BenchHelpers.VerticesPerTriangle;
         }
 
         screw.Free();
-        AssertThat(box.Size.Z).IsGreater(0.010f);
-        AssertThat(box.Size.Z).IsLess(0.013f);
-        AssertThat(triangles).IsGreater(200);
+        AssertThat(box.Size.Z).IsGreater(ScrewLengthMin);
+        AssertThat(box.Size.Z).IsLess(ScrewLengthMax);
+        AssertThat(triangles).IsGreater(ScrewMinTriangles);
     }
 
     [TestCase]
@@ -183,14 +204,14 @@ public class ModelsTest
     {
         // Playtest 14 Dec 2026: the base's top face was left out, so from above (cover off) the base was hollow:
         // the bench and the insides of the feet showed through as black insets. A ray from above, straight
-        // down over the base, must hit the base's top (37 mm up), not a foot's top (12 mm) or nothing.
+        // down over the base, must hit the base's top, not a foot's top or nothing.
         var scene = Load(CasePath);
         var body = (MeshInstance3D)RootNode(scene, "case_at_desktop");
         var triangles = body.Mesh.GenerateTriangleMesh();
         var lowest = float.MaxValue;
-        foreach (var x in new[] { -0.15f, 0f, 0.15f })
+        foreach (var x in RayXs)
         {
-            foreach (var z in new[] { -0.1f, 0f, 0.1f })
+            foreach (var z in RayZs)
             {
                 var hit = triangles.IntersectRay(new Vector3(x, 1f, z), Vector3.Down);
                 lowest = Mathf.Min(lowest, hit.TryGetValue("position", out var p) ? ((Vector3)p).Y : -1f);
@@ -198,7 +219,7 @@ public class ModelsTest
         }
 
         scene.Free();
-        AssertThat(lowest).IsGreater(0.03f);
+        AssertThat(lowest).IsGreater(BaseTopMin);
     }
 
     [TestCase]
@@ -206,8 +227,8 @@ public class ModelsTest
     {
         var bench = Load("res://assets/models/bench.glb");
         var names = NamesIn(bench);
-        var place = bench.FindChild(ModelNames.ToGodotName("place.cover_background"), true, false) as Node3D;
-        var backdrop = bench.FindChild("backdrop", true, false);
+        var place = Nodes.Find<Node3D>(bench, ModelNames.ToGodotName("place.cover_background"));
+        var backdrop = Nodes.Find<Node>(bench, "backdrop");
         bench.Free();
         AssertThat(names.Contains("place_cover_background")).IsTrue();
         AssertThat(place).IsNotNull();
@@ -228,12 +249,9 @@ public class ModelsTest
         }
     }
 
-    // A .glb is a 12-byte header, then a JSON chunk (4-byte length, 4-byte type, the JSON).
     private static int ImageCount(string path)
     {
-        var bytes = Godot.FileAccess.GetFileAsBytes(path);
-        var length = (int)BitConverter.ToUInt32(bytes, 12);
-        using var json = JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, 20, length));
+        using var json = ModelFiles.ReadJson(path);
         return json.RootElement.TryGetProperty("images", out var images) ? images.GetArrayLength() : 0;
     }
 }

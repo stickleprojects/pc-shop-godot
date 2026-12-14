@@ -121,7 +121,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M6. tests/Game outside Frames
 
-- **Status:** todo
+- **Status:** done (be41f48, 14 Dec 2026, 392 tests: 225 Core, 71 analyzer, 96 in engine; Core 100% lines and 97.72% branches, analyzer 98.79% lines and 92.76% branches)
 - **Goal:** CameraTest (8 PR #15 comments) and CoverTest (4) first, then the other suites: lookups through `Nodes`, literals named or shared from `Support/`, waits through `Wait.Until`, no `!` on a lookup, the CameraTest division guarded; PCS0001–PCS0003 on for `tests/Game` outside Frames.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC11, AC11a, AC22, AC23, AC24, AC25 (partial: outside Frames), AC12 (partial)
@@ -129,9 +129,17 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 - **Done when:**
   - `make lint`, `make test-tools`, `make validate`
   - `heavy make test`; `make test-game FILTER=CameraTest`; `make test-game FILTER=CoverTest`
-  - `grep -rnE '(FindChild|FindChildren|GetNode\w*|GetNodesInGroup)\([^)]*\)!' tests` finds nothing
+  - `grep -rnE '(FindChild|FindChildren|GetNode\w*|GetNodesInGroup|ScrewView\.(Of|OfHole))\([^)]*\)!' tests` finds nothing, and PCS0003 (which now also flags `!` after any call returning a nullable `Godot.Node` type) passes in `make lint`
   - the PR's CI passes, then the PR merges
 - **Notes:**
+  - Built on `build/0005-coding-standards-m6`, in one commit per suite (CameraTest first, then CoverTest with `BenchHelpers`, then the rest). `.editorconfig` now holds only the `[src/**.cs]` PCS0001 line and a `[tests/Game/Frames/**.cs]` section for PCS0001 to PCS0003; M7 removes both. Done when, run on the branch merged with main (M2, M3 and M5 in): `make lint`, `make validate`, `heavy make test-tools` (probe included), `heavy make test`, `make test-game FILTER=CameraTest` (7) and `FILTER=CoverTest` (17), and `heavy make frames` (26, as `BenchHelpers`, `TestFrames` and `Tolerances` are shared with the frame suites) all pass; the `)!` grep finds nothing. The PR's CI is for the orchestrator.
+  - Shared values added to `Support/`: `BenchPoints.ScrewsOnCase` and `PartialHoldShare`; `TestFrames.LowestMultiple` and `FarSideFrom`; `Tolerances.FacingDegrees`, `Moved` and `MinGlyphHeight`; `BenchHelpers.SidesOfCase`, `SideTurnDegrees`, `CircleDegrees`, `VerticesPerTriangle`, `ToolbarClearance` and `PassHold` (a fixed wait for one hold's time, through `Wait.Until`, for where nothing can be observed); `ModelFiles.ReadJson` (the .glb JSON chunk, used by ModelsTest and ScrewsTest). For M7: `Frames/LabelTest.MinimumGlyphHeight` (8) should become `Tolerances.MinGlyphHeight`, and any frame test with a toolbar clearance, side turn or screw count of its own should use these.
+  - CameraTest: the eight PR #15 comments are handled (`Nodes.Find` for BenchModel and the lights, `ClampDrag(limits)` and `ZoomLimitPresses(limits)` for the 400 and the 200 presses, `TestFrames.SettleFrames`, the frame border sampled from `TestFrames.Width` and `Height`, the division commented as safe because rays heading away are skipped). CoverTest: the waits are `Wait.Until` on the tray count, the shake (`CoverShake.Seconds`) and the screw's winding; the drags go past the end of the rails by `Travel + OverPullMetres`. ScrewsTest and ToolbarTest wait for the screw's own progress and landing (`ScrewDrop.DefaultSeconds`, `Bench.HoldSeconds()`) instead of fixed milliseconds.
+  - No `src/` file changed. `CameraRig`'s private zoom-per-pixel scale is not used: the right-drag tests use a drag long enough to reach the limit as a free choice.
+  - The cover trip test's flake (see Flaky tests) was fixed in this milestone; it passed 5 of 5 runs on its own with four busy loops running at the same time.
+  - Copies of production values removed (14 Dec 2026, review-rules rules 2 and 6): `CoverTest` read its ruler length and pixel floor from `RailProjection.RulerMetres` and `RailProjection.MinPixelsPerMetre`, not its own `ProbeMetres` and `MinPixelsPerMetre`. The other M6 constants were checked against `src/` and kept: the model values in `ModelsTest` are expectations of the model files (docs/model-data.md lists the elevation and travel), and the rest are the tests' free choices. No production code changed.
+  - Review finding 4909465981 on PR #39 (Decided by Kieron, 14 Dec 2026, "Helper + analyzer"): `Nodes.ScrewViewOf` and `Nodes.ScrewViewOfHole` replace the `ScrewView.Of(x)!` and `OfHole(x)!` calls in CoverTest, ScrewsTest and ToolbarTest, and throw naming the node (tested in NodesTest). PCS0003 reports a `!` (parentheses ignored) applied to a call whose declared return type is a nullable reference type deriving from `Godot.Node`, whatever the method's name; a `!` after one of the already-banned lookups is reported once, as the lookup; `Nodes.cs` stays exempt, and it applies where PCS0003 applies (under `tests/`). `NodesTest` no longer uses `AutoFree(...)!`. The probe has a case for it. Frames carries the interim line, so M7 must clear any such `!` there when it removes the line.
+
 
 ### M7. tests/Game/Frames, no interim lines, verify
 
@@ -162,7 +170,8 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ## Flaky tests
 
-None.
+- `CoverTest.Going_to_the_background_eases_the_eye_out_then_moves_the_cover_then_eases_the_eye_back_to_where_it_was` (found on M3's branch, fixed in M6). It failed once in a full `heavy make test` while other heavy runs loaded the laptop, at "the cover is still on the turntable while the eye eases out": `cover.Cover.GetParent()` was the stage, not `CaseBody`. Cause: the assert ran after `DragCover` (about 33 frames), and the trip runs on real time, so under load the eye's ease-out (`OrbitView.EaseSeconds`) could end during the drag and the cover had already set off. Fix: the test subscribes to `Trip.LegChanged` before the drag and records the cover's parent when the `EasingOut` leg starts, the eye's distance when `Travelling` starts, and the order of the legs; it asserts on those, then waits for the trip's end with `Wait.Until`. No timeout was lengthened. Shown by repeated runs under load: see M6's notes. Engineer decides: no (fixed).
+- `CoverFramesTest.The_cover_shakes_when_locked_...` (tests/Game/Frames; seen by the 0006 session, not fixed in M6). It failed once in 3 runs of the class under `heavy make frames` at a load average of about 25. It asserts `cover.IsShaking` after a fixed 45 ms real-time wait, a race under load. Owner: M7, which moves the frame suites onto `Wait.Until`: wait for the shake to start, observed through the cover's state, with `TestTimings.Beyond(CoverShake.Seconds)` as the timeout. Engineer decides: no (fixed in M7).
 
 ## Session log
 
@@ -174,5 +183,6 @@ None.
 - 14 Dec 2026: M5 paused for CPU: literals named in all of tests/Core and PCS0001 on for it; `heavy make test` still to pass.
 - 14 Dec 2026: M5 done, 0bb05ff the last code commit; `make lint`, `make test-tools`, `make validate` and `heavy make test` pass with `origin/main` merged in.
 - 14 Dec 2026: M2 finished by a second worker after the first was closed mid-milestone; the probe fixed and run, M1 (PR #31) merged in.
+- 14 Dec 2026: M6 done, e6d8e5c; `make lint`, `make validate`, `heavy make test-tools`, `heavy make test` and `heavy make frames` pass with `origin/main` (M3 in) merged.
 - 14 Dec 2026: M4 built; `make lint`, `make test-tools`, `make validate`, `heavy make test`, `make coverage` and `heavy make frames` pass.
 - 14 Dec 2026: M4 merged with origin/main after M2, M3 and M5 landed; `make lint`, `make test-tools`, `make validate`, `make coverage`, `heavy make test` and `heavy make frames` pass again.

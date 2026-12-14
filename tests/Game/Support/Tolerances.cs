@@ -12,6 +12,15 @@ internal static class Tolerances
     /// <summary>Metres: for a thing that must sit on a named point or surface, or a size scaled by a whole factor; the models are not exact to more than that.</summary>
     public const float Placed = 0.001f;
 
+    /// <summary>Metres: how far a thing must have gone to count as moved at all, well above float rounding and the other tolerances.</summary>
+    public const float Moved = 0.01f;
+
+    /// <summary>Pixels: the least a glyph of the hover label may be high and still be read at the game's frame size.</summary>
+    public const int MinGlyphHeight = 8;
+
+    /// <summary>Degrees: how far the camera's view direction may be from the middle of the case and still count as facing it; the eye sits on an arc and looks at a point, so only the easing of a frame leaves any error.</summary>
+    public const double FacingDegrees = 2.0;
+
     /// <summary>The highest value of a colour channel that still counts as black: the renderer's dark shading is never quite zero.</summary>
     public const int NearBlack = 24;
 }

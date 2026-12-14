@@ -9,11 +9,15 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class ProjectSettingsTest
 {
+    // The retro look's frame: what the project must be set to, so it is written here and not read from the settings.
+    private const int RetroWidth = 640;
+    private const int RetroHeight = 480;
+
     [TestCase]
     public void Internal_resolution_is_640x480()
     {
-        AssertThat((int)ProjectSettings.GetSetting("display/window/size/viewport_width")).IsEqual(640);
-        AssertThat((int)ProjectSettings.GetSetting("display/window/size/viewport_height")).IsEqual(480);
+        AssertThat((int)ProjectSettings.GetSetting("display/window/size/viewport_width")).IsEqual(RetroWidth);
+        AssertThat((int)ProjectSettings.GetSetting("display/window/size/viewport_height")).IsEqual(RetroHeight);
     }
 
     [TestCase]
