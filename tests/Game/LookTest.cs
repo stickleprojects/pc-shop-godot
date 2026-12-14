@@ -15,18 +15,33 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class LookTest
 {
-    private static readonly Vector2 Start = new(4, 475);
+    // The lookup texture is built from this many steps per colour channel (tools/make_palette_lut.py): slices of that
+    // many pixels square, laid side by side.
+    private const int LutSteps = 32;
 
-    private static RetroLook LookOf(ISceneRunner runner) => (RetroLook)runner.FindChild("RetroLook");
+    // Chosen, not derived: the fewest distinct colours the lookup texture must hold to be a lookup and not a flat fill.
+    private const int MinLutColours = 100;
 
-    private static Outlines OutlinesOf(ISceneRunner runner) => (Outlines)runner.FindChild("Outlines");
+    // The key light and the fill light.
+    private const int LightsInScene = 2;
+
+    // The least a part's texture coordinates must spread across the texture, so it is mapped over the face and not to one texel.
+    private const float MinUvSpread = 0.5f;
+
+    // Chosen, not derived: how far the pointer moves while the button is held, in pixels.
+    private const float HeldMovePixels = 20;
+
+    private static RetroLook LookOf(ISceneRunner runner) => Nodes.Find<RetroLook>(runner, "RetroLook");
+
+    private static Outlines OutlinesOf(ISceneRunner runner) => Nodes.Find<Outlines>(runner, "Outlines");
 
     [TestCase]
-    public void The_window_cannot_be_made_smaller_than_1280x960()
+    public void The_window_cannot_be_made_smaller_than_the_lowest_multiple_of_the_frame()
     {
         var runner = ISceneRunner.Load(MainScene);
-        AssertThat(runner.Scene().GetWindow().MinSize).IsEqual(new Vector2I(1280, 960));
-        AssertThat(RetroLook.MinimumWindowSize()).IsEqual(new Vector2I(1280, 960));
+        var lowest = TestFrames.Size * TestFrames.LowestMultiple;
+        AssertThat(runner.Scene().GetWindow().MinSize).IsEqual(lowest);
+        AssertThat(RetroLook.MinimumWindowSize()).IsEqual(lowest);
     }
 
     [TestCase]
@@ -69,18 +84,18 @@ public class LookTest
     public void The_post_process_layer_is_above_the_pause_menu()
     {
         var runner = ISceneRunner.Load(MainScene);
-        AssertThat(LookOf(runner).Layer).IsGreater(((CanvasLayer)runner.FindChild("PauseMenu")).Layer);
+        AssertThat(LookOf(runner).Layer).IsGreater(Nodes.Find<CanvasLayer>(runner, "PauseMenu").Layer);
     }
 
     [TestCase]
     public void One_key_light_casts_shadows_and_one_fill_light_does_not()
     {
         var runner = ISceneRunner.Load(MainScene);
-        var lights = runner.Scene().FindChildren("*", "Light3D", true, false).Cast<Light3D>().ToList();
-        AssertThat(lights.Count).IsEqual(2);
+        var lights = Nodes.FindAll<Light3D>(runner.Scene(), "*");
+        AssertThat(lights.Count).IsEqual(LightsInScene);
         AssertThat(lights.Count(l => l.ShadowEnabled)).IsEqual(1);
-        AssertThat(((Light3D)runner.FindChild("KeyLight")).ShadowEnabled).IsTrue();
-        AssertThat(((Light3D)runner.FindChild("FillLight")).ShadowEnabled).IsFalse();
+        AssertThat(Nodes.Find<Light3D>(runner, "KeyLight").ShadowEnabled).IsTrue();
+        AssertThat(Nodes.Find<Light3D>(runner, "FillLight").ShadowEnabled).IsFalse();
     }
 
     [TestCase]
@@ -98,21 +113,21 @@ public class LookTest
     {
         var runner = ISceneRunner.Load(MainScene);
         var outlines = OutlinesOf(runner);
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(outlines.Visible).IsTrue();
 
-        runner.SetMousePosition(Start);
+        runner.SetMousePosition(BenchPoints.EmptyBench);
         runner.SimulateMouseButtonPress(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        runner.SimulateMouseMove(Start + new Vector2(20, 0));
+        runner.SimulateMouseMove(BenchPoints.EmptyBench + new Vector2(HeldMovePixels, 0));
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(CameraOf(runner).Dragging).IsTrue();
         AssertThat(outlines.Visible).IsFalse();
 
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(2);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(outlines.Visible).IsTrue();
     }
 
@@ -123,10 +138,10 @@ public class LookTest
         var bench = BenchOf(runner);
         foreach (var name in new[] { "front_vents", "slot_covers", "psu_sticker" })
         {
-            AssertThat(HasTexture((MeshInstance3D)bench.CaseBody.FindChild(name, true, false))).OverrideFailureMessage($"{name} has no texture").IsTrue();
+            AssertThat(HasTexture(Nodes.Find<MeshInstance3D>(bench.CaseBody, name))).OverrideFailureMessage($"{name} has no texture").IsTrue();
         }
 
-        var screw = (MeshInstance3D)bench.GetTree().GetNodesInGroup(Bench.ScrewGroup)[0].FindChildren("*", "MeshInstance3D", true, false)[0];
+        var screw = Nodes.FindAll<MeshInstance3D>(Nodes.InGroup<Node3D>(bench, Bench.ScrewGroup)[0], "*")[0];
         AssertThat(HasTexture(screw)).OverrideFailureMessage("the screw head has no texture").IsTrue();
     }
 
@@ -137,9 +152,9 @@ public class LookTest
         var bench = BenchOf(runner);
         var parts = new List<MeshInstance3D>
         {
-            (MeshInstance3D)bench.CaseBody.FindChild("front_vents", true, false),
-            (MeshInstance3D)bench.CaseBody.FindChild("slot_covers", true, false),
-            (MeshInstance3D)bench.CaseBody.FindChild("psu_sticker", true, false),
+            Nodes.Find<MeshInstance3D>(bench.CaseBody, "front_vents"),
+            Nodes.Find<MeshInstance3D>(bench.CaseBody, "slot_covers"),
+            Nodes.Find<MeshInstance3D>(bench.CaseBody, "psu_sticker"),
         };
         foreach (var part in parts)
         {
@@ -152,8 +167,8 @@ public class LookTest
                 high = new Vector2(Mathf.Max(high.X, point.X), Mathf.Max(high.Y, point.Y));
             }
 
-            AssertThat(high.X - low.X).OverrideFailureMessage($"{part.Name}: the texture's u coordinates are all {low.X}").IsGreater(0.5f);
-            AssertThat(high.Y - low.Y).OverrideFailureMessage($"{part.Name}: the texture's v coordinates are all {low.Y}").IsGreater(0.5f);
+            AssertThat(high.X - low.X).OverrideFailureMessage($"{part.Name}: the texture's u coordinates are all {low.X}").IsGreater(MinUvSpread);
+            AssertThat(high.Y - low.Y).OverrideFailureMessage($"{part.Name}: the texture's v coordinates are all {low.Y}").IsGreater(MinUvSpread);
         }
     }
 
@@ -163,7 +178,7 @@ public class LookTest
         // assets/palette/palette_lut.png is made from palette.gpl by tools/make_palette_lut.py: a stale one fails here
         var palette = Frames.FrameHelpers.LoadPalette();
         var lut = Image.LoadFromFile("res://assets/palette/palette_lut.png");
-        AssertThat(lut.GetSize()).IsEqual(new Vector2I(1024, 32));
+        AssertThat(lut.GetSize()).IsEqual(new Vector2I(LutSteps * LutSteps, LutSteps));
         var seen = new HashSet<int>();
         for (var y = 0; y < lut.GetHeight(); y++)
         {
@@ -177,7 +192,7 @@ public class LookTest
             }
         }
 
-        AssertThat(seen.Count).IsGreater(100);
+        AssertThat(seen.Count).IsGreater(MinLutColours);
     }
 
     private static bool HasTexture(MeshInstance3D mesh)
