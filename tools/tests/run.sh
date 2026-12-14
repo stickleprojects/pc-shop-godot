@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the shell tooling (tools/fetch_godot.sh, tools/ci_packages.sh): no network, no sudo, no apt.
+# Tests for the shell tooling (tools/fetch_godot.sh, tools/ci_packages.sh, tools/tests/godot_version_test.sh, the coding-standards probe): no network, no sudo, no apt.
 # Prints PASS/FAIL per case and exits non-zero if any case fails. Usage: tools/tests/run.sh
 set -uo pipefail
 
@@ -104,5 +104,10 @@ for c in packages_present_skips packages_missing_installs; do
 done
 
 report godot_version_test "$("$root/tools/tests/godot_version_test.sh" >"$tmp/godot_version.out" 2>&1; echo $?)" "$(cat "$tmp/godot_version.out")"
+
+# The probe builds the real projects several times (minutes); STANDARDS_PROBE=skip leaves it out for a quick run.
+if [ "${STANDARDS_PROBE:-run}" != skip ]; then
+  report standards_probe "$("$root/tools/tests/standards_probe.sh" >"$tmp/probe.out" 2>&1; echo $?)" "$(grep -E '^FAIL|case' "$tmp/probe.out")"
+fi
 
 [ "$failures" -eq 0 ] || { echo "$failures case(s) failed"; exit 1; }
