@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage`, run by `make test`; Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than today's 100% lines and 97% branches (plan.md, Verification); analyzer (`tests/Analyzers`, added in M1): 90% lines, 80% branches
 - **First demo:** after M1: adding `var x = 42;` to any C# file makes `make lint` and the build fail with `error PCS0001` (the folders not yet brought up to the rules carry interim `none` lines, so the demo file goes in a folder M1 switches on, or a probe)
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#41)
 - **Approved:** Kieron, 14 Dec 2026
 
 ## Questions before approval
