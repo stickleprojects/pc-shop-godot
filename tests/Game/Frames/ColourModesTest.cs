@@ -139,6 +139,7 @@ public class ColourModesTest
     public async Task Each_surface_keeps_roughly_its_hue_in_both_modes()
     {
         var runner = ISceneRunner.Load(MainScene);
+        HideJobPanels(runner);
         var palette = await FrameIn(runner, ColourMode.Palette);
         var posterise = await FrameIn(runner, ColourMode.Posterise);
         foreach (var (name, area) in Surfaces)
