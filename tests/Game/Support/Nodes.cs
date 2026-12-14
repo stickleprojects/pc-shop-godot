@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
 using Godot;
+using PcShop.Game;
 
 namespace PcShop.Tests;
 
@@ -75,6 +76,22 @@ internal static class Nodes
 
         return found;
     }
+
+    /// <summary>The <see cref="ScrewView"/> of the screw whose model root is <paramref name="screw"/>.</summary>
+    /// <param name="screw">The screw's model root, as the bench puts it at a screw point.</param>
+    /// <returns>The screw's view.</returns>
+    /// <exception cref="InvalidOperationException">The node has no <see cref="ScrewView"/> child.</exception>
+    public static ScrewView ScrewViewOf(Node screw) =>
+        ScrewView.Of(screw)
+        ?? throw new InvalidOperationException($"no {nameof(ScrewView)} node named '{ScrewView.NodeName}' under the node '{screw.Name}' in {Where(screw)}");
+
+    /// <summary>The <see cref="ScrewView"/> of the screw whose empty hole is <paramref name="hole"/>.</summary>
+    /// <param name="hole">The hole marker a removed screw leaves, in the hole group.</param>
+    /// <returns>The view of the screw the hole belongs to.</returns>
+    /// <exception cref="InvalidOperationException">The node is not a hole, or its screw has no <see cref="ScrewView"/>.</exception>
+    public static ScrewView ScrewViewOfHole(Node hole) =>
+        ScrewView.OfHole(hole)
+        ?? throw new InvalidOperationException($"the node '{hole.Name}' in {Where(hole)} is not a screw hole in the group '{ScrewView.HoleGroup}', or its screw has no {nameof(ScrewView)}");
 
     private static string Where(Node root) => $"'{root.Name}' ({(root.IsInsideTree() ? root.GetPath().ToString() : "not in a tree")})";
 

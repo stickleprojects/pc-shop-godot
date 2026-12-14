@@ -14,6 +14,7 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class QuitProcessTest
 {
+    // Chosen, not derived: a headless Godot starts, opens the menu and quits well inside this, even on a loaded CI runner.
     private const int TimeoutMs = 30_000;
 
     [TestCase]

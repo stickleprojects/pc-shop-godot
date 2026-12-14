@@ -24,7 +24,7 @@ public class PrimeTest
     {
         var runner = ISceneRunner.Load(MainScene);
         var picker = PickerOf(runner);
-        var meshes = BenchOf(runner).Turntable.FindChildren("*", "MeshInstance3D", true, false).Count;
+        var meshes = Nodes.FindAll<MeshInstance3D>(BenchOf(runner).Turntable, "*").Count;
         AssertThat(meshes).IsGreater(0);
         AssertThat(picker.FacesCached).IsEqual(meshes);
         await runner.SimulateFrames(1);
@@ -37,10 +37,11 @@ public class PrimeTest
     {
         var runner = ISceneRunner.Load(MainScene);
         var picker = PickerOf(runner);
-        var meshes = BenchOf(runner).Turntable.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToList();
+        var meshes = Nodes.FindAll<MeshInstance3D>(BenchOf(runner).Turntable, "*").ToList();
         AssertThat(picker.Primed).IsFalse();
         AssertThat(meshes.Any(m => m.MaterialOverlay is not null)).IsTrue();
-        await runner.SimulateFrames(5);
+        // the priming runs for a few frames of the game's own, so it ends within the slack alone
+        await Wait.Until(runner, () => picker.Primed, TestTimings.Slack, "the picker's load frames to end");
         AssertThat(picker.Primed).IsTrue();
         AssertThat(meshes.Any(m => m.MaterialOverlay is not null)).IsFalse();
         AssertThat(picker.HoveredPart is null).IsTrue();

@@ -12,9 +12,12 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class PauseMenuTest
 {
-    private static PauseMenu MenuOf(ISceneRunner runner) => (PauseMenu)runner.FindChild("PauseMenu");
+    // Chosen, not derived: how far the pointer is dragged while the menu is open, in pixels.
+    private const float MenuDragPixels = 100;
 
-    private static Button ButtonOf(ISceneRunner runner, string name) => (Button)runner.FindChild(name);
+    private static PauseMenu MenuOf(ISceneRunner runner) => Nodes.Find<PauseMenu>(runner, "PauseMenu");
+
+    private static Button ButtonOf(ISceneRunner runner, string name) => Nodes.Find<Button>(runner, name);
 
     [TestCase]
     public async Task Esc_opens_the_menu_with_Resume_and_Quit_and_pauses()
@@ -115,7 +118,7 @@ public class PauseMenuTest
             var yaw = BenchOf(runner).Turntable.Rotation.Y;
             runner.SimulateKeyPress(Key.Escape);
             await runner.AwaitInputProcessed();
-            await Drag(runner, MouseButton.Left, new Vector2(10, 10), new Vector2(110, 10));
+            await Drag(runner, MouseButton.Left, BenchPoints.EmptyBench, BenchPoints.EmptyBench + new Vector2(MenuDragPixels, 0));
             AssertThat(BenchOf(runner).Turntable.Rotation.Y).IsEqual(yaw);
         }
         finally

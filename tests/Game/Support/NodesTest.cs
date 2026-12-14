@@ -1,6 +1,7 @@
 using System;
 using GdUnit4;
 using Godot;
+using PcShop.Game;
 using static GdUnit4.Assertions;
 
 namespace PcShop.Tests;
@@ -45,7 +46,8 @@ public class NodesTest
     [TestCase]
     public void Find_returns_the_node_when_it_is_present()
     {
-        var root = AutoFree(Tree(out var camera))!;
+        var root = Tree(out var camera);
+        AutoFree(root);
 
         AssertThat(Nodes.Find<Camera3D>(root, "Eye")).IsSame(camera);
     }
@@ -54,7 +56,8 @@ public class NodesTest
     [TestCase]
     public void Find_throws_naming_the_node_the_type_and_the_root_when_it_is_missing()
     {
-        var root = AutoFree(Tree(out _))!;
+        var root = Tree(out _);
+        AutoFree(root);
 
         AssertThrown(() => Nodes.Find<Camera3D>(root, "Nowhere"))
             .IsInstanceOf<InvalidOperationException>()
@@ -65,7 +68,8 @@ public class NodesTest
     [TestCase]
     public void Find_throws_naming_both_types_when_the_node_is_of_the_wrong_type()
     {
-        var root = AutoFree(Tree(out _))!;
+        var root = Tree(out _);
+        AutoFree(root);
 
         AssertThrown(() => Nodes.Find<MeshInstance3D>(root, "Eye"))
             .IsInstanceOf<InvalidOperationException>()
@@ -84,11 +88,32 @@ public class NodesTest
             .HasMessage($"no node named 'NoSuchNode' (Node3D wanted) in the scene '{runner.Scene().Name}'");
     }
 
+    /// <summary>The screw view helpers return the view of a screw and of its hole, and throw naming the node when there is none.</summary>
+    [TestCase]
+    public void The_screw_view_helpers_return_the_view_and_throw_naming_the_node_when_there_is_none()
+    {
+        var runner = ISceneRunner.Load(BenchHelpers.MainScene);
+        var screw = BenchHelpers.Screws(runner)[0];
+        var bare = new Node3D { Name = "Bare" };
+        var notHole = new Node3D { Name = "NotAHole" };
+        AutoFree(bare);
+        AutoFree(notHole);
+
+        AssertThat(Nodes.ScrewViewOf(screw)).IsSame(ScrewView.Of(screw));
+        AssertThrown(() => Nodes.ScrewViewOf(bare))
+            .IsInstanceOf<InvalidOperationException>()
+            .HasMessage($"no ScrewView node named '{ScrewView.NodeName}' under the node 'Bare' in {Where("Bare")}");
+        AssertThrown(() => Nodes.ScrewViewOfHole(notHole))
+            .IsInstanceOf<InvalidOperationException>()
+            .HasMessage($"the node 'NotAHole' in {Where("NotAHole")} is not a screw hole in the group '{ScrewView.HoleGroup}', or its screw has no ScrewView");
+    }
+
     /// <summary>Findall returns the matches of the type and leaves out the other types.</summary>
     [TestCase]
     public void FindAll_returns_the_matches_of_the_type_and_leaves_out_the_other_types()
     {
-        var root = AutoFree(Tree(out _))!;
+        var root = Tree(out _);
+        AutoFree(root);
 
         var parts = Nodes.FindAll<MeshInstance3D>(root, "Part_*");
 
@@ -99,7 +124,8 @@ public class NodesTest
     [TestCase]
     public void FindAll_throws_when_fewer_than_asked_for_are_found()
     {
-        var root = AutoFree(Tree(out _))!;
+        var root = Tree(out _);
+        AutoFree(root);
 
         // the name pattern also matches the Part_ node that is no mesh
         var matched = MeshParts + 1;
@@ -112,7 +138,8 @@ public class NodesTest
     [TestCase]
     public void FindAll_with_none_wanted_returns_an_empty_list()
     {
-        var root = AutoFree(Tree(out _))!;
+        var root = Tree(out _);
+        AutoFree(root);
 
         AssertThat(Nodes.FindAll<MeshInstance3D>(root, "Missing_*", atLeast: 0).Count).IsEqual(0);
     }
