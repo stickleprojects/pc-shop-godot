@@ -80,7 +80,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M4. Core: the rest of src/Game, and src/ named
 
-- **Status:** todo
+- **Status:** done (4af2630, 14 Dec 2026, 416 tests: 265 Core, 66 analyzer, 85 in engine; Core 99.85% lines and 97.44% branches, analyzer 98.78% lines and 93.15% branches)
 - **Goal:** Hud, FpsBench, Bench, CameraRig and ScrewView logic moved to Core with xUnit tests; every remaining literal in `src/` named with its reason; PCS0001's interim lines for `src/` removed.
 - **Plan steps:** 3 (the rest)
 - **Acceptance criteria:** AC1, AC1a, AC1b (src projects, now without interim lines), AC12 (partial: `src/`), AC12a, AC13, AC14, AC29
@@ -92,6 +92,10 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - `grep -n 'src/' .editorconfig` shows no PCS line
   - the PR's CI passes, then the PR merges
 - **Notes:**
+  - New Core types, each with xUnit tests: `LabelPlacement` (Hud), `FpsScript` and `FrameStats.MedianMs`/`SlowestFrameNumber` (FpsBench), `CaseBounds.Centre`/`Union` (Bench, Outlines), `ScrewState.HoldOrDefault`, `IsVisible`, `TurnRadians`, `HoleShown` and `ScrewDrop.Start(hasTarget)` (Bench, ScrewView), `OrbitView` drag state, `Drag`, `ZoomStep` and the feel constants (CameraRig), `LookSettings.MinimumWindowSize` (RetroLook). `OrbitView.EyeOffset` now returns a `Vector3` (AC29). Outlines' box union and RetroLook's minimum window were not in plan step 3's list; moved too so `src/Game` is glue only (AC13).
+  - `CaseBounds.Centre` with no boxes gives the axis point (the old code gave a height of 0, an impossible case).
+  - The remaining literals in `src/Core` (smoothstep, millis per second, degrees per half turn, palette shifts, view.closed indexes) and `src/Game` (hole mesh, outline quad, triangle corners) are named by role, never by number (Kieron's two rules of 14 Dec 2026). PCS0001's `[src/**.cs]` interim lines are gone; `NoLiteralsTests` passes with its two-entry allowlist unchanged.
+  - Not run: nothing outstanding; `heavy make test`, `heavy make frames` (26 tests), `make test-tools`, `make validate` and `env -u GODOT -u GODOT_BIN make coverage` pass. PR #35 (M3) was still open, so this branch carries M3's commits and has not merged main again (origin/main had not moved).
 
 ### M5. tests/Core named
 
@@ -155,3 +159,4 @@ None.
 - 14 Dec 2026: M1 built in ten commits, 137ee36 the last; `make lint`, `make test-tools`, `make validate`, `heavy make test` and `env -u GODOT -u GODOT_BIN make coverage` pass.
 - 14 Dec 2026: M3 paused for CPU after eight commits (1dc03f4 the last); PartPicking.Resolve and ScrewdriverState remain.
 - 14 Dec 2026: M3 built; `make lint`, `make test-tools`, `make validate`, `heavy make test`, `make coverage` and `heavy make frames` pass.
+- 14 Dec 2026: M4 built; `make lint`, `make test-tools`, `make validate`, `heavy make test`, `make coverage` and `heavy make frames` pass.
