@@ -188,6 +188,15 @@ public class PostScreenTests
     }
 
     [Fact]
+    public void The_text_is_the_lines_one_to_a_row()
+    {
+        var screen = Screen();
+        Assert.Equal(string.Empty, screen.TextAt(-1));
+        Assert.Equal(string.Join('\n', screen.LinesAt(AfterLines(1))), screen.TextAt(AfterLines(1)));
+        Assert.Equal(screen.LinesAt(AfterLines(1)).Count, screen.TextAt(AfterLines(1)).Split('\n').Length);
+    }
+
+    [Fact]
     public void The_screen_stays_complete_however_long_it_is_left()
     {
         var last = Screen().LinesAt(double.MaxValue);

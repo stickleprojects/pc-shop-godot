@@ -65,4 +65,7 @@ public sealed class PostScreen
 
         return lines;
     }
+
+    /// <summary>The text the monitor shows <paramref name="seconds"/> after a good boot: <see cref="LinesAt"/> one to a line.</summary>
+    public string TextAt(double seconds) => string.Join('\n', LinesAt(seconds));
 }

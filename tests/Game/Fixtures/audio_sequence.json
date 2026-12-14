@@ -1,0 +1,8 @@
+{
+  "pattern": "-.-",
+  "timings": { "longMs": 500, "shortMs": 200, "gapMs": 250 },
+  "beepSound": "beep.video",
+  "clickSound": "click",
+  "leadSeconds": 1.0,
+  "toleranceMs": 60
+}
