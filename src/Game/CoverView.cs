@@ -21,9 +21,6 @@ public partial class CoverView : Node
     private static readonly Vector3 Outward = new(0, 0, -1);
 
     // Tuning of the feel, not model data.
-    private const double ShakeSeconds = 0.25;
-    private const double ShakeHertz = 28;
-    private const float ShakeMetres = 0.004f;
     private const float RulerMetres = 0.1f;
     private const double MinPixelsPerMetre = 60;
     private const float LiftMetres = 0.12f;
@@ -37,7 +34,7 @@ public partial class CoverView : Node
     private Node3D? _background;
     private Transform3D _rest;
     private bool _dragging;
-    private double _shakeAge = ShakeSeconds;
+    private readonly CoverShake _shake = new();
     private AudioStreamPlayer? _click;
 
     /// <summary>Where the cover is on its rails (and whether it is off them).</summary>
@@ -50,7 +47,7 @@ public partial class CoverView : Node
     public Node3D Cover => _cover!;
 
     /// <summary>True while the cover is shaking (a locked drag).</summary>
-    public bool IsShaking => _shakeAge < ShakeSeconds;
+    public bool IsShaking => _shake.IsShaking;
 
     /// <summary>How many times the cover has started to shake.</summary>
     public int ShakeCount { get; private set; }
@@ -187,7 +184,7 @@ public partial class CoverView : Node
 
         if (outcome == CoverDragOutcome.Locked && !IsShaking)
         {
-            _shakeAge = 0;
+            _shake.Start();
             ShakeCount++;
             ClickCount++;
             _click!.Play();
@@ -213,11 +210,7 @@ public partial class CoverView : Node
             return;
         }
 
-        if (IsShaking)
-        {
-            _shakeAge += delta;
-        }
-
+        _shake.Advance(delta);
         if (Trip.Running)
         {
             Trip.Advance(delta, _camera?.View is { IsEasing: true });
@@ -248,14 +241,7 @@ public partial class CoverView : Node
             return;
         }
 
-        var shake = Vector3.Zero;
-        if (IsShaking)
-        {
-            var fade = 1 - (_shakeAge / ShakeSeconds);
-            shake = new Vector3((float)(Mathf.Sin(_shakeAge * ShakeHertz * Mathf.Tau) * fade) * ShakeMetres, 0, 0);
-        }
-
-        _cover.Transform = new Transform3D(_rest.Basis, _rest.Origin + OnRails + shake);
+        _cover.Transform = new Transform3D(_rest.Basis, _rest.Origin + OnRails + _shake.Offset);
     }
 
     private void PlaceOffTheTurntable()
