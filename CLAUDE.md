@@ -39,6 +39,8 @@ Standards that tools check where a tool can, and the review checks where none ca
 - Analyzer rules (`src/Analyzers`, README there) and their severities: `.editorconfig`.
 - Shared test helpers and constants: `tests/Game/Support/`.
 - Review rules, with examples and severities: `docs/review-rules.md`.
+- A constant's name and comment say what its value means, never the number (`MidTrip`, not `Half` or `FourTenths`), so changing the value never makes them stale.
+- No formulae disguised as constants: a constant holds an input; anything that follows from inputs is computed where it is used, from the production code's own constants where they exist.
 - Guardrail habit: a review finding's fix comes with a lint or analyzer rule where one is possible.
 
 ## The shared laptop
