@@ -80,7 +80,7 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 
 ### M4. Core: the rest of src/Game, and src/ named
 
-- **Status:** done (4af2630, 14 Dec 2026, 416 tests: 265 Core, 66 analyzer, 85 in engine; Core 99.85% lines and 97.44% branches, analyzer 98.78% lines and 93.15% branches)
+- **Status:** done (2670bb3, 14 Dec 2026, 416 tests: 265 Core, 66 analyzer, 85 in engine; Core 100% lines and 97.72% branches, analyzer 98.78% lines and 93.15% branches)
 - **Goal:** Hud, FpsBench, Bench, CameraRig and ScrewView logic moved to Core with xUnit tests; every remaining literal in `src/` named with its reason; PCS0001's interim lines for `src/` removed.
 - **Plan steps:** 3 (the rest)
 - **Acceptance criteria:** AC1, AC1a, AC1b (src projects, now without interim lines), AC12 (partial: `src/`), AC12a, AC13, AC14, AC29
@@ -93,7 +93,6 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
   - the PR's CI passes, then the PR merges
 - **Notes:**
   - New Core types, each with xUnit tests: `LabelPlacement` (Hud), `FpsScript` and `FrameStats.MedianMs`/`SlowestFrameNumber` (FpsBench), `CaseBounds.Centre`/`Union` (Bench, Outlines), `ScrewState.HoldOrDefault`, `IsVisible`, `TurnRadians`, `HoleShown` and `ScrewDrop.Start(hasTarget)` (Bench, ScrewView), `OrbitView` drag state, `Drag`, `ZoomStep` and the feel constants (CameraRig), `LookSettings.MinimumWindowSize` (RetroLook). `OrbitView.EyeOffset` now returns a `Vector3` (AC29). Outlines' box union and RetroLook's minimum window were not in plan step 3's list; moved too so `src/Game` is glue only (AC13).
-  - `CaseBounds.Centre` with no boxes gives the axis point (the old code gave a height of 0, an impossible case).
   - The remaining literals in `src/Core` (smoothstep, millis per second, degrees per half turn, palette shifts, view.closed indexes) and `src/Game` (hole mesh, outline quad, triangle corners) are named by role, never by number (Kieron's two rules of 14 Dec 2026). PCS0001's `[src/**.cs]` interim lines are gone; `NoLiteralsTests` passes with its two-entry allowlist unchanged.
   - Not run: nothing outstanding; `heavy make test`, `heavy make frames` (26 tests), `make test-tools`, `make validate` and `env -u GODOT -u GODOT_BIN make coverage` pass. PR #35 (M3) was still open, so this branch carries M3's commits and has not merged main again (origin/main had not moved).
 
@@ -147,6 +146,9 @@ Commits within each milestone are small, one logical step each (Kieron, 14 Dec 2
 - **Milestone PRs come from `build/0005-coding-standards-m<n>` branches** (M1's PR #27, from `build/0005-coding-standards`, was closed and re-opened from `-m1`): the framework's plan-first check treats any PR from `build/<slug>` as shipping the whole change and requires change.toml `done`. `change.toml` stays `open` until M7's PR marks it done. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 - **Step 3 split into M3 (CoverView, PartPicker, Screwdriver) and M4 (Hud, FpsBench, Bench, CameraRig, ScrewView, the remaining `src/` literals, PCS0001 on for `src/`)**: seven milestones instead of about six, for smaller PRs touching `src/Game` while 0006 builds game code. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
 - **NoLiteralsTests' stripping fixed, and two named coincidences allowed (M3):** `WithoutCommentsAndStrings` removed `//` comments before strings, so `"res://..."` in a line hid the code up to the next quote (CoverView's `= 60` and `0.12f` among it). It is now one pass (block and line comments, verbatim strings, strings, char literals). With it fixed, the guard flags `CoverSequence.LiftMetres` (0.12, a lift height) and `RailProjection.MinPixelsPerMetre` (60, a pixel scale), which match a model screw coordinate and view limit only by coincidence; an explicit allowlist in the test names those two declarations (file and constant name, not the bare number). No other hidden literal was found. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+- **`CaseBounds.Centre` with no meshes returns the axis point (M4),** not a height of 0 as the code in `Bench` did. Why: the old value came from float arithmetic on `MaxValue` and `MinValue`, not from a decision, and the axis point is the one sensible answer; the case always has meshes, so it never shows. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+- **`ScrewView.StartDrop` with no drop target lands through `ScrewDrop` (M4),** so `OnLanded` also hides the screw before raising `Landed`; before, it raised `Landed` directly. Why: the immediate landing is now `ScrewDrop.Start(hasTarget)` in Core (plan step 3, ScrewView), and the screw is hidden once it is out anyway. Decided by Kieron, 14 Dec 2026. Engineer decides: no (decided).
+- **Moved beyond step 3's list (M4): Outlines' box union (`CaseBounds.Union`) and RetroLook's minimum window (`LookSettings.MinimumWindowSize`)** went to Core, so `src/Game` holds no arithmetic beyond glue (AC13). Engineer decides: yes, for the PR review.
 
 ## Flaky tests
 
