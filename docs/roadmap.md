@@ -28,7 +28,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 
 | Change | Summary | Status |
 |---|---|---|
-| [0001-bench-and-cover](../changes/0001-bench-and-cover/) | The bench, the retro look, and the cover and screws | planned |
+| [0001-bench-and-cover](../changes/0001-bench-and-cover/) | The bench, the retro look, and the cover and screws | ✅ done |
 
 ## M2: The first customer · `draft`
 

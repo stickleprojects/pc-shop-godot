@@ -1,0 +1,198 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using PcShop.Core;
+
+namespace PcShop.Game;
+
+/// <summary>
+/// The main scene's root: puts the case on the bench, fits its cover and five screws from the named
+/// points in the models, and gives the camera the limits the case model carries.
+/// </summary>
+public partial class Bench : Node3D
+{
+    private const string CasePointsName = "case_at_desktop";
+    private const string CoverPath = "res://assets/models/cover.glb";
+    private const string ScrewPointPrefix = "screw.M3.";
+    private const string CoverAsideName = "place.cover_aside";
+    private const string ScrewPath = "res://assets/models/screw_m3.glb";
+
+    // How far from the eye, as a fraction of the way to the case, the screw lands (it lands nearer than the case).
+    private const float TrayDepthFraction = 0.6f;
+
+    private Node3D? _turntable;
+    private Node3D? _caseModel;
+    private CameraRig? _camera;
+    private readonly List<ScrewView> _screws = new();
+
+    /// <summary>The group the cover is in.</summary>
+    public const string CoverGroup = "cover";
+
+    /// <summary>The group the screws are in.</summary>
+    public const string ScrewGroup = "screws";
+
+    /// <summary>The node that turns the case about its vertical axis.</summary>
+    public Node3D Turntable => _turntable!;
+
+    /// <summary>The case's own node (the Blender root of case_at_desktop), which carries its extras.</summary>
+    public Node3D CaseBody => (Node3D)_caseModel!.FindChild(CasePointsName, true, false);
+
+    public override void _Ready()
+    {
+        var benchModel = GetNode<Node3D>("BenchModel");
+        _turntable = GetNode<Node3D>("Turntable");
+        _caseModel = _turntable.GetNode<Node3D>("Case");
+        _camera = GetNode<CameraRig>("Camera");
+
+        var origin = (Node3D)benchModel.FindChild(ModelNames.ToGodotName("case_origin"), true, false);
+        _turntable.GlobalPosition = origin.GlobalPosition;
+
+        var cover = AttachCover();
+        var screws = AttachScrews();
+        var hud = GetNode<Hud>("Hud");
+        hud.Tray.Setup(screws);
+        ApplyModelData();
+
+        var outlines = GetNode<Outlines>("Outlines");
+        outlines.Watch(_camera);
+        var picker = GetNode<PartPicker>("PartPicker");
+        picker.Setup(this, _camera, hud, outlines);
+        GetNode<Screwdriver>("Screwdriver").Setup(picker, hud);
+        SetUpCover(cover, benchModel, origin, picker, hud);
+    }
+
+    /// <summary>The state and view of the cover.</summary>
+    public CoverView CoverControl => GetNode<CoverView>("CoverView");
+
+    // The cover's travel is the model's data (cover.travel), and where it goes aside is the bench's named point.
+    private void SetUpCover(Node3D cover, Node3D benchModel, Node3D origin, PartPicker picker, Hud hud)
+    {
+        var view = GetNode<CoverView>("CoverView");
+        var travel = ReadTravel(cover);
+        if (!travel.IsValid)
+        {
+            GD.PushError($"cover: {travel.Error}");
+            return;
+        }
+
+        var place = (Node3D)benchModel.FindChild(ModelNames.ToGodotName(CoverAsideName), true, false);
+        // Where the point is from the case origin, turned with the case at yaw 0, in the case body's frame.
+        var offset = place.GlobalPosition - origin.GlobalPosition;
+        var aside = CaseBody.GlobalBasis.Inverse() * (_turntable!.GlobalBasis.Inverse() * offset);
+        view.ScrewsIn = () => _screws.Count(s => !s.State.IsOut);
+        view.Setup(CaseBody, cover, travel.Value, aside, picker, _camera!, hud);
+        foreach (var screw in _screws)
+        {
+            screw.CoverClosed = () => view.State.IsClosed;
+        }
+    }
+
+    // cover.travel is on the cover model's own node (the Blender root), which is the instance's child or the instance.
+    private static ModelDataResult<double> ReadTravel(Node3D cover)
+    {
+        var result = ModelData.ParseCoverTravel(ModelExtras.Of(cover));
+        if (result.IsValid)
+        {
+            return result;
+        }
+
+        foreach (var child in cover.FindChildren("*", "Node3D", true, false))
+        {
+            var found = ModelData.ParseCoverTravel(ModelExtras.Of(child));
+            if (found.IsValid)
+            {
+                return found;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Reads the case model's view limits again and gives them to the camera.</summary>
+    public void ApplyModelData()
+    {
+        var parsed = ModelData.ParseView(ModelExtras.Of(CaseBody));
+        if (!parsed.IsValid)
+        {
+            GD.PushError($"case_at_desktop: {parsed.Error}");
+            return;
+        }
+
+        _camera!.Configure(_turntable!, CaseCentre(), parsed.Value);
+    }
+
+    // On the turntable's axis, half way up the case body: what the camera looks at.
+    private Vector3 CaseCentre()
+    {
+        var low = float.MaxValue;
+        var high = float.MinValue;
+        foreach (var child in CaseBody.FindChildren("*", "MeshInstance3D", true, false))
+        {
+            var box = ((MeshInstance3D)child).GlobalTransform * ((MeshInstance3D)child).GetAabb();
+            low = Mathf.Min(low, box.Position.Y);
+            high = Mathf.Max(high, box.End.Y);
+        }
+
+        var axis = _turntable!.GlobalPosition;
+        return new Vector3(axis.X, (low + high) / 2, axis.Z);
+    }
+
+    private Node3D AttachCover()
+    {
+        var cover = GD.Load<PackedScene>(CoverPath).Instantiate<Node3D>();
+        cover.Name = "Cover";
+        cover.AddToGroup(CoverGroup);
+        CaseBody.AddChild(cover);
+        return cover;
+    }
+
+    // One screw at every named screw point on the case (screw.M3.01, ...); returns how many.
+    private int AttachScrews()
+    {
+        var screw = GD.Load<PackedScene>(ScrewPath);
+        var prefix = ModelNames.ToGodotName(ScrewPointPrefix);
+        var hud = GetNode<Hud>("Hud");
+        var hold = HoldSeconds();
+        var count = 0;
+        foreach (var node in CaseBody.FindChildren(prefix + "*", "Node3D", true, false))
+        {
+            var instance = screw.Instantiate<Node3D>();
+            instance.Name = "Screw";
+            instance.AddToGroup(ScrewGroup);
+            node.AddChild(instance);
+            var view = new ScrewView();
+            instance.AddChild(view);
+            view.Setup(instance, new ScrewState(hold));
+            view.DropTarget = () => TrayPoint(hud);
+            view.State.Removed += view.StartDrop;
+            view.Landed += () => hud.Tray.Tray.Add();
+            view.State.Refitted += () => hud.Tray.Tray.TryTake();
+            _screws.Add(view);
+            count++;
+        }
+
+        return count;
+    }
+
+    // Where a screw lands: the middle of the tray on screen, a little in front of the case (the screw is never seen to pass through it).
+    private Vector3 TrayPoint(Hud hud) =>
+        _camera!.ProjectPosition(hud.Tray.GetGlobalRect().GetCenter(), _camera.GlobalPosition.DistanceTo(_camera.Target) * TrayDepthFraction);
+
+    // How long a full hold takes: the project setting, or the default when it is missing or out of range.
+    private static double HoldSeconds()
+    {
+        if (!ProjectSettings.HasSetting(ScrewState.HoldSetting))
+        {
+            return ScrewState.DefaultHoldSeconds;
+        }
+
+        var parsed = ScrewState.ParseHold((double)ProjectSettings.GetSetting(ScrewState.HoldSetting));
+        if (parsed.IsValid)
+        {
+            return parsed.Value;
+        }
+
+        GD.PushError(parsed.Error);
+        return ScrewState.DefaultHoldSeconds;
+    }
+}

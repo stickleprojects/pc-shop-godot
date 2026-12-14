@@ -1,0 +1,26 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <!-- The Godot layer (src/Game). The core (src/Core) and its xUnit tests (tests/Core) are separate
+       projects; the in-engine suites (tests/Game) compile in everywhere except the export
+       configurations, so an export never contains them. The GdUnit4Net runner always builds Debug. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>PcShop</RootNamespace>
+    <AssemblyName>PcShop</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup>
+    <WithTests Condition="'$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">true</WithTests>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="src/Core/**;tests/**;.artifacts/**;.tools/**" />
+    <Compile Include="tests/Game/**/*.cs" Condition="'$(WithTests)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WithTests)' == 'true'">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="gdUnit4.api" Version="5.1.0-rc7" />
+    <PackageReference Include="gdUnit4.test.adapter" Version="3.2.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="src/Core/PcShop.Core.csproj" />
+  </ItemGroup>
+</Project>

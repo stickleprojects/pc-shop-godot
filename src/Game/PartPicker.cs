@@ -1,0 +1,339 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using PcShop.Core;
+
+namespace PcShop.Game;
+
+/// <summary>
+/// Finds the part under the pointer (R10). It casts the pointer's ray at every mesh on the turntable
+/// (the case, its parts, the cover and the screws), lets <see cref="PartPicking"/> decide which one the
+/// eye sees, and for a named part tints it and shows its name beside the pointer. It looks again every
+/// frame, so the highlight follows the part when the view turns under a still pointer, and it comes back
+/// by itself after the Esc menu closes.
+/// </summary>
+public partial class PartPicker : Node
+{
+    private static readonly Color HighlightTint = new(1f, 0.78f, 0.15f, 0.5f);
+
+    // The triangle test works in millimetres: Godot's ray test rejects a triangle whose area is below a fixed
+    // epsilon, and a screw head or a hole is a few millimetres across (about 1e-5 square metres at the largest).
+    private const float Scale = 1000f;
+
+    // Metres added round a mesh's box for the early-out, so a ray grazing a thin part is not lost.
+    private const float BoxMargin = 0.002f;
+
+    // The first frames draw every mesh with the highlight overlay, so its shader programs compile while the
+    // scene is loading (Compatibility has no background compile: a program is built in the first frame that
+    // draws it), not on the first hover.
+    private const int PrimeFrames = 3;
+
+    private readonly Dictionary<ulong, Vector3[]> _faces = new();
+    private readonly List<MeshInstance3D> _primed = new();
+    private int _primeLeft;
+    private readonly Dictionary<ulong, (Node3D? Part, string? Label)> _named = new();
+    private readonly List<MeshInstance3D> _highlighted = new();
+    private StandardMaterial3D? _tint;
+    private Bench? _bench;
+    private CameraRig? _camera;
+    private Hud? _hud;
+    private Outlines? _outlines;
+    private Vector2? _pointer;
+
+    /// <summary>True once the load frames are over: the face tables are built and the highlight shaders compiled, so the scene is ready to play.</summary>
+    public bool Primed => _primeLeft <= 0;
+
+    /// <summary>How many meshes have their triangles read for the ray test.</summary>
+    public int FacesCached => _faces.Count;
+
+    /// <summary>The named part under the pointer (its labelled node), or null.</summary>
+    public Node3D? HoveredPart { get; private set; }
+
+    /// <summary>The name shown for <see cref="HoveredPart"/>, or null.</summary>
+    public string? HoveredLabel { get; private set; }
+
+    /// <summary>
+    /// A part to keep highlighted and named whatever is under the pointer (the screw being held, which backs
+    /// out from under it), or null for the normal pick.
+    /// </summary>
+    public Node3D? Pinned { get; set; }
+
+    /// <summary>Gives the picker what it works with (the main scene does this when it is ready).</summary>
+    public void Setup(Bench bench, CameraRig camera, Hud hud, Outlines outlines)
+    {
+        _bench = bench;
+        _camera = camera;
+        _hud = hud;
+        _outlines = outlines;
+        // The menu pauses the tree; the picker keeps running so it can clear and then pick again.
+        ProcessMode = ProcessModeEnum.Always;
+        Prime();
+    }
+
+    // Pays the first-use costs while the scene loads: reads every mesh's triangles, runs one pick (so its code
+    // is compiled before the first drag) and draws the highlight overlay on every mesh for a few frames.
+    private void Prime()
+    {
+        _tint ??= NewTint();
+        foreach (var node in _bench!.Turntable.FindChildren("*", "MeshInstance3D", true, false))
+        {
+            var mesh = (MeshInstance3D)node;
+            FacesOf(mesh);
+            if (mesh.IsVisibleInTree())
+            {
+                mesh.MaterialOverlay = _tint;
+                _primed.Add(mesh);
+            }
+        }
+
+        PickAt(new Vector2(1, 1), out _);
+        _primeLeft = PrimeFrames;
+    }
+
+    private void EndPrime()
+    {
+        _primeLeft = 0;
+        foreach (var mesh in _primed)
+        {
+            if (IsInstanceValid(mesh))
+            {
+                mesh.MaterialOverlay = null;
+            }
+        }
+
+        _primed.Clear();
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        switch (@event)
+        {
+            case InputEventMouseMotion motion:
+                _pointer = motion.Position;
+                break;
+            case InputEventMouseButton button:
+                _pointer = button.Position;
+                break;
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_primeLeft > 0)
+        {
+            if (--_primeLeft == 0)
+            {
+                EndPrime();
+            }
+
+            return;
+        }
+
+        Refresh();
+    }
+
+    /// <summary>Looks at what is under the pointer now and updates the highlight and the label.</summary>
+    public void Refresh()
+    {
+        if (_primeLeft > 0)
+        {
+            EndPrime();
+        }
+
+        if (_bench is null || _camera is null || _hud is null || _outlines is null)
+        {
+            return;
+        }
+
+        if (_pointer is not { } pointer || GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
+        {
+            Clear();
+            return;
+        }
+
+        Node3D? part;
+        string? label;
+        if (Pinned is { } pinned && IsInstanceValid(pinned) && ModelData.ParseLabel(ModelExtras.Of(pinned)) is { IsValid: true } named)
+        {
+            part = pinned;
+            label = named.Value;
+        }
+        else
+        {
+            part = PickAt(pointer, out label);
+        }
+
+        if (part is null || label is null)
+        {
+            Clear();
+            return;
+        }
+
+        if (part != HoveredPart)
+        {
+            Highlight(part);
+        }
+
+        HoveredPart = part;
+        HoveredLabel = label;
+        _outlines.SetHighlight(part);
+        _hud.ShowLabel(label, pointer);
+    }
+
+    /// <summary>The named part the eye sees at the frame position <paramref name="at"/>, or null; its name in <paramref name="label"/>.</summary>
+    public Node3D? PickAt(Vector2 at, out string? label)
+    {
+        label = null;
+        var origin = _camera!.ProjectRayOrigin(at);
+        var direction = _camera.ProjectRayNormal(at);
+        var hits = new List<PartHit>();
+        var met = new List<MeshInstance3D>();
+        foreach (var node in _bench!.Turntable.FindChildren("*", "MeshInstance3D", true, false))
+        {
+            var mesh = (MeshInstance3D)node;
+            if (!mesh.IsVisibleInTree())
+            {
+                continue;
+            }
+
+            var distance = RayDistance(mesh, origin, direction);
+            if (distance is { } d)
+            {
+                hits.Add(new PartHit(met.Count, d, NamedOf(mesh).Label));
+                met.Add(mesh);
+            }
+        }
+
+        var chosen = PartPicking.Choose(hits);
+        if (chosen is null)
+        {
+            return null;
+        }
+
+        label = chosen.Label;
+        return NamedOf(met[chosen.Id]).Part;
+    }
+
+    private (Node3D? Part, string? Label) NamedOf(MeshInstance3D mesh)
+    {
+        var id = mesh.GetInstanceId();
+        if (_named.TryGetValue(id, out var known))
+        {
+            return known;
+        }
+
+        // The label is on the mesh itself or on the model's root above it (the cover, a screw).
+        (Node3D?, string?) found = (null, null);
+        for (Node? node = mesh; node is not null && node != _bench!.Turntable; node = node.GetParent())
+        {
+            var parsed = ModelData.ParseLabel(ModelExtras.Of(node));
+            if (parsed.IsValid && node is Node3D part)
+            {
+                found = (part, parsed.Value);
+                break;
+            }
+        }
+
+        _named[id] = found;
+        return found;
+    }
+
+    private Vector3[] FacesOf(MeshInstance3D mesh)
+    {
+        var id = mesh.GetInstanceId();
+        if (!_faces.TryGetValue(id, out var faces))
+        {
+            faces = (mesh.Mesh?.GetFaces() ?? System.Array.Empty<Vector3>()).Select(f => f * Scale).ToArray();
+            _faces[id] = faces;
+        }
+
+        return faces;
+    }
+
+    private double? RayDistance(MeshInstance3D mesh, Vector3 origin, Vector3 direction)
+    {
+        var faces = FacesOf(mesh);
+        var inverse = mesh.GlobalTransform.AffineInverse();
+        // Most meshes are nowhere near the ray: the box test (a few multiplications) spares their triangles.
+        var box = mesh.GetAabb().Grow(BoxMargin);
+        var local = inverse * origin;
+        var along = inverse.Basis * direction;
+        if (!RayBox.Hits(local.X, local.Y, local.Z, along.X, along.Y, along.Z, (box.Position.X, box.Position.Y, box.Position.Z), (box.End.X, box.End.Y, box.End.Z)))
+        {
+            return null;
+        }
+
+        var from = local * Scale;
+        double? nearest = null;
+        for (var i = 0; i + 2 < faces.Length; i += 3)
+        {
+            var hit = Geometry3D.RayIntersectsTriangle(from, along, faces[i], faces[i + 1], faces[i + 2]);
+            if (hit.VariantType == Variant.Type.Nil)
+            {
+                continue;
+            }
+
+            var t = (hit.AsVector3() - from).Dot(along) / along.LengthSquared() / Scale;
+            if (nearest is null || t < nearest)
+            {
+                nearest = t;
+            }
+        }
+
+        return nearest;
+    }
+
+    private static StandardMaterial3D NewTint() => new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        AlbedoColor = HighlightTint,
+    };
+
+    private void Highlight(Node3D part)
+    {
+        Unhighlight();
+        _tint ??= NewTint();
+        if (part is MeshInstance3D own)
+        {
+            _highlighted.Add(own);
+        }
+
+        foreach (var node in part.FindChildren("*", "MeshInstance3D", true, false))
+        {
+            _highlighted.Add((MeshInstance3D)node);
+        }
+
+        foreach (var mesh in _highlighted)
+        {
+            mesh.MaterialOverlay = _tint;
+        }
+    }
+
+    private void Unhighlight()
+    {
+        foreach (var mesh in _highlighted)
+        {
+            if (IsInstanceValid(mesh))
+            {
+                mesh.MaterialOverlay = null;
+            }
+        }
+
+        _highlighted.Clear();
+    }
+
+    private void Clear()
+    {
+        if (HoveredPart is null && !_hud!.LabelVisible)
+        {
+            return;
+        }
+
+        Unhighlight();
+        HoveredPart = null;
+        HoveredLabel = null;
+        _outlines!.SetHighlight(null);
+        _hud!.HideLabel();
+    }
+}

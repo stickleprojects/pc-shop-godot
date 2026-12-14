@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/Game/Hud.cs" id="1"]
+[ext_resource type="Script" path="res://src/Game/Toolbar.cs" id="2"]
+[ext_resource type="Script" path="res://src/Game/TrayView.cs" id="4"]
+[ext_resource type="FontFile" path="res://assets/fonts/label.fnt" id="3"]
+[ext_resource type="Script" path="res://src/Game/FpsView.cs" id="5"]
+
+[sub_resource type="Theme" id="Theme_1"]
+default_font = ExtResource("3")
+default_font_size = 14
+
+[sub_resource type="StyleBoxFlat" id="Panel_1"]
+bg_color = Color(0.04, 0.04, 0.06, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.78, 0.15, 1)
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+
+[node name="Hud" type="CanvasLayer"]
+layer = 5
+script = ExtResource("1")
+
+[node name="Root" type="Control" parent="."]
+mouse_filter = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_1")
+
+[node name="Toolbar" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 4.0
+offset_bottom = 4.0
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("2")
+
+[node name="Buttons" type="HBoxContainer" parent="Root/Toolbar"]
+layout_mode = 2
+
+[node name="ScrewdriverButton" type="Button" parent="Root/Toolbar/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+text = "Screwdriver"
+
+[node name="Tray" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -4.0
+offset_top = -4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("4")
+
+[node name="TrayText" type="Label" parent="Root/Tray"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Tray: 0"
+
+[node name="HoverPanel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+
+[node name="HoverText" type="Label" parent="Root/HoverPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+
+[node name="Fps" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -4.0
+offset_top = 4.0
+offset_right = -4.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("5")
+
+[node name="FpsText" type="Label" parent="Root/Fps"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "0 fps 0.0 ms"

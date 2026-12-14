@@ -1,30 +1,67 @@
-.PHONY: setup fmt lint test validate check
+.PHONY: setup fmt lint test test-core test-game frames fps coverage validate check
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
 
-GODOT ?= godot
-# Our GDScript, not the vendored addons.
-GD_ALL := $(shell git ls-files '*.gd' ':!:addons/**')
-# The edit hook calls `make fmt FILES=<edited files>`, which may include files that are not GDScript.
-GD_FMT := $(if $(FILES),$(filter %.gd,$(FILES)),$(GD_ALL))
+# The Godot .NET build. `make setup` downloads it into .tools/ (git-ignored), checked against
+# SHA512-SUMS.txt; override GODOT to use another .NET build. The plain (non-.NET) build cannot run C#.
+GODOT_VERSION ?= 4.7.2-stable
+GODOT ?= $(abspath .tools/godot/Godot_v$(GODOT_VERSION)_mono_linux_x86_64/Godot_v$(GODOT_VERSION)_mono_linux.x86_64)
+export GODOT_BIN := $(GODOT)
+
+# The GdUnit4Net runner writes its scene here; it is generated, never ours.
+FMT_EXCLUDE := gdunit4_testadapter_v5 .artifacts .tools
+CORE_TESTS := tests/Core/PcShop.Core.Tests.csproj
 
 setup:
-	@command -v gdformat >/dev/null || pipx install "gdtoolkit==4.*"
-	$(GODOT) --headless --import
+	@dotnet --version >/dev/null || { echo "setup: the .NET SDK is missing (global.json names the version)"; exit 1; }
+	@if [ "$(GODOT)" = "$(abspath .tools/godot/Godot_v$(GODOT_VERSION)_mono_linux_x86_64/Godot_v$(GODOT_VERSION)_mono_linux.x86_64)" ]; then GODOT_VERSION=$(GODOT_VERSION) tools/fetch_godot.sh >/dev/null; fi
+	@test -x "$(GODOT)" || { echo "setup: GODOT=$(GODOT) is not executable"; exit 1; }
+	dotnet restore PcShop.sln
+	dotnet build PcShop.csproj -c Debug --no-restore
+	$(GODOT) --headless --path . --import
 
+# dotnet format, on our C#; `make fmt FILES=...` (the edit hook) formats only the C# files named.
+CS_FMT := $(filter %.cs,$(FILES))
 fmt:
-	@$(if $(GD_FMT),gdformat $(GD_FMT),true)
+	@if [ -n "$(FILES)" ]; then \
+	  if [ -n "$(CS_FMT)" ]; then dotnet format PcShop.sln --include $(CS_FMT); fi; \
+	else dotnet format PcShop.sln --exclude $(FMT_EXCLUDE); fi
 
 lint:
-	@$(if $(GD_ALL),gdformat --check $(GD_ALL) && gdlint $(GD_ALL),true)
+	dotnet format PcShop.sln --verify-no-changes --exclude $(FMT_EXCLUDE)
 
-# No tests on main for now: the old gdUnit4 addon and its GDScript suites are gone, and change
-# 0001 (PR #10) brings the C# suites (xUnit and GdUnit4Net) with their own `test` target.
-test:
-	@echo "make test: no suites yet (change 0001 adds them)"
+# Core: xUnit, fast, no Godot. `make coverage` adds coverlet and its 90% line / 80% branch floor.
+test-core:
+	dotnet test $(CORE_TESTS)
+
+coverage:
+	dotnet test $(CORE_TESTS) -p:Coverage=true
+
+# In-engine GdUnit4Net suites (tests/Game) in headless Godot. The runner builds Debug itself, without
+# its project references, so build those first.
+# The frame suites (tests/Game/Frames) draw for real, so they are left out here and run by `make frames`.
+test-game:
+	dotnet build PcShop.csproj -c Debug
+	dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings --filter "$(if $(FILTER),$(FILTER),FullyQualifiedName!~PcShop.Tests.Frames)"
+
+# The frame suites: the same in-engine runner, but with a real renderer, OpenGL 3 on Mesa's software
+# GL (llvmpipe) inside an X display large enough for the biggest window (3x). Comparison frames go to
+# reports/frames/. Heavy: run it through ~/.local/bin/heavy on the laptop.
+FRAMES_DISPLAY := -screen 0 2048x1536x24
+frames:
+	dotnet build PcShop.csproj -c Debug
+	xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings.frames --filter "FullyQualifiedName~PcShop.Tests.Frames"
+
+# The frame-rate benchmark (AC22): a scripted orbit and zoom at 1280x960 and 1920x1440 in a real window
+# on the laptop's GPU. Exclusive: tools/fps.sh takes the CPU lock and the quiet marker. Never in CI.
+fps:
+	dotnet build PcShop.csproj -c Debug
+	tools/fps.sh
+
+test: coverage test-game
 
 validate:
 	@$(SDLC) check
 
-check: lint test validate exec-bits
+check: lint test frames validate exec-bits

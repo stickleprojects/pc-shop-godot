@@ -1,12 +1,12 @@
 # PC Shop (Godot)
 
-A PC repair and build shop game: the player opens a machine, finds the fault with real diagnostic tools, fixes it and closes it up, all hands-on in 3D. Built in Godot 4 with a deliberately retro look: the scene is drawn at 640×480 and scaled up crisp, with real lighting, shadows, textures, edge outlines and hover labels, so every part is recognisable at a glance.
+A PC repair and build shop game: the player opens a machine, finds the fault with real diagnostic tools, fixes it and closes it up, all hands-on in 3D. Built in Godot 4 (C#, the .NET build) with a deliberately retro look: the scene is drawn at 640×480 and scaled up crisp, with real lighting, shadows, textures, edge outlines and hover labels, so every part is recognisable at a glance.
 
 It is the successor to a DOS/486 version that was frozen on 13 Dec 2026 (README, *History: why Godot*). The Blender models, the named attachment points and the bench rules carried over from it; the DOS code did not. The README is the full description of the game: keep it complete, and never rely on the old repo.
 
 - Work goes through the claude-sdlc pipeline: `/sdlc-intent`, `/sdlc-plan`, `/sdlc-build`, `/sdlc-pr`, `/sdlc-next`.
 - It is an original game: no names, art, brands or content from existing games. Assets (models, textures, sounds, fonts) are either made by us (models and textures in Blender, through the Blender MCP) or sourced from the internet under a licence that allows their use in the game; a sourced asset is recorded with its source URL, author and licence beside it (for example a `README.md` in its folder). Nothing is taken from an existing game. All models live in one file, `assets/models/models.blend`, for now; `tools/export_gltf.py` exports the parts we want to `.glb`, which are committed.
-- Identifiers and comments are English. GDScript, formatted with gdformat and checked with gdlint.
+- Identifiers and comments are English. C#, formatted and checked with `dotnet format`: a plain core (`src/Core`, no Godot references, tested with xUnit) under a thin Godot layer (`src/Game`, tested in engine with GdUnit4Net). Shaders are Godot shader files.
 - Targets: Linux and Windows desktop.
 
 Deploy targets: none
@@ -16,14 +16,21 @@ Bug path: fast
 
 | Command | Does |
 |---|---|
-| `make setup` | Installs gdtoolkit if missing, and imports the project headless (`godot --headless --import`) |
-| `make fmt` / `make lint` | gdformat, and gdformat --check plus gdlint, on our GDScript |
-| `make test` | Nothing yet: change 0001 brings the C# test suites |
-| `make check` | lint, test, validate, exec-bits: what CI runs |
+| `make setup` | Downloads the Godot .NET build into `.tools/` (git-ignored, checked against `SHA512-SUMS.txt`), restores and builds, and imports the project headless |
+| `make fmt` / `make lint` | `dotnet format`, and `dotnet format --verify-no-changes`, on our C# |
+| `make coverage` | The core's xUnit suite with coverlet: 90% lines and 80% branches, or it fails |
+| `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
+| `make frames` | The frame suites (`tests/Game/Frames`): real rendering, OpenGL 3 on Mesa software GL under `xvfb-run` (a 2048x1536 display); comparison frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
+| `make check` | lint, test, frames, validate, exec-bits: what CI runs |
+| One core suite | `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~ModelNamesTests` |
+| One in-engine suite | `make test-game FILTER=...`, or `dotnet build PcShop.csproj && dotnet test PcShop.csproj --no-build --settings .runsettings --filter FullyQualifiedName~ModelsTest` with `GODOT_BIN` set |
 
-- Godot is 4.7.2 (`godot` on the laptop's PATH; CI downloads the same version in `.github/actions/setup-stack/action.yml`).
+- Godot is the 4.7.2 **.NET** build. `make` points `GODOT` (and `GODOT_BIN`, which GdUnit4Net reads) at `.tools/godot/...`, which `tools/fetch_godot.sh` downloads; CI runs the same script in `.github/actions/setup-stack/action.yml`. `~/.local/bin/godot` is the plain build: it cannot run C#, so use `$(GODOT)`.
+- The .NET SDK is pinned in `global.json` (10.0 on the laptop). The projects target net8.0 and roll forward to the installed runtime.
+- GdUnit4Net: api 5.1.0-rc7 with test adapter 3.2.0. Stable 5.0.0 does not build against 4.7.2 (its generated runner references `GdUnit4TestRunnerHost`, which it lacks). Suites in `tests/Game` carry `[TestSuite]` and `[RequireGodotRuntime]`; they compile into `PcShop.csproj` in every configuration except the two export ones, because the runner always builds Debug.
+- `src/Core` references no Godot assembly (`NoGodotReferenceTests` enforces it). Game code has no line coverage (an approved descope in change 0001's plan); every behaviour there is tested in engine.
 - Reference images for frame checks are made in CI's software renderer (GitHub's runners have no GPU), or compared with a tolerance; never taken from a local GPU.
 
 ## The shared laptop
 
-Several Claude sessions share this laptop, and Kieron playtests on it. Headless Godot runs (`make test`, `make check`, imports) are heavy: run them through `~/.local/bin/heavy`, and check `$XDG_RUNTIME_DIR/cpu-quiet` first. A live Godot window or a recording is exclusive (the global CLAUDE.md has the rules).
+Several Claude sessions share this laptop, and Kieron playtests on it. Headless Godot and xvfb runs (`make test`, `make frames`, `make check`, imports) are heavy: run them through `~/.local/bin/heavy`, and check `$XDG_RUNTIME_DIR/cpu-quiet` first. A live Godot window or a recording is exclusive (the global CLAUDE.md has the rules).

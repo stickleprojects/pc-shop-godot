@@ -1,0 +1,42 @@
+# Model data
+
+The game reads positions, limits and names from the models, not from code. The models are built by
+`tools/make_models_blend.py` into `assets/models/models.blend` and exported by `tools/export_gltf.py`
+to `.glb` files (committed). `PcShop.Core.ModelData` validates the values below; each parser returns
+a value or an error that names the key.
+
+Blender custom properties export as glTF extras, and Godot imports them as the node's `extras`
+metadata. Godot allows no dots in node names, so `screw.M3.01` in Blender is the node `screw_M3_01`
+in Godot (`ModelNames`). Extras keys keep their dots.
+
+## Extras
+
+| Key | On | Value | Meaning |
+|---|---|---|---|
+| `view.closed` | `case_at_desktop` | five numbers | Eye minimum, maximum and start elevation in degrees (0 <= min <= start <= max <= 90), then zoom-out and zoom-in distance in metres (0 < zoom-in < zoom-out). Today `[0, 60, 22, 1.60, 0.62]`. |
+| `label` | every hoverable part | non-empty text | The name shown while the part is hovered. |
+| `cover.travel` | `cover` | positive number | Metres the cover slides back along its rails (away from the bezel) to come off. Today `0.42`. |
+
+Labelled parts (a child mesh of the case unless noted): 5.25-inch drive bay (`bay_525_upper`,
+`bay_525_lower`), 3.5-inch drive bay (`bay_35`), `leds`, `key_lock`, `power_switch`, `reset_button`,
+`turbo_button`, `front_vents`, Power supply fan (`psu_fan_grille`), Power supply vents (`psu_vents`),
+Rating sticker (`psu_sticker`), Keyboard socket (`keyboard_socket`), Expansion slot covers
+(`slot_covers`), Card bracket connectors (`card_connectors`); and the roots `cover` ("Cover") and
+`screw_m3` ("Screw"). The case body, the bench and the backdrop carry no label.
+
+## Named points (empties)
+
+| Node (Blender name) | On | Meaning |
+|---|---|---|
+| `screw.M3.01` to `screw.M3.05` | `case_at_desktop` | Where each screw sits (the screw model's origin goes there). |
+| `bay_upper`, `bay_lower`, `floppy`, `psu_fan` | `case_at_desktop` | Attachment points for later changes. |
+| `case_origin` | `bench` | Where the case stands. |
+| `place.cover_aside` | `bench` | Where the cover's origin goes when it is set aside on the bench (lying flat, top up, on the bench to the right of the case and a little behind it, clear of it and in view at the whole-bench zoom). |
+
+The bench top is at z = 0 in Blender; the case stands on it. `backdrop` is a child mesh of `bench`.
+
+## Textures
+
+Small pixel textures (vents, slot-cover ribs, the cover's ribs, the screw head's cross, the power
+supply's rating sticker, which is our own generic design with no brand) are painted in
+`tools/make_models_blend.py` and packed into the `.glb` files, sampled nearest-neighbour.

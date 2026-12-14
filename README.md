@@ -8,7 +8,7 @@ It's an original game in the PC-building genre. Its name, parts, brands, charact
 
 *A concept of the target look: drawn by hand as a goal, not a screenshot of the game.*
 
-> **Status: setting up.** The project, its tooling and its first tests are in place. The first change (the bench, the look, and the cover and screws) is next. Work goes through the claude-sdlc pipeline (see [Development process](#development-process)).
+> **Status: the first playable scene.** The bench and the AT desktop case are in, drawn at 640×480 with the limited palette, lights, shadows, textures, outlines and hover labels. You can turn the case and move the eye, choose the screwdriver, undo the five cover screws into the tray, slide the cover off, set it aside, and put it back and screw it down. Not yet: the inside of the case, the parts, diagnostics, jobs and money. The frame-rate check (`make fps`) is run by hand on a machine with a GPU, and the final cover click is picked by ear (see [Re-picking the click](#re-picking-the-click)). Work goes through the claude-sdlc pipeline (see [Development process](#development-process)).
 
 ## What we want
 
@@ -21,7 +21,7 @@ A repair game rests on the player knowing what they're looking at. Every part sh
 The game should feel like its era while staying easy to read:
 
 - **640×480 internal resolution.** The 3D scene is drawn at 640×480 and scaled up crisp to the window, by whole multiples, with no blur. Text and labels must stay readable at that resolution.
-- **A rich but limited palette.** Colour is held to a limited palette or posterised, so the picture looks like a 1990s SVGA game. Whether that means a fixed 256-colour palette or posterised colour with more shades is an open question.
+- **A rich but limited palette.** Colour is held to a limited palette or posterised, so the picture looks like a 1990s SVGA game. Both are built behind one project setting, `pc_shop/look/colour_mode`: `palette` (every colour snapped to the 256-colour table in `assets/palette/palette.gpl`: greys, three ramps in the hues of the bench, case and backdrop, and a 12-hue wheel) or `posterise` (each channel cut to `pc_shop/look/posterise_levels` levels, 12 by default: fewer levels shift the hue of pale colours). The default is `palette` for now; the product owner chooses from the comparison frames `make frames` writes to `reports/frames/` (`closed_case_palette.png` and `closed_case_posterise.png`).
 - **Real lighting and shadows.** A fixed key light and a fill. The case casts a shadow on the bench, and parts shadow each other.
 - **Textured models.** Vents, screws, labels, slot covers, connectors and chips are modelled or painted in, not left as flat-coloured boxes.
 - **Black edge outlines** on parts, so each object's shape reads clearly against the others. They're drawn on still frames, and may be skipped while the view is being dragged.
@@ -68,9 +68,9 @@ Play moves through the eras, and stock and customer demands change with them. **
 ### The cover and screws (the first piece of gameplay)
 
 - Choose the screwdriver from the tool bar (top left). Screws under the pointer are highlighted.
-- Hold the left button on a screw for about 1 second to undo it. It visibly turns and backs out while you hold, keeps its progress if you let go early, and drops into the tray (bottom right), which shows the count.
-- The cover won't move while any screw is in: dragging it makes it shake and gives a short click.
-- With all five screws out, drag the cover back along its rails to take it off. It's set aside on the bench.
+- Hold the left button on a screw for about 1 second to undo it. It visibly turns and backs out while you hold, keeps its progress if you let go early, and drops into the tray (bottom right): it falls from its hole to the tray in about half a second, and the tray's count goes up as it lands.
+- The cover won't move while any screw is in: dragging it makes it shake and gives a short click. A drag that starts on the cover is the cover's, so while it is locked it does not turn the view: turn the view by dragging the bench (empty space) instead.
+- With all five screws out, drag the cover back along its rails to take it off. It's set aside on the bench, and the view eases out to the whole-bench zoom so the whole cover is in sight; it eases back when you put the cover on again (unless you have zoomed yourself meanwhile).
 - Putting it back works the other way: slide the cover on along the rails, then hold on each empty screw hole to do a screw up from the tray.
 - The screw positions come from the model's named points (`screw.M3.01`–`05`), never from code.
 
@@ -82,9 +82,11 @@ Play moves through the eras, and stock and customer demands change with them. **
 | Left-drag up and down | Raises or lowers the eye on an arc round the case, from level with the bench (0°) to about 60° over it, always looking at the case. The limits are data on the case's model |
 | `+` / `-`, the mouse wheel, right-drag up and down | Zoom in and out, from the whole bench in view to a close look at a part |
 | Left button with a tool | Uses the tool on the part under the pointer (hold to unscrew) |
+| Left-drag on the cover | Shakes it and clicks while any screw is in; with every screw out, slides it along its rails, and past the end sets it aside (drag it back along the rails to put it on again). It does not turn the view |
 | Esc | Menu or quit |
+| `F3` | Shows or hides the frame rate and frame time in the top right corner (on at the start) |
 
-With the screwdriver chosen, a drag on empty space still turns the view.
+With the screwdriver chosen, a drag on empty space still turns the view. A drag that starts on the cover or on a screw is theirs, not the view's.
 
 ### Diagnostic equipment
 
@@ -118,33 +120,55 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 | Part | Choice |
 |---|---|
 | Engine | Godot 4.7 |
-| Language | GDScript, formatted with gdformat and checked with gdlint (gdtoolkit 4) |
-| Tests | None yet: change 0001 brings xUnit for the core and GdUnit4Net in the engine |
-| Look | A 640×480 viewport, stretch mode `viewport` with integer scaling and nearest-neighbour filtering; lighting, shadows, an outline pass and a palette or posterise pass |
+| Language | C# on the Godot .NET build, formatted and checked with `dotnet format` and the .NET analysers. A plain core (`src/Core`, no Godot references) under a thin Godot layer (`src/Game`); see ADR 0001 |
+| Tests | The core: xUnit with coverlet (90% lines, 80% branches). In engine: GdUnit4Net 5.1.0-rc7 with its test adapter 3.2.0, run headless (stable 5.0.0 does not build against Godot 4.7.2) |
+| Look | The Compatibility (OpenGL 3) renderer. A 640×480 viewport, stretch mode `viewport` with integer scaling and nearest-neighbour filtering, and a window never smaller than 1280×960; a key light with shadows and a fill light; a screen-space outline pass (`shaders/outline.gdshader`: a full-screen quad that reads the depth buffer and draws a one-pixel near-black edge at every silhouette, and at the valley where two surfaces meet at a sharp fold); a post-process pass (`shaders/retro_post.gdshader`) for the palette or posterise mode |
 | Models | Blender, exported to glTF (`.glb`) |
-| CI | GitHub Actions through claude-sdlc. Godot runs headless on Linux runners. With no GPU there, frame checks render in software, and their reference images are made in CI or compared with a tolerance |
+| CI | GitHub Actions through claude-sdlc. The Godot .NET build runs headless on Linux runners. With no GPU there, frame checks render in software, and their reference images are made in CI or compared with a tolerance |
 | Platforms | Linux and Windows desktop exports |
 
 ## Building and testing
 
-You need Godot 4.7, gdtoolkit 4 (`pipx install "gdtoolkit==4.*"`) and GNU Make.
+You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Make, and the Godot 4.7.2 **.NET** build. The plain Godot build cannot run C#. `make setup` downloads the .NET build into `.tools/` (git-ignored), checked against `SHA512-SUMS.txt`, and `GODOT` defaults to it. To use another .NET build, run `make GODOT=/path/to/godot-mono ...`.
 
 ```
-make setup     # install gdtoolkit if missing; import the project headless
-make test      # no suites yet (change 0001 adds them)
-make lint      # gdformat --check and gdlint on our GDScript
-make check     # everything CI runs
+make setup     # download the Godot .NET build into .tools/, restore, build and import the project headless
+make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites, headless
+make fps       # the frame-rate benchmark (see below): needs a GPU and a real window, never CI
+make frames    # the frame suites: real rendering (Mesa software GL under xvfb); writes reports/frames/. Heavy: run through ~/.local/bin/heavy
+make coverage  # the core suite alone, with coverlet's 90% line and 80% branch floor
+make lint      # dotnet format --verify-no-changes
+make fmt       # dotnet format
+make check     # everything CI runs (lint, test, frames, validate)
 ```
 
-To play, open the project in the Godot editor and press F5, or run `godot --path .`.
+### Frame rate (`make fps`)
+
+`make fps` plays the game through a scripted orbit, tilt and zoom (600 frames at each size) in a real window on the GPU at 1280×960 and 1920×1440, and prints the average frame rate and the slowest frame at each. The bar (AC22) is an average of 60 fps or better and no frame over 25 ms. It runs with vsync off and starts its clock at the first interactive frame, with no warm-up input, so a hitch on the first drag counts; it also prints the median frame time, the triangles and the draw calls of a frame. It is exclusive on the shared laptop: `tools/fps.sh` refuses while another quiet marker is up, takes `heavy-cpu.lock` and writes `$XDG_RUNTIME_DIR/cpu-quiet` for the run. It cannot run in CI (no GPU there), so it is a check by hand. If the window manager keeps a window smaller than asked (a screen shorter than 1440 pixels), the line says what it gave; the 3D is drawn at 640×480 either way, so the cost barely changes with the window.
+
+### The colour mode
+
+`pc_shop/look/colour_mode` in `project.godot` is `palette` or `posterise` (with `pc_shop/look/posterise_levels`, 12 by default); the game reads it at start. `make frames` writes both modes to `reports/frames/` (`closed_case_palette.png`, `closed_case_posterise.png`) for choosing between them.
+
+### Re-picking the click
+
+The sound of the cover's click is `assets/sounds/click.wav`, now a synthesised placeholder. `python3 tools/make_click.py` writes five candidates (`tick`, `plastic`, `metal`, `latch`, `thock`) to `reports/click_candidates/` (git-ignored) to listen to; `python3 tools/make_click.py --pick <name>` installs one as `click.wav`. A sound sourced from the internet can replace it if its source URL, author and licence go in `assets/sounds/README.md`, and it is not from an existing game.
+
+To play, open the project in the Godot .NET editor (from Rider or VS Code, with the Godot .NET build as the debugger target) and press F5, or run the .NET build with `--path .`.
 
 ## Repository layout
 
 ```
 project.godot      the Godot project (640×480 viewport, crisp scaling)
 scenes/            game scenes (main.tscn for now)
+src/Core/          the plain C# core: rules, state and maths, no Godot references
+src/Game/          the Godot layer (nodes and scenes' scripts)
+tests/Core/        xUnit suites for the core
+tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames)
 assets/models/     models.blend and its exported .glb files
-tools/             Blender scripts: build models.blend, export glTF
+shaders/           the outline and post-process shaders
+assets/palette/    palette.gpl (our 256 colours) and the lookup texture made from it
+tools/             Blender scripts (build models.blend, export glTF), the palette, font and click scripts, fetch_godot.sh and fps.sh
 docs/              the concept graphic, the roadmap, and design notes as they come
 changes/           the claude-sdlc change folders (intent, spec, plan, build)
 ```
