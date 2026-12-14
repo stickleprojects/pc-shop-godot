@@ -8,7 +8,7 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 - a loose card rests on the bench;
 - hand-back needs a real boot;
 - every sound is logged whenever it would have played, so tests trust the log even with no audio device, and the log replaces any audio capture;
-- a real-audio test plays the beeps through a virtual sound card (a PulseAudio null sink) and measures what comes out, in CI and on the laptop (Kieron, 14 Dec);
+- a separate real-audio test checks the sound system itself through a virtual sound card (a PulseAudio null sink), in CI and on the laptop. It is for explicit audio tests only. Gameplay sounds, such as the POST beeps, are tested through the log (Kieron, 14 Dec);
 - each sound carries a free-text caption, such as "Beep" or "♪ weird music ♪", shown behind an option.
 
 0005 (coding standards) is being built alongside. This plan follows its rules from the start:
@@ -62,8 +62,9 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 
 **Real audio output** (`make audio`, also a CI job; Kieron, 14 Dec):
 - `tools/tests/audio_test.sh` starts PulseAudio with a null sink (a virtual sound card with no speakers) and records its monitor with `parec` to a WAV in `reports/audio/`. On the laptop it uses PipeWire's PulseAudio layer, on a null sink of its own, so nothing is heard.
-- Meanwhile Godot runs under `xvfb-run` with `--audio-driver PulseAudio` (not headless). It runs `tests/Game/Support/audio_driver.tscn`, a driver scene like `quit_driver.tscn` that accepts the job, powers on with the dead card, swaps in the working card through the Core model, powers on again, and quits.
-- `tools/tone_check` (a small console project on `PcShop.Core`'s `ToneEnvelope`) reads the WAV and exits non-zero unless it finds 1 long and 2 short tones, then 1 short, with the data's lengths within a tolerance of one mix buffer. It also checks that the driver's `[sound]` log lines match the tones found.
+- **Scope:** this is an explicit test of the audio path (`SoundPlayer` → `AudioStreamWAV` → the real driver → the output), not a way of testing gameplay. No gameplay test depends on it. The POST beeps and every other gameplay sound are tested through `SoundLog` and the buffer checks.
+- Meanwhile Godot runs under `xvfb-run` with `--audio-driver PulseAudio` (not headless). It runs `tests/Game/Support/audio_driver.tscn`, a driver scene like `quit_driver.tscn`. It asks `SoundPlayer` directly for a fixed test sequence: a known tone pattern rendered by `BeepCode.Render` from a fixture, plus the click. Then it quits. There is no bench, job or power-on.
+- `tools/tone_check` (a small console project on `PcShop.Core`'s `ToneEnvelope`) reads the WAV and exits non-zero unless it finds the fixture's tones, with their lengths, within a tolerance of one mix buffer. It also checks that the driver's `[sound]` log lines match what was heard, which proves the log tells the truth when a device is present.
 - `audio_test.sh` itself fails the run, never skips, when PulseAudio or `parec` is missing. `pulseaudio` and `pulseaudio-utils` join the CI packages (`tools/ci_packages.sh`).
 - It is heavy: run it through `heavy`.
 
@@ -162,7 +163,7 @@ M1 left a bench with a case whose cover comes off, but no game. 0006 (M2) adds t
 | AC18 | `AssetsTest`: `monitor.glb`, `vga_card.glb` and `beep_tone.wav` exist; the named nodes are present; the README records beep_tone as generated; no BIOS vendor name (a list in the test) in the data's POST text. The laptop Blender run is recorded in the build PR (descope below) | pass |
 | AC19 | `scope_test.sh`: no `deadline\|reputation\|damage\|order\|diagnos` identifiers in `src/`; `FaultSetTests`: exactly one fault; `MachineTests`: the parts are exactly case, ISA slot, VGA card, power switch and monitor; `StockTest`: one item; `TicketTest`: one job | pass |
 | Kieron's captions and log | `BeepTest` and `CoverTest`: the click is logged and captioned too; the pause-menu toggle switches captions; `SoundLogTest` (in engine): with the Master bus muted, and under headless Godot's Dummy driver, each cue still writes its `[sound]` log line and `SoundLog` entry; `DataFixtureTest`: a fixture caption such as "♪ weird music ♪" is shown and logged exactly as written; `SoundLogTests` and `CaptionsTests` (xUnit) | pass |
-| Real audio output | `heavy make audio` locally, and the CI audio job: the null sink's recording holds 1 long and 2 short tones, then 1 short, with the data's lengths, matching the `[sound]` log lines; with the driver scene changed to play nothing, `tone_check` exits non-zero (a self-test in `audio_test.sh`) | exit 0; the self-test fails as it should |
+| Real audio output (explicit audio test, not gameplay) | `heavy make audio` locally, and the CI audio job: the null sink's recording holds the fixture's test tones and the click, with their lengths, matching the `[sound]` log lines; with the driver scene changed to play nothing, `tone_check` exits non-zero (a self-test in `audio_test.sh`) | exit 0; the self-test fails as it should |
 | All | `heavy make check` | exit 0 |
 
 ## Risks
