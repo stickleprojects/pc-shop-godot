@@ -45,7 +45,7 @@ public sealed class GodotAllowlistAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSyntaxNodeAction(AnalyzeName, SyntaxKind.IdentifierName);
+        context.RegisterSyntaxNodeAction(AnalyzeName, SyntaxKind.IdentifierName, SyntaxKind.GenericName);
     }
 
     private static void AnalyzeName(SyntaxNodeAnalysisContext context)
@@ -55,8 +55,8 @@ public sealed class GodotAllowlistAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var name = (IdentifierNameSyntax)context.Node;
-        if (name.IsVar)
+        var name = (SimpleNameSyntax)context.Node;
+        if (name is IdentifierNameSyntax { IsVar: true })
         {
             return;
         }
@@ -66,6 +66,7 @@ public sealed class GodotAllowlistAnalyzer : DiagnosticAnalyzer
         {
             null => null,
             INamespaceSymbol => null,
+            ITypeParameterSymbol => null,
             INamedTypeSymbol named => named,
             _ => symbol.ContainingType,
         };
@@ -83,7 +84,7 @@ public sealed class GodotAllowlistAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>True for <c>Type.Member</c>: the type's own name is reported, so the member is not reported again.</summary>
-    private static bool IsMemberOfTypeNamedBeforeIt(SyntaxNodeAnalysisContext context, IdentifierNameSyntax name, INamedTypeSymbol type) =>
+    private static bool IsMemberOfTypeNamedBeforeIt(SyntaxNodeAnalysisContext context, SimpleNameSyntax name, INamedTypeSymbol type) =>
         name.Parent is MemberAccessExpressionSyntax access
         && access.Name == name
         && context.SemanticModel.GetSymbolInfo(access.Expression, context.CancellationToken).Symbol is INamedTypeSymbol left
