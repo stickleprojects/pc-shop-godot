@@ -328,6 +328,9 @@ report release_scripts_test "$("$root/tools/tests/release_scripts_test.sh" >"$tm
 # 0007 M3: the export presets, the ready line, smoke.sh, hide_dotnet.sh, package.sh and check_zip.sh.
 report export_scripts_test "$("$root/tools/tests/export_scripts_test.sh" >"$tmp/export_scripts.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/export_scripts.out")"
 
+# 0007 M4: publish.sh with a fake gh.
+report publish_test "$("$root/tools/tests/publish_test.sh" >"$tmp/publish.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/publish.out")"
+
 report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
 
 report orphan_check "$("$root/tools/tests/orphan_check_test.sh" >"$tmp/orphan.out" 2>&1; echo $?)" "$(cat "$tmp/orphan.out")"
