@@ -29,7 +29,7 @@ public class CardGuardTests
     [InlineData(CardOrigin.Slot, CoverOn)]
     public void Empty_hands_refuse_nothing(CardOrigin origin, bool coverOff)
     {
-        Assert.Null(CardGuard.GuardPress(origin, Tool.None, coverOff));
+        Assert.Null(CardGuard.GuardPress(origin, Tool.Hand, coverOff));
     }
 
     [Fact]

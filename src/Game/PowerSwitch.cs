@@ -35,7 +35,7 @@ public partial class PowerSwitch : Node
             return;
         }
 
-        if (_hud.Toolbar.State.Selected != Tool.None || GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
+        if (_hud.Toolbar.State.Selected != Tool.Hand || GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
         {
             return;
         }

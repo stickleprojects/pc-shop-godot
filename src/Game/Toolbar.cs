@@ -39,10 +39,10 @@ public partial class Toolbar : PanelContainer
 
     public override void _Ready()
     {
-        ScrewdriverButton.Toggled += pressed => State.Select(pressed ? Tool.Screwdriver : Tool.None);
+        ScrewdriverButton.Toggled += pressed => State.Select(pressed ? Tool.Screwdriver : Tool.Hand);
         HandButton.Pressed += () =>
         {
-            State.Select(Tool.None);
+            State.Select(Tool.Hand);
             ShowSelected();
         };
         State.Changed += tool =>
@@ -56,14 +56,14 @@ public partial class Toolbar : PanelContainer
     public override void _ExitTree()
     {
         // the cursor is the window's, not the scene's: the arrow comes back with the tool bar gone
-        ApplyCursor(Tool.None);
+        ApplyCursor(Tool.Hand);
     }
 
     // The button of the tool in hand shows pressed, and the others do not; the hand's stays pressed when it is pressed again.
     private void ShowSelected()
     {
         ScrewdriverButton.SetPressedNoSignal(State.Selected == Tool.Screwdriver);
-        HandButton.SetPressedNoSignal(State.Selected == Tool.None);
+        HandButton.SetPressedNoSignal(State.Selected == Tool.Hand);
     }
 
     private void ApplyCursor(Tool tool)
