@@ -20,7 +20,6 @@ indent_style = tab
 [*.cs]
 file_scoped_namespace = warning:suggestion
 csharp_style_namespace_declarations = file_scoped:warning
-dotnet_sort_system_directives_first = true
 # Test names read as sentences: underscores are fine there.
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none

@@ -37,10 +37,15 @@ fmt:
 
 # The build is part of lint: the coding-standards analyzer (src/Analyzers, PCS0001 to PCS0005) runs inside it,
 # at error severity, so a breach fails lint as it fails the build.
+# The format check is whitespace only, in --folder mode: it reads the .cs files under "." as text instead of
+# loading PcShop.sln through MSBuild, which took most of the old check's time (3 s against 19 s, 0007 M2).
+# The build below still enforces the analyzers and code style. Folder mode sees every .cs file on disk, so
+# .claude (other worktrees' copies) and .idea are excluded. Using order is not checked (Kieron, 15 Dec 2026).
 lint:
-	dotnet format PcShop.sln --verify-no-changes --exclude $(FMT_EXCLUDE)
+	dotnet format whitespace . --folder --verify-no-changes --exclude $(FMT_EXCLUDE) .claude .idea
 	dotnet build PcShop.sln --no-restore
-	shellcheck tools/*.sh tools/tests/*.sh
+	shellcheck tools/*.sh tools/tests/*.sh tools/release/*.sh
+	ruff check tools/tests
 
 # The shell tooling's own tests (fetch_godot.sh, ci_packages.sh): plain bash, no network.
 test-tools:
