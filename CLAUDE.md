@@ -11,7 +11,7 @@ It is the successor to a DOS/486 version that was frozen on 13 Dec 2026 (README,
 
 Deploy targets: none
 Bug path: fast
-Tooling paths: tools/ .github/actions/ Makefile
+Tooling paths: tools/ .github/actions/ .sdlc-local/hooks/ Makefile
 Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO_MERGE=merge`; squash merging is off in the repo settings). A merged branch then stays recognisably merged, so the worktree tools and `git branch -d` see it, and a bug fix keeps its failing-test commit ahead of the fix in main's history.
 
 ## Commands
