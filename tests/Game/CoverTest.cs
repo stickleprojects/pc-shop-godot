@@ -588,6 +588,7 @@ public class CoverTest
         AssertThat(Screws(runner).All(s => Nodes.ScrewViewOf(s).State.Progress == 0.0)).IsTrue();
         AssertThat(cover.State.IsClosed).IsTrue();
         var shakes = cover.ShakeCount;
+        await ChooseHand(runner);
         var again = await ShowScrew(runner, cover.Cover);
         await DragCover(runner, again!.Value, LockedDragMetres);
         AssertThat(cover.State.Position).IsEqual(0.0);

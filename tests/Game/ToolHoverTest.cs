@@ -7,6 +7,7 @@ using PcShop.Core;
 using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
+using static PcShop.Tests.CardHelpers;
 
 namespace PcShop.Tests;
 
@@ -53,14 +54,6 @@ public class ToolHoverTest
         AssertThat(Nodes.Find<Outlines>(runner, "Outlines").Highlighted).OverrideFailureMessage($"{what}: an outline is drawn").IsNull();
         AssertThat(HudOf(runner).Bin.Highlighted).OverrideFailureMessage($"{what}: the bin is highlighted").IsFalse();
         AssertThat(Nodes.FindAll<MeshInstance3D>(runner.Scene(), "*", atLeast: 0).All(mesh => mesh.MaterialOverlay is null)).OverrideFailureMessage($"{what}: a mesh is tinted").IsTrue();
-    }
-
-    private static async Task TakeCoverOff(ISceneRunner runner)
-    {
-        await TakeScrewsOut(runner);
-        var cover = BenchOf(runner).CoverControl;
-        cover.State.Drag(cover.State.Travel, locked: false);
-        await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
     private static Node3D Named(ISceneRunner runner, string name) => Nodes.Find<Node3D>(runner, name);
@@ -199,7 +192,7 @@ public class ToolHoverTest
         AssertNothingOutlined(runner, "a case screw");
 
         await TakeCoverOff(runner);
-        var bracket = BenchOf(runner).BracketScrew.Screw;
+        var bracket = BenchOf(runner).BracketScrew.Labelled;
         var onBracket = await ShowPart(runner, bracket);
         AssertThat(onBracket is not null).IsTrue();
         await MoveTo(runner, onBracket!.Value);
