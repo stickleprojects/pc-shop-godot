@@ -34,7 +34,7 @@ Checks and test approval (Kieron approved both with this plan, 2026-12-15):
 
 ### M2. Models and lights
 
-- **Status:** todo
+- **Status:** done (00a2e40, 2026-12-15; AssetsTest, ModelsTest, HoverTest, PowerLightsTest 65 pass; frames 37 pass; models-check ok; lint ok; coverage unchanged)
 - **Goal:** `power_led`, `hard_disk_led` and `monitor_light` parts exist; `PowerLights` lights them from `PowerSigns`; frame checks size and contrast.
 - **Plan steps:** 2, 3
 - **Acceptance criteria:** AC4, AC5, AC6, AC7, AC10, AC11, AC12, AC15 (the part about meshes, materials and pixels), AC17
@@ -89,3 +89,4 @@ None.
 - 2026-12-15: build plan drafted (orchestrator).
 - 2026-12-15: build plan approved by Kieron, with both recommendations.
 - 2026-12-15: M1 done (b64e187).
+- 2026-12-15: M2 done (00a2e40). LEDs 14 x 10 mm, monitor light 16 x 10 mm; in the 640x480 start view the LED is 11 x 8 px and the lamp 10 x 7 px, contrast 6.39:1.
