@@ -11,7 +11,7 @@ before starting its own milestone. -->
 - **Coverage:** `make coverage`, run by `make test` and `make check`; Core (`tests/Core`) and analyzer (`tests/Analyzers`): 90% lines, 80% branches, unchanged by this change. The release scripts are bash and Python, outside the C# suites: each is covered by cases in `tools/tests/run.sh` and `tools/tests/release_files_test.py` (plan.md, Verification). `src/Game` has no line coverage (0001 descope); the one `Main._Ready` line is covered by a run.sh case that checks smoke.sh's expected text against `Main.cs`.
 - **First demo:** after M3: `heavy` run on the laptop exports both builds, packages both zips and smoke-tests the Linux zip under xvfb, ending in a zip a person can unzip and start. After M5: the Release page, with both zips (human check in plan.md Descopes).
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (M5, the last one, from `build/0007-early-export`)
 - **Approved:** Kieron, 15 Dec 2026 ("approved")
 
 ## Questions before approval
