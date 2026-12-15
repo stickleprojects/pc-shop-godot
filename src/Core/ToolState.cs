@@ -6,7 +6,7 @@ namespace PcShop.Core;
 public enum Tool
 {
     /// <summary>No tool chosen: the hands are empty.</summary>
-    None,
+    Hand,
 
     /// <summary>The screwdriver.</summary>
     Screwdriver,
@@ -21,10 +21,13 @@ public sealed class ToolState
     /// <summary>Raised after <see cref="Selected"/> changes.</summary>
     public event Action<Tool>? Changed;
 
-    /// <summary>Chooses <paramref name="tool"/>; the one already chosen goes back (None).</summary>
-    public void Toggle(Tool tool) => Select(Selected == tool ? Tool.None : tool);
+    /// <summary>Chooses <paramref name="tool"/>; the one already chosen goes back (Hand).</summary>
+    public void Toggle(Tool tool) => Select(Selected == tool ? Tool.Hand : tool);
 
-    /// <summary>Chooses <paramref name="tool"/> (None puts the tool back).</summary>
+    /// <summary>Puts the tool in hand back: the empty hand is chosen (a right-click does this, as the hand button does).</summary>
+    public void PutToolDown() => Select(Tool.Hand);
+
+    /// <summary>Chooses <paramref name="tool"/> (Hand puts the tool back).</summary>
     public void Select(Tool tool)
     {
         if (tool == Selected)

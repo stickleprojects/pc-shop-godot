@@ -24,14 +24,14 @@ None.
 
 ### M1. Tools (R1 to R5)
 
-- **Status:** todo
+- **Status:** done (0dc6e11, 15 Dec 2026, Core 557 + analyzer 77 xUnit, 199 in-engine, 33 frames; make coverage passes, Core above its floor)
 - **Goal:** one rule for what a tool works on (`ToolUse`), the hover that follows the tool, right-click to put the tool down, and the power switch answering every tool.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC7b, AC7c, AC8, AC9, AC10, AC11, AC12, AC23 (partial: `ToolInHand`, `HandForCover`, `CoverMustBeOff`), AC25 (this milestone's `make check`)
 - **Demo:** choose the screwdriver: only screws, empty holes and the power switch outline and get a label; the cover refuses it with "pick the hand to move the cover"; a right-click anywhere puts it down; the switch toggles the power with either tool; with the hand, the bin, the cover, cards and the dressing parts are named.
 - **Done when:**
   - `make local-check`
-  - `heavy make test-game FILTER="RightClickTest|ToolHoverTest|PowerTest|HoverTest|CoverTest|ToolbarTest|PauseMenuTest|PanelsFramesTest"`
+  - `heavy make test-game FILTER="RightClickTest|ToolHoverTest|PowerTest|HoverTest|CoverTest|ToolbarTest|PauseMenuTest|CaptureGuardTest"`, and `heavy make frames` for `PanelsFramesTest` (a frame suite: it draws, so it cannot run headless; run headless it waited for the 15-minute session timeout until `CaptureGuardTest`'s guard made it fail at once)
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter "FullyQualifiedName~ToolUseTests|FullyQualifiedName~PointerClickTests|FullyQualifiedName~MachineTests|FullyQualifiedName~CardGuardTests|FullyQualifiedName~RefusalTests|FullyQualifiedName~ToolStateTests"`
   - `make test-tools` (the `scope_test.sh` probes: no direct tool comparison, no key event in the right-click code)
   - `env -u GODOT -u GODOT_BIN make coverage`
@@ -98,10 +98,11 @@ None.
 
 ## Flaky tests
 
-None.
+- None from this change. `make audio` is flaky on `origin/main` too (15 Dec 2026, M1: 8 of 14 runs failed on this branch and 3 of 10 on `a8aa60c`, "heard 3 sound(s), wanted the beep's 3 tone(s) and then the click"). Change 0010-flaky-tone-check (#59) owns the fix; this change touches no audio.
 
 ## Session log
 
 - 15 Dec 2026: drafted the build plan (4 milestones).
 - 15 Dec 2026: Kieron approved the build plan, with the per-part tool rule (Deviations).
+- 15 Dec 2026: M1 built (`build/0008-tools-and-parts-box-m1`): `ThingKind` declares each part's tool set, `ToolUse` only looks it up, guarded by scope_test.sh probes (with planted faults in run.sh).
 - 15 Dec 2026: M2 built (parts box model, models-check); see its notes.

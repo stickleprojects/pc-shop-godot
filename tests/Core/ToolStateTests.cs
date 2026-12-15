@@ -8,7 +8,7 @@ public class ToolStateTests
     [Fact]
     public void Starts_with_no_tool()
     {
-        Assert.Equal(Tool.None, new ToolState().Selected);
+        Assert.Equal(Tool.Hand, new ToolState().Selected);
     }
 
     [Fact]
@@ -18,7 +18,7 @@ public class ToolStateTests
         state.Toggle(Tool.Screwdriver);
         Assert.Equal(Tool.Screwdriver, state.Selected);
         state.Toggle(Tool.Screwdriver);
-        Assert.Equal(Tool.None, state.Selected);
+        Assert.Equal(Tool.Hand, state.Selected);
     }
 
     [Fact]
@@ -27,11 +27,22 @@ public class ToolStateTests
         var state = new ToolState();
         var seen = new System.Collections.Generic.List<Tool>();
         state.Changed += seen.Add;
-        state.Select(Tool.None);
+        state.Select(Tool.Hand);
         state.Select(Tool.Screwdriver);
         state.Select(Tool.Screwdriver);
-        state.Select(Tool.None);
-        Assert.Equal(new[] { Tool.Screwdriver, Tool.None }, seen);
+        state.Select(Tool.Hand);
+        Assert.Equal(new[] { Tool.Screwdriver, Tool.Hand }, seen);
+    }
+
+    [Fact]
+    public void PutToolDown_selects_the_hand()
+    {
+        var state = new ToolState();
+        state.Select(Tool.Screwdriver);
+        state.PutToolDown();
+        Assert.Equal(Tool.Hand, state.Selected);
+        state.PutToolDown();
+        Assert.Equal(Tool.Hand, state.Selected);
     }
 
     [Fact]

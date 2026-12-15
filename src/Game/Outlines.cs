@@ -22,6 +22,9 @@ public partial class Outlines : Node
     // scene, centred on the origin.
     private static readonly Aabb NeverCulled = new(new Vector3(-1000, -1000, -1000), new Vector3(2000, 2000, 2000));
 
+    /// <summary>The colour of a hovered part's edges; the bin's border takes it when it is hovered.</summary>
+    public static readonly Color HighlightColour = new(1f, 0.85f, 0.2f);
+
     /// <summary>The most boxes a hovered part is outlined by; the shader's arrays are this long.</summary>
     public const int MaxBoxes = 8;
 
@@ -134,5 +137,12 @@ public partial class Outlines : Node
     }
 
     private ShaderMaterial EnsureMaterial() =>
-        _material ??= new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath) };
+        _material ??= NewMaterial();
+
+    private static ShaderMaterial NewMaterial()
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath) };
+        material.SetShaderParameter("highlight_colour", HighlightColour);
+        return material;
+    }
 }

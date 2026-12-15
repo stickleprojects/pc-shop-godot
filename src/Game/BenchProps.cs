@@ -78,6 +78,7 @@ public static class BenchProps
     {
         var card = GD.Load<PackedScene>(CardPath).Instantiate<Node3D>();
         card.Name = name;
+        card.AddToGroup(Things.CardGroup);
         return card;
     }
 

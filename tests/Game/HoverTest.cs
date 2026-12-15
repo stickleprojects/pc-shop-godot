@@ -10,7 +10,7 @@ using static PcShop.Tests.BenchHelpers;
 
 namespace PcShop.Tests;
 
-/// <summary>AC13 (R10): each listed part of the closed case is highlighted and named while the pointer is over it, and both go when it leaves, with no tool, with the screwdriver, and after the Esc menu has been opened and closed.</summary>
+/// <summary>AC13, AC8 (R10): each listed part of the closed case that the tool in hand works on is highlighted and named while the pointer is over it, and both go when it leaves, with the hand, with the screwdriver, and after the Esc menu has been opened and closed.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class HoverTest
@@ -40,7 +40,8 @@ public class HoverTest
         ("card_connectors", "Card bracket connectors"),
     };
 
-    private static List<(Node Part, string Label)> ListedParts(ISceneRunner runner)
+    // What the tool in hand names: with the hand, the case's labelled parts and the cover (no screw); with the screwdriver, the screws and the power switch only.
+    private static List<(Node Part, string Label)> ListedParts(ISceneRunner runner, Tool tool)
     {
         var parts = CaseParts.Select(p => (Nodes.Find<Node>(runner, p.Node), p.Label)).ToList();
         parts.Add((Nodes.Find<Node>(runner, "Cover"), "Cover"));
@@ -49,7 +50,7 @@ public class HoverTest
             parts.Add((screw, "Screw"));
         }
 
-        return parts;
+        return parts.Where(p => ToolUse.Hovers(tool, Things.KindOf(p.Item1), ready: true)).ToList();
     }
 
     private static bool Related(Node a, Node b) => a == b || a.IsAncestorOf(b) || b.IsAncestorOf(a);
@@ -125,9 +126,11 @@ public class HoverTest
 
     // Moves the pointer over every listed part (turning the case to its face when needed), checking
     // the highlight and name, then off it, checking both are gone.
-    private static async Task HoverEveryPart(ISceneRunner runner)
+    private static async Task HoverEveryPart(ISceneRunner runner, Tool tool)
     {
-        foreach (var (part, label) in ListedParts(runner))
+        var listed = ListedParts(runner, tool);
+        AssertThat(listed.Count).IsGreater(1);
+        foreach (var (part, label) in listed)
         {
             Vector2? at = null;
             for (var turn = 0; turn < SidesOfCase && at is null; turn++)
@@ -149,21 +152,21 @@ public class HoverTest
     }
 
     [TestCase]
-    public async Task With_no_tool_every_listed_part_is_highlighted_and_named_while_hovered()
+    public async Task With_the_hand_every_listed_part_but_the_screws_is_highlighted_and_named_while_hovered()
     {
         using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
-        await HoverEveryPart(runner);
+        await HoverEveryPart(runner, Tool.Hand);
     }
 
     [TestCase]
-    public async Task With_the_screwdriver_every_listed_part_is_highlighted_and_named_while_hovered()
+    public async Task With_the_screwdriver_only_the_screws_and_the_power_switch_are_highlighted_and_named_while_hovered()
     {
         using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await Click(runner, HudOf(runner).Toolbar.ScrewdriverButton);
         AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(Tool.Screwdriver);
-        await HoverEveryPart(runner);
+        await HoverEveryPart(runner, Tool.Screwdriver);
     }
 
     [TestCase]
@@ -190,7 +193,7 @@ public class HoverTest
             await runner.SimulateFrames(TestFrames.SettleFrames);
             AssertHovered(runner, part, "5.25-inch drive bay");
 
-            await HoverEveryPart(runner);
+            await HoverEveryPart(runner, Tool.Hand);
         }
         finally
         {

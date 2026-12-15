@@ -52,6 +52,12 @@ public class CoverTest
     private const int TripSamples = 20;
 
     // Turns the case until the cover shows its length across the frame (the rails go sideways on screen), then returns a point on the cover.
+    // Chosen, not derived: a drag that goes half the way a pull needs to set the cover aside.
+    private const double HalfWay = 0.5;
+
+    // Chosen, not derived: a drag long enough to turn the view if it were not the cover's.
+    private const float PanPixels = 80;
+
     private static async Task<Vector2> ShowCover(ISceneRunner runner)
     {
         await runner.SimulateFrames(TestFrames.CaptureFrames);
@@ -449,7 +455,7 @@ public class CoverTest
     }
 
     [TestCase]
-    public async Task Clicking_the_cover_in_the_background_works_with_the_screwdriver_chosen_too()
+    public async Task Clicking_the_cover_in_the_background_with_the_screwdriver_chosen_is_refused_and_it_stays_there()
     {
         using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
@@ -458,10 +464,47 @@ public class CoverTest
         await ChooseScrewdriver(runner);
         await ZoomOutFully(runner);
 
-        await FetchCover(runner);
+        var onCover = PointOn(runner, cover.Cover);
+        AssertThat(onCover is not null).IsTrue();
+        await Drag(runner, MouseButton.Left, onCover!.Value, onCover.Value);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
 
-        AssertThat(cover.Trip.Detached).IsFalse();
-        AssertThat(cover.Cover.GetParent()).IsEqual(BenchOf(runner).CaseBody);
+        AssertThat(cover.Trip.Running).IsFalse();
+        AssertThat(cover.Trip.CanFetch).IsTrue();
+        AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.HandForCover.Reason());
+    }
+
+    [TestCase]
+    public async Task With_the_screwdriver_chosen_a_press_and_drag_on_the_cover_leaves_it_where_it_was_and_says_to_pick_the_hand()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var at = await ShowCover(runner);
+        var cover = CoverOf(runner);
+        await TakeScrewsOut(runner);
+        await ChooseScrewdriver(runner);
+
+        await DragCover(runner, at, CoverHelpers.PastTheEnd(cover) * HalfWay);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+
+        AssertThat(cover.State.Position).IsEqual(0.0);
+        AssertThat(cover.State.IsClosed).IsTrue();
+        AssertThat(cover.Dragging).IsFalse();
+        AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.HandForCover.Reason());
+    }
+
+    [TestCase]
+    public async Task With_the_screwdriver_chosen_a_press_on_the_cover_does_not_turn_the_view()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var at = await ShowCover(runner);
+        var camera = CameraOf(runner);
+        await ChooseScrewdriver(runner);
+        var before = camera.GlobalTransform;
+
+        await Drag(runner, MouseButton.Left, at, at + new Vector2(PanPixels, 0));
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+
+        AssertThat(camera.GlobalTransform).IsEqual(before);
     }
 
     [TestCase]
@@ -545,6 +588,7 @@ public class CoverTest
         AssertThat(Screws(runner).All(s => Nodes.ScrewViewOf(s).State.Progress == 0.0)).IsTrue();
         AssertThat(cover.State.IsClosed).IsTrue();
         var shakes = cover.ShakeCount;
+        await ChooseHand(runner);
         var again = await ShowScrew(runner, cover.Cover);
         await DragCover(runner, again!.Value, LockedDragMetres);
         AssertThat(cover.State.Position).IsEqual(0.0);
