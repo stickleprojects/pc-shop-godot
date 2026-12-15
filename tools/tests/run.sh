@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the shell tooling (tools/fetch_godot.sh, tools/release/check_upstream_sums.sh, tools/ci_packages.sh, tools/orphan_check.py, tools/tests/godot_version_test.sh, the coding-standards probe): no network, no sudo, no apt.
+# Tests for the shell tooling and the release files (tools/fetch_godot.sh, tools/release/check_upstream_sums.sh, tools/ci_packages.sh, tools/orphan_check.py, tools/tests/godot_version_test.sh, the coding-standards probe): no network, no sudo, no apt.
 # Prints PASS/FAIL per case and exits non-zero if any case fails. Usage: tools/tests/run.sh
 set -uo pipefail
 
@@ -330,6 +330,9 @@ report export_scripts_test "$("$root/tools/tests/export_scripts_test.sh" >"$tmp/
 
 # 0007 M4: publish.sh with a fake gh.
 report publish_test "$("$root/tools/tests/publish_test.sh" >"$tmp/publish.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/publish.out")"
+
+# 0007 M4: the release workflow's structure and the export presets (stdlib unittest + PyYAML).
+report release_files_test "$(python3 "$root/tools/tests/release_files_test.py" >"$tmp/release_files.out" 2>&1; echo $?)" "$(cat "$tmp/release_files.out")"
 
 report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
 

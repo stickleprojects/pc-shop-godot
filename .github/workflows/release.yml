@@ -1,0 +1,234 @@
+name: Release
+
+# Makes a release by hand (change 0007): exports the game for 64-bit Windows and Linux from the pinned Godot and its
+# pinned export templates, smoke-tests each build on its own OS with .NET taken off the runner, and only then publishes
+# both zips as a GitHub Release. The version comes from the conventional PR titles merged since the last release
+# (tools/release/next_version.sh): nobody types it. gh creates the tag in the publish job, so a failed smoke test leaves
+# no tag and no Release. README, "Making a release".
+#
+# Every action is pinned by its full commit SHA (the tag is in the comment), stricter than the other workflows, because
+# this one holds contents: write and publishes publicly. It uses only GITHUB_TOKEN.
+#
+# workflow_dispatch runs only a workflow that is on the default branch.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: The branch to release from
+        type: string
+        default: main
+      prerelease:
+        description: Mark the Release as a pre-release
+        type: boolean
+        default: true
+      dry_run:
+        description: Do everything except publish (to try a branch first)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Resolves the branch to one commit, which every later job checks out, so a push mid-run cannot mix commits. Works out
+  # the version and the release notes from the PR titles merged since the last release.
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve the branch, the version and the notes
+        id: resolve
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          case "$BRANCH" in
+            "" | -* | *..* | *[[:space:]]*) echo "::error::'$BRANCH' is not a usable branch name"; exit 1 ;;
+          esac
+          if ! git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" >/dev/null; then
+            echo "::error::There is no branch '$BRANCH' in this repository: nothing was released."
+            exit 1
+          fi
+          git fetch --no-tags origin "refs/heads/$BRANCH"
+          sha="$(git rev-parse FETCH_HEAD)"
+          git checkout --detach "$sha"
+
+          # The last version is the highest v<major>.<minor>.<patch> tag in the repo, whichever branch it is on.
+          last="$( { git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sed -n 1p)"
+          mkdir -p release
+          tools/release/pr_titles.sh > release/titles.txt
+          if ! version="$(tools/release/next_version.sh "$last" < release/titles.txt)"; then
+            echo "::error::Nothing to release: no feat, fix or breaking PR title has merged on '$BRANCH' since ${last:-the start}."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "::error::The tag v$version exists already."
+            exit 1
+          fi
+          tools/release/release_notes.sh "$version" "$BRANCH" < release/titles.txt > release/release-notes.md
+          {
+            echo "version=$version"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release v$version"
+            echo "From \`$BRANCH\` at \`$sha\`. Last release: \`${last:-none}\`."
+            echo
+            cat release/release-notes.md
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-notes
+          path: release/release-notes.md
+          if-no-files-found: error
+
+  # Exports both builds (the ExportRelease configuration, so no test code), packages and checks each zip.
+  export:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+      # The .NET SDK and the Godot .NET build, fetched by tools/fetch_godot.sh against the pinned SHA512, as CI does.
+      - uses: ./.github/actions/setup-stack
+        env:
+          SDLC_STACK_NEEDS: full
+      - name: Check the pins against Godot's own SHA512-SUMS.txt
+        run: tools/release/check_upstream_sums.sh
+      # 1.2 GB: cached, keyed on the pins. fetch_godot.sh still reuses a folder only when its verified marker matches.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-templates-${{ runner.os }}-${{ hashFiles('tools/godot/version.env') }}
+      - name: Fetch the export templates (checked against the pinned SHA512)
+        run: tools/fetch_godot.sh --templates
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-notes
+          path: release
+      - name: Export both builds
+        run: |
+          set -euo pipefail
+          godot="$(tools/fetch_godot.sh)"
+          mkdir -p build/windows build/linux
+          "$godot" --headless --path . --export-release "Windows Desktop"
+          "$godot" --headless --path . --export-release "Linux"
+      - name: Package and check both zips
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          for os in windows linux; do
+            zip="$(tools/release/package.sh "$os" "$VERSION" release/release-notes.md dist)"
+            tools/release/check_zip.sh "$zip" "$os"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-zips
+          path: dist/*.zip
+          if-no-files-found: error
+
+  # The Linux zip on a Linux runner with no .NET and no Godot, rendering through Mesa's software GL under xvfb.
+  smoke-linux:
+    needs: [version, export]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+      - name: Install xvfb and Mesa
+        run: tools/ci_packages.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-zips
+          path: dist
+      - name: Unzip the Linux build
+        run: unzip -q dist/pc-shop-*-linux-x86_64.zip -d smoke
+      - name: Take .NET off the runner
+        run: tools/release/hide_dotnet.sh
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          exe="$(ls smoke/pc-shop-*-linux-x86_64/PcShop.x86_64)"
+          xvfb-run -a -s "-screen 0 1280x720x24" tools/release/smoke.sh "$exe"
+
+  # The Windows zip on a Windows runner with no .NET and no Godot, through the console wrapper (it keeps the log on
+  # stdout). Compatibility falls back to ANGLE on Direct3D 11 (WARP) when the runner has no OpenGL 3.3.
+  smoke-windows:
+    needs: [version, export]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The runner's git converts line endings by default, which would break the scripts.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-zips
+          path: dist
+      - name: Unzip the Windows build
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist -Filter 'pc-shop-*-windows-x86_64.zip' | Select-Object -First 1
+          Expand-Archive -Path $zip.FullName -DestinationPath smoke
+      - name: Take .NET off the runner
+        run: tools/release/hide_dotnet.sh
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          exe="$(ls smoke/pc-shop-*-windows-x86_64/PcShop.console.exe)"
+          tools/release/smoke.sh "$exe"
+
+  # Only after both smoke tests pass. gh creates the tag with the Release, so a failed smoke test means no tag and no Release.
+  publish:
+    needs: [version, smoke-linux, smoke-windows]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-zips
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-notes
+          path: release
+      - name: Publish and read the Release back
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          tools/release/publish.sh "$VERSION" "$SHA" "$PRERELEASE" release/release-notes.md \
+            "dist/pc-shop-$VERSION-windows-x86_64.zip" "dist/pc-shop-$VERSION-linux-x86_64.zip"
