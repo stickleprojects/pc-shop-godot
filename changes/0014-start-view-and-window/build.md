@@ -55,7 +55,7 @@ None.
 
 ### M4. Start view and move in (Godot)
 
-- **Status:** todo
+- **Status:** done (see the commit below, 2026-12-15). Core: StartViewTests 3 passed. Engine (headless): StartViewTest, TicketTest, CameraTest, FpsBenchTest, HandBackTest 27 passed; HoverTest, CoverTest, FullLoopTest 46 passed; frames (xvfb): PowerLightsFramesTest 4 passed. `make lint` passed once, before the push. Coverage: not run in M4 (M6 runs it).
 - **Goal:** The game starts zoomed out and moves in when the job is accepted. Test helpers and the benchmark follow.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC1, AC2, AC5, AC6, AC9 and AC11 (partial: before the lettering), AC10, AC18, AC19, AC21 (partial: `FpsBenchTest`)
@@ -64,7 +64,7 @@ None.
   - `make lint`, once, just before the push
   - `make test-game FILTER=StartViewTest`, `TicketTest`, `CameraTest`, `HoverTest`, `CoverTest`, `HandBackTest`, `FullLoopTest`, `FpsBenchTest`
   - the frame suites this milestone touches, by filter, under `heavy xvfb-run` (PowerLightsFramesTest)
-- **Notes:**
+- **Notes:** `Bench` calls `StartWide()` at load (unless `AcceptOnReady`) and `MoveIn()` once, on the first change of the job out of offered; `CameraRig` advances the view while it eases or moves. `FpsBench` sets `AcceptOnReady` on the main scene. `BenchHelpers.AcceptJob` clicks Accept and waits on `IsMoving`; `AcceptJobMidMove` and `FinishMoveIn` hold the camera's `_Process` (`SetProcess(false)`) so a test can look at the view part way through the move without a timing race, and the player's input still reaches `_UnhandledInput`. `StartViewTests` (Core) reads the box, its place, the case's height (case, cover and screws) and the view limits from the `.glb` files through `GlbModel` and projects the box through the game's camera: x 531 to 627, y 214 to 264 of the 640x480 picture, as the plan worked out. Each of Bench's StartWide, Bench's MoveIn and CameraRig's `IsMoving` step was removed in turn: seven or eight tests fail each time. First step of the move (Kieron's risk): measured per frame, headless (14 ms frames) and under xvfb with Mesa software GL (about 75 ms frames): every frame's step follows its own frame time, with no large first step. A real GPU was not measured. The hover over the box in the three phases is checked with the box's label "Parts box"; the lettering is M5.
 
 ### M5. PARTS lettering
 
@@ -107,3 +107,4 @@ None.
 - 2026-12-15: M1 done: WindowFit and GameWindow, fractional scaling, ScalingTest and PointerScalingTest.
 - 2026-12-15: M2 done: WindowFit.Opening and its use in GameWindow.
 - 2026-12-15: M3 done: OrbitView StartWide, MoveIn and the stop and cover rules.
+- 2026-12-15: M4 done: Bench and CameraRig start wide and move in on Accept; AcceptJob helpers; StartViewTests, StartViewTest and the changed suites.
