@@ -82,7 +82,7 @@ None.
 
 ### M6. Docs, full check and PR
 
-- **Status:** todo
+- **Status:** in progress (docs done; full check next). AC21's `make fps` part and AC22's hand checks are waiting for Kieron, not done.
 - **Goal:** README and roadmap updated, everything green, verifier run, PR open.
 - **Plan steps:** 6
 - **Acceptance criteria:** AC20 (README), AC21 (`make fps`, with Kieron's word), AC22 (human checks listed in the PR), AC23
@@ -108,3 +108,5 @@ None.
 - 2026-12-15: M2 done: WindowFit.Opening and its use in GameWindow.
 - 2026-12-15: M3 done: OrbitView StartWide, MoveIn and the stop and cover rules.
 - 2026-12-15: M4 done: Bench and CameraRig start wide and move in on Accept; AcceptJob helpers; StartViewTests, StartViewTest and the changed suites.
+- 2026-12-15: M5 done: PARTS lettering on the parts box.
+- 2026-12-15: M6 docs: README, CLAUDE.md, roadmap row and change.toml updated.

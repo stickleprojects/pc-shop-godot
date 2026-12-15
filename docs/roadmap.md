@@ -68,7 +68,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0007-early-export](../changes/0007-early-export/) | Early desktop export: Windows and Linux zips on a GitHub Release, for playtesting | ✅ done |
 | [0012-power-state-visible](../changes/0012-power-state-visible/) | See and hear that the power is on: a case LED, a fan and a monitor light | ✅ done |
 | [0011-workflow-permission-hook](../changes/0011-workflow-permission-hook/) | Agents can't change or run a workflow | ✅ done |
-| [0014-start-view-and-window](../changes/0014-start-view-and-window/) | Fit the window to the screen, and start zoomed out on the labelled parts box | planned |
+| [0014-start-view-and-window](../changes/0014-start-view-and-window/) | Fit the window to the screen, and start zoomed out on the labelled parts box | ✅ done |
 
 ## M3: Inside the machine · `draft`
 

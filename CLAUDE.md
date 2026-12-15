@@ -18,7 +18,7 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 
 | Command | Does |
 |---|---|
-| `make setup` | Downloads the Godot .NET build into `.tools/` (git-ignored, checked against the SHA512 pinned in `tools/godot/version.env`), restores and builds, and imports the project headless |
+| `make setup` | Provides the Godot .NET build in `.tools/` (copied from the main checkout in a worktree if that copy is verified, else downloaded; git-ignored, checked against the SHA512 pinned in `tools/godot/version.env`), restores and builds, and imports the project headless |
 | `make fmt` / `make lint` | `dotnet format`, and `dotnet format whitespace . --folder --verify-no-changes` (whitespace only; using order is not checked) plus a build of the solution (which runs the analyzer), shellcheck and ruff, on our code |
 | `make coverage` | The core's and the analyzer's xUnit suites with coverlet: 90% lines and 80% branches each, or it fails |
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
@@ -29,7 +29,7 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 | One core suite | `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~ModelNamesTests` |
 | One in-engine suite | `make test-game FILTER=...`, or `dotnet build PcShop.csproj && dotnet test PcShop.csproj --no-build --settings .runsettings --filter FullyQualifiedName~ModelsTest` with `GODOT_BIN` set |
 
-- Godot is the 4.7.2 **.NET** build; `tools/godot/version.env` is the one place its version and pinned zip SHA512 live. `make` points `GODOT` (and `GODOT_BIN`, which GdUnit4Net reads) at `.tools/godot/...`, which `tools/fetch_godot.sh` downloads; CI runs the same script in `.github/actions/setup-stack/action.yml`. `~/.local/bin/godot` is the plain build: it cannot run C#, so use `$(GODOT)`.
+- Godot is the 4.7.2 **.NET** build; `tools/godot/version.env` is the one place its version and pinned zip SHA512 live. `make` points `GODOT` (and `GODOT_BIN`, which GdUnit4Net reads) at `.tools/godot/...`, which `tools/fetch_godot.sh` provides (in a git worktree it copies the main checkout's verified copy first, else it downloads); CI runs the same script in `.github/actions/setup-stack/action.yml`. `~/.local/bin/godot` is the plain build: it cannot run C#, so use `$(GODOT)`.
 - The .NET SDK is pinned in `global.json` (10.0 on the laptop). The projects target net8.0 and roll forward to the installed runtime.
 - GdUnit4Net: api 5.1.0-rc7 with test adapter 3.2.0. Stable 5.0.0 does not build against 4.7.2 (its generated runner references `GdUnit4TestRunnerHost`, which it lacks). Suites in `tests/Game` carry `[TestSuite]` and `[RequireGodotRuntime]`; they compile into `PcShop.csproj` in every configuration except the two export ones, because the runner always builds Debug.
 - `src/Core` uses only Godot's value types, from the `GodotSharp` package at the version in `tools/godot/version.env` (ADR 0001, Amendment 1); the analyzer rule PCS0005 and `GodotAllowlistTests` enforce the allowlist. The coding-standards analyzer is `src/Analyzers` (PCS0001 to PCS0005, errors, run by the build and `make lint`; `src/Analyzers/README.md`). Game code has no line coverage (an approved descope in change 0001's plan); every behaviour there is tested in engine.
