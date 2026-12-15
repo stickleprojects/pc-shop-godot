@@ -19,7 +19,7 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 | Command | Does |
 |---|---|
 | `make setup` | Downloads the Godot .NET build into `.tools/` (git-ignored, checked against the SHA512 pinned in `tools/godot/version.env`), restores and builds, and imports the project headless |
-| `make fmt` / `make lint` | `dotnet format`, and `dotnet format --verify-no-changes` plus a build of the solution (which runs the analyzer), on our C# |
+| `make fmt` / `make lint` | `dotnet format`, and `dotnet format whitespace . --folder --verify-no-changes` (whitespace only; using order is not checked) plus a build of the solution (which runs the analyzer), shellcheck and ruff, on our code |
 | `make coverage` | The core's and the analyzer's xUnit suites with coverlet: 90% lines and 80% branches each, or it fails |
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
 | `make frames` | The frame suites (`tests/Game/Frames`): real rendering, OpenGL 3 on Mesa software GL under `xvfb-run` (a 2048x1536 display); comparison frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
