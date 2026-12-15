@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using GdUnit4;
 using Godot;
 using PcShop.Core;
@@ -20,6 +21,8 @@ public class AssetsTest
     private const string ModelsBlendPath = Models + "models.blend";
     private const string MonitorPath = Models + "monitor.glb";
     private const string BeepPath = "res://assets/sounds/beep_tone.wav";
+    private const string FanPath = "res://assets/sounds/fan.wav";
+    private const string LicencePath = "res://assets/LICENSE.md";
     private const string SoundsReadmePath = "res://assets/sounds/README.md";
     private const string UiReadmePath = "res://assets/ui/README.md";
 
@@ -142,6 +145,29 @@ public class AssetsTest
     }
 
     [TestCase]
+    public void The_two_case_LEDs_and_the_monitor_light_are_separate_labelled_meshes_the_game_can_light()
+    {
+        var caseScene = Load(CasePath);
+        var monitor = Load(MonitorPath);
+        var lamps = new[]
+        {
+            (Nodes.Find<MeshInstance3D>(caseScene, "power_led"), "Power LED"),
+            (Nodes.Find<MeshInstance3D>(caseScene, "hard_disk_led"), "Hard disk LED"),
+            (Nodes.Find<MeshInstance3D>(monitor, "monitor_light"), "Monitor light"),
+        };
+        foreach (var (lamp, label) in lamps)
+        {
+            AssertThat(lamp.Mesh.GetSurfaceCount()).IsEqual(1);
+            AssertThat(ModelData.ParseLabel(ModelExtras.Of(lamp)).Value).IsEqual(label);
+        }
+
+        AssertThat(lamps.Select(l => l.Item1.Mesh).Distinct().Count()).IsEqual(lamps.Length);
+        AssertThat(Nodes.Find<MeshInstance3D>(monitor, "monitor_light").GetParent()).IsEqual(Nodes.Find<MeshInstance3D>(monitor, "monitor"));
+        caseScene.Free();
+        monitor.Free();
+    }
+
+    [TestCase]
     public void The_bench_has_the_places_for_the_monitor_and_the_one_rest_card_and_no_second_one()
     {
         var bench = Load(BenchPath);
@@ -248,5 +274,33 @@ public class AssetsTest
         var readme = Godot.FileAccess.GetFileAsString(SoundsReadmePath);
         AssertThat(readme.Contains("beep_tone.wav")).IsTrue();
         AssertThat(readme.Contains(GeneratedRecord)).IsTrue();
+    }
+
+    [TestCase]
+    public void The_fan_sound_is_our_own_recorded_beside_it_and_in_the_licence_file()
+    {
+        var readme = Godot.FileAccess.GetFileAsString(SoundsReadmePath);
+        AssertThat(readme.Contains("## fan.wav")).OverrideFailureMessage("the README has no fan.wav section").IsTrue();
+        var section = readme[readme.IndexOf("## fan.wav", System.StringComparison.Ordinal)..];
+        AssertThat(section.Contains("tools/make_fan.py")).OverrideFailureMessage("its maker is not named").IsTrue();
+        AssertThat(section.Contains("not sourced")).OverrideFailureMessage("it does not say it is not sourced").IsTrue();
+        AssertThat(section.Contains(GeneratedRecord)).IsTrue();
+        AssertThat(section.Contains("CC BY-NC 4.0")).OverrideFailureMessage("its licence is not named").IsTrue();
+        var licence = Godot.FileAccess.GetFileAsString(LicencePath);
+        AssertThat(licence.Contains("assets/sounds/fan.wav")).OverrideFailureMessage("assets/LICENSE.md does not list the fan").IsTrue();
+        AssertThat(licence.Contains("assets/sounds/beep_tone.wav")).OverrideFailureMessage("assets/LICENSE.md does not list the beep tone").IsTrue();
+    }
+
+    [TestCase]
+    public void The_fan_sound_imports_as_a_looping_mono_16_bit_stream()
+    {
+        AssertThat(Godot.FileAccess.FileExists(FanPath)).OverrideFailureMessage($"{FanPath} is missing").IsTrue();
+        var fan = GD.Load<AudioStreamWav>(FanPath);
+        AssertThat(fan.Format).IsEqual(AudioStreamWav.FormatEnum.Format16Bits);
+        AssertThat(fan.Stereo).IsFalse();
+        AssertThat(fan.LoopMode).IsEqual(AudioStreamWav.LoopModeEnum.Forward);
+        AssertThat(fan.LoopBegin).IsEqual(0);
+        // the importer ends the loop on the last sample (index length - 1), so the whole sound loops, not a part of it
+        AssertThat(fan.LoopEnd).IsEqual(Pcm16.ToSamples(fan.Data).Length - 1);
     }
 }

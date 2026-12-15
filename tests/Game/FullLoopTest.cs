@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using PcShop.Core;
+using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
 using static PcShop.Tests.CardHelpers;
@@ -12,12 +13,22 @@ namespace PcShop.Tests;
 /// <summary>
 /// R11 (AC22): the whole loop through injected mouse events only, from the game's own start: accept; the power switch by the hand
 /// and by the screwdriver; the screwdriver put down by a right-click; the cover's screws, the cover and the bracket screw; the dead card
-/// into the parts box; a working card taken, fitted and screwed; power on; the box's card to the bin; hand back and be paid.
+/// into the parts box; a working card taken, fitted and screwed; power on; the box's card to the bin; hand back and be paid. Along the way the
+/// three power signs (R11, AC18) are read from the lamps and the fan as the game draws and plays them.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class FullLoopTest
 {
+    // What the player can see and hear of the power: the case LED, the fan's whirr and the monitor's light.
+    private static void AssertSigns(ISceneRunner runner, bool ledLit, bool fanWhirrs, Color monitorLight, string when)
+    {
+        var bench = BenchOf(runner);
+        AssertThat(PowerLights.ColourOf(bench.Lights.PowerLed)).OverrideFailureMessage($"the case LED {when}").IsEqual(ledLit ? PowerLights.Green : PowerLights.Dark);
+        AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage($"the fan {when}").IsEqual(fanWhirrs);
+        AssertThat(PowerLights.ColourOf(bench.Lights.MonitorLamp)).OverrideFailureMessage($"the monitor light {when}").IsEqual(monitorLight);
+    }
+
     [TestCase]
     public async Task The_whole_loop_played_with_the_mouse_alone_ends_with_the_ticket_closed_and_the_pay_in_the_till()
     {
@@ -33,13 +44,17 @@ public class FullLoopTest
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
 
+        AssertSigns(runner, ledLit: false, fanWhirrs: false, PowerLights.Amber, "before the first power-on");
+
         // the switch by the hand: the dead card gives a blank screen and the video beep
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsTrue();
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsFalse();
         AssertThat(bench.Sound.Log.Entries[^1].Cue).IsEqual(shipped.CueFor(BeepKind.VideoFault));
+        AssertSigns(runner, ledLit: true, fanWhirrs: true, PowerLights.Amber, "with the dead card, powered on");
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsFalse();
+        AssertSigns(runner, ledLit: false, fanWhirrs: false, PowerLights.Amber, "after the first power-off");
 
         // the switch by the screwdriver, which a right-click then puts down
         await ChooseScrewdriver(runner);
@@ -65,10 +80,13 @@ public class FullLoopTest
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
         AssertThat(bench.Sound.Log.Entries[^1].Cue).IsEqual(shipped.CueFor(BeepKind.GoodBoot));
+        AssertSigns(runner, ledLit: true, fanWhirrs: true, PowerLights.Green, "after the good boot");
 
         await DragBoxCardTo(runner, 0, BinPoint(runner));
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
 
+        // the machine is left running: the signs still follow it after the card in the box is binned
+        AssertSigns(runner, ledLit: true, fanWhirrs: true, PowerLights.Green, "still running before hand-back");
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Closed);

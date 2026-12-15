@@ -4,8 +4,10 @@
 # socket, no default.pa so no ALSA or desktop modules, one null sink and nothing else) and points Godot and parec at that socket with
 # PULSE_SERVER. It refuses to start Godot unless PULSE_SERVER is that socket and the server has exactly that one sink.
 # The driver scene plays a fixed test sequence (tests/Game/Fixtures/audio_sequence.json); parec records the null sink's monitor;
-# tools/tone_check must find the sequence's tones and the click, with the log's lines agreeing. Then the self-test: the driver plays
-# nothing (--silent) and tone_check must FAIL, or the check proves nothing. Then the stalls: with the sink suspended, before the first
+# tools/tone_check must find the sequence's tones and the click over the fan's whirr (which plays under all of it), with the log's lines
+# agreeing and the beep clear of the whirr. A second run plays the whirr alone for several loops (--whirr), and tone_check --whirr must find
+# it unbroken and steady. Then the self-test: the driver plays nothing (--silent) in both modes and tone_check must FAIL both, or the check
+# proves nothing. Then the stalls: with the sink suspended, before the first
 # sound and during it, the driver must give up with its message, and a Godot that hangs must be stopped. A missing tool FAILS the run, it is never skipped.
 # Unproven on CI's runner until the first PR run: it starts the daemon the way plan.md says (pulseaudio, then a null sink).
 # Heavy: run it through ~/.local/bin/heavy. Usage: tools/tests/audio_test.sh (GODOT names the Godot .NET build; make sets it)
@@ -142,7 +144,11 @@ expect_stall() {
 
 check() {
   dotnet "$work/tone_check/ToneCheckTool.dll" \
-    "$root/tests/Game/Fixtures/audio_sequence.json" "$out/$1.wav" "$root/assets/sounds/click.wav" "$out/$1.log"
+    "$root/tests/Game/Fixtures/audio_sequence.json" "$out/$1.wav" "$root/assets/sounds/click.wav" "$root/assets/sounds/fan.wav" "$out/$1.log"
+}
+
+check_whirr() {
+  dotnet "$work/tone_check/ToneCheckTool.dll" --whirr "$root/assets/sounds/fan.wav" "$out/$1.wav"
 }
 
 play sequence
@@ -151,6 +157,14 @@ check sequence || fail "the recording of the test sequence did not pass tone_che
 play silent --silent
 if check silent >"$out/silent_check.log" 2>&1; then
   fail "the self-test failed: tone_check passed a run that played nothing, so it proves nothing"
+fi
+
+play whirr --whirr
+check_whirr whirr || fail "the recording of the whirr alone did not pass tone_check --whirr"
+
+play silent_whirr --whirr --silent
+if check_whirr silent_whirr >"$out/silent_whirr_check.log" 2>&1; then
+  fail "the self-test failed: tone_check --whirr passed a run that played nothing, so it proves nothing"
 fi
 
 pactl suspend-sink "$sink" 1 || fail "could not suspend $sink"
@@ -186,4 +200,4 @@ done <"$HUNG_PIDS"
 [ -z "$(pgrep -P $$ parec)" ] || fail "a hung Godot: parec was left running"
 
 echo "audio_test: the stalled and hung runs were stopped with their messages"
-echo "audio_test: the sequence passed, and a silent run failed as it should"
+echo "audio_test: the sequence passed over the whirr, the whirr alone was steady, and a silent run failed both checks as it should"

@@ -9,7 +9,8 @@ namespace PcShop.Game;
 /// Plays every sound the game makes (R16, R17): the POST beep codes and the cover's click. Whenever a cue would play it first writes
 /// <c>[sound] id: caption</c> to the Godot log and records it in <see cref="Log"/>, whatever the audio state (no device, a muted
 /// bus, zero volume), then shows the caption if the option is on, then hands the stream to the player. A test, or the audio check,
-/// can therefore trust the log for what was played.
+/// can therefore trust the log for what was played. The fan's whirr is not a cue: it is ambience that loops while the machine runs
+/// (<see cref="SetFan"/>), on a player of its own so that a beep or the click never cuts it off, and it has no id, caption or log line.
 /// </summary>
 public partial class SoundPlayer : Node
 {
@@ -18,6 +19,9 @@ public partial class SoundPlayer : Node
 
     /// <summary>The tone the beep codes are made of.</summary>
     public const string BeepTonePath = "res://assets/sounds/beep_tone.wav";
+
+    /// <summary>The fan's looping whirr.</summary>
+    public const string FanPath = "res://assets/sounds/fan.wav";
 
     private readonly Dictionary<BeepKind, AudioStreamWav> _beeps = [];
     private AudioStream? _click;
@@ -34,12 +38,19 @@ public partial class SoundPlayer : Node
     public AudioStreamPlayer Player { get; } = new() { Name = "Player" };
 
     /// <summary>
-    /// Makes the player its child from the start, so that it is freed with this node even if <see cref="Setup"/> never ran
-    /// (a scene instantiated but never put in the tree): created but never parented, it was left behind as an orphan node.
+    /// The player of the fan's whirr, apart from <see cref="Player"/>. The sound player is pausable, so Godot pauses this player with the game: its
+    /// <see cref="AudioStreamPlayer.Playing"/> is false while the game is paused (Esc) and true again when it resumes, with the power still on.
+    /// </summary>
+    public AudioStreamPlayer Fan { get; } = new() { Name = "Fan" };
+
+    /// <summary>
+    /// Makes the players its children from the start, so that they are freed with this node even if <see cref="Setup"/> never ran
+    /// (a scene instantiated but never put in the tree): created but never parented, they were left behind as orphan nodes.
     /// </summary>
     public SoundPlayer()
     {
         AddChild(Player);
+        AddChild(Fan);
     }
 
     /// <summary>The line last written to the log (<c>[sound] id: caption</c>), or empty before the first sound.</summary>
@@ -60,6 +71,7 @@ public partial class SoundPlayer : Node
         }
 
         _click = GD.Load<AudioStream>(ClickPath);
+        Fan.Stream = FanStream();
         foreach (var kind in Enum.GetValues<BeepKind>())
         {
             _beeps[kind] = RenderBeep(data.Beeps.PatternFor(kind), data.Beeps.Timings);
@@ -71,6 +83,24 @@ public partial class SoundPlayer : Node
     {
         var tone = ToneStream();
         return Mono(BeepCode.Render(Pcm16.ToSamples(tone.Data), pattern, tone.MixRate, timings), tone.MixRate);
+    }
+
+    /// <summary>Starts the fan's whirr, or stops it. Asking for what it already does changes nothing, so the loop is never restarted. No caption, no log line.</summary>
+    public void SetFan(bool whirring)
+    {
+        if (whirring == Fan.Playing)
+        {
+            return;
+        }
+
+        if (whirring)
+        {
+            Fan.Play();
+        }
+        else
+        {
+            Fan.Stop();
+        }
     }
 
     /// <summary>Plays the POST beep code <paramref name="kind"/>.</summary>
@@ -111,6 +141,14 @@ public partial class SoundPlayer : Node
         return tone is { Format: AudioStreamWav.FormatEnum.Format16Bits, Stereo: false }
             ? tone
             : throw new InvalidOperationException($"'{BeepTonePath}' must import as mono 16-bit PCM (compress mode: disabled), not {tone.Format}, stereo {tone.Stereo}");
+    }
+
+    private static AudioStreamWav FanStream()
+    {
+        var whirr = GD.Load<AudioStreamWav>(FanPath);
+        return whirr is { Format: AudioStreamWav.FormatEnum.Format16Bits, Stereo: false, LoopMode: AudioStreamWav.LoopModeEnum.Forward }
+            ? whirr
+            : throw new InvalidOperationException($"'{FanPath}' must import as mono 16-bit PCM (compress mode: disabled) with a forward loop, not {whirr.Format}, stereo {whirr.Stereo}, loop {whirr.LoopMode}");
     }
 
     private static AudioStreamWav Mono(short[] samples, int rate) => new()

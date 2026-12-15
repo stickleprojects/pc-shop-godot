@@ -18,7 +18,7 @@ in Godot (`ModelNames`). Extras keys keep their dots.
 | `cover.travel` | `cover` | positive number | Metres the cover slides back along its rails (away from the bezel) to come off. Today `0.42`. |
 
 Labelled parts (a child mesh of the case unless noted): 5.25-inch drive bay (`bay_525_upper`,
-`bay_525_lower`), 3.5-inch drive bay (`bay_35`), `leds`, `key_lock`, `power_switch`, `reset_button`,
+`bay_525_lower`), 3.5-inch drive bay (`bay_35`), Power LED (`power_led`), Hard disk LED (`hard_disk_led`), `key_lock`, `power_switch`, `reset_button`,
 `turbo_button`, `front_vents`, Power supply fan (`psu_fan_grille`), Power supply vents (`psu_vents`),
 Rating sticker (`psu_sticker`), Keyboard socket (`keyboard_socket`), Expansion slot covers
 (`slot_covers`), Card bracket connectors (`card_connectors`); and the roots `cover` ("Cover") and
@@ -37,6 +37,7 @@ Added for 0006 (the first customer), all in the same files:
   cover on. Its origin is the middle of the board's lower edge, which stands in the slot.
 - `monitor` ("Monitor", its own model and `.glb`): a small colour monitor facing -Y whose origin is the middle of its foot.
   Its child mesh `screen` ("Screen") is a flat one-quad face with a UV map over the whole face, for a live texture.
+  Its other child mesh `monitor_light` ("Monitor light") is the lamp below the screen, its own mesh so the game can light it (0012).
 
 Added for 0008 (the parts box):
 

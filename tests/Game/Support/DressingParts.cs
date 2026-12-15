@@ -20,7 +20,8 @@ internal static class DressingParts
         new Part("bay_525_upper", "5.25-inch drive bay"),
         new Part("bay_525_lower", "5.25-inch drive bay"),
         new Part("bay_35", "3.5-inch drive bay"),
-        new Part("leds", "LEDs"),
+        new Part("power_led", "Power LED"),
+        new Part("hard_disk_led", "Hard disk LED"),
         new Part("key_lock", "Key lock"),
         new Part("reset_button", "Reset button"),
         new Part("turbo_button", "Turbo button"),
@@ -35,5 +36,6 @@ internal static class DressingParts
         new Part("isa_slot", "ISA slot"),
         new Part("monitor", "Monitor"),
         new Part("screen", "Screen"),
+        new Part("monitor_light", "Monitor light"),
     };
 }
