@@ -1,4 +1,4 @@
-# Intent: Pause before the machine's power-on checks, and make the fan louder with the cover off
+# Intent: A start-up delay before the machine's power-on checks, and a fan that is louder with the cover off
 
 Originator: Kieron Wray
 Product owner: Kieron Wray
@@ -15,19 +15,23 @@ Two things about the running machine don't match a real PC. Kieron found both on
 
 ## Proposed outcome
 
-1. **The fan comes first.** Switching on lights the power LED and starts the fan at once. The checks (the memory count, or the beep code) start after a pause.
-2. **The pause is configurable.** It is set in the game's data, not in code, and starts at 1 second for the 386 AT.
+1. **The fan comes first.** Switching on lights the power LED and starts the fan at once. The checks (the memory count, or the beep code) start after a **start-up delay**.
+2. **The start-up delay is configurable.** It is set in the game's data, not in code, and starts at 1 second for the 386 AT.
 3. **Volume belongs to the fan.** Each fan model has its own volume in the data. This is how loud it is with the cover off.
 4. **Noise reduction belongs to the case.** Each case model has its own noise reduction in the data. With the cover on, the fan is quieter by that much. With the cover off, there is no reduction.
 5. **The change is heard straight away.** If the cover comes off or goes on while the machine is running, the volume changes then, without the fan's sound restarting.
+6. **The Esc menu freezes everything as it is.** The machine stays switched on. The start-up delay, the checks and the fan all stop where they are, and carry on from there when the game resumes (Kieron, 16 Dec 2026).
+7. **Today's fan volume is the cover-on level.** With the cover off the fan is louder, by no more than the 3 dB or so that the beep allows. If that difference is too small to notice, the cover-on level comes down instead.
+8. **Switching off during the start-up delay cancels it.** The fan stops and the checks never start. Switching on again starts a full new delay.
+9. **The monitor's light is amber during the start-up delay,** as whenever there is no picture.
 
 ## Affected users and systems
 
 - **Players:** the machine sounds more like a real one, and opening the case can be heard.
 - **Core (`src/Core`):** the machine needs a state between switched on and checks started, because today switching on gives the result at once. Core also works out the fan's volume from the fan, the case and the cover. Tested in xUnit.
 - **Godot layer (`src/Game`):** the wait before the checks, and the fan player's volume. Tested in engine.
-- **Data (`data/first_job.json`, `docs/shop-data.md`):** the pause, the fan's volume and the case's noise reduction.
-- **Existing tests:** those that expect the beep or the screen text straight after switching on now have to allow for the pause.
+- **Data (`data/first_job.json`, `docs/shop-data.md`):** the start-up delay, the fan's volume and the case's noise reduction.
+- **Existing tests:** those that expect the beep or the screen text straight after switching on now have to allow for the start-up delay.
 - **README:** the account of the first job and of the sounds.
 
 ## Constraints
@@ -40,7 +44,4 @@ Two things about the running machine don't match a real PC. Kieron found both on
 
 ## Open questions
 
-1. **Which of the two levels is today's?** Kieron chose today's fan volume by ear with the cover on. Suggested: keep it as the cover-on level, and make the fan louder with the cover off, by no more than the 3 dB or so that the beep allows. If that difference is too small to notice, the cover-on level comes down instead.
-2. **What happens if the power goes off during the pause?** Suggested: the fan stops and the checks never start. Switching on again starts a full new pause.
-3. **What does the monitor's light show during the pause?** Suggested: amber, as whenever there is no picture.
-4. **Does the Esc menu hold the pause?** Suggested: yes, as it already holds the fan.
+None. Kieron settled the fan's two levels, switching off during the start-up delay, the monitor's light and the Esc menu on 16 Dec 2026, and the answers are above.
