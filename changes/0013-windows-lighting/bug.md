@@ -1,0 +1,48 @@
+# Bug: the Windows build is almost black: the lights don't light the scene
+
+<!-- Stage 1 (Plan), for a bug found in testing or use. Lighter than an intent: say what
+happens, what should happen and how to see it. Drafted by Claude with whoever found it,
+accepted by the product owner. Merging this file triggers spec generation (a short spec). -->
+
+<!-- block: header -->
+Found by: Kieron
+Product owner: Kieron
+Came from: 0007-early-export
+<!-- /block: header -->
+
+## What happens
+
+In the first Windows build, the 3D scene is almost black. The case, the monitor and the bench are flat, very dark greys on a black background, with no colour, highlights or shadows. The floppy drives, the buttons and the "386 AT" badge can barely be made out. The panels drawn over the scene (the tools, the customer's job, the money) look right.
+
+![The Windows build in the VM](windows-vm.png)
+
+It looks as if only the scene's dim ambient light is drawn, and neither the key light nor the fill light. That is a reading of the picture, not a confirmed cause.
+
+## What should happen
+
+The Windows build shows the same lit scene as Linux: a pale case, a tan bench, a blue background and shadows on the bench. 0001-bench-and-cover requires it (R7: one key light, one fill light, and the case casts a shadow on the bench), and the game's look depends on every part being recognisable at a glance.
+
+This is nearly the same view in a Linux test frame (software renderer), from the 0012-power-state-visible branch. That branch adds the power lights and leaves the key, fill and ambient lights as they are in v0.1.0, so the lighting is what to compare.
+
+![Nearly the same view on Linux](linux-reference.png)
+
+## Steps to reproduce
+
+1. Start the Windows 11 VM (`pc-shop-win11`, VirtualBox).
+2. In Windows, open `P:` and double-click `play.cmd`, which copies the build to the local disk and starts `PcShop.exe`.
+3. Accept the first customer's job and look at the machine on the bench.
+
+Seen on the first and only run so far, so whether it happens every time is not known.
+
+## Where seen
+
+- Release v0.1.0 (`pc-shop-0.1.0-windows-x86_64`, commit 008118a).
+- Windows 11 64-bit in VirtualBox 7.2.6, guest additions 7.2.6, VBoxSVGA graphics with 3D acceleration on and 256 MB of video memory. The host is a Linux laptop with Intel UHD Graphics 620.
+- The game uses Godot 4.7.2's Compatibility renderer (OpenGL 3).
+
+Not known yet:
+
+- Whether a real Windows PC shows it too. The VM is the only Windows machine it has run on, so the fault could be in our game, in Godot's Windows rendering or in VirtualBox's graphics driver.
+- Which graphics driver the game used in the VM. Godot prints it in the first lines of `PcShop.console.exe`, and in `%APPDATA%\Godot\app_userdata\PC Shop\logs\godot.log`, which was still empty while the game was running.
+
+The release's smoke test (0007-early-export, R5) did not catch this: it checks that the game loads and runs without an error, not what the picture looks like.
