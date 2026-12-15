@@ -24,14 +24,14 @@ public static class ToneCheck
 
     /// <summary>
     /// How much louder than the whirr the beep must be, in decibels, so that its long and short tones can be heard and counted over it.
-    /// Chosen, not derived: the whirr is made about 24 dB under the beep (tools/make_fan.py), so this leaves 6 dB for a recording that is a little off,
-    /// and a whirr that grows 6 dB too loud fails.
+    /// Chosen, not derived: the whirr is made about 15 dB under the beep (tools/make_fan.py; Kieron chose a whirr he can hear at ordinary volume), so this leaves about 3 dB for a recording that is a little off,
+    /// and a whirr that grows 3 dB too loud fails.
     /// </summary>
-    public const double BeepOverWhirrDecibels = 18;
+    public const double BeepOverWhirrDecibels = 12;
 
     /// <summary>
     /// How far above the whirr's own peak a sound must reach to be counted as a tone or the click, in decibels: the whirr itself is never
-    /// taken for a sound. Chosen, not derived: well under the 24 dB the beep clears the whirr by, and enough to keep the whirr's peaks out after the mixing.
+    /// taken for a sound. Chosen, not derived: under the 15 dB the beep clears the whirr by, and enough to keep the whirr's peaks out after the mixing.
     /// </summary>
     public const double WhirrHeadroomDecibels = 3;
 

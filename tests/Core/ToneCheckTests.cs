@@ -24,7 +24,7 @@ public class ToneCheckTests
     private const int Alternation = 2; // the whirr alternates up and down every sample
     private const int Halves = 2;
     private const short WhirrAmplitude = 200; // below the tones' and the click's levels, above silence: its RMS and its peak are both this
-    private const short LoudWhirrAmplitude = 3000; // too close to the tones' level for them to be counted over it
+    private const short LoudWhirrAmplitude = 6000; // too close to the tones' level for them to be counted over it
     private const int LoudBlipMs = 100;
     private const int ShortQuietMs = 20; // too short to hold the whirr once the guard is taken off each side
     private const short LoudBlip = 2000; // louder than the whirr, quieter than the click

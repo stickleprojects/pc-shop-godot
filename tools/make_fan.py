@@ -8,7 +8,7 @@ The whirr is a low hum (a base frequency and its second harmonic) plus soft, low
 44.1 kHz, 2 s. It is loop-aligned: every hum frequency is a whole number of cycles in the length, and the noise
 is filtered round the loop (two passes, the second kept), so the last samples lead into the first with no click
 when the game repeats it. It comes from a fixed seed, so a run always makes the same file, and nothing is sampled
-from, or modelled on, a recording. Its RMS is set so that the beep (about 8100) is about 24 dB louder.
+from, or modelled on, a recording. Its RMS is set so that the beep (about 8100) is about 15 dB louder.
 """
 
 from __future__ import annotations
@@ -28,7 +28,9 @@ HUM_LEVELS = (1.0, 0.4)  # relative levels of the two hum components
 NOISE_SHARE = 0.5  # the noise's share of the whirr's power
 NOISE_SMOOTHING = 0.08  # one-pole low-pass coefficient: a soft, airy noise, not a hiss
 SEED = 1215
-TARGET_RMS = 500  # about 24 dB under the beep's 8106, so the beep's tones stand well clear of it
+# Chosen by Kieron, 15 Dec 2026: he could hear the first level (RMS 500) only at full volume, so this is three times louder, about 15 dB
+# under the beep's 8106: the beep still stands clear of it (ToneCheck.BeepOverWhirrDecibels).
+TARGET_RMS = 1500
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "assets" / "sounds" / "fan.wav"
 
