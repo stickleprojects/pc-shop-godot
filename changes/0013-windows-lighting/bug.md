@@ -38,11 +38,15 @@ Seen on the first and only run so far, so whether it happens every time is not k
 
 - Release v0.1.0 (`pc-shop-0.1.0-windows-x86_64`, commit 008118a).
 - Windows 11 64-bit in VirtualBox 7.2.6, guest additions 7.2.6, VBoxSVGA graphics with 3D acceleration on and 256 MB of video memory. The host is a Linux laptop with Intel UHD Graphics 620.
-- The game uses Godot 4.7.2's Compatibility renderer (OpenGL 3).
+- The game uses Godot 4.7.2's Compatibility renderer (OpenGL 3). Its log from this run names the graphics driver and has no errors:
 
-Not known yet:
+  ```
+  OpenGL API 4.1 (Core Profile) Mesa 24.0.2 - Compatibility - Using Device: Mesa - SVGA3D; build: RELEASE;
+  PcShop: main scene ready
+  ```
 
-- Whether a real Windows PC shows it too. The VM is the only Windows machine it has run on, so the fault could be in our game, in Godot's Windows rendering or in VirtualBox's graphics driver.
-- Which graphics driver the game used in the VM. Godot prints it in the first lines of `PcShop.console.exe`, and in `%APPDATA%\Godot\app_userdata\PC Shop\logs\godot.log`, which was still empty while the game was running.
+  SVGA3D is the virtual machine's own graphics driver. A real PC uses its graphics card maker's driver instead.
+
+Not known yet: whether a real Windows PC shows it too. The VM is the only Windows machine it has run on, so the fault could be in our game, in Godot's Windows rendering or in the VM's graphics driver. Running the same build in the VM through Direct3D (`PcShop.exe --rendering-driver opengl3_angle`) would help to tell: if the lighting is right there, the fault is tied to the VM's OpenGL driver.
 
 The release's smoke test (0007-early-export, R5) did not catch this: it checks that the game loads and runs without an error, not what the picture looks like.
