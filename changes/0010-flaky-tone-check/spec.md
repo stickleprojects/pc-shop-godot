@@ -12,12 +12,12 @@ The cause, found on main at `677b58d` by running `make audio` 20 times on the la
 
 ## Requirements
 
-- R1. `make audio` passes every time the sound path works, however late the sound server starts playing the game's audio and however busy the machine is: each sound in the test sequence starts only after the one before it has finished playing, with the sequence's quiet after it, and the recording holds every sound in full.
+- R1. `make audio` passes every time the sound path works, however late the sound server starts playing the game's audio and however busy the machine is: each sound in the test sequence starts only after the one before it has finished playing, with enough quiet between them for tone_check to hear two separate sounds, and the recording holds every sound in full.
 - R2. `make audio` still fails when nothing is played: its self-test (the driver scene with `--silent`) fails tone_check.
 - R3. `make audio` never hangs: when the sound server stops taking the game's audio, or Godot stops responding, it fails within a time limit, with a message saying what it waited for.
 
 ## Acceptance criteria
 
-- AC1 (R1): `tools/tests/audio_repeat.sh 20` (`make audio`'s test, 20 times in a row, through `~/.local/bin/heavy`) fails on main at `677b58d` with at least one run failing as bug.md shows; after the fix it passes all 20, on an idle laptop and again while another heavy run (`make test`) loads it, and 20 runs in CI pass too. In every passing run tone_check finds the beep's tones and the click as separate sounds, in order, each as long as it should be (within the sequence's tolerance), so none was cut short or overlapped by the next. tone_check does not measure how long the quiet between two sounds lasts, only that there is one.
+- AC1 (R1): `tools/tests/audio_repeat.sh 20` (`make audio`'s test, 20 times in a row, through `~/.local/bin/heavy`) fails on main at `677b58d` with at least one run failing as bug.md shows; after the fix it passes all 20, on an idle laptop and again while another heavy run (`make test`) loads it, and 20 runs in CI pass too. In every passing run tone_check finds the beep's tones and the click as separate sounds, in order, each as long as it should be (within the sequence's tolerance), with a quiet between each and the next, so none was cut short or overlapped.
 - AC2 (R2): in each run of AC1 after the fix, the silent self-test fails tone_check (`audio_test.sh` itself fails a run whose self-test passes), and `tools/tests/audio_repeat.sh` reports it per run.
 - AC3 (R3): in each run of `tools/tests/audio_test.sh`, with the null sink suspended before the first sound, and again during the beep, the driver exits with its stalled code and says what it waited for; a stand-in Godot that ignores TERM is stopped at the backstop's limit with a message, and leaves no Godot, Xvfb or parec running.
