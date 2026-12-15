@@ -82,7 +82,7 @@ None.
 
 ### M6. Docs, full check and PR
 
-- **Status:** in progress (PR open, #78). AC21's `make fps` part and AC22's hand checks are waiting for Kieron, not done.
+- **Status:** in progress (PR open, #78). AC21's `make fps` ran on 2026-12-16 and exits 0. AC22's hand checks are still to do.
 - **Goal:** README and roadmap updated, everything green, verifier run, PR open.
 - **Plan steps:** 6
 - **Acceptance criteria:** AC20 (README), AC21 (`make fps`, with Kieron's word), AC22 (human checks listed in the PR), AC23
@@ -117,3 +117,4 @@ None.
 - Next session, in order: smoother PARTS lettering (small tests, `make models-check`, pictures to Kieron), the README phrase, lint, `sdlc-verifier`, the PR. The full check already passed on ec3809a and CI runs it on the PR, so don't repeat it locally.
 - 2026-12-16: the PARTS lettering is redrawn as pen strokes on a 200x64 texture, filtered smoothly (that texture only), and the README phrase is dropped. Only `parts_box.glb` changed in the export. With Kieron's go-ahead for the small set: AssetsTest 20 and HoverTest 25 passed, PartsBoxFramesTest 2 passed, `make models-check` and `make lint` passed. The letters are checked at points on the strokes' centre lines, in the texture and in the drawn frame. Next: Kieron looks at the before and after picture, then `sdlc-verifier` and the PR.
 - 2026-12-16: Kieron saw the before and after pictures of the lettering: "yes happy raise pr etc". `sdlc-verifier` on df6bc84: every criterion passes except AC21's `make fps` half (not run: on hold by Kieron) and AC22's hand checks. It also found that no automated test covers `GameWindow` applying the opening size and place (deleting those lines fails no test), though plan.md says that code is tested in engine. Both go first in the PR body for Kieron to decide. Stale README text on the lettering fixed.
+- 2026-12-16: Kieron said yes to the window test and to `make fps`. `OpeningWindowTest` (frames) checks that the real window opens at the size and place `WindowFit.Opening` decides; it fails without either line of `GameWindow` that applies them. `make fps` (UHD Graphics 620) exits 0: 1280x960 averages 119.9 fps, with one frame of 26.7 ms (frame 2 of 600), over the benchmark's own 25 ms bar; 1920x1440 (the window manager gave 1920x1024) averages 104.5 fps, slowest 15.2 ms. It now draws the machine, so it doesn't compare with earlier runs.
