@@ -39,9 +39,23 @@ public partial class CameraRig : Camera3D
         Apply();
     }
 
+    /// <summary>Puts the eye at the furthest zoom, where the whole parts box shows, before the job is accepted.</summary>
+    public void StartWide()
+    {
+        View?.StartWide();
+        Apply();
+    }
+
+    /// <summary>Starts the move in to the start view, which the player's own zoom or turn stops.</summary>
+    public void MoveIn()
+    {
+        View?.MoveIn();
+        Apply();
+    }
+
     public override void _Process(double delta)
     {
-        if (View is { IsEasing: true })
+        if (View is { IsEasing: true } or { IsMoving: true })
         {
             View.Advance(delta);
             Apply();
