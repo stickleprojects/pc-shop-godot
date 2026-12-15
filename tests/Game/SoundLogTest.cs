@@ -42,25 +42,23 @@ public class SoundLogTest
     [TestCase]
     public void Nothing_is_logged_until_a_sound_is_asked_for()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         AssertThat(BenchOf(runner).Sound.Log.Entries.Count).IsEqual(0);
         AssertThat(BenchOf(runner).Sound.LastLine).IsEqual(string.Empty);
-        runner.Dispose();
     }
 
     [TestCase]
     public void Every_sound_is_logged_with_no_audio_device_under_the_dummy_driver()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         AssertThat(DisplayServer.GetName()).OverrideFailureMessage("this suite runs headless, with no audio device").IsEqual("headless");
         AssertEachSoundIsLogged(BenchOf(runner));
-        runner.Dispose();
     }
 
     [TestCase]
     public void Every_sound_is_logged_with_the_master_bus_muted()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var was = AudioServer.IsBusMute(MasterBus);
         try
         {
@@ -72,13 +70,12 @@ public class SoundLogTest
             AudioServer.SetBusMute(MasterBus, was);
         }
 
-        runner.Dispose();
     }
 
     [TestCase]
     public void Every_sound_is_logged_with_the_master_bus_volume_at_zero()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var was = AudioServer.GetBusVolumeLinear(MasterBus);
         try
         {
@@ -90,17 +87,15 @@ public class SoundLogTest
             AudioServer.SetBusVolumeLinear(MasterBus, was);
         }
 
-        runner.Dispose();
     }
 
     [TestCase]
     public void Every_sound_is_logged_with_the_players_own_volume_at_zero()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         bench.Sound.Player.VolumeLinear = 0;
         AssertEachSoundIsLogged(bench);
-        runner.Dispose();
     }
 
     [TestCase]

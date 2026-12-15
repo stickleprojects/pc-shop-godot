@@ -19,7 +19,7 @@ public class FullLoopTest
     [TestCase]
     public async Task The_whole_loop_played_with_the_mouse_alone_ends_with_the_ticket_closed_and_the_pay_in_the_till()
     {
-        var runner = ISceneRunner.Load(GameScene);
+        using var runner = SceneRunners.Load(GameScene);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var hud = HudOf(runner);
@@ -56,6 +56,5 @@ public class FullLoopTest
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Closed);
         AssertThat(hud.Ticket.State.Text).IsEqual(ShopText.StateLine(JobState.Closed));
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price + data.Pay));
-        runner.Dispose();
     }
 }

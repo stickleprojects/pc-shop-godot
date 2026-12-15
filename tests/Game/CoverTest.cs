@@ -132,7 +132,7 @@ public class CoverTest
     [TestCase]
     public async Task While_a_screw_is_in_a_drag_on_the_cover_shakes_it_and_clicks_but_does_not_move_it()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         var home = cover.Cover.Position;
@@ -179,7 +179,7 @@ public class CoverTest
     [TestCase]
     public async Task A_drag_on_the_cover_with_one_screw_still_in_is_just_as_locked()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         var screws = Screws(runner);
@@ -198,7 +198,7 @@ public class CoverTest
     [TestCase]
     public async Task With_every_screw_out_the_cover_follows_the_drag_and_past_the_end_of_the_rails_goes_to_the_background_clear_of_the_case()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         await TakeScrewsOut(runner);
@@ -255,7 +255,7 @@ public class CoverTest
     [TestCase]
     public async Task The_cover_stays_clear_of_the_backdrop_wall_at_its_slide_off_place_and_all_along_its_trip_at_any_yaw()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
         var view = CoverOf(runner);
@@ -301,7 +301,7 @@ public class CoverTest
     [TestCase]
     public async Task Going_to_the_background_eases_the_eye_out_then_moves_the_cover_then_eases_the_eye_back_to_where_it_was()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         var camera = CameraOf(runner);
@@ -351,7 +351,7 @@ public class CoverTest
     [TestCase]
     public async Task Zooming_during_the_trip_ends_the_eyes_ease_and_the_trip_still_finishes()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         var camera = CameraOf(runner);
@@ -372,7 +372,7 @@ public class CoverTest
     [TestCase]
     public async Task Turning_the_case_leaves_the_cover_in_the_background_where_it_is()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         var bench = BenchOf(runner);
@@ -395,7 +395,7 @@ public class CoverTest
     [TestCase]
     public async Task The_cover_in_the_background_can_be_seen_and_is_named_when_hovered()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         await TakeCoverToBackground(runner, at);
@@ -416,7 +416,7 @@ public class CoverTest
     [TestCase]
     public async Task Clicking_the_cover_in_the_background_brings_it_back_beside_the_case_lined_up_with_the_case_as_it_is_turned_now()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         var camera = CameraOf(runner);
@@ -451,7 +451,7 @@ public class CoverTest
     [TestCase]
     public async Task Clicking_the_cover_in_the_background_works_with_the_screwdriver_chosen_too()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         await TakeCoverToBackground(runner, at);
@@ -467,7 +467,7 @@ public class CoverTest
     [TestCase]
     public async Task A_click_on_empty_bench_leaves_the_cover_in_the_background()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         await TakeCoverToBackground(runner, at);
@@ -482,7 +482,7 @@ public class CoverTest
     [TestCase]
     public async Task The_cover_travel_is_the_models_data()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = CoverOf(runner);
         var node = new[] { cover.Cover }.Concat(Nodes.FindAll<Node3D>(cover.Cover, "*"))
@@ -493,7 +493,7 @@ public class CoverTest
     [TestCase]
     public async Task Putting_the_cover_back_then_holding_on_each_empty_hole_puts_the_screws_back_and_closes_the_case()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
         await TakeCoverToBackground(runner, at);
@@ -554,7 +554,7 @@ public class CoverTest
     [TestCase]
     public async Task Letting_go_of_a_put_back_early_leaves_the_hole_empty_and_the_tray_as_it_was()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeScrewsOut(runner);
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -582,7 +582,7 @@ public class CoverTest
     [TestCase]
     public async Task Holding_on_an_empty_hole_with_an_empty_tray_does_nothing()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeScrewsOut(runner);
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -615,7 +615,7 @@ public class CoverTest
     [TestCase]
     public async Task With_no_tool_chosen_holding_on_an_empty_hole_does_nothing()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeScrewsOut(runner);
         await runner.SimulateFrames(TestFrames.SettleFrames);

@@ -12,7 +12,7 @@ public class SmokeTest
     [TestCase]
     public async Task Main_scene_loads_and_takes_a_key()
     {
-        var runner = ISceneRunner.Load("res://scenes/main.tscn");
+        using var runner = SceneRunners.Load("res://scenes/main.tscn");
         var tree = runner.Scene().GetTree();
         try
         {

@@ -71,7 +71,7 @@ public class TexturesTest
     [TestCase("psu_sticker")]
     public async Task Textured_case_parts_show_more_than_one_colour(string name)
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var part = CasePart(runner, name);
         var colours = await ColoursOnPart(part, runner, name);
         AssertThat(colours).OverrideFailureMessage($"{name} shows {colours} colour").IsGreater(1);
@@ -80,7 +80,7 @@ public class TexturesTest
     [TestCase]
     public async Task A_screw_head_shows_more_than_one_colour()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var screw = Screws(runner)[0];
         var head = Nodes.FindAll<MeshInstance3D>(screw, "*")[0];
         var colours = await ColoursOnPart(head, runner, "screw_head");
@@ -134,7 +134,7 @@ public class TexturesTest
     [TestCase]
     public async Task The_vent_slots_run_up_and_down()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var part = CasePart(runner, "front_vents");
         await FacePart(runner, part);
         var frame = await Capture(runner);
@@ -145,7 +145,7 @@ public class TexturesTest
     [TestCase]
     public async Task The_slot_cover_ribs_run_across()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         HideJobPanels(runner);
         var part = CasePart(runner, "slot_covers");
         await FacePart(runner, part);
@@ -163,7 +163,7 @@ public class TexturesTest
     [TestCase]
     public async Task The_rating_sticker_reads_the_right_way_up()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var part = CasePart(runner, "psu_sticker");
         await FacePart(runner, part);
         var frame = await Capture(runner);

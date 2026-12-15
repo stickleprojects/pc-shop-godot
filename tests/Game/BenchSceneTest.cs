@@ -15,7 +15,7 @@ public class BenchSceneTest
     [TestCase]
     public void Scene_has_the_case_cover_five_screws_bench_and_camera()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
 
         AssertThat(bench.CaseBody).IsNotNull();
@@ -31,7 +31,7 @@ public class BenchSceneTest
     [TestCase]
     public void Cover_and_screws_are_attached_to_the_case()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
 
         var cover = Nodes.InGroup<Node3D>(bench, Bench.CoverGroup)[0];
@@ -46,7 +46,7 @@ public class BenchSceneTest
     [TestCase]
     public void Case_rests_on_the_bench_top()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
 
         var benchTop = OwnBox(Nodes.Find<MeshInstance3D>(Nodes.Find<Node3D>(runner, "BenchModel"), "bench")).End.Y;

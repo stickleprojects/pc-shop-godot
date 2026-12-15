@@ -26,7 +26,7 @@ public class FpsBenchTest
     [TestCase]
     public async Task The_scene_plays_the_main_scene_while_it_measures()
     {
-        var runner = ISceneRunner.Load("res://scenes/fps_bench.tscn");
+        using var runner = SceneRunners.Load("res://scenes/fps_bench.tscn");
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var main = Nodes.Find<Node>(runner.Scene(), "Main");
         AssertThat(Nodes.Find<Camera3D>(main, "Camera")).IsNotNull();

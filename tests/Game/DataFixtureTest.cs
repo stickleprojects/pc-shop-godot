@@ -54,7 +54,7 @@ public class DataFixtureTest
     public async Task The_ticket_the_money_and_the_stock_follow_the_fixture_through_buying_and_handing_back()
     {
         using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var hud = HudOf(runner);
@@ -69,14 +69,13 @@ public class DataFixtureTest
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price + data.Pay));
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task The_dead_card_s_beep_follows_the_fixture_s_pattern_lengths_and_caption_in_the_sound_and_the_log()
     {
         using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.VideoFault);
@@ -86,14 +85,13 @@ public class DataFixtureTest
         AssertThat(bench.Sound.LastLine).IsEqual(SoundLog.Line(cue));
         AssertTones(bench.Sound, data, BeepKind.VideoFault);
         AssertThat(HudOf(runner).Captions.Text.Text).IsEqual(cue.Caption);
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task A_good_boot_follows_the_fixture_s_pattern_the_weird_music_caption_exactly_and_the_fixture_s_post_screen()
     {
         using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.GoodBoot);
@@ -113,6 +111,5 @@ public class DataFixtureTest
         var rows = bench.MonitorDisplay.Text.Split('\n');
         AssertThat(rows[0]).StartsWith(post.MemoryLine.Split(PostScreen.KbPlaceholder)[0]);
         AssertThat(rows.Skip(1).ToArray()).IsEqual(post.Lines.Append(post.Prompt).ToArray());
-        runner.Dispose();
     }
 }

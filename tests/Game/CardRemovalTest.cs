@@ -18,7 +18,7 @@ public class CardRemovalTest
     [TestCase]
     public async Task The_screwdriver_undoes_the_bracket_screw_into_the_tray_and_the_cases_screws_do_not_count_it()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         var caseScrews = HudOf(runner).Tray.Tray.Count;
@@ -28,13 +28,12 @@ public class CardRemovalTest
         AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(caseScrews + Machine.BracketScrews);
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Machine.Slot.Card).IsNotNull();
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task Dragging_the_card_up_before_the_screw_is_out_leaves_it_in_its_slot()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
@@ -42,13 +41,12 @@ public class CardRemovalTest
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task Dragging_the_card_up_lifts_it_out_of_the_slot_and_it_follows_the_pointer()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);
@@ -66,13 +64,12 @@ public class CardRemovalTest
         AssertThat(bench.CarriedCard.GlobalPosition.DistanceTo(first)).IsGreater(Tolerances.Moved);
         AssertThat(Mathf.Abs(bench.CarriedCard.GlobalPosition.Y - slot.GlobalPosition.Y)).IsLess(Tolerances.Computed);
         await Release(runner);
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task Dropping_the_lifted_dead_card_on_the_bin_removes_it_from_the_bench()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);
@@ -82,13 +79,12 @@ public class CardRemovalTest
         AssertThat(bench.SlotCard.Visible).IsFalse();
         AssertThat(bench.RestCard.Visible).IsFalse();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task Dropping_the_lifted_card_elsewhere_puts_it_on_the_bench_and_the_dead_card_shows_its_scorch()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);
@@ -97,7 +93,6 @@ public class CardRemovalTest
         AssertThat(bench.Shop.Hand.At(0)?.IsWorking).IsEqual(false);
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(Nodes.Find<Node3D>(bench.RestCard, CardView.ScorchName).Visible).IsTrue();
-        runner.Dispose();
     }
 
     [TestCase]
@@ -105,7 +100,7 @@ public class CardRemovalTest
     {
         foreach (var spot in Enumerable.Range(0, Hand.Spots))
         {
-            var runner = ISceneRunner.Load(MainScene);
+            using var runner = SceneRunners.Load(MainScene);
             var bench = BenchOf(runner);
             await TakeCoverOff(runner);
             await UndoBracketScrew(runner);
@@ -113,7 +108,6 @@ public class CardRemovalTest
             AssertThat(bench.Shop.Hand.At(spot)?.IsWorking).OverrideFailureMessage($"nothing rests on place {spot}").IsEqual(false);
             AssertThat(bench.RestCards[spot].Visible).IsTrue();
             AssertThat(bench.RestCards.Count(card => card.Visible)).IsEqual(1);
-            runner.Dispose();
         }
     }
 }

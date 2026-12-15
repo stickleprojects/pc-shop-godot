@@ -43,7 +43,7 @@ public class ScalingTest
     {
         // the scale divides the pixel positions below
         AssertThat(scale).OverrideFailureMessage("a window holds at least the whole frame, so its scale is at least one").IsGreater(0);
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var window = runner.Scene().GetWindow();
         var size = TestFrames.Size * scale;
         await SizeWindow(runner, size);
@@ -91,7 +91,7 @@ public class ScalingTest
     [TestCase]
     public async Task The_window_cannot_be_made_smaller_than_1280x960()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var window = runner.Scene().GetWindow();
         window.Size = TestFrames.Size;
         await runner.SimulateFrames(ResizeSettleFrames);
