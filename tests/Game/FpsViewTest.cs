@@ -24,7 +24,7 @@ public class FpsViewTest
     [TestCase]
     public async Task The_counter_is_visible_at_the_top_right_and_reads_a_rate()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var view = ViewOf(runner);
         AssertThat(view.IsVisibleInTree()).IsTrue();
@@ -44,7 +44,7 @@ public class FpsViewTest
     [TestCase]
     public async Task F3_hides_and_shows_the_counter()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var view = ViewOf(runner);
 

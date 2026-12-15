@@ -119,7 +119,7 @@ public class LidOffFramesTest
     [TestCase]
     public async Task With_the_cover_off_no_angle_shows_a_large_solid_black_area()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         HideJobPanels(runner);
         HideMonitor(runner);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
@@ -153,7 +153,7 @@ public class LidOffFramesTest
     [TestCase]
     public async Task Close_up_of_the_front_the_outlines_are_thin_lines_not_heavy_bands()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         HideJobPanels(runner);
         HideMonitor(runner);
         await runner.SimulateFrames(TestFrames.CaptureFrames);

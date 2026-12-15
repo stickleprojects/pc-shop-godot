@@ -17,7 +17,7 @@ public class HandBackTest
     [TestCase]
     public async Task Handing_back_a_booted_machine_pays_the_job_closes_the_ticket_and_cannot_be_done_twice()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var hud = HudOf(runner);
@@ -44,13 +44,12 @@ public class HandBackTest
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(paid));
         AssertThat(bench.Shop.Job.TryHandBack(bench.Shop.Machine, bench.Shop.Wallet)).IsEqual(Refusal.NoOpenJob);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(paid));
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task A_working_card_fitted_but_never_powered_on_since_is_not_handed_back()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
         await SwapCard(runner);
@@ -60,6 +59,5 @@ public class HandBackTest
         AssertThat(hud.Message.Text.Text).IsEqual(Refusal.DoesNotBoot.Reason());
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price));
-        runner.Dispose();
     }
 }

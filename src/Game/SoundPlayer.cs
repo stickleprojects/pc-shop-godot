@@ -33,6 +33,15 @@ public partial class SoundPlayer : Node
     /// <summary>The player the streams go to; a test lowers its volume to check the log does not depend on it.</summary>
     public AudioStreamPlayer Player { get; } = new() { Name = "Player" };
 
+    /// <summary>
+    /// Makes the player its child from the start, so that it is freed with this node even if <see cref="Setup"/> never ran
+    /// (a scene instantiated but never put in the tree): created but never parented, it was left behind as an orphan node.
+    /// </summary>
+    public SoundPlayer()
+    {
+        AddChild(Player);
+    }
+
     /// <summary>The line last written to the log (<c>[sound] id: caption</c>), or empty before the first sound.</summary>
     public string LastLine { get; private set; } = string.Empty;
 
@@ -48,11 +57,6 @@ public partial class SoundPlayer : Node
         if (ProjectSettings.HasSetting(Core.Captions.Setting))
         {
             Captions.Set((bool)ProjectSettings.GetSetting(Core.Captions.Setting));
-        }
-
-        if (Player.GetParent() is null)
-        {
-            AddChild(Player);
         }
 
         _click = GD.Load<AudioStream>(ClickPath);

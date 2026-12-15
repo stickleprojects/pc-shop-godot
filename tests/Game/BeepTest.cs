@@ -35,7 +35,7 @@ public class BeepTest
     [TestCase]
     public async Task The_dead_card_gives_a_blank_monitor_and_the_video_code_logged_captioned_and_with_the_data_s_tone_lengths()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.VideoFault);
@@ -53,13 +53,12 @@ public class BeepTest
         var wholeScreen = post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds);
         await Wait.Until(runner, () => clock.Elapsed.TotalSeconds >= wholeScreen, TestTimings.Beyond(wholeScreen), "the time a POST screen would take");
         AssertThat(bench.MonitorDisplay.Text).IsEqual(string.Empty);
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task The_working_card_boots_the_screen_in_order_with_one_short_beep()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.GoodBoot);
@@ -90,13 +89,12 @@ public class BeepTest
         AssertThat(seen[0].Split('\n')[0]).OverrideFailureMessage("the screen did not start with the memory count").StartsWith(countedBy);
         AssertThat(seen[0].Contains(post.Lines[0])).IsFalse();
         AssertThat(seen[^1].Split('\n').Skip(1).ToArray()).IsEqual(post.Lines.Append(post.Prompt).ToArray());
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task With_captions_off_in_the_pause_menu_a_beep_still_logs_but_shows_no_caption()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var tree = runner.Scene().GetTree();
         try
@@ -125,23 +123,21 @@ public class BeepTest
     [TestCase]
     public async Task The_caption_goes_after_its_time()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var captions = HudOf(runner).Captions;
         await ClickPowerSwitch(runner);
         AssertThat(captions.Visible).IsTrue();
         await Wait.Until(runner, () => !captions.Visible, TestTimings.Beyond(MessageState.ShowSeconds), "the caption to go");
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task Switching_off_sounds_nothing()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await ClickPowerSwitch(runner);
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsFalse();
         AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);
-        runner.Dispose();
     }
 }

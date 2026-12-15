@@ -123,7 +123,7 @@ public class OutlinesTest
     [TestCase]
     public async Task A_still_view_has_a_near_black_edge_along_the_silhouette()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var frame = await Capture(runner);
         Save(frame, "outlines_still.png");
         AssertOutlinedAllRound(frame, runner);
@@ -132,7 +132,7 @@ public class OutlinesTest
     [TestCase]
     public async Task During_a_drag_the_edges_are_off_and_after_it_they_are_back()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         // a drag in progress with the view held still, so the same edge positions apply before, during and after
         runner.SetMousePosition(BenchPoints.EmptyBench);
         runner.SimulateMouseButtonPress(MouseButton.Left);

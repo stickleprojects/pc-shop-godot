@@ -30,7 +30,7 @@ public class ScrewFramesTest
     [TestCase]
     public async Task The_screw_changes_while_held_and_the_spot_is_bare_once_it_is_out()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
         var screws = Screws(runner);

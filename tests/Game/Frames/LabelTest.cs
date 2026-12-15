@@ -91,7 +91,7 @@ public class LabelTest
     [TestCase("bay_525_upper", "5.25-inch drive bay")]
     public async Task The_label_has_glyphs_of_at_least_8_px_and_a_contrast_of_at_least_4_5(string partName, string label)
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var (hovered, _, _) = await HoverFrames(runner, partName);
         Save(hovered, $"label_{partName}.png");
         var hud = HudOf(runner);
@@ -153,7 +153,7 @@ public class LabelTest
     [TestCase("bay_525_upper")]
     public async Task The_hovered_part_looks_different_from_the_same_part_not_hovered(string partName)
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var (hovered, plain, _) = await HoverFrames(runner, partName);
         Save(plain, $"label_{partName}_plain.png");
         var part = Nodes.Find<Node3D>(runner, partName);
@@ -188,7 +188,7 @@ public class LabelTest
     [TestCase("bay_525_upper")]
     public async Task Hovering_a_part_changes_no_pixel_far_from_it(string partName)
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var (hovered, plain, _) = await HoverFrames(runner, partName, fromAbove: true);
         var part = Nodes.Find<Node3D>(runner, partName);
         var near = ScreenRect(CameraOf(runner), MeshBox(part), TestFrames.Size).Grow((int)PanelMargin);
@@ -215,6 +215,5 @@ public class LabelTest
         }
 
         AssertThat(stray).OverrideFailureMessage($"{stray} pixels away from {partName} changed when it was hovered").IsEqual(0);
-        runner.Dispose();
     }
 }
