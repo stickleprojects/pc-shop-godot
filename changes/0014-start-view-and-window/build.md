@@ -68,7 +68,7 @@ None.
 
 ### M5. PARTS lettering
 
-- **Status:** todo
+- **Status:** done (3f75a85, 2026-12-15). Engine: AssetsTest, HoverTest, ModelsTest, PartsBoxTest, StartViewTest 70 passed; Core StartViewTests 3 passed; frames (xvfb): PartsBoxFramesTest, OutlinesTest, ColourModesTest 8 passed; `heavy make models-check`: every .glb matches models.blend. `make lint` passed once, before the push. Coverage: not run in M5 (M6 runs it).
 - **Goal:** The parts box front is lettered PARTS, made by us in Blender, exported, and still hovers as "Parts box".
 - **Plan steps:** 5
 - **Acceptance criteria:** AC8, AC9, AC11, AC20 (partial: models-check, glb)
@@ -78,7 +78,7 @@ None.
   - `make models-check` (laptop only, result recorded in the PR)
   - `make test-game FILTER=AssetsTest`, `HoverTest`
   - the frame suites this milestone touches, by filter, under `heavy xvfb-run` (PartsBoxFramesTest, OutlinesTest, ColourModesTest)
-- **Notes:**
+- **Notes:** Before regenerating, the unchanged `make_models_blend.py` and `export_gltf.py` reproduced all seven committed .glb files byte for byte, so nothing hand-made was in models.blend that the script lacks. After the change only `parts_box.glb` differs (plus models.blend, and the new Godot-extracted `parts_box_tex_parts_label.png` and its `.import`). The plate is 0.150 x 0.048 m, 2 mm proud of the front wall, 23x9 texels (dark letters on a pale plate). In the 640x480 start-view frame the letters are 9 px high with a contrast of about 16:1 (ink 34,34,34 on 232,228,218); the test measures both from the rendered pixels and reads back all 75 letter cells at the texel middles. `PartPicker.PickAt` returns the named part (the box), not the mesh, so the hover test checks that the lettering stands proud of the wall and that hovering its middle says "Parts box", in the three phases (the last zoomed out, since the close view does not show the plate). Mutations: with the pre-lettering .glb, 4 headless tests and the frame test fail; with the S glyph made wrong, AssetsTest and the frame test (S cells 0,3 and 2,3) fail.
 
 ### M6. Docs, full check and PR
 
