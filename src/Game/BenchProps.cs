@@ -5,7 +5,7 @@ namespace PcShop.Game;
 
 /// <summary>
 /// What the first job adds to the bench (R2): the VGA card in the slot with its bracket screw, the monitor beside the case,
-/// and the card that rests on the bench when it is bought. Each is a model put at a named point in the case or the bench.
+/// the card that rests on the bench when it is bought, and the parts box. Each is a model put at a named point in the case or the bench.
 /// </summary>
 public static class BenchProps
 {
@@ -18,7 +18,9 @@ public static class BenchProps
     private const string SlotPoint = "slot.isa.1";
     private const string BracketScrewPoint = "screw.bracket";
     private const string MonitorPlace = "place.monitor";
-    private static readonly string[] LooseCardPlaces = { "place.loose_card", "place.loose_card.2" };
+    private const string LooseCardPlace = "place.loose_card";
+    private const string PartsBoxPlace = "place.parts_box";
+    private const string PartsBoxPath = "res://assets/models/parts_box.glb";
 
     /// <summary>
     /// Puts a card model in the case's ISA slot, with a screw model in its bracket screw's place; returns the card and the screw.
@@ -58,23 +60,29 @@ public static class BenchProps
         return monitor;
     }
 
-    /// <summary>Puts a card model on <paramref name="stage"/> at each of the bench's loose-card places (<see cref="RestPlace.Spots"/> of them), each hidden until a card rests there.</summary>
-    public static Node3D[] PlaceRestCards(Node3D benchModel, Node3D stage)
+    /// <summary>Puts a card model on <paramref name="stage"/> at the bench's rest place, hidden until a card rests there.</summary>
+    public static Node3D PlaceRestCard(Node3D benchModel, Node3D stage)
     {
-        var cards = new Node3D[LooseCardPlaces.Length];
-        for (var i = 0; i < cards.Length; i++)
-        {
-            var card = NewCard(i == 0 ? "RestCard" : $"RestCard{i + 1}");
-            stage.AddChild(card);
-            card.GlobalTransform = Point(benchModel, LooseCardPlaces[i]).GlobalTransform;
-            card.Visible = false;
-            cards[i] = card;
-        }
-
-        return cards;
+        var card = NewCard("RestCard");
+        stage.AddChild(card);
+        card.GlobalTransform = Point(benchModel, LooseCardPlace).GlobalTransform;
+        card.Visible = false;
+        return card;
     }
 
-    private static Node3D NewCard(string name)
+    /// <summary>Puts the parts box model on <paramref name="stage"/> at the bench's parts box place, in the <see cref="Things.PartsBoxGroup"/> group.</summary>
+    public static Node3D PlacePartsBox(Node3D benchModel, Node3D stage)
+    {
+        var box = GD.Load<PackedScene>(PartsBoxPath).Instantiate<Node3D>();
+        box.Name = "PartsBox";
+        box.AddToGroup(Things.PartsBoxGroup);
+        stage.AddChild(box);
+        box.GlobalTransform = Point(benchModel, PartsBoxPlace).GlobalTransform;
+        return box;
+    }
+
+    /// <summary>A card model, in the <see cref="Things.CardGroup"/> group, not yet put anywhere.</summary>
+    public static Node3D NewCard(string name)
     {
         var card = GD.Load<PackedScene>(CardPath).Instantiate<Node3D>();
         card.Name = name;

@@ -1,14 +1,13 @@
 using System;
-using System.Linq;
 using Godot;
 using PcShop.Core;
 
 namespace PcShop.Game;
 
 /// <summary>
-/// The cards on the bench (R6, R8): the one in the slot, those resting on the bench (two places), and the one the player has lifted. A left-drag
+/// The cards on the bench (R6, R8): the one in the slot, the one resting on the bench, those lying in the parts box, and the one the player has lifted. A left-drag
 /// up past <see cref="CardLift.Threshold"/> pixels on a card lifts it; it then follows the pointer on the slot's plane, and letting go
-/// over the bin panel bins it, over the slot fits it, and anywhere else puts it on the bench, on the loose-card place nearest. Every action goes through
+/// over the bin panel bins it, over the slot fits it, over the parts box puts it in the box, and anywhere else puts a card from the slot or the box in the box and a card from the rest place back on it. Every action goes through
 /// <see cref="CardCarry"/> and the machine's guards first; a refusal goes to the message line and the card goes back where it was.
 /// The dead card shows its scorch patch and the working card does not (the card's own state decides).
 /// </summary>
@@ -22,11 +21,11 @@ public partial class CardView : Node
     private Hud? _hud;
     private Shop? _shop;
     private Node3D? _slotCard;
-    private Node3D[] _restCards = System.Array.Empty<Node3D>();
+    private Node3D? _restCard;
+    private PartsBoxView? _box;
     private Node3D? _carriedCard;
     private Node3D? _slotPoint;
-    private Transform3D[] _restPoses = System.Array.Empty<Transform3D>();
-    private int _fromSpot;
+    private int _fromIndex;
     private Func<bool> _coverOff = () => false;
     private CardOrigin _origin;
     private float _pressY;
@@ -50,18 +49,18 @@ public partial class CardView : Node
     /// <summary>Gives the view what it works with (the main scene does this when it is ready).</summary>
     /// <param name="slotPoint">The case's named slot point: where a card stands, and the plane a carried card follows.</param>
     /// <param name="coverOff">Says whether the cover is off the case.</param>
-    public void Setup(Shop shop, Node3D slotCard, Node3D[] restCards, Node3D carriedCard, Node3D slotPoint, PartPicker picker, CameraRig camera, Hud hud, Func<bool> coverOff)
+    public void Setup(Shop shop, Node3D slotCard, Node3D restCard, PartsBoxView box, Node3D carriedCard, Node3D slotPoint, PartPicker picker, CameraRig camera, Hud hud, Func<bool> coverOff)
     {
         _shop = shop;
         _slotCard = slotCard;
-        _restCards = restCards;
+        _restCard = restCard;
+        _box = box;
         _carriedCard = carriedCard;
         _slotPoint = slotPoint;
         _picker = picker;
         _camera = camera;
         _hud = hud;
         _coverOff = coverOff;
-        _restPoses = restCards.Select(card => card.GlobalTransform).ToArray();
         Carry = new CardCarry(shop);
         shop.Machine.Changed += Refresh;
         shop.RestPlace.Changed += Refresh;
@@ -69,16 +68,12 @@ public partial class CardView : Node
         Refresh();
     }
 
-    /// <summary>Shows each card where the shop's state says: in the slot, on the rest spot, in the carry; each with or without its scorch.</summary>
+    /// <summary>Shows each card where the shop's state says: in the slot, on the rest place, in the carry (those in the box are the box view's); each with or without its scorch.</summary>
     public void Refresh()
     {
         var slot = _shop!.Machine.Slot;
         Show(_slotCard!, slot.State != SlotState.Empty ? slot.Card : null);
-        for (var spot = 0; spot < _restCards.Length; spot++)
-        {
-            Show(_restCards[spot], _shop.RestPlace.At(spot));
-            _restCards[spot].GlobalTransform = _restPoses[spot];
-        }
+        Show(_restCard!, _shop.RestPlace.Card);
 
         Show(_carriedCard!, Carry.Carried);
     }
@@ -133,15 +128,19 @@ public partial class CardView : Node
             return;
         }
 
-        var spot = Array.FindIndex(_restCards, card => IsOn(card, part));
+        var inBox = _box!.IndexOf(part);
         if (IsOn(_slotCard!, part))
         {
             _origin = CardOrigin.Slot;
         }
-        else if (spot >= 0)
+        else if (IsOn(_restCard!, part))
         {
             _origin = CardOrigin.Rest;
-            _fromSpot = spot;
+        }
+        else if (inBox >= 0)
+        {
+            _origin = CardOrigin.Box;
+            _fromIndex = inBox;
         }
         else
         {
@@ -171,7 +170,7 @@ public partial class CardView : Node
     {
         if (_state == PressState.Pressed && CardLift.Lifts(_pressY - at.Y))
         {
-            if (Carry.TryLift(_origin, _coverOff(), _fromSpot) is { } refusal)
+            if (Carry.TryLift(_origin, _coverOff(), _fromIndex) is { } refusal)
             {
                 _hud!.Message.ShowRefusal(refusal);
                 _state = PressState.Refused;
@@ -210,9 +209,9 @@ public partial class CardView : Node
         }
 
         var flat = new Vector3(_carriedAt.X - _slotPoint!.GlobalPosition.X, 0, _carriedAt.Z - _slotPoint.GlobalPosition.Z);
-        var target = CardDrop.Choose(_hud!.Bin.Contains(at), flat.Length());
-        var spot = CardDrop.NearestSpot(_restPoses.Select(pose => (double)(pose.Origin - _carriedAt).Length()).ToArray());
-        if (Carry.Drop(target, _coverOff(), spot).Refusal is { } refusal)
+        var overBox = _box!.HitsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
+        var target = CardDrop.Choose(_hud!.Bin.Contains(at), overBox, flat.Length());
+        if (Carry.Drop(target, _coverOff()).Refusal is { } refusal)
         {
             _hud.Message.ShowRefusal(refusal);
         }

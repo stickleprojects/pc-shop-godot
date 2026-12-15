@@ -167,6 +167,49 @@ public class ToolHoverTest
         AssertOutlined(runner, card, "VGA card");
     }
 
+    // A card put in the box is a model made on demand: the picker primes it again, and hovers only once that is over.
+    private static async Task PutInBox(ISceneRunner runner, Card card)
+    {
+        BenchOf(runner).Shop.Box.Put(card);
+        await Wait.Until(runner, () => PickerOf(runner).Primed, TestTimings.Slack, "the picker to prime the card in the box");
+    }
+
+    [TestCase]
+    public async Task The_screwdriver_ignores_the_parts_box_and_a_card_lying_in_it()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bench = BenchOf(runner);
+        await ChooseScrewdriver(runner);
+        await ShowWholeBench(runner);
+        await HoverOn(runner, bench.PartsBox);
+        AssertNothingOutlined(runner, "the parts box");
+
+        await PutInBox(runner, Card.DeadVga);
+        await HoverOn(runner, bench.BoxView.Cards[0]);
+        AssertNothingOutlined(runner, "a card in the parts box");
+    }
+
+    [TestCase]
+    public async Task The_hand_outlines_and_names_the_parts_box_a_card_in_it_and_the_card_on_the_rest_place()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bench = BenchOf(runner);
+        await ShowWholeBench(runner);
+        await HoverOn(runner, bench.PartsBox);
+        AssertOutlined(runner, bench.PartsBox, "Parts box");
+
+        await PutInBox(runner, Card.DeadVga);
+        await HoverOn(runner, bench.BoxView.Cards[0]);
+        AssertOutlined(runner, bench.BoxView.Cards[0], "VGA card");
+        AssertThat(Things.KindOf(bench.BoxView.Cards[0])).IsEqual(ThingKind.Card);
+
+        bench.Shop.RestPlace.TryPlace(Card.WorkingVga);
+        await HoverOn(runner, bench.RestCard);
+        AssertOutlined(runner, bench.RestCard, "VGA card");
+    }
+
     [TestCase]
     public async Task The_hand_names_the_dressing_parts()
     {
@@ -227,7 +270,8 @@ public class ToolHoverTest
             Things.KindOf(BenchOf(runner).BracketScrew.Screw),
             Things.KindOf(Named(runner, PowerSwitch.PartName)),
             Things.KindOf(Named(runner, "bay_35")),
+            Things.KindOf(BenchOf(runner).PartsBox),
         };
-        AssertThat(kinds).ContainsExactly(ThingKind.Screw, ThingKind.ScrewHole, ThingKind.Cover, ThingKind.Card, ThingKind.Screw, ThingKind.PowerSwitch, ThingKind.Dressing);
+        AssertThat(kinds).ContainsExactly(ThingKind.Screw, ThingKind.ScrewHole, ThingKind.Cover, ThingKind.Card, ThingKind.Screw, ThingKind.PowerSwitch, ThingKind.Dressing, ThingKind.PartsBox);
     }
 }

@@ -142,15 +142,17 @@ public class AssetsTest
     }
 
     [TestCase]
-    public void The_bench_has_the_places_for_the_monitor_and_two_loose_cards()
+    public void The_bench_has_the_places_for_the_monitor_and_the_one_rest_card_and_no_second_one()
     {
         var bench = Load(BenchPath);
-        foreach (var point in new[] { "place.monitor", "place.loose_card", "place.loose_card.2" })
+        foreach (var point in new[] { "place.monitor", "place.loose_card" })
         {
             AssertThat(Nodes.Find<Node3D>(bench, ModelNames.ToGodotName(point))).IsNotNull();
         }
 
+        var loosePlaces = Nodes.FindAll<Node3D>(bench, ModelNames.ToGodotName("place.loose_card") + "*").Count;
         bench.Free();
+        AssertThat(loosePlaces).OverrideFailureMessage("the bench must have exactly one loose-card place").IsEqual(1);
     }
 
     [TestCase]

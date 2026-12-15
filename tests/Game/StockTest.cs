@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -37,7 +36,7 @@ public class StockTest
         await Click(runner, hud.Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
-        AssertThat(bench.Shop.RestPlace.At(0)?.IsWorking).IsEqual(true);
+        AssertThat(bench.Shop.RestPlace.Card?.IsWorking).IsEqual(true);
         AssertThat(bench.RestCard.IsVisibleInTree()).IsTrue();
         AssertThat(hud.Message.Visible).IsFalse();
     }
@@ -57,7 +56,7 @@ public class StockTest
 
     // Playtest 15 Dec 2026 (Kieron): "clicking vga card take is telling me to put down the other card, when its clearly on the desk".
     [TestCase]
-    public async Task Taking_the_card_works_while_the_dead_card_lies_on_the_bench()
+    public async Task Taking_the_card_works_while_the_dead_card_lies_in_the_parts_box()
     {
         using var runner = SceneRunners.Load(MainScene);
         var data = ShopLoader.Load();
@@ -67,14 +66,16 @@ public class StockTest
         await UndoBracketScrew(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BenchPoints.EmptyBench);
-        AssertThat(bench.Shop.RestPlace.Count).IsEqual(1);
+        AssertThat(bench.Shop.Box.Count).IsEqual(1);
         await Click(runner, hud.Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Message.Visible).OverrideFailureMessage($"the take was refused: {hud.Message.Text.Text}").IsFalse();
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
-        AssertThat(bench.Shop.RestPlace.Count).IsEqual(RestPlace.Spots);
-        AssertThat(bench.RestCards.All(card => card.Visible)).IsTrue();
-        AssertThat(bench.RestCards.Count(card => Nodes.Find<Node3D>(card, CardView.ScorchName).Visible)).IsEqual(1);
+        AssertThat(bench.Shop.RestPlace.Card?.IsWorking).IsEqual(true);
+        AssertThat(bench.Shop.Box.Count).IsEqual(1);
+        AssertThat(bench.RestCard.Visible).IsTrue();
+        AssertThat(Nodes.Find<Node3D>(bench.RestCard, CardView.ScorchName).Visible).IsFalse();
+        AssertThat(Nodes.Find<Node3D>(bench.BoxView.Cards[0], CardView.ScorchName).Visible).IsTrue();
     }
 
     [TestCase]
@@ -89,7 +90,7 @@ public class StockTest
         await Click(runner, hud.Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney));
-        AssertThat(bench.Shop.RestPlace.At(0)).IsNull();
+        AssertThat(bench.Shop.RestPlace.Card).IsNull();
         AssertThat(bench.RestCard.Visible).IsFalse();
         AssertThat(hud.Message.Visible).IsTrue();
         AssertThat(hud.Message.Text.Text).IsEqual(Refusal.NotEnoughMoney.Reason());

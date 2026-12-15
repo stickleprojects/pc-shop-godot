@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -75,14 +74,14 @@ public class CardRemovalTest
         await UndoBracketScrew(runner);
         await BinTheSlotCard(runner);
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
-        AssertThat(bench.Shop.RestPlace.At(0)).IsNull();
+        AssertThat(bench.Shop.RestPlace.Card).IsNull();
         AssertThat(bench.SlotCard.Visible).IsFalse();
         AssertThat(bench.RestCard.Visible).IsFalse();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
     }
 
     [TestCase]
-    public async Task Dropping_the_lifted_card_elsewhere_puts_it_on_the_bench_and_the_dead_card_shows_its_scorch()
+    public async Task Dropping_the_lifted_card_elsewhere_puts_it_in_the_box_and_the_dead_card_shows_its_scorch()
     {
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
@@ -90,24 +89,10 @@ public class CardRemovalTest
         await UndoBracketScrew(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BenchPoints.EmptyBench);
-        AssertThat(bench.Shop.RestPlace.At(0)?.IsWorking).IsEqual(false);
-        AssertThat(bench.RestCard.Visible).IsTrue();
-        AssertThat(Nodes.Find<Node3D>(bench.RestCard, CardView.ScorchName).Visible).IsTrue();
-    }
-
-    [TestCase]
-    public async Task A_card_let_go_nearest_each_loose_card_place_rests_on_that_place()
-    {
-        foreach (var spot in Enumerable.Range(0, RestPlace.Spots))
-        {
-            using var runner = SceneRunners.Load(MainScene);
-            var bench = BenchOf(runner);
-            await TakeCoverOff(runner);
-            await UndoBracketScrew(runner);
-            await DragSlotCardToBench(runner, spot);
-            AssertThat(bench.Shop.RestPlace.At(spot)?.IsWorking).OverrideFailureMessage($"nothing rests on place {spot}").IsEqual(false);
-            AssertThat(bench.RestCards[spot].Visible).IsTrue();
-            AssertThat(bench.RestCards.Count(card => card.Visible)).IsEqual(1);
-        }
+        AssertThat(bench.Shop.Box.Count).IsEqual(1);
+        AssertThat((bench.Shop.Box.At(0) as Card)?.IsWorking).IsEqual(false);
+        AssertThat(bench.Shop.RestPlace.Card).IsNull();
+        AssertThat(bench.RestCard.Visible).IsFalse();
+        AssertThat(Nodes.Find<Node3D>(bench.BoxView.Cards[0], CardView.ScorchName).Visible).IsTrue();
     }
 }
