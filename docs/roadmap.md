@@ -49,6 +49,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - The fault is a dead ISA VGA card in the bench case, dressed as a 386 AT. Failure shows on a monitor on the bench with a beep code, also captioned. The job is one ticket on a 2D panel, and the working card comes from a stock panel at a cost ([adjustment 0005](roadmap/adjustments/0005-agree-m2-scope.md)).
 - A playtest build: the game exported for Windows and Linux, published as zips on a GitHub Release, which needs nothing installed ([adjustment 0006](roadmap/adjustments/0006-early-export.md)).
 - Polish from the first playtest: a right-click puts the tool down, hover highlights only what the selected tool can use, the power switch works with any tool, and an open parts box holds removed parts ([adjustment 0007](roadmap/adjustments/0007-tools-and-parts-box.md)).
+- Process tooling: Claude's GitHub App can't change or run a GitHub Actions workflow ([adjustment 0008](roadmap/adjustments/0008-workflow-permission-hook.md)).
 
 **Exit criteria**
 - [ ] The whole loop can be played from accepting the ticket to being paid, with no developer keys: power on fails, the card is swapped, power on boots, the machine is handed back and the money goes up.
@@ -63,6 +64,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0006-first-customer](../changes/0006-first-customer/) | The first customer: a thin shop loop from job to payment | ✅ done |
 | [0008-tools-and-parts-box](../changes/0008-tools-and-parts-box/) | Tools and the parts box: clearer tool handling and a box for removed parts | ✅ done |
 | [0007-early-export](../changes/0007-early-export/) | Early desktop export: Windows and Linux zips on a GitHub Release, for playtesting | ✅ done |
+| [0011-workflow-permission-hook](../changes/0011-workflow-permission-hook/) | Agents can't change or run a workflow | ✅ done |
 
 ## M3: Inside the machine · `draft`
 
