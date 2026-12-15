@@ -206,12 +206,55 @@ public class AssetsTest
             known.UnionWith(MaterialNames(path));
         }
 
+        // the one material of its own is the lettering's texture
+        known.Add(PartsLettering.Name);
         var used = MaterialNames(PartsBoxPath);
         AssertThat(used.Count).IsGreater(0);
+        AssertThat(used.Contains(PartsLettering.Name)).OverrideFailureMessage("the parts box has no lettering material").IsTrue();
         foreach (var name in used)
         {
             AssertThat(known.Contains(name)).OverrideFailureMessage($"the parts box uses a new ramp: {name}").IsTrue();
         }
+    }
+
+    [TestCase]
+    public void The_parts_box_has_a_lettering_mesh_with_no_label_of_its_own_so_the_box_names_it()
+    {
+        var box = Load(PartsBoxPath);
+        var body = Nodes.Find<MeshInstance3D>(box, "parts_box");
+        var lettering = Nodes.Find<MeshInstance3D>(box, PartsLettering.MeshName);
+        var parent = lettering.GetParent();
+        var labelled = ModelExtras.Of(lettering).ContainsKey(ModelData.LabelKey);
+        var surfaces = lettering.Mesh.GetSurfaceCount();
+        var isChild = parent == body;
+        box.Free();
+        AssertThat(isChild).OverrideFailureMessage("the lettering must be a child of the parts box").IsTrue();
+        AssertThat(labelled).OverrideFailureMessage("the lettering must carry no label").IsFalse();
+        AssertThat(surfaces).IsEqual(1);
+    }
+
+    [TestCase]
+    public void The_parts_box_texture_exported_in_the_glb_holds_the_lettering_PARTS_on_its_plate()
+    {
+        var texture = PartsLettering.ReadImage(PartsBoxPath, PartsLettering.Name);
+        AssertThat(texture.GetWidth()).IsEqual(PartsLettering.Columns);
+        AssertThat(texture.GetHeight()).IsEqual(PartsLettering.Rows);
+        var ink = new List<Color>();
+        var paper = new List<Color>();
+        for (var row = 0; row < PartsLettering.Rows; row++)
+        {
+            for (var column = 0; column < PartsLettering.Columns; column++)
+            {
+                (PartsLettering.IsInk(column, row) ? ink : paper).Add(texture.GetPixel(column, row));
+            }
+        }
+
+        // every texel is ink or paper as the letters P, A, R, T, S say, ink being darker than any paper texel
+        var darkestPaper = paper.Min(c => c.Luminance);
+        var lightestInk = ink.Max(c => c.Luminance);
+        AssertThat(lightestInk).OverrideFailureMessage($"a texel that should be ink ({lightestInk:F2}) is as light as one that should be paper ({darkestPaper:F2}): the letters are wrong").IsLess(darkestPaper);
+        // and the texture was extracted next to the glb for the game to load
+        AssertThat(Godot.FileAccess.FileExists(Models + "parts_box_tex_parts_label.png")).IsTrue();
     }
 
     [TestCase]
