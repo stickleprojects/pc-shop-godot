@@ -20,9 +20,10 @@ public partial class PartPicker : Node
     // epsilon, and a screw head or a hole is a few millimetres across (about 1e-5 square metres at the largest).
     private const float Scale = 1000f;
 
-    // Metres added round a mesh's box for the early-out, so a ray grazing a thin part is not lost.
+    // What the hover label calls the bin, which is a panel and has no label of its own.
     private const string BinLabel = "Bin";
 
+    // Metres added round a mesh's box for the early-out, so a ray grazing a thin part is not lost.
     private const float BoxMargin = 0.002f;
 
     // The face table lists every triangle's three corners one after the other.
