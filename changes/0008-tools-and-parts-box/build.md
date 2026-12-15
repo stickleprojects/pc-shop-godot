@@ -81,14 +81,12 @@ None.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC22, AC23, AC23b, AC25, the Coverage row, the All row
 - **Demo:** nothing new; the loop plays end to end.
-- **Done when:**
-  - `make local-check`
-  - `heavy make check`
-  - `heavy make models-check`
-  - `heavy make frames`
-  - `make test-tools`, `make validate`
+- **Done when:** (the laptop list Kieron agreed on 15 Dec 2026, once each; see Deviations)
+  - `heavy make test-game FILTER="FullLoopTest|GuardsTest|StockTest|BeepTest"`
+  - `make coverage`, `make lint`, `make test-tools`, `make validate`
   - `make sync-changes CHANGE=0008-tools-and-parts-box STATUS=done FIX=1`, and the roadmap row marked done
   - the `sdlc-verifier` subagent on `changes/0008-tools-and-parts-box`, then the PR
+  - CI's required `check` on the PR (AC25): the full in-engine run, the frame suites and the audio check
 - **Notes:** needs M3 merged. This milestone's PR comes from `build/0008-tools-and-parts-box` and sets `change.toml` to done.
 
 ## Deviations from the plan
@@ -98,6 +96,7 @@ None.
 
 - M3, 15 Dec 2026: `make local-check` is not run on the laptop. The targeted runs in M3's Done when replace it; the full in-engine run and `make audio` run in CI's required `check`. Decided by Kieron in session ("approved"), under the rule to run tests deliberately. Engineer decides: no.
 - M3, 15 Dec 2026: **the parts box moved** from (0.79, -0.06) to (0.775, 0.15) in `tools/make_models_blend.py` (bench y; `place.parts_box`). At the proposed place the box's right edge was at x = 674 px at the whole-bench view, 34 px out of the 640 px frame, and nearer the axis was not possible (its nearest point was already at the cover's sweep). Moving it back (towards the wall) lets it come in: now x 526 to 626 px, nearest point 0.69 m from the axis (sweep 0.68 m), far edge 0.86 m (bench top 0.90 m). The cover-clearance test (cover triangles against the box's bounds at every yaw step and every step of the trip) passes. Because further back is higher on screen, the box's rect now starts above the middle of the frame, so the "bottom-right quadrant" test checks the rect's centre, not its whole rect (centre y about 244 of 480). Decided by Kieron in session, 15 Dec 2026, from the frame `parts_box_dead_card.png` (chose "Accept the new place"); the PR lists it for approval on GitHub.
+- M4, 15 Dec 2026: `make local-check`, `heavy make check`, `heavy make frames` and `heavy make models-check` are not run on the laptop. The targeted runs in M4's Done when replace them, CI's required `check` does the full run (AC25), and M4 touches no model, so M3's `models-check` run stands. If M4 turns out to change game code or models, the list goes back to Kieron first. Decided by Kieron in session ("m4 tests agreed"), under the rule to run tests deliberately.
 
 ## Flaky tests
 
