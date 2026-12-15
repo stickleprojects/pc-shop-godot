@@ -1,6 +1,6 @@
 # Plan: Tools and the parts box: clearer tool handling and a box for removed parts
 
-Spec: ./spec.md (checked against fdf4e86, the amendment from #53, no change needed: the plan was written for it). Planning found four points the spec had to settle; the product owner decided them on 15 Dec 2026, and they go through a spec amendment PR that merges before the build starts: (1) every tool works on the power switch, so it lights up with any tool (AC7 drops the switch); (2) the hand still highlights and names the case's other labelled parts ("dressing"); (3) a screwdriver press on the cover is refused with "pick the hand to move the cover"; (4) the guard messages are Core's refusal messages, not the data's. This plan is written for those answers, and its Spec line is confirmed against the amendment once it merges.
+Spec: ./spec.md (checked against fdf4e86, the amendment from #53, no change needed: the plan was written for it). Planning found four points the spec had to settle; the product owner decided them on 15 Dec 2026, and the spec amendment in #53 (merged) made them: (1) every tool works on the power switch, so it lights up with any tool (AC7 drops the switch); (2) the hand still highlights and names the case's other labelled parts ("dressing"); (3) a screwdriver press on the cover is refused with "pick the hand to move the cover"; (4) the guard messages are Core's refusal messages, not the data's. This plan is written for those answers.
 
 ## Approach
 
@@ -145,7 +145,7 @@ In-engine suites run with `heavy make test-game FILTER=<Suite>`, and Core suites
 
 ## Risks
 
-- **Spec amendment (decided by the product owner, 15 Dec 2026):** the four points in the Spec line above go through a spec amendment PR that merges before the build starts; the plan's Spec line is then confirmed against it.
+- **Spec amendment (decided by the product owner, 15 Dec 2026):** the four points in the Spec line above were made by the spec amendment in #53, merged, and the Spec line is confirmed against it (fdf4e86).
 - **The box's place:** the proposed place may be out of frame at the whole-bench view, or the cover's trip may pass through it. The tests catch both. The builder moves the box within the stated limits and records the place in build.md; the bench edge leaves 2.5 cm.
 - **Frame suites:** the box on the bench may move frame expectations (`LidOffFramesTest`, `TexturesTest`, `ColourModesTest`). Each is fixed in the milestone that moves it (a `FrameHelpers.HidePartsBox`, as 0006 did for the monitor), with any reference made in CI.
 - **Card models made at run time in the box:** the first hover of a new model could hitch while its shader compiles. `PartsBoxView` asks the picker to reprime; `PrimeTest` covers a card in the box.
