@@ -16,11 +16,14 @@ public sealed class OrbitView
         ArgumentNullException.ThrowIfNull(limits);
         Limits = limits;
         Elevation = limits.ElevationStart;
-        Distance = Math.Sqrt(limits.ZoomIn * limits.ZoomOut);
+        Distance = StartDistance;
     }
 
     /// <summary>How long an automatic zoom takes to cross the whole zoom range, in seconds (a feel setting).</summary>
     public const double EaseSeconds = 0.6;
+
+    /// <summary>How long the move in from the zoomed-out start takes, in seconds (a feel setting).</summary>
+    public const double MoveInSeconds = 1.0;
 
     /// <summary>Degrees the case turns for each pixel of a sideways drag (a feel setting, not a model limit).</summary>
     public const double DegreesPerPixelTurn = 0.4;
@@ -37,8 +40,22 @@ public sealed class OrbitView
     // Degrees in half a turn (pi radians): the conversion from the elevation in degrees to radians.
     private const double HalfTurnDegrees = 180;
 
+    // Degrees in a whole turn: a turn of this many leaves the case facing as before.
+    private const double FullTurnDegrees = 360;
+
+    // The smoothstep curve 3t^2 - 2t^3: a smooth start and end for the move in.
+    private const double SmoothstepThree = 3;
+    private const double SmoothstepTwo = 2;
+
     private double? _goal;
     private double? _before;
+
+    // The move in: the seconds gone, and where it set out from (the turn as the way still to go, the shorter way round).
+    private double? _moveElapsed;
+    private double _moveFromDistance;
+    private double _moveFromElevation;
+    private double _moveFromYaw;
+    private double _moveYawToGo;
 
     /// <summary>True while the left button is held: a drag turns the case and moves the eye on its arc.</summary>
     public bool Turning { get; set; }
@@ -61,12 +78,49 @@ public sealed class OrbitView
     /// <summary>Eye distance from the case, in metres, within the zoom limits.</summary>
     public double Distance { get; private set; }
 
-    /// <summary>Turns the case by <paramref name="degrees"/>.</summary>
-    public void Turn(double degrees) => Yaw += degrees;
+    /// <summary>The distance of the start view: midway between the zoom limits.</summary>
+    private double StartDistance => Math.Sqrt(Limits.ZoomIn * Limits.ZoomOut);
 
-    /// <summary>Moves the eye up (positive) or down along its arc, stopping at the limits.</summary>
-    public void Tilt(double degrees) =>
+    /// <summary>True while the view is moving in from the zoomed-out start (<see cref="MoveIn"/>).</summary>
+    public bool IsMoving => _moveElapsed is not null;
+
+    /// <summary>Turns the case by <paramref name="degrees"/>. The player's own turn ends the move in.</summary>
+    public void Turn(double degrees)
+    {
+        _moveElapsed = null;
+        Yaw += degrees;
+    }
+
+    /// <summary>Moves the eye up (positive) or down along its arc, stopping at the limits. It ends the move in.</summary>
+    public void Tilt(double degrees)
+    {
+        _moveElapsed = null;
         Elevation = Math.Clamp(Elevation + degrees, Limits.ElevationMin, Limits.ElevationMax);
+    }
+
+    /// <summary>Puts the eye at the furthest zoom, where the whole bench shows, ending any move or ease in progress.</summary>
+    public void StartWide()
+    {
+        _moveElapsed = null;
+        _goal = null;
+        _before = null;
+        Distance = Limits.ZoomOut;
+    }
+
+    /// <summary>
+    /// Starts the move in: distance, tilt and turn (the shorter way round) ease to the start view over
+    /// <see cref="MoveInSeconds"/>, from wherever the player has left them.
+    /// </summary>
+    public void MoveIn()
+    {
+        _goal = null;
+        _before = null;
+        _moveElapsed = 0;
+        _moveFromDistance = Distance;
+        _moveFromElevation = Elevation;
+        _moveFromYaw = Yaw;
+        _moveYawToGo = -Math.IEEERemainder(Yaw, FullTurnDegrees);
+    }
 
     /// <summary>
     /// Zooms in (positive) or out (negative) by a fraction of the current distance, stopping at the limits.
@@ -74,6 +128,7 @@ public sealed class OrbitView
     public void Zoom(double fraction)
     {
         // the player's own zoom ends any automatic one, and what to go back to
+        _moveElapsed = null;
         _goal = null;
         _before = null;
         Distance = Math.Clamp(Distance * (1 - fraction), Limits.ZoomIn, Limits.ZoomOut);
@@ -114,6 +169,13 @@ public sealed class OrbitView
     /// </summary>
     public void FrameWide()
     {
+        if (_moveElapsed is not null)
+        {
+            // the cover's trip takes over from the move in, and comes back to the start view
+            _moveElapsed = null;
+            _before = StartDistance;
+        }
+
         _before ??= Distance;
         _goal = Limits.ZoomOut;
     }
@@ -138,7 +200,18 @@ public sealed class OrbitView
     /// <summary>Lets <paramref name="seconds"/> pass for an easing zoom: it crosses the whole zoom range in <see cref="EaseSeconds"/>.</summary>
     public void Advance(double seconds)
     {
-        if (_goal is not { } goal || seconds <= 0)
+        if (seconds <= 0)
+        {
+            return;
+        }
+
+        if (_moveElapsed is { } elapsed)
+        {
+            AdvanceMove(elapsed + seconds);
+            return;
+        }
+
+        if (_goal is not { } goal)
         {
             return;
         }
@@ -148,6 +221,29 @@ public sealed class OrbitView
         if (Distance == goal)
         {
             _goal = null;
+        }
+    }
+
+    private void AdvanceMove(double elapsed)
+    {
+        var done = elapsed >= MoveInSeconds;
+        var t = Math.Min(elapsed / MoveInSeconds, 1);
+        var eased = t * t * (SmoothstepThree - (SmoothstepTwo * t));
+        Distance = Math.Clamp(_moveFromDistance + ((StartDistance - _moveFromDistance) * eased), Limits.ZoomIn, Limits.ZoomOut);
+        Elevation = Math.Clamp(
+            _moveFromElevation + ((Limits.ElevationStart - _moveFromElevation) * eased),
+            Limits.ElevationMin,
+            Limits.ElevationMax);
+        Yaw = _moveFromYaw + (_moveYawToGo * eased);
+        if (done)
+        {
+            // a whole number of turns from the start view looks the same: land on it exactly
+            Yaw = 0;
+            _moveElapsed = null;
+        }
+        else
+        {
+            _moveElapsed = elapsed;
         }
     }
 

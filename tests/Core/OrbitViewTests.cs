@@ -325,4 +325,403 @@ public class OrbitViewTests
         view.ZoomStep(zoomIn: false);
         Assert.Equal(StartDistance * (1 - OrbitView.ZoomPerStep) * (1 + OrbitView.ZoomPerStep), view.Distance, TestValues.TightPrecision);
     }
+
+    // Move-in tests. Seconds into the move: a bit after the start and before the end, part-way, and just before the end.
+    private const double EarlyShare = 0.1;
+    private const double HalfShare = 0.5;
+    private const double LateShare = 0.9;
+
+    // The smoothstep curve is below a straight line early on and above it late: at a tenth of the way, it is
+    // 0.028 of the way, at nine tenths 0.972. A margin for "clearly below" and "clearly above" a straight line.
+    private const double CurveMargin = 0.05;
+
+    // Turns the player has made before the move in, in degrees: just short of a whole turn either way, a turn and a bit,
+    // and a bit.
+    private const double NearlyFullTurn = 350;
+    private const double WholeTurnsAndABit = 730;
+    private const double ABit = 10;
+    private const double ABitTilt = 12;
+    private const double ABitZoom = 0.3;
+
+    // Uneven time steps, in seconds.
+    private const double TinyStep = 0.01;
+    private const double MediumStep = 0.37;
+    private const double BigStep = 5;
+
+    private static OrbitView Wide()
+    {
+        var view = Started();
+        view.StartWide();
+        return view;
+    }
+
+    private static OrbitView Moving()
+    {
+        var view = Wide();
+        view.MoveIn();
+        return view;
+    }
+
+    private static void AssertStartView(OrbitView view)
+    {
+        Assert.Equal(StartDistance, view.Distance, TestValues.Precision);
+        Assert.Equal(StartElevation, view.Elevation, TestValues.Precision);
+        Assert.Equal(0, view.Yaw);
+        Assert.False(view.IsMoving);
+    }
+
+    // Each of the player's ways of zooming, and whether it zooms in: the wheel and keys, the zoom itself, and a right drag.
+    private static readonly (Action<OrbitView> Zoom, bool In)[] ZoomInputs =
+    {
+        (view => view.ZoomStep(zoomIn: true), true),
+        (view => view.ZoomStep(zoomIn: false), false),
+        (view => view.Zoom(ABitZoom), true),
+        (view => view.Zoom(-ABitZoom), false),
+        (view => DragZoom(view, -DragPixels), true),
+        (view => DragZoom(view, DragPixels), false),
+    };
+
+    private static void DragZoom(OrbitView view, float pixelsDown)
+    {
+        view.Zooming = true;
+        view.Drag(new Vector2(0, pixelsDown));
+        view.Zooming = false;
+    }
+
+    [Fact]
+    public void Start_wide_puts_the_eye_at_the_furthest_zoom_and_leaves_the_tilt_and_turn()
+    {
+        var view = Started();
+        view.Tilt(TiltBy);
+        view.Turn(TurnRight);
+        view.StartWide();
+        Assert.Equal(ZoomOut, view.Distance);
+        Assert.Equal(StartElevation + TiltBy, view.Elevation);
+        Assert.Equal(TurnRight, view.Yaw);
+        Assert.False(view.IsMoving);
+    }
+
+    [Fact]
+    public void Move_in_ends_at_the_start_view_after_the_move_time_and_not_before()
+    {
+        var view = Moving();
+        Assert.True(view.IsMoving);
+        view.Advance(OrbitView.MoveInSeconds * LateShare);
+        Assert.True(view.IsMoving);
+        Assert.NotEqual(StartDistance, view.Distance, TestValues.Precision);
+        view.Advance(OrbitView.MoveInSeconds * EarlyShare);
+        AssertStartView(view);
+    }
+
+    [Fact]
+    public void Move_in_goes_part_way_by_the_middle_of_the_move()
+    {
+        var view = Moving();
+        view.Advance(OrbitView.MoveInSeconds * HalfShare);
+        Assert.InRange(view.Distance, StartDistance + EndMargin, ZoomOut - EndMargin);
+        Assert.Equal((ZoomOut + StartDistance) * HalfShare, view.Distance, TestValues.Precision);
+    }
+
+    [Fact]
+    public void Move_in_starts_and_ends_smoothly_not_in_a_straight_line()
+    {
+        var span = ZoomOut - StartDistance;
+        var early = Moving();
+        early.Advance(OrbitView.MoveInSeconds * EarlyShare);
+        Assert.True((ZoomOut - early.Distance) / span < EarlyShare - CurveMargin * EarlyShare);
+
+        var late = Moving();
+        late.Advance(OrbitView.MoveInSeconds * LateShare);
+        Assert.True((ZoomOut - late.Distance) / span > LateShare + CurveMargin * EarlyShare);
+    }
+
+    [Fact]
+    public void Move_in_ends_at_the_start_view_after_a_zoom_turn_and_tilt_by_the_player()
+    {
+        var view = Started();
+        view.Zoom(ABitZoom);
+        view.Turn(TurnLeft);
+        view.Tilt(TiltBy);
+        view.MoveIn();
+        view.Advance(OrbitView.MoveInSeconds);
+        AssertStartView(view);
+
+        var low = Started();
+        low.Tilt(-Overshoot);
+        low.Zoom(-Overshoot);
+        low.MoveIn();
+        low.Advance(OrbitView.MoveInSeconds);
+        AssertStartView(low);
+    }
+
+    [Fact]
+    public void Move_in_turns_the_shorter_way_round_across_the_wrap_around()
+    {
+        var right = Wide();
+        right.Turn(NearlyFullTurn);
+        right.MoveIn();
+        right.Advance(OrbitView.MoveInSeconds * HalfShare);
+        Assert.InRange(right.Yaw, NearlyFullTurn, FullTurn);
+        Assert.NotEqual(NearlyFullTurn, right.Yaw);
+        right.Advance(OrbitView.MoveInSeconds);
+        Assert.Equal(0, right.Yaw);
+
+        var left = Wide();
+        left.Turn(-NearlyFullTurn);
+        left.MoveIn();
+        left.Advance(OrbitView.MoveInSeconds * HalfShare);
+        Assert.InRange(left.Yaw, -FullTurn, -NearlyFullTurn);
+        Assert.NotEqual(-NearlyFullTurn, left.Yaw);
+        left.Advance(OrbitView.MoveInSeconds);
+        Assert.Equal(0, left.Yaw);
+
+        var back = Wide();
+        back.Turn(ABit);
+        back.MoveIn();
+        back.Advance(OrbitView.MoveInSeconds * HalfShare);
+        Assert.InRange(back.Yaw, 0, ABit);
+        Assert.NotEqual(ABit, back.Yaw);
+
+        var many = Wide();
+        many.Turn(WholeTurnsAndABit);
+        many.MoveIn();
+        many.Advance(OrbitView.MoveInSeconds * HalfShare);
+        Assert.InRange(many.Yaw, WholeTurnsAndABit - ABit, WholeTurnsAndABit);
+        Assert.NotEqual(WholeTurnsAndABit, many.Yaw);
+        many.Advance(OrbitView.MoveInSeconds);
+        Assert.Equal(0, many.Yaw);
+    }
+
+    // A whole turn, in degrees.
+    private const double FullTurn = 360;
+
+    [Fact]
+    public void Move_in_gives_the_same_view_for_the_same_time_however_the_time_is_split()
+    {
+        var even = Moving();
+        even.Advance(OrbitView.MoveInSeconds * HalfShare);
+
+        var uneven = Moving();
+        uneven.Advance(TinyStep);
+        uneven.Advance(OrbitView.MoveInSeconds * HalfShare - TinyStep - MediumStep);
+        uneven.Advance(MediumStep);
+        Assert.Equal(even.Distance, uneven.Distance, TestValues.Precision);
+
+        uneven.Advance(BigStep);
+        AssertStartView(uneven);
+
+        var oneStep = Moving();
+        oneStep.Advance(BigStep);
+        AssertStartView(oneStep);
+        oneStep.Advance(BigStep);
+        AssertStartView(oneStep);
+    }
+
+    [Fact]
+    public void Move_in_with_no_time_or_negative_time_does_not_move()
+    {
+        var view = Moving();
+        view.Advance(0);
+        view.Advance(-1);
+        Assert.Equal(ZoomOut, view.Distance);
+        Assert.True(view.IsMoving);
+    }
+
+    [Fact]
+    public void A_zoom_during_the_move_stops_it_where_it_is_for_each_zoom_input()
+    {
+        foreach (var (zoom, _) in ZoomInputs)
+        {
+            var view = Moving();
+            view.Advance(OrbitView.MoveInSeconds * HalfShare);
+            zoom(view);
+            Assert.False(view.IsMoving);
+            var stopped = view.Distance;
+            var elevation = view.Elevation;
+            view.Advance(BigStep);
+            Assert.Equal(stopped, view.Distance);
+            Assert.Equal(elevation, view.Elevation);
+        }
+    }
+
+    [Fact]
+    public void A_turn_during_the_move_stops_it_where_it_is()
+    {
+        var view = Moving();
+        view.Turn(ABit);
+        view.Advance(OrbitView.MoveInSeconds * HalfShare);
+        view.Turn(ABit);
+        Assert.False(view.IsMoving);
+        var distance = view.Distance;
+        var yaw = view.Yaw;
+        view.Advance(BigStep);
+        Assert.Equal(distance, view.Distance);
+        Assert.Equal(yaw, view.Yaw);
+        Assert.Equal(StartElevation, view.Elevation);
+    }
+
+    [Fact]
+    public void A_tilt_during_the_move_stops_it_where_it_is()
+    {
+        var view = Moving();
+        view.Advance(OrbitView.MoveInSeconds * HalfShare);
+        view.Tilt(ABitTilt);
+        Assert.False(view.IsMoving);
+        var distance = view.Distance;
+        var elevation = view.Elevation;
+        view.Advance(BigStep);
+        Assert.Equal(distance, view.Distance);
+        Assert.Equal(elevation, view.Elevation);
+    }
+
+    [Fact]
+    public void A_left_drag_during_the_move_stops_it()
+    {
+        var view = Moving();
+        view.Advance(OrbitView.MoveInSeconds * HalfShare);
+        view.Turning = true;
+        view.Drag(new Vector2(DragPixels, DragPixels));
+        Assert.False(view.IsMoving);
+        var distance = view.Distance;
+        view.Advance(BigStep);
+        Assert.Equal(distance, view.Distance);
+    }
+
+    [Fact]
+    public void Each_zoom_input_zooms_before_during_and_after_the_move()
+    {
+        foreach (var (zoom, zoomsIn) in ZoomInputs)
+        {
+            // before the move the eye is at the furthest zoom: zooming in moves it, zooming out stays at the limit
+            var before = Wide();
+            zoom(before);
+            Assert.Equal(zoomsIn, before.Distance < ZoomOut);
+
+            var during = Moving();
+            during.Advance(OrbitView.MoveInSeconds * HalfShare);
+            var midway = during.Distance;
+            zoom(during);
+            Assert.Equal(zoomsIn, during.Distance < midway);
+            Assert.NotEqual(midway, during.Distance);
+
+            var after = Moving();
+            after.Advance(OrbitView.MoveInSeconds);
+            zoom(after);
+            Assert.Equal(zoomsIn, after.Distance < StartDistance);
+            Assert.NotEqual(StartDistance, after.Distance);
+            Assert.False(after.IsMoving);
+        }
+    }
+
+    [Fact]
+    public void Turning_and_tilting_do_not_stop_the_cover_ease()
+    {
+        var view = Started();
+        view.FrameWide();
+        view.Turn(ABit);
+        view.Tilt(ABit);
+        Assert.True(view.IsEasing);
+        view.Advance(LongTime);
+        Assert.Equal(ZoomOut, view.Distance);
+    }
+
+    [Fact]
+    public void The_cover_starting_mid_move_takes_over_and_returns_to_the_start_view_distance()
+    {
+        var view = Moving();
+        view.Advance(OrbitView.MoveInSeconds * HalfShare);
+        var elevation = view.Elevation;
+        view.FrameWide();
+        Assert.False(view.IsMoving);
+        Assert.True(view.IsEasing);
+        view.Advance(LongTime);
+        Assert.Equal(ZoomOut, view.Distance);
+        Assert.Equal(elevation, view.Elevation);
+        view.FrameBack();
+        view.Advance(LongTime);
+        Assert.Equal(StartDistance, view.Distance, TestValues.Precision);
+        Assert.False(view.IsEasing);
+    }
+
+    [Fact]
+    public void The_cover_starting_after_a_stopped_move_returns_to_where_the_player_left_the_view()
+    {
+        var zoomed = Moving();
+        zoomed.Advance(OrbitView.MoveInSeconds * HalfShare);
+        zoomed.Zoom(ABitZoom);
+        var zoomedAt = zoomed.Distance;
+        zoomed.FrameWide();
+        zoomed.Advance(LongTime);
+        zoomed.FrameBack();
+        zoomed.Advance(LongTime);
+        Assert.Equal(zoomedAt, zoomed.Distance, TestValues.Precision);
+
+        var turned = Moving();
+        turned.Advance(OrbitView.MoveInSeconds * HalfShare);
+        turned.Turn(ABit);
+        var turnedAt = turned.Distance;
+        turned.FrameWide();
+        turned.Advance(LongTime);
+        turned.FrameBack();
+        turned.Advance(LongTime);
+        Assert.Equal(turnedAt, turned.Distance, TestValues.Precision);
+    }
+
+    [Fact]
+    public void The_cover_after_a_finished_move_returns_to_the_start_view()
+    {
+        var view = Moving();
+        view.Advance(BigStep);
+        view.FrameWide();
+        view.Advance(LongTime);
+        view.FrameBack();
+        view.Advance(LongTime);
+        AssertStartView(view);
+    }
+
+    [Fact]
+    public void Start_wide_ends_a_move_in_progress()
+    {
+        var view = Moving();
+        view.Advance(OrbitView.MoveInSeconds * HalfShare);
+        view.StartWide();
+        Assert.False(view.IsMoving);
+        view.Advance(BigStep);
+        Assert.Equal(ZoomOut, view.Distance);
+    }
+
+    [Fact]
+    public void Move_in_ends_a_cover_ease_in_progress()
+    {
+        var view = Started();
+        view.FrameWide();
+        view.MoveIn();
+        Assert.False(view.IsEasing);
+        view.Advance(OrbitView.MoveInSeconds);
+        AssertStartView(view);
+    }
+
+    [Fact]
+    public void Start_wide_ends_a_cover_ease_in_progress_and_what_it_would_go_back_to()
+    {
+        var view = Started();
+        view.FrameWide();
+        view.StartWide();
+        Assert.False(view.IsEasing);
+        view.FrameBack();
+        Assert.False(view.IsEasing);
+        view.Advance(LongTime);
+        Assert.Equal(ZoomOut, view.Distance);
+    }
+
+    [Fact]
+    public void New_limits_during_the_move_keep_the_view_inside_them()
+    {
+        var view = Moving();
+        view.Advance(OrbitView.MoveInSeconds * HalfShare);
+        view.SetLimits(Limits(0, MaxElevation, StartElevation, NarrowZoomOut, ZoomIn));
+        view.Advance(BigStep);
+        Assert.InRange(view.Distance, ZoomIn, NarrowZoomOut);
+        Assert.Equal(Math.Sqrt(ZoomIn * NarrowZoomOut), view.Distance, TestValues.Precision);
+    }
 }
