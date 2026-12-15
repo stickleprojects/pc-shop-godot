@@ -108,7 +108,7 @@ def paint_sticker() -> list[list[Pixel]]:
     return img
 
 
-# A 3x5 pixel font for the badge: only the glyphs "386 AT" needs ("#" is ink).
+# A 3x5 pixel font shared by the badge, the card sticker and the parts box's lettering: only the glyphs they need ("#" is ink).
 BADGE_GLYPHS = {
     "3": ("###", "..#", "###", "..#", "###"),
     "8": ("###", "#.#", "###", "#.#", "###"),
@@ -120,6 +120,8 @@ BADGE_GLYPHS = {
     "E": ("###", "#..", "###", "#..", "###"),
     "L": ("#..", "#..", "#..", "#..", "###"),
     "R": ("##.", "#.#", "##.", "#.#", "#.#"),
+    "P": ("##.", "#.#", "##.", "#..", "#.."),
+    "S": ("###", "#..", "###", "..#", "###"),
 }
 
 
@@ -163,6 +165,25 @@ def paint_card_sticker() -> list[list[Pixel]]:
     return img
 
 
+def paint_parts_label() -> list[list[Pixel]]:
+    """The parts box's lettering: PARTS in dark pixel letters on a pale plate with a dark border. Our own
+    lettering and layout, from the shared 3x5 glyphs; no font and nothing from elsewhere."""
+    text = "PARTS"
+    w, h = len(text) * 4 + 3, 9
+    plate, ink = (0.92, 0.90, 0.80), (0.08, 0.08, 0.12)
+    img = _canvas(w, h, plate)
+    for x in range(w):
+        img[0][x] = img[h - 1][x] = ink
+    for y in range(h):
+        img[y][0] = img[y][w - 1] = ink
+    for i, ch in enumerate(text):
+        for row, bits in enumerate(BADGE_GLYPHS[ch]):
+            for col, bit in enumerate(bits):
+                if bit == "#":
+                    img[2 + row][2 + i * 4 + col] = ink
+    return img
+
+
 # Materials that carry a pixel texture: name -> painter.
 TEXTURES = {
     "tex_vents": paint_vents,
@@ -172,6 +193,7 @@ TEXTURES = {
     "tex_sticker": paint_sticker,
     "tex_badge": paint_badge,
     "tex_card_sticker": paint_card_sticker,
+    "tex_parts_label": paint_parts_label,
 }
 
 
@@ -465,6 +487,8 @@ BOX_WIDTH, BOX_LENGTH, BOX_HEIGHT = 0.17, 0.27, 0.06  # outside, along x, y, z
 BOX_WALL = 0.008
 BOX_FLOOR = 0.006
 BOX_RIM = 0.004  # the lighter strip along the top of the walls
+LABEL_SIZE = (0.150, 0.002, 0.048)  # the PARTS plate on the box's front: width, thickness (it stands this proud of the wall), height
+LABEL_Z = 0.028  # its centre height: between the floor line and the rim
 PARTS_BOX_X, PARTS_BOX_Y = 0.775, 0.15  # place.parts_box: right of and behind the rest card, clear of the cover's sweep (0.68 m from the axis), and wholly in frame at the whole-bench zoom (moved back from (0.79, -0.06), whose right edge was 34 px out of the frame)
 BADGE_X, BADGE_Z = -0.1085, 0.135  # the badge's centre on the front, clear of the vents and the floppy slot
 
@@ -811,7 +835,7 @@ def build_monitor() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Objec
     return monitor, screen, monitor_light
 
 
-def build_parts_box() -> tuple[bpy.types.Object, bpy.types.Object]:
+def build_parts_box() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object]:
     """The parts box: four walls with a lighter rim, no lid, and the floor as its own child mesh
     (`parts_box_floor`, unlabelled, the inside's footprint) so the game can lay parts on it. Only
     the bench's own colour ramps are used."""
@@ -826,6 +850,12 @@ def build_parts_box() -> tuple[bpy.types.Object, bpy.types.Object]:
         b.box((x, 0, wall_h / 2), (BOX_WALL, side_len, wall_h), "case_dark", ("-z", "+y", "-y"))
         b.box((x, 0, wall_h + BOX_RIM / 2), (BOX_WALL, side_len, BOX_RIM), "bench", ("-z", "+y", "-y"))
     box = b.finish("parts_box", "Parts box")
+    # The PARTS lettering on the front wall (the side facing -y, towards the eye): our own pixel letters. Its mesh has no
+    # label, so hovering it names the box.
+    plate = Builder()
+    plate.box((0, -(half_l + LABEL_SIZE[1] / 2), LABEL_Z), LABEL_SIZE, "tex_parts_label", ("+y",))
+    lettering = plate.finish("parts_box_label")
+    lettering.parent = box
     f = Builder()
     f.box(
         (0, 0, BOX_FLOOR / 2),
@@ -835,7 +865,7 @@ def build_parts_box() -> tuple[bpy.types.Object, bpy.types.Object]:
     )
     floor = f.finish("parts_box_floor")
     floor.parent = box
-    return box, floor
+    return box, floor, lettering
 
 
 def build_bench() -> tuple[bpy.types.Object, bpy.types.Object]:
@@ -888,7 +918,7 @@ def main(out: str) -> None:
     bench, backdrop = build_bench()
     card, card_screw, card_parts = build_vga_card()
     monitor, screen, monitor_light = build_monitor()
-    parts_box, parts_box_floor = build_parts_box()
+    parts_box, parts_box_floor, parts_box_label = build_parts_box()
     for obj in (case, cover, screw, bench, card, monitor, screen, monitor_light, card_screw, *card_parts):
         models.objects.link(obj)
     for part in parts:
@@ -898,6 +928,7 @@ def main(out: str) -> None:
     models.objects.link(backdrop)
     models.objects.link(parts_box)
     models.objects.link(parts_box_floor)
+    models.objects.link(parts_box_label)
     points = {
         "bay_upper": (0.13, -0.23, zc + 0.03),
         "bay_lower": (0.13, -0.23, zc - 0.03),
