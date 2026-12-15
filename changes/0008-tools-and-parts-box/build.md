@@ -60,7 +60,7 @@ None.
 
 ### M3. The parts box in play (R6 to R9)
 
-- **Status:** done (see commit below, 15 Dec 2026, Core 574 + analyzer 77 xUnit, M3 filter 74 in-engine, 34 frames; Core 99.75% lines / 97.72% branches)
+- **Status:** done (55ae8e9, 15 Dec 2026, Core 574 + analyzer 77 xUnit, M3 filter 74 in-engine, 34 frames; Core 99.75% lines / 97.72% branches)
 - **Goal:** the box in the game: a removed card goes into it, a card in it can be lifted back to the slot or the bin, and the rest place holds only the bought card.
 - **Plan steps:** 3
 - **Acceptance criteria:** AC13, AC14, AC15, AC16, AC17, AC18, AC19, AC20, AC21b (the M3 `models-check` run), AC24, R7 "where it can be seen" (`PartsBoxFramesTest`), "box clear of the cover" (`PartsBoxTest`)
