@@ -19,12 +19,13 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 | Command | Does |
 |---|---|
 | `make setup` | Downloads the Godot .NET build into `.tools/` (git-ignored, checked against the SHA512 pinned in `tools/godot/version.env`), restores and builds, and imports the project headless |
-| `make fmt` / `make lint` | `dotnet format`, and `dotnet format --verify-no-changes` plus a build of the solution (which runs the analyzer), on our C# |
+| `make fmt` / `make lint` | `dotnet format`, and `dotnet format whitespace . --folder --verify-no-changes` (whitespace only; using order is not checked) plus a build of the solution (which runs the analyzer), shellcheck and ruff, on our code |
 | `make coverage` | The core's and the analyzer's xUnit suites with coverlet: 90% lines and 80% branches each, or it fails |
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
 | `make frames` | The frame suites (`tests/Game/Frames`): real rendering, OpenGL 3 on Mesa software GL under `xvfb-run` (a 2048x1536 display); comparison frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
 | `make check` | lint, test, frames, validate, exec-bits: what CI runs |
-| Make a release | Start the Release workflow by hand: Actions, Release, Run workflow, or `gh workflow run release.yml -f branch=<branch> -f prerelease=<true\|false> -f dry_run=<true\|false>` (README, *Making a release*). It only runs once it is on `main`. Never in ordinary CI, and don't start a real one before 0007's M5 has merged |
+| Make a release | Start the Release workflow by hand: Actions, Release, Run workflow, or `gh workflow run release.yml -f branch=<branch> -f prerelease=<true\|false> -f dry_run=<true\|false>` (README, *Making a release*). It only runs once it is on `main`. Never in ordinary CI |
+| `tools/watch_pr.py N HH:MM` | Watches PR N in the background until something needs attention, then says what (`--known`: changes only, not what already needs attention). Use it for every PR watch, not a hand-written loop |
 | One core suite | `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~ModelNamesTests` |
 | One in-engine suite | `make test-game FILTER=...`, or `dotnet build PcShop.csproj && dotnet test PcShop.csproj --no-build --settings .runsettings --filter FullyQualifiedName~ModelsTest` with `GODOT_BIN` set |
 
@@ -42,6 +43,14 @@ Standards that tools check where a tool can, and the review checks where none ca
 - Review rules, with examples and severities: `docs/review-rules.md`.
 - Naming numbers: `docs/review-rules.md` rule 2 (names say meaning, never the number; no formulae disguised as constants).
 - Guardrail habit: a review finding's fix comes with a lint or analyzer rule where one is possible.
+
+## Watching PRs
+
+Every session and subagent that waits on a PR uses `tools/watch_pr.py <number> <deadline HH:MM>`, run in the background, never a hand-written loop (one missed a review finding on #59 for an hour).
+
+1. Start it without `--known`. If something already needs attention (an open thread, a failing check, behind main, all green), it says so and exits at once: deal with that first.
+2. Then start it with `--known` to wait for changes. It exits on the first one, or at the deadline, with one line saying what happened.
+3. Act on what it says, then start it again, until the PR merges. One watch per PR: stop the old one first.
 
 ## The shared laptop
 

@@ -62,7 +62,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 |---|---|---|
 | [0006-first-customer](../changes/0006-first-customer/) | The first customer: a thin shop loop from job to payment | ✅ done |
 | [0008-tools-and-parts-box](../changes/0008-tools-and-parts-box/) | Tools and the parts box: clearer tool handling and a box for removed parts | planned |
-| [0007-early-export](../changes/0007-early-export/) | Early desktop export: Windows and Linux zips on a GitHub Release, for playtesting | planned |
+| [0007-early-export](../changes/0007-early-export/) | Early desktop export: Windows and Linux zips on a GitHub Release, for playtesting | ✅ done |
 
 ## M3: Inside the machine · `draft`
 
