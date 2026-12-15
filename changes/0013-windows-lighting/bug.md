@@ -22,7 +22,7 @@ It looks as if only the scene's dim ambient light is drawn, and neither the key 
 
 The Windows build shows the same lit scene as Linux: a pale case, a tan bench, a blue background and shadows on the bench. 0001-bench-and-cover requires it (R7: one key light, one fill light, and the case casts a shadow on the bench), and the game's look depends on every part being recognisable at a glance.
 
-This is nearly the same view in a Linux test frame (software renderer), from the 0012-power-state-visible branch. That branch adds the power lights and leaves the key, fill and ambient lights as they are in v0.1.0, so the lighting is what to compare.
+This is nearly the same view in a Linux test frame (software renderer), from the 0012-power-state-visible branch. That branch adds the power lights and leaves the key, fill and ambient lights as they were, so the lighting is what to compare.
 
 ![Nearly the same view on Linux](linux-reference.png)
 
@@ -44,7 +44,7 @@ cmd /c "%LOCALAPPDATA%\PcShopBuild\PcShop.exe" --rendering-driver opengl3_angle
 
 ## Where seen
 
-- Release v0.1.0 (`pc-shop-0.1.0-windows-x86_64`, commit 008118a).
+- The Windows build from the Release workflow's dry run 49456018781 (`pc-shop-0.1.0-windows-x86_64`, commit c71e07d), made before v0.1.0 was published. The published v0.1.0 (commit 008118a) has the same number, lights and renderer settings, so the fault is expected there too, but it has not been run in the VM.
 - Windows 11 64-bit in VirtualBox 7.2.6, guest additions 7.2.6, VBoxSVGA graphics with 3D acceleration on and 256 MB of video memory. The host is a Linux laptop with Intel UHD Graphics 620.
 - The game uses Godot 4.7.2's Compatibility renderer (OpenGL 3). Its log from this run names the graphics driver and has no errors:
 
@@ -59,4 +59,4 @@ So the fault appears only when the game draws through the VM's OpenGL driver. Th
 
 Not known yet: whether any real Windows PC's OpenGL driver shows it too. The VM is the only Windows machine the game has been played on.
 
-The release's smoke test (0007-early-export, R5) did not catch this: it checks that the game loads and runs without an error, not what the picture looks like. The release workflow also notes that Godot falls back to Direct3D on a runner without OpenGL 3.3, so the smoke test may never use the driver path that fails here.
+The release's smoke test (0007-early-export, R5) did not catch this: it checks that the game loads and runs without an error, not what the picture looks like. It also never used the driver path that fails here: the Windows runner has no OpenGL 3.3, so Godot switched to Direct3D there by itself (runs 49456018781 and 49469814844).
