@@ -18,6 +18,7 @@ Switching the machine on lights the power LED and starts the fan at once. The po
 - R8. Switching off during the start-up delay cancels it: the fan stops and the checks never start. Switching on again starts a full new delay.
 - R9. The monitor's light is amber during the start-up delay.
 - R10. The documentation (`docs/shop-data.md`, the README's account of the first job and the sounds) describes the start-up delay, the fan volume and the case noise reduction.
+- R11. The start-up delay does not count as a boot. A machine that has not booted since it was last changed cannot be handed back during the delay: the message line says "the machine doesn't boot", and the money and ticket are unchanged. A machine that has booted since it was last changed can still be handed back, as now.
 
 ## Acceptance criteria
 
@@ -43,6 +44,8 @@ Switching the machine on lights the power LED and starts the fan at once. The po
 - AC20 (R9): In engine, the monitor's light shows the amber material during the start-up delay.
 - AC21 (R1, R3, R4): Existing tests that expect the beep or screen text straight after switching on are updated to allow for the start-up delay (through a shared test helper in `tests/Game/Support/`), and `make test` exits 0.
 - AC22 (R10): `docs/shop-data.md` documents the start-up delay, the fan volume and the case noise reduction fields, and the README describes them; `make validate` exits 0.
+- AC23 (R11): In a Core test, a machine with a newly fitted working card is refused hand-back during its first start-up delay, with the "doesn't boot" refusal and the money and ticket unchanged, and is accepted once its checks have booted it.
+- AC24 (R11): In a Core test, a machine that has booted since it was last changed, then been switched off and on again, can be handed back during the new start-up delay.
 - Untestable (R7): "If that difference is too small to notice" because whether a difference is noticeable is a judgement Kieron makes by ear from samples; AC15 tests only a minimum step, and the final volumes are his choice.
 
 ## Policy concerns
