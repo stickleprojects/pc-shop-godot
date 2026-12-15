@@ -1,0 +1,4 @@
+number = "0015"
+slug = "0015-post-delay-and-fan-volume"
+title = "Pause before the machine's power-on checks, and make the fan louder with the cover off"
+status = "open"
