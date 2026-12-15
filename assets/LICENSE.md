@@ -9,6 +9,8 @@ Made for PC Shop and licensed under [Creative Commons Attribution-NonCommercial 
 - `assets/models/`: the Blender file `models.blend`, the exported `.glb` models and their textures.
 - `assets/palette/`: the palette and its lookup texture.
 - `assets/sounds/click.wav`, synthesised by `tools/make_click.py`.
+- `assets/sounds/beep_tone.wav`, synthesised by `tools/make_beep.py`.
+- `assets/sounds/fan.wav`, synthesised by `tools/make_fan.py`.
 
 You may share and adapt them for non-commercial purposes, with credit ("PC Shop by Kieron Wray") and a link to the licence. The scripts that generate some of them (`tools/`) are code, under MIT.
 
