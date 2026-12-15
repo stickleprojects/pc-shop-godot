@@ -97,7 +97,7 @@ None.
 
 ## Deviations from the plan
 
-None yet.
+- Faster lint: `make lint` uses the whitespace-only `dotnet format` check (19.1 s to 3.0 s, measured on an idle laptop), and using order is no longer required. Kieron, 15 Dec 2026: 'Include it in M2', then 'whitespace only and drop the need to sort usings'. Engineer decides: no.
 
 ## Flaky tests
 
