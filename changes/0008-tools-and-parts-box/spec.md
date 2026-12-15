@@ -28,10 +28,10 @@ Four playtest fixes from 0006. A right-click puts the selected tool down and ret
 - AC4 (R1): In engine, the Esc key still opens the pause menu, and does not change the selected tool.
 - AC5 (R2): An xUnit test of the Core rule gives, for each tool (hand, screwdriver) and each kind of thing (screw, screw hole, cover, card, power switch, bin, parts box, dressing), whether the tool works on it, and the actions' own check uses the same rule (tested in Core by calling the action check and the hover check for every pair and asserting they agree).
 - AC6 (R3): In engine, with the screwdriver selected and the pointer over a screw, and over an empty screw hole a screw can go back into, the thing outlines and shows its label.
-- AC7 (R3): In engine, with the screwdriver selected and the pointer over the cover, a card, the bin, the parts box and a dressing part (a drive bay, for one) in turn, none outlines and none shows a label.
+- AC7 (R3): In engine, with the screwdriver selected and the pointer over the cover, a card, the bin, the parts box and each dressing part (every labelled case part: drive bays, vents, buttons, badge, ISA slot, monitor) in turn, none outlines and none shows a label.
 - AC7b (R2): In engine, with the screwdriver selected, an injected press and drag on the cover leaves the cover in place and shows the message "pick the hand to move the cover".
 - AC7c (R3, R5): In engine, with the screwdriver selected and the pointer over the power switch, it outlines and shows its label.
-- AC8 (R4): In engine, with the hand selected and the pointer over the cover, a card, the power switch, the bin, the parts box and a dressing part (a drive bay, for one) in turn, each outlines and shows its label.
+- AC8 (R4): In engine, with the hand selected and the pointer over the cover, a card, the power switch, the bin, the parts box and each dressing part (every labelled case part: drive bays, vents, buttons, badge, ISA slot, monitor) in turn, each outlines and shows its label.
 - AC9 (R4): In engine, with the hand selected and the pointer over a screw, nothing outlines and no label shows.
 - AC10 (R5): In engine, with the screwdriver selected, an injected click on the power switch switches the machine on, and a second click switches it off.
 - AC11 (R5): In engine, with the hand selected, an injected click on the power switch switches the machine on and off as before.
