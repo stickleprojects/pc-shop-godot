@@ -23,7 +23,7 @@ public enum Refusal
     /// <summary>A tool is in hand, and a card is moved with the empty hand.</summary>
     ToolInHand,
 
-    /// <summary>Every loose-card place on the bench holds a card.</summary>
+    /// <summary>The rest place already holds a card.</summary>
     BenchFull,
 
     /// <summary>The card's bracket screw is still in.</summary>

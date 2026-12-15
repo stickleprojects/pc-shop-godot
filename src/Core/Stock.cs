@@ -2,7 +2,7 @@ using System;
 
 namespace PcShop.Core;
 
-/// <summary>The stock panel's one item, a working video card (R7): taking it costs its price and puts the card on the bench.</summary>
+/// <summary>The stock panel's one item, a working video card (R7): taking it costs its price and puts the card on the rest place.</summary>
 public sealed class Stock
 {
     private readonly Wallet _wallet;
@@ -26,12 +26,12 @@ public sealed class Stock
     public int Price { get; }
 
     /// <summary>
-    /// Buys the card. Refuses, with the money and the bench unchanged, when every place on the bench holds a card
-    /// or the money is short. The bench is checked first so that money is never taken for a card with nowhere to go.
+    /// Buys the card. Refuses, with the money and the bench unchanged, when the rest place holds a card
+    /// or the money is short. The rest place is checked first so that money is never taken for a card with nowhere to go.
     /// </summary>
     public Refusal? TryTake()
     {
-        if (_restPlace.Count >= RestPlace.Spots)
+        if (_restPlace.Card is not null)
         {
             return Refusal.BenchFull;
         }

@@ -8,6 +8,7 @@ public class CardCarryTests
     private const bool CoverOff = true;
     private const bool CoverOn = false;
     private const int LiftAndDrop = 2;
+    private const int BoxedAround = 2; // the two working cards left either side of the dead one that was lifted
     private const double FarFromSlot = CardDrop.SlotReachMetres * 4;
 
     private static (Shop Shop, CardCarry Carry) Open()
@@ -19,11 +20,12 @@ public class CardCarryTests
     private static void UnscrewDead(Shop shop) => Assert.Null(shop.Machine.TryUnscrew(CoverOff));
 
     [Fact]
-    public void Dropping_over_the_bin_wins_over_the_slot_and_a_near_slot_wins_over_the_bench()
+    public void Dropping_over_the_bin_wins_then_the_box_then_a_near_slot_and_otherwise_it_is_elsewhere()
     {
-        Assert.Equal(CardDropTarget.Bin, CardDrop.Choose(overBin: true, metresFromSlot: 0));
-        Assert.Equal(CardDropTarget.Slot, CardDrop.Choose(overBin: false, metresFromSlot: CardDrop.SlotReachMetres));
-        Assert.Equal(CardDropTarget.Elsewhere, CardDrop.Choose(overBin: false, metresFromSlot: FarFromSlot));
+        Assert.Equal(CardDropTarget.Bin, CardDrop.Choose(overBin: true, overBox: true, metresFromSlot: 0));
+        Assert.Equal(CardDropTarget.Box, CardDrop.Choose(overBin: false, overBox: true, metresFromSlot: 0));
+        Assert.Equal(CardDropTarget.Slot, CardDrop.Choose(overBin: false, overBox: false, metresFromSlot: CardDrop.SlotReachMetres));
+        Assert.Equal(CardDropTarget.Elsewhere, CardDrop.Choose(overBin: false, overBox: false, metresFromSlot: FarFromSlot));
     }
 
     [Fact]
@@ -58,7 +60,7 @@ public class CardCarryTests
         var result = carry.Drop(CardDropTarget.Bin, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Bin, null), result);
         Assert.Null(carry.Carried);
-        Assert.Null(shop.RestPlace.At(0));
+        Assert.Null(shop.RestPlace.Card);
     }
 
     [Fact]
@@ -70,7 +72,7 @@ public class CardCarryTests
         carry.Drop(CardDropTarget.Bin, CoverOff);
         Assert.Null(shop.Stock.TryTake());
         Assert.Null(carry.TryLift(CardOrigin.Rest, CoverOff));
-        Assert.Null(shop.RestPlace.At(0));
+        Assert.Null(shop.RestPlace.Card);
         Assert.Equal(new CardDropResult(CardPlace.Slot, null), carry.Drop(CardDropTarget.Slot, CoverOff));
         Assert.Equal(SlotState.Seated, shop.Machine.Slot.State);
         shop.Machine.PowerOn();
@@ -90,7 +92,7 @@ public class CardCarryTests
         var result = carry.Drop(CardDropTarget.Slot, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Rest, Refusal.PowerMustBeOff), result);
         Assert.Equal(SlotState.Empty, shop.Machine.Slot.State);
-        Assert.Same(Card.WorkingVga, shop.RestPlace.At(0));
+        Assert.Same(Card.WorkingVga, shop.RestPlace.Card);
     }
 
     [Fact]
@@ -103,7 +105,7 @@ public class CardCarryTests
         shop.Stock.TryTake();
         carry.TryLift(CardOrigin.Rest, CoverOn);
         Assert.Equal(Refusal.CoverMustBeOff, carry.Drop(CardDropTarget.Slot, CoverOn).Refusal);
-        Assert.Same(Card.WorkingVga, shop.RestPlace.At(0));
+        Assert.Same(Card.WorkingVga, shop.RestPlace.Card);
     }
 
     [Fact]
@@ -118,59 +120,109 @@ public class CardCarryTests
     }
 
     [Fact]
-    public void A_card_lifted_from_the_slot_and_dropped_on_the_bench_rests_there()
+    public void A_card_lifted_from_the_slot_and_dropped_elsewhere_goes_to_the_box_and_not_the_rest_place()
     {
         var (shop, carry) = Open();
         UnscrewDead(shop);
         carry.TryLift(CardOrigin.Slot, CoverOff);
-        Assert.Equal(new CardDropResult(CardPlace.Rest, null), carry.Drop(CardDropTarget.Elsewhere, CoverOff));
-        Assert.Same(Card.DeadVga, shop.RestPlace.At(0));
+        Assert.Equal(new CardDropResult(CardPlace.Box, null), carry.Drop(CardDropTarget.Elsewhere, CoverOff));
+        Assert.Same(Card.DeadVga, shop.Box.At(0));
+        Assert.Null(shop.RestPlace.Card);
     }
 
     [Fact]
-    public void A_card_lifted_from_the_slot_with_another_resting_rests_beside_it_when_dropped_on_the_bench()
+    public void A_card_dropped_over_the_box_goes_into_it_whatever_it_came_from()
     {
         var (shop, carry) = Open();
         shop.Stock.TryTake();
-        UnscrewDead(shop);
-        carry.TryLift(CardOrigin.Slot, CoverOff);
-        Assert.Equal(new CardDropResult(CardPlace.Rest, null), carry.Drop(CardDropTarget.Elsewhere, CoverOff));
-        Assert.Same(Card.DeadVga, shop.RestPlace.At(1));
-        Assert.Same(Card.WorkingVga, shop.RestPlace.At(0));
+        carry.TryLift(CardOrigin.Rest, CoverOff);
+        Assert.Equal(new CardDropResult(CardPlace.Box, null), carry.Drop(CardDropTarget.Box, CoverOff));
+        Assert.Same(Card.WorkingVga, shop.Box.At(0));
+        Assert.Null(shop.RestPlace.Card);
     }
 
     [Fact]
-    public void A_card_dropped_on_the_bench_rests_on_the_place_asked_for()
-    {
-        var (shop, carry) = Open();
-        UnscrewDead(shop);
-        carry.TryLift(CardOrigin.Slot, CoverOff);
-        carry.Drop(CardDropTarget.Elsewhere, CoverOff, spot: 1);
-        Assert.Null(shop.RestPlace.At(0));
-        Assert.Same(Card.DeadVga, shop.RestPlace.At(1));
-    }
-
-    [Fact]
-    public void A_card_lifted_from_a_place_is_put_back_on_it_when_its_drop_on_the_slot_is_refused()
+    public void A_card_from_the_rest_place_dropped_elsewhere_goes_back_to_the_rest_place()
     {
         var (shop, carry) = Open();
         shop.Stock.TryTake();
-        shop.RestPlace.TryPlace(Card.WorkingVga);
-        carry.TryLift(CardOrigin.Rest, CoverOff, spot: 1);
+        carry.TryLift(CardOrigin.Rest, CoverOff);
+        Assert.Equal(new CardDropResult(CardPlace.Rest, null), carry.Drop(CardDropTarget.Elsewhere, CoverOff));
+        Assert.Same(Card.WorkingVga, shop.RestPlace.Card);
+        Assert.Equal(0, shop.Box.Count);
+    }
+
+    [Fact]
+    public void A_card_lifted_from_the_box_leaves_it_and_is_found_by_position_not_by_equality()
+    {
+        var (shop, carry) = Open();
+        shop.Box.Put(Card.WorkingVga);
+        shop.Box.Put(Card.DeadVga);
+        shop.Box.Put(Card.WorkingVga);
+        Assert.Null(carry.TryLift(CardOrigin.Box, CoverOff, index: 1));
+        Assert.Same(Card.DeadVga, carry.Carried);
+        Assert.Equal(1, carry.FromIndex);
+        Assert.Equal(BoxedAround, shop.Box.Count);
+        Assert.Same(Card.WorkingVga, shop.Box.At(0));
+        Assert.Same(Card.WorkingVga, shop.Box.At(1));
+    }
+
+    [Fact]
+    public void A_card_lifted_from_the_box_and_dropped_elsewhere_goes_back_into_the_box()
+    {
+        var (shop, carry) = Open();
+        shop.Box.Put(Card.DeadVga);
+        carry.TryLift(CardOrigin.Box, CoverOff);
+        Assert.Equal(new CardDropResult(CardPlace.Box, null), carry.Drop(CardDropTarget.Elsewhere, CoverOff));
+        Assert.Equal(1, shop.Box.Count);
+    }
+
+    [Fact]
+    public void A_card_lifted_from_the_box_is_fitted_in_the_empty_slot_and_the_box_is_empty()
+    {
+        var (shop, carry) = Open();
+        UnscrewDead(shop);
+        carry.TryLift(CardOrigin.Slot, CoverOff);
+        carry.Drop(CardDropTarget.Box, CoverOff);
+        shop.Box.Put(Card.WorkingVga);
+        carry.TryLift(CardOrigin.Box, CoverOff, index: 1);
+        Assert.Equal(new CardDropResult(CardPlace.Slot, null), carry.Drop(CardDropTarget.Slot, CoverOff));
+        Assert.Same(Card.WorkingVga, shop.Machine.Slot.Card);
+        Assert.Equal(1, shop.Box.Count);
+    }
+
+    [Fact]
+    public void A_card_lifted_from_the_box_goes_back_into_it_when_its_drop_on_the_slot_is_refused()
+    {
+        var (shop, carry) = Open();
+        shop.Box.Put(Card.WorkingVga);
+        carry.TryLift(CardOrigin.Box, CoverOff);
         var result = carry.Drop(CardDropTarget.Slot, CoverOff);
-        Assert.Equal(new CardDropResult(CardPlace.Rest, Refusal.SlotTaken), result);
-        Assert.Same(Card.WorkingVga, shop.RestPlace.At(1));
-        Assert.Equal(1, carry.FromSpot);
+        Assert.Equal(new CardDropResult(CardPlace.Box, Refusal.SlotTaken), result);
+        Assert.Same(Card.WorkingVga, shop.Box.At(0));
     }
 
     [Fact]
-    public void The_nearest_place_is_the_one_with_the_shortest_distance()
+    public void A_card_lifted_from_the_box_and_dropped_on_the_bin_is_gone()
     {
-        Assert.Equal(1, CardDrop.NearestSpot(new[] { FarFromSlot, CardDrop.SlotReachMetres }));
-        Assert.Equal(0, CardDrop.NearestSpot(new[] { CardDrop.SlotReachMetres, FarFromSlot }));
-        Assert.Equal(0, CardDrop.NearestSpot(new[] { FarFromSlot, FarFromSlot }));
-        Assert.Throws<ArgumentException>(() => CardDrop.NearestSpot(Array.Empty<double>()));
-        Assert.Throws<ArgumentNullException>(() => CardDrop.NearestSpot(null!));
+        var (shop, carry) = Open();
+        shop.Box.Put(Card.DeadVga);
+        carry.TryLift(CardOrigin.Box, CoverOff);
+        Assert.Equal(new CardDropResult(CardPlace.Bin, null), carry.Drop(CardDropTarget.Bin, CoverOff));
+        Assert.Equal(0, shop.Box.Count);
+    }
+
+    [Fact]
+    public void A_part_of_the_box_that_is_not_a_card_cannot_be_lifted()
+    {
+        var (shop, carry) = Open();
+        shop.Box.Put(new NotACard());
+        Assert.Throws<InvalidOperationException>(() => carry.TryLift(CardOrigin.Box, CoverOff));
+        Assert.Equal(1, shop.Box.Count);
+    }
+
+    private sealed class NotACard : IPart
+    {
     }
 
     [Fact]
@@ -188,6 +240,7 @@ public class CardCarryTests
     {
         var (_, carry) = Open();
         Assert.Throws<InvalidOperationException>(() => carry.TryLift(CardOrigin.Rest, CoverOff));
+        Assert.Throws<ArgumentOutOfRangeException>(() => carry.TryLift(CardOrigin.Box, CoverOff));
         Assert.Throws<InvalidOperationException>(() => carry.Drop(CardDropTarget.Bin, CoverOff));
         Assert.Throws<ArgumentNullException>(() => new CardCarry(null!));
     }

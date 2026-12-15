@@ -14,7 +14,7 @@ public static class CardGuard
             return null;
         }
 
-        return origin == CardOrigin.Rest || coverOff ? Refusal.ToolInHand : null;
+        return origin != CardOrigin.Slot || coverOff ? Refusal.ToolInHand : null;
     }
 
     /// <summary>

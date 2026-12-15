@@ -10,6 +10,8 @@ public class CardGuardTests
     [Theory]
     [InlineData(CardOrigin.Rest, CoverOff)]
     [InlineData(CardOrigin.Rest, CoverOn)]
+    [InlineData(CardOrigin.Box, CoverOff)]
+    [InlineData(CardOrigin.Box, CoverOn)]
     [InlineData(CardOrigin.Slot, CoverOff)]
     public void A_tool_in_hand_refuses_the_card_it_could_reach(CardOrigin origin, bool coverOff)
     {
@@ -25,6 +27,7 @@ public class CardGuardTests
     [Theory]
     [InlineData(CardOrigin.Rest, CoverOff)]
     [InlineData(CardOrigin.Rest, CoverOn)]
+    [InlineData(CardOrigin.Box, CoverOn)]
     [InlineData(CardOrigin.Slot, CoverOff)]
     [InlineData(CardOrigin.Slot, CoverOn)]
     public void Empty_hands_refuse_nothing(CardOrigin origin, bool coverOff)

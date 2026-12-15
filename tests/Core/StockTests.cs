@@ -17,8 +17,8 @@ public class StockTests
         var stock = new Stock(Name, Price, wallet, restPlace);
         Assert.Null(stock.TryTake());
         Assert.Equal(Start - Price, wallet.Money);
-        Assert.True(restPlace.At(0)!.IsWorking);
-        Assert.Equal(CardKind.Vga, restPlace.At(0)!.Kind);
+        Assert.True(restPlace.Card!.IsWorking);
+        Assert.Equal(CardKind.Vga, restPlace.Card!.Kind);
     }
 
     [Fact]
@@ -29,33 +29,29 @@ public class StockTests
         var stock = new Stock(Name, Price, wallet, restPlace);
         Assert.Equal(Refusal.NotEnoughMoney, stock.TryTake());
         Assert.Equal(Price - 1, wallet.Money);
-        Assert.Null(restPlace.At(0));
+        Assert.Null(restPlace.Card);
     }
 
     [Fact]
-    public void A_card_already_lying_on_the_bench_does_not_stop_the_card_being_taken()
+    public void A_card_in_the_parts_box_does_not_stop_the_card_being_taken()
+    {
+        var shop = Shop.Open(ShopTests.Shipped());
+        shop.Box.Put(Card.DeadVga);
+        Assert.Null(shop.Stock.TryTake());
+        Assert.Equal(1, shop.Box.Count);
+        Assert.Same(Card.WorkingVga, shop.RestPlace.Card);
+    }
+
+    [Fact]
+    public void A_card_on_the_rest_place_refuses_before_any_money_is_taken()
     {
         var wallet = new Wallet(Start);
         var restPlace = new RestPlace();
         restPlace.TryPlace(Card.DeadVga);
-        var stock = new Stock(Name, Price, wallet, restPlace);
-        Assert.Null(stock.TryTake());
-        Assert.Equal(Start - Price, wallet.Money);
-        Assert.Same(Card.DeadVga, restPlace.At(0));
-        Assert.True(restPlace.At(1)!.IsWorking);
-    }
-
-    [Fact]
-    public void A_full_bench_refuses_before_any_money_is_taken()
-    {
-        var wallet = new Wallet(Start);
-        var restPlace = new RestPlace();
-        restPlace.TryPlace(Card.DeadVga);
-        restPlace.TryPlace(Card.WorkingVga);
         var stock = new Stock(Name, Price, wallet, restPlace);
         Assert.Equal(Refusal.BenchFull, stock.TryTake());
         Assert.Equal(Start, wallet.Money);
-        Assert.Equal(RestPlace.Spots, restPlace.Count);
+        Assert.Same(Card.DeadVga, restPlace.Card);
     }
 
     [Fact]
