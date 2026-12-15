@@ -1,6 +1,6 @@
 # Plan: Tools and the parts box: clearer tool handling and a box for removed parts
 
-Spec: ./spec.md (merged in #52, at 2d499f1; amendment in #53). Planning found four points the spec had to settle; the product owner decided them on 15 Dec 2026, and they go through a spec amendment PR that merges before the build starts: (1) every tool works on the power switch, so it lights up with any tool (AC7 drops the switch); (2) the hand still highlights and names the case's other labelled parts ("dressing"); (3) a screwdriver press on the cover is refused with "pick the hand to move the cover"; (4) the guard messages are Core's refusal messages, not the data's. This plan is written for those answers, and its Spec line is confirmed against the amendment once it merges.
+Spec: ./spec.md (checked against fdf4e86, the amendment from #53, no change needed: the plan was written for it). Planning found four points the spec had to settle; the product owner decided them on 15 Dec 2026, and they go through a spec amendment PR that merges before the build starts: (1) every tool works on the power switch, so it lights up with any tool (AC7 drops the switch); (2) the hand still highlights and names the case's other labelled parts ("dressing"); (3) a screwdriver press on the cover is refused with "pick the hand to move the cover"; (4) the guard messages are Core's refusal messages, not the data's. This plan is written for those answers, and its Spec line is confirmed against the amendment once it merges.
 
 ## Approach
 
