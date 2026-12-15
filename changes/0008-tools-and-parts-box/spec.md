@@ -12,7 +12,7 @@ Four playtest fixes from 0006. A right-click puts the selected tool down and ret
 - R2. Which things each tool works on is decided by one rule in Core, and hover (outline and label) and actions both follow it.
 - R3. With the screwdriver selected, only what the screwdriver works on highlights and shows its label: the screws, and a screw hole a screw can go back into. Nothing else lights up, including the parts box.
 - R4. With the hand selected, only what the hand works on highlights and shows its label: the cover, the cards, the power switch, the bin and the parts box. Screws do not.
-- R5. Clicking the power switch switches the machine on or off whether the hand or the screwdriver is selected. No click on the switch is ever ignored silently: it either acts or shows a message saying why.
+- R5. Clicking the power switch switches the machine on or off whether the hand or the screwdriver is selected. A click on the switch always acts, whichever tool is selected: it is never ignored.
 - R6. An open parts box sits on the bench beside the screw tray, with the hover label "Parts box".
 - R7. A part taken out of the machine can be dropped into the parts box. It then lies inside the box where it can be seen, and can be dragged out again to refit it or to put it in the bin.
 - R8. The parts box holds any number of parts and is not tied to cards.
@@ -33,7 +33,7 @@ Four playtest fixes from 0006. A right-click puts the selected tool down and ret
 - AC9 (R4): In engine, with the hand selected and the pointer over a screw, nothing outlines and no label shows.
 - AC10 (R5): In engine, with the screwdriver selected, an injected click on the power switch switches the machine on, and a second click switches it off.
 - AC11 (R5): In engine, with the hand selected, an injected click on the power switch switches the machine on and off as before.
-- AC12 (R5): An xUnit test of the Core power switch rule shows that for every tool the result is either a state change or a message, never nothing.
+- AC12 (R5): An xUnit test of the Core power switch rule shows that for every tool, with the machine on and off, a click changes the power state.
 - AC13 (R6): In engine, the parts box is in the bench scene beside the screw tray, open, and the pointer over it with the hand selected shows the label "Parts box".
 - AC14 (R7): In engine, with a card taken out of the machine, an injected drag drops it in the parts box, and it then lies inside the box, within the box's bounds, and is no longer held.
 - AC15 (R7): In engine, a part in the parts box can be dragged out with the mouse and refitted into its slot in the machine.
@@ -43,10 +43,13 @@ Four playtest fixes from 0006. A right-click puts the selected tool down and ret
 - AC19 (R9): In engine, the bench scene has exactly one loose-card rest place, and no second one remains, found by its attachment point name.
 - AC20 (R9): In engine, buying a card from stock puts it in the rest place, taking a card out of the machine and dropping it in the parts box leaves the new card alone in the rest place, and the two cards are not in the same place.
 - AC21 (R10): `tools/export_gltf.py` exports the parts box to a `.glb` that is committed, the file loads in engine, and it holds the named attachment point for the box's place on the bench, found by the test helpers.
+- AC21b (R10): The parts box object exists in `assets/models/models.blend`: running `tools/export_gltf.py` headless exports it, and the committed `.glb` matches that export.
 - AC22 (R11): The in-engine full-loop suite plays from Accept to being paid with mouse events only, with no keyboard events, and the final payment equals the value in `data/first_job.json`.
 - AC23 (R11): In engine, each guard still shows its message from `data/first_job.json`: power (working with the machine on), cover, screws, money (not enough to buy), and hand back (tool or part held).
+- AC23b (R11): In engine, the beep code the machine gives for the first job and the price of a card bought from stock equal the values in `data/first_job.json`.
 - AC24 (R11): 0006's in-engine suites that used the second loose-card place now use the parts box and pass.
 - AC25 (R11): `make check` exits 0.
+- Untestable (R10): "in the bench's style", because style is a visual judgement; the product owner checks it by eye on the build PR.
 
 ## Policy concerns
 
