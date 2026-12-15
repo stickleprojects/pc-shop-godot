@@ -3,7 +3,7 @@
 - **Change:** `changes/0014-start-view-and-window/` ([spec](spec.md), [plan](plan.md))
 - **Branch:** `build/0014-start-view-and-window`
 - **Built against:** `origin/main` at `d75bf81` (2026-12-15)
-- **Coverage:** `make coverage`, run at every milestone and again by `make check` in M6; Core suite and analyzer suite: 90% lines, 80% branches each. `src/Game` has no line coverage (descope approved in plan.md).
+- **Coverage:** `make coverage`, run once, by `make check` in M6; Core suite and analyzer suite: 90% lines, 80% branches each. `src/Game` has no line coverage (descope approved in plan.md).
 - **First demo:** after M1: resize the window to any size and the 640×480 picture fills it, 4:3, crisp, with black bars where needed
 - **Locked tests:** none
 - **Status:** in progress
@@ -23,10 +23,10 @@ None.
 - **Acceptance criteria:** AC14, AC15, AC16, AC17, AC22 (partial: hi-DPI setting)
 - **Demo:** Drag the window to any size: the picture fills it in 4:3, black bars at the sides when wide, and it stops at 640×480.
 - **Done when:**
-  - `make lint` and `make coverage`
-  - `make test-game FILTER=ScalingTest` (through `heavy`)
+  - `make lint`, once, just before the push
+  - Core: `WindowFitTests`, `LookSettingsTests`
   - `make test-game FILTER=ProjectSettingsTest`, `LookTest`, `FpsBenchTest`
-  - `heavy make frames` (PointerScalingTest)
+  - the frame suites this milestone touches, by filter, under `heavy xvfb-run` (ScalingTest, PointerScalingTest)
 - **Notes:**
 
 ### M2. Opening size
@@ -37,7 +37,7 @@ None.
 - **Acceptance criteria:** AC12, AC13, AC22 (partial: size calculation at 125% and 150%)
 - **Demo:** The game opens at 1280×960 where there is room, otherwise the largest 4:3 size that fits, title bar in view.
 - **Done when:**
-  - `make lint` and `make coverage`
+  - `make lint`, once, just before the push
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~WindowFitTests`
 - **Notes:**
 
@@ -49,7 +49,7 @@ None.
 - **Acceptance criteria:** AC3, AC4, AC6 (partial: Core), AC7, AC10 (partial: Core), AC19 (partial: Core)
 - **Demo:** nothing, backend only (the Godot wiring comes next)
 - **Done when:**
-  - `make lint` and `make coverage`
+  - `make lint`, once, just before the push
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~OrbitViewTests`
 - **Notes:**
 
@@ -61,9 +61,9 @@ None.
 - **Acceptance criteria:** AC1, AC2, AC5, AC6, AC9 and AC11 (partial: before the lettering), AC10, AC18, AC19, AC21 (partial: `FpsBenchTest`)
 - **Demo:** Start the game: the parts box is in view, zoomed out. Accept the job and the view eases in to the usual start view.
 - **Done when:**
-  - `make lint` and `make coverage`
+  - `make lint`, once, just before the push
   - `make test-game FILTER=StartViewTest`, `TicketTest`, `CameraTest`, `HoverTest`, `CoverTest`, `HandBackTest`, `FullLoopTest`, `FpsBenchTest`
-  - `heavy make frames` (PowerLightsFramesTest)
+  - the frame suites this milestone touches, by filter, under `heavy xvfb-run` (PowerLightsFramesTest)
 - **Notes:**
 
 ### M5. PARTS lettering
@@ -74,10 +74,10 @@ None.
 - **Acceptance criteria:** AC8, AC9, AC11, AC20 (partial: models-check, glb)
 - **Demo:** PARTS reads on the front of the box at the start view.
 - **Done when:**
-  - `make lint` and `make coverage`
+  - `make lint`, once, just before the push
   - `make models-check` (laptop only, result recorded in the PR)
   - `make test-game FILTER=AssetsTest`, `HoverTest`
-  - `heavy make frames` (PartsBoxFramesTest, OutlinesTest, ColourModesTest)
+  - the frame suites this milestone touches, by filter, under `heavy xvfb-run` (PartsBoxFramesTest, OutlinesTest, ColourModesTest)
 - **Notes:**
 
 ### M6. Docs, full check and PR
@@ -94,7 +94,7 @@ None.
 
 ## Deviations from the plan
 
-- M1 to M5 run lint, coverage and the suites they touch, not `make local-check`, which here is the whole `make check`. This follows plan.md (Verification, *While building*); the draft said otherwise by mistake, corrected just after approval. Engineer decides: no.
+- M1 to M5 run only small suites that cover the code they change, and `make lint` once before their push. `make coverage`, the full `make frames` and `make check` (`make local-check` here) run once, in M6. Kieron, 2026-12-15: "we need linting before push, so dont run those until its needed, run local small tests to cover the code you have written". Engineer decides: no.
 - Extra, not in the plan: `tools/fetch_godot.sh` copies the main checkout's verified Godot into a new worktree instead of downloading it. Kieron asked for it in this worktree, 2026-12-15 ("just do the fix", "in this worktree"). Engineer decides: no.
 
 ## Flaky tests
