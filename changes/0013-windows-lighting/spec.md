@@ -18,6 +18,7 @@ The cause: on Windows the game draws through the PC's OpenGL driver, and the vir
 - AC2 (R1): Human check: in the Windows 11 VM, a build with the fix, started with a double-click on `play.cmd` and no options, shows the case, bench and background in their colours, with shadows on the bench, and its log names `Direct3D11`.
 - AC3 (R2): the case `smoke_windows_needs_direct3d` in the same file fails before the fix and passes after: `tools/release/smoke.sh`, given a Windows executable whose log names an OpenGL driver, fails with a message that names Direct3D 11.
 - AC4 (R2, R1): the cases `smoke_windows_direct3d_passes` and `smoke_linux_opengl_passes` in the same file pass: `smoke.sh` accepts a Windows executable whose log names `Direct3D11`, and a Linux executable whose log names an OpenGL driver.
+- AC5 (R2): the existing test `test_publish_needs_both_smoke_jobs` in `tools/tests/release_files_test.py` passes: the release's `publish` job needs `smoke-windows`, so a failed Windows smoke test publishes nothing.
 
 ## Out of scope
 
