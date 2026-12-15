@@ -58,7 +58,7 @@ public static class BenchProps
         return monitor;
     }
 
-    /// <summary>Puts a card model on <paramref name="stage"/> at each of the bench's loose-card places (<see cref="Hand.Spots"/> of them), each hidden until a card rests there.</summary>
+    /// <summary>Puts a card model on <paramref name="stage"/> at each of the bench's loose-card places (<see cref="RestPlace.Spots"/> of them), each hidden until a card rests there.</summary>
     public static Node3D[] PlaceRestCards(Node3D benchModel, Node3D stage)
     {
         var cards = new Node3D[LooseCardPlaces.Length];

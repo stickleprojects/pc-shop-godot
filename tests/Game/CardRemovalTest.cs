@@ -75,7 +75,7 @@ public class CardRemovalTest
         await UndoBracketScrew(runner);
         await BinTheSlotCard(runner);
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
-        AssertThat(bench.Shop.Hand.At(0)).IsNull();
+        AssertThat(bench.Shop.RestPlace.At(0)).IsNull();
         AssertThat(bench.SlotCard.Visible).IsFalse();
         AssertThat(bench.RestCard.Visible).IsFalse();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
@@ -90,7 +90,7 @@ public class CardRemovalTest
         await UndoBracketScrew(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BenchPoints.EmptyBench);
-        AssertThat(bench.Shop.Hand.At(0)?.IsWorking).IsEqual(false);
+        AssertThat(bench.Shop.RestPlace.At(0)?.IsWorking).IsEqual(false);
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(Nodes.Find<Node3D>(bench.RestCard, CardView.ScorchName).Visible).IsTrue();
     }
@@ -98,14 +98,14 @@ public class CardRemovalTest
     [TestCase]
     public async Task A_card_let_go_nearest_each_loose_card_place_rests_on_that_place()
     {
-        foreach (var spot in Enumerable.Range(0, Hand.Spots))
+        foreach (var spot in Enumerable.Range(0, RestPlace.Spots))
         {
             using var runner = SceneRunners.Load(MainScene);
             var bench = BenchOf(runner);
             await TakeCoverOff(runner);
             await UndoBracketScrew(runner);
             await DragSlotCardToBench(runner, spot);
-            AssertThat(bench.Shop.Hand.At(spot)?.IsWorking).OverrideFailureMessage($"nothing rests on place {spot}").IsEqual(false);
+            AssertThat(bench.Shop.RestPlace.At(spot)?.IsWorking).OverrideFailureMessage($"nothing rests on place {spot}").IsEqual(false);
             AssertThat(bench.RestCards[spot].Visible).IsTrue();
             AssertThat(bench.RestCards.Count(card => card.Visible)).IsEqual(1);
         }

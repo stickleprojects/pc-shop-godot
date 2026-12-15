@@ -37,7 +37,7 @@ public class StockTest
         await Click(runner, hud.Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
-        AssertThat(bench.Shop.Hand.At(0)?.IsWorking).IsEqual(true);
+        AssertThat(bench.Shop.RestPlace.At(0)?.IsWorking).IsEqual(true);
         AssertThat(bench.RestCard.IsVisibleInTree()).IsTrue();
         AssertThat(hud.Message.Visible).IsFalse();
     }
@@ -67,12 +67,12 @@ public class StockTest
         await UndoBracketScrew(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BenchPoints.EmptyBench);
-        AssertThat(bench.Shop.Hand.Count).IsEqual(1);
+        AssertThat(bench.Shop.RestPlace.Count).IsEqual(1);
         await Click(runner, hud.Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Message.Visible).OverrideFailureMessage($"the take was refused: {hud.Message.Text.Text}").IsFalse();
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
-        AssertThat(bench.Shop.Hand.Count).IsEqual(Hand.Spots);
+        AssertThat(bench.Shop.RestPlace.Count).IsEqual(RestPlace.Spots);
         AssertThat(bench.RestCards.All(card => card.Visible)).IsTrue();
         AssertThat(bench.RestCards.Count(card => Nodes.Find<Node3D>(card, CardView.ScorchName).Visible)).IsEqual(1);
     }
@@ -89,7 +89,7 @@ public class StockTest
         await Click(runner, hud.Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney));
-        AssertThat(bench.Shop.Hand.At(0)).IsNull();
+        AssertThat(bench.Shop.RestPlace.At(0)).IsNull();
         AssertThat(bench.RestCard.Visible).IsFalse();
         AssertThat(hud.Message.Visible).IsTrue();
         AssertThat(hud.Message.Text.Text).IsEqual(Refusal.NotEnoughMoney.Reason());

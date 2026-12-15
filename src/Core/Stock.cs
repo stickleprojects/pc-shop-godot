@@ -6,15 +6,15 @@ namespace PcShop.Core;
 public sealed class Stock
 {
     private readonly Wallet _wallet;
-    private readonly Hand _hand;
+    private readonly RestPlace _restPlace;
 
-    /// <summary>A stock of one working VGA card named <paramref name="name"/>, priced <paramref name="price"/> pounds, paid from <paramref name="wallet"/> and put down on <paramref name="hand"/>.</summary>
-    public Stock(string name, int price, Wallet wallet, Hand hand)
+    /// <summary>A stock of one working VGA card named <paramref name="name"/>, priced <paramref name="price"/> pounds, paid from <paramref name="wallet"/> and put down on <paramref name="restPlace"/>.</summary>
+    public Stock(string name, int price, Wallet wallet, RestPlace restPlace)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegative(price);
         _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
-        _hand = hand ?? throw new ArgumentNullException(nameof(hand));
+        _restPlace = restPlace ?? throw new ArgumentNullException(nameof(restPlace));
         Name = name;
         Price = price;
     }
@@ -31,7 +31,7 @@ public sealed class Stock
     /// </summary>
     public Refusal? TryTake()
     {
-        if (_hand.Count >= Hand.Spots)
+        if (_restPlace.Count >= RestPlace.Spots)
         {
             return Refusal.BenchFull;
         }
@@ -42,6 +42,6 @@ public sealed class Stock
             return refusal;
         }
 
-        return _hand.TryPlace(Card.WorkingVga);
+        return _restPlace.TryPlace(Card.WorkingVga);
     }
 }

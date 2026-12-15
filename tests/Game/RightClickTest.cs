@@ -35,7 +35,7 @@ public class RightClickTest
             bench.CoverControl.State.Position,
             bench.CoverControl.State.IsClosed,
             bench.Shop.Machine.Slot.State,
-            bench.Shop.Hand.At(0) is null,
+            bench.Shop.RestPlace.At(0) is null,
             bench.Shop.Machine.IsPoweredOn,
             HudOf(runner).Money.Text.Text,
             HudOf(runner).Message.Text.Text,

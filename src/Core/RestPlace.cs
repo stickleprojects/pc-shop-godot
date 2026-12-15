@@ -8,7 +8,7 @@ namespace PcShop.Core;
 /// playtesting M5 (15 Dec 2026), pulled the dead card out onto the bench and found he could not take the working card: both cards
 /// have to be able to lie on the bench together.
 /// </summary>
-public sealed class Hand
+public sealed class RestPlace
 {
     /// <summary>How many cards the bench can hold at once.</summary>
     public const int Spots = 2;

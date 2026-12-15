@@ -38,7 +38,7 @@ public class JobTests
     public void The_whole_arithmetic_is_start_minus_price_plus_pay()
     {
         var wallet = new Wallet(Start);
-        new Stock("VGA card", Price, wallet, new Hand()).TryTake();
+        new Stock("VGA card", Price, wallet, new RestPlace()).TryTake();
         Assert.Equal(Start - Price, wallet.Money);
         var job = Accepted();
         Assert.Null(job.TryHandBack(BootedWithWorkingCard(), wallet));

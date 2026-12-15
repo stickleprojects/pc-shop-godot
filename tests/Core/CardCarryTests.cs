@@ -58,7 +58,7 @@ public class CardCarryTests
         var result = carry.Drop(CardDropTarget.Bin, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Bin, null), result);
         Assert.Null(carry.Carried);
-        Assert.Null(shop.Hand.At(0));
+        Assert.Null(shop.RestPlace.At(0));
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class CardCarryTests
         carry.Drop(CardDropTarget.Bin, CoverOff);
         Assert.Null(shop.Stock.TryTake());
         Assert.Null(carry.TryLift(CardOrigin.Rest, CoverOff));
-        Assert.Null(shop.Hand.At(0));
+        Assert.Null(shop.RestPlace.At(0));
         Assert.Equal(new CardDropResult(CardPlace.Slot, null), carry.Drop(CardDropTarget.Slot, CoverOff));
         Assert.Equal(SlotState.Seated, shop.Machine.Slot.State);
         shop.Machine.PowerOn();
@@ -90,7 +90,7 @@ public class CardCarryTests
         var result = carry.Drop(CardDropTarget.Slot, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Rest, Refusal.PowerMustBeOff), result);
         Assert.Equal(SlotState.Empty, shop.Machine.Slot.State);
-        Assert.Same(Card.WorkingVga, shop.Hand.At(0));
+        Assert.Same(Card.WorkingVga, shop.RestPlace.At(0));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class CardCarryTests
         shop.Stock.TryTake();
         carry.TryLift(CardOrigin.Rest, CoverOn);
         Assert.Equal(Refusal.CoverMustBeOff, carry.Drop(CardDropTarget.Slot, CoverOn).Refusal);
-        Assert.Same(Card.WorkingVga, shop.Hand.At(0));
+        Assert.Same(Card.WorkingVga, shop.RestPlace.At(0));
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class CardCarryTests
         UnscrewDead(shop);
         carry.TryLift(CardOrigin.Slot, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Rest, null), carry.Drop(CardDropTarget.Elsewhere, CoverOff));
-        Assert.Same(Card.DeadVga, shop.Hand.At(0));
+        Assert.Same(Card.DeadVga, shop.RestPlace.At(0));
     }
 
     [Fact]
@@ -135,8 +135,8 @@ public class CardCarryTests
         UnscrewDead(shop);
         carry.TryLift(CardOrigin.Slot, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Rest, null), carry.Drop(CardDropTarget.Elsewhere, CoverOff));
-        Assert.Same(Card.DeadVga, shop.Hand.At(1));
-        Assert.Same(Card.WorkingVga, shop.Hand.At(0));
+        Assert.Same(Card.DeadVga, shop.RestPlace.At(1));
+        Assert.Same(Card.WorkingVga, shop.RestPlace.At(0));
     }
 
     [Fact]
@@ -146,8 +146,8 @@ public class CardCarryTests
         UnscrewDead(shop);
         carry.TryLift(CardOrigin.Slot, CoverOff);
         carry.Drop(CardDropTarget.Elsewhere, CoverOff, spot: 1);
-        Assert.Null(shop.Hand.At(0));
-        Assert.Same(Card.DeadVga, shop.Hand.At(1));
+        Assert.Null(shop.RestPlace.At(0));
+        Assert.Same(Card.DeadVga, shop.RestPlace.At(1));
     }
 
     [Fact]
@@ -155,11 +155,11 @@ public class CardCarryTests
     {
         var (shop, carry) = Open();
         shop.Stock.TryTake();
-        shop.Hand.TryPlace(Card.WorkingVga);
+        shop.RestPlace.TryPlace(Card.WorkingVga);
         carry.TryLift(CardOrigin.Rest, CoverOff, spot: 1);
         var result = carry.Drop(CardDropTarget.Slot, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Rest, Refusal.SlotTaken), result);
-        Assert.Same(Card.WorkingVga, shop.Hand.At(1));
+        Assert.Same(Card.WorkingVga, shop.RestPlace.At(1));
         Assert.Equal(1, carry.FromSpot);
     }
 

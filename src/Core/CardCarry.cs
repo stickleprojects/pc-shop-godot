@@ -134,7 +134,7 @@ public sealed class CardCarry
         }
         else
         {
-            card = _shop.Hand.TryTake(spot) ?? throw new InvalidOperationException("no card rests there on the bench to lift");
+            card = _shop.RestPlace.TryTake(spot) ?? throw new InvalidOperationException("no card rests there on the bench to lift");
         }
 
         Carried = card;
@@ -169,7 +169,7 @@ public sealed class CardCarry
                 result = new CardDropResult(CardPlace.Bin, null);
                 break;
             default:
-                var place = _shop.Hand.TryPlace(card, spot, out _);
+                var place = _shop.RestPlace.TryPlace(card, spot, out _);
                 result = place is null ? new CardDropResult(CardPlace.Rest, null) : GoBack(card, place.Value);
                 break;
         }
@@ -187,7 +187,7 @@ public sealed class CardCarry
             return new CardDropResult(CardPlace.Slot, refusal);
         }
 
-        if (_shop.Hand.TryPlace(card, FromSpot, out _) is null)
+        if (_shop.RestPlace.TryPlace(card, FromSpot, out _) is null)
         {
             return new CardDropResult(CardPlace.Rest, refusal);
         }

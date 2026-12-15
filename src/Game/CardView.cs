@@ -64,7 +64,7 @@ public partial class CardView : Node
         _restPoses = restCards.Select(card => card.GlobalTransform).ToArray();
         Carry = new CardCarry(shop);
         shop.Machine.Changed += Refresh;
-        shop.Hand.Changed += Refresh;
+        shop.RestPlace.Changed += Refresh;
         Carry.Changed += Refresh;
         Refresh();
     }
@@ -76,7 +76,7 @@ public partial class CardView : Node
         Show(_slotCard!, slot.State != SlotState.Empty ? slot.Card : null);
         for (var spot = 0; spot < _restCards.Length; spot++)
         {
-            Show(_restCards[spot], _shop.Hand.At(spot));
+            Show(_restCards[spot], _shop.RestPlace.At(spot));
             _restCards[spot].GlobalTransform = _restPoses[spot];
         }
 

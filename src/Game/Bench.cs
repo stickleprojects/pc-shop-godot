@@ -77,7 +77,7 @@ public partial class Bench : Node3D
     /// <summary>The card model on the first loose-card place on the bench; visible while a card rests there.</summary>
     public Node3D RestCard => _restCards![0];
 
-    /// <summary>The card models on the loose-card places on the bench, one per place (<see cref="Hand.Spots"/>); each visible while a card rests there.</summary>
+    /// <summary>The card models on the loose-card places on the bench, one per place (<see cref="RestPlace.Spots"/>); each visible while a card rests there.</summary>
     public Node3D[] RestCards => _restCards!;
 
     /// <summary>The card model the player has lifted and moves about; visible only while one is carried.</summary>
