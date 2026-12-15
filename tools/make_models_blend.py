@@ -108,7 +108,7 @@ def paint_sticker() -> list[list[Pixel]]:
     return img
 
 
-# A 3x5 pixel font shared by the badge, the card sticker and the parts box's lettering: only the glyphs they need ("#" is ink).
+# A 3x5 pixel font shared by the badge and the card sticker: only the glyphs they need ("#" is ink).
 BADGE_GLYPHS = {
     "3": ("###", "..#", "###", "..#", "###"),
     "8": ("###", "#.#", "###", "#.#", "###"),
@@ -120,8 +120,6 @@ BADGE_GLYPHS = {
     "E": ("###", "#..", "###", "#..", "###"),
     "L": ("#..", "#..", "#..", "#..", "###"),
     "R": ("##.", "#.#", "##.", "#.#", "#.#"),
-    "P": ("##.", "#.#", "##.", "#..", "#.."),
-    "S": ("###", "#..", "###", "..#", "###"),
 }
 
 
@@ -165,22 +163,53 @@ def paint_card_sticker() -> list[list[Pixel]]:
     return img
 
 
+def _arc(
+    centre: tuple[float, float], radii: tuple[float, float], start: float, end: float, steps: int = 16
+) -> list[tuple[float, float]]:
+    """Points along an ellipse's arc, angles in degrees, clockwise on the page from the right (y runs down)."""
+    angles = [math.radians(start + (end - start) * i / steps) for i in range(steps + 1)]
+    return [(centre[0] + radii[0] * math.cos(a), centre[1] + radii[1] * math.sin(a)) for a in angles]
+
+
+# The parts box's letters, drawn by us as pen strokes: the centre lines of each letter, in texels of a LETTER_WIDTH x
+# LETTER_HEIGHT cell (y runs down). Many texels to a screen pixel, so the letters stay even at any size on screen.
+LETTER_WIDTH, LETTER_HEIGHT, LETTER_GAP, LETTER_STROKE = 28, 42, 8, 8
+_BOWL = [(4.0, 4.0), *_arc((15, 13), (9, 9), -90, 90), (4.0, 22.0)]  # the round part of P and R
+LETTER_STROKES: dict[str, list[list[tuple[float, float]]]] = {
+    "P": [[(4, 4), (4, 38)], _BOWL],
+    "A": [[(4, 38), (14, 4), (24, 38)], [(7, 28), (21, 28)]],
+    "R": [[(4, 4), (4, 38)], _BOWL, [(13, 22), (24, 38)]],
+    "T": [[(4, 4), (24, 4)], [(14, 4), (14, 38)]],
+    "S": [[*_arc((14, 12.5), (10, 8.5), -30, -270), *_arc((14, 29.5), (10, 8.5), -90, 150)]],
+}
+
+
+def _distance(x: float, y: float, a: tuple[float, float], b: tuple[float, float]) -> float:
+    """How far (x, y) is from the line between a and b."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = dx * dx + dy * dy
+    t = 0.0 if length == 0 else max(0.0, min(1.0, ((x - a[0]) * dx + (y - a[1]) * dy) / length))
+    return math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)
+
+
 def paint_parts_label() -> list[list[Pixel]]:
-    """The parts box's lettering: PARTS in dark pixel letters on a pale plate with a dark border. Our own
-    lettering and layout, from the shared 3x5 glyphs; no font and nothing from elsewhere."""
+    """The parts box's lettering: PARTS in dark strokes with soft edges on a pale plate. Our own
+    letters and layout; no font and nothing from elsewhere. Its texture is filtered smoothly (SMOOTH)."""
     text = "PARTS"
-    w, h = len(text) * 4 + 3, 9
+    w, h = 200, 64  # the plate's own shape (LABEL_SIZE)
     plate, ink = (0.92, 0.90, 0.80), (0.08, 0.08, 0.12)
     img = _canvas(w, h, plate)
-    for x in range(w):
-        img[0][x] = img[h - 1][x] = ink
-    for y in range(h):
-        img[y][0] = img[y][w - 1] = ink
+    left = (w - len(text) * (LETTER_WIDTH + LETTER_GAP) + LETTER_GAP) // 2
+    top = (h - LETTER_HEIGHT) // 2
     for i, ch in enumerate(text):
-        for row, bits in enumerate(BADGE_GLYPHS[ch]):
-            for col, bit in enumerate(bits):
-                if bit == "#":
-                    img[2 + row][2 + i * 4 + col] = ink
+        lines = [pair for stroke in LETTER_STROKES[ch] for pair in zip(stroke, stroke[1:])]
+        x0 = left + i * (LETTER_WIDTH + LETTER_GAP)
+        for y in range(LETTER_HEIGHT):
+            for x in range(LETTER_WIDTH):
+                away = min(_distance(x + 0.5, y + 0.5, a, b) for a, b in lines)
+                cover = max(0.0, min(1.0, LETTER_STROKE / 2 - away + 0.5))  # part ink on the stroke's edge
+                r, g, b_ = (p + (k - p) * cover for p, k in zip(plate, ink))
+                img[top + y][x0 + x] = (r, g, b_)
     return img
 
 
@@ -195,6 +224,9 @@ TEXTURES = {
     "tex_card_sticker": paint_card_sticker,
     "tex_parts_label": paint_parts_label,
 }
+
+# Textures filtered smoothly instead of nearest-neighbour: fine lettering that is drawn much smaller than its texture.
+SMOOTH = {"tex_parts_label"}
 
 
 class Builder:
@@ -401,7 +433,7 @@ def _matte(bsdf: bpy.types.Node) -> None:
 
 
 def textured_material(name: str) -> bpy.types.Material:
-    """A material whose base colour is a painted pixel image, sampled nearest-neighbour."""
+    """A material whose base colour is a painted pixel image, sampled nearest-neighbour unless it is in SMOOTH."""
     pixels = TEXTURES[name]()
     h, w = len(pixels), len(pixels[0])
     image = bpy.data.images.new(name, w, h, alpha=False)
@@ -422,7 +454,7 @@ def textured_material(name: str) -> bpy.types.Material:
     _matte(bsdf)
     tex = tree.nodes.new("ShaderNodeTexImage")
     tex.image = image  # type: ignore[attr-defined]
-    tex.interpolation = "Closest"  # type: ignore[attr-defined]
+    tex.interpolation = "Linear" if name in SMOOTH else "Closest"  # type: ignore[attr-defined]
     tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
 
@@ -850,7 +882,7 @@ def build_parts_box() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Obj
         b.box((x, 0, wall_h / 2), (BOX_WALL, side_len, wall_h), "case_dark", ("-z", "+y", "-y"))
         b.box((x, 0, wall_h + BOX_RIM / 2), (BOX_WALL, side_len, BOX_RIM), "bench", ("-z", "+y", "-y"))
     box = b.finish("parts_box", "Parts box")
-    # The PARTS lettering on the front wall (the side facing -y, towards the eye): our own pixel letters. Its mesh has no
+    # The PARTS lettering on the front wall (the side facing -y, towards the eye): our own letters. Its mesh has no
     # label, so hovering it names the box.
     plate = Builder()
     plate.box((0, -(half_l + LABEL_SIZE[1] / 2), LABEL_Z), LABEL_SIZE, "tex_parts_label", ("+y",))

@@ -20,7 +20,7 @@ public class PartsBoxFramesTest
     // Chosen, not derived: the fewest board-coloured pixels in the card's area that show the board is drawn, not a stray pixel or two.
     private const int BoardPixels = 20;
 
-    // Half: the middle of a texel (where a cell is read), and the halfway point between the darkest and the lightest pixel of the lettering.
+    // The halfway point between the darkest and the lightest pixel of the lettering.
     private const double Half = 0.5;
 
     [TestCase]
@@ -78,10 +78,9 @@ public class PartsBoxFramesTest
 
         var camera = CameraOf(runner);
         var plate = OwnBox(Nodes.Find<MeshInstance3D>(BenchOf(runner).PartsBox, PartsLettering.MeshName));
-        // the block of the letters, from the first letter's left column to the last one's right column
-        var lastColumn = PartsLettering.Margin + ((PartsLettering.Text.Length - 1) * PartsLettering.Pitch) + PartsLettering.GlyphWidth;
-        var topLeft = OnPlate(camera, plate, PartsLettering.Margin, PartsLettering.Margin);
-        var bottomRight = OnPlate(camera, plate, lastColumn, PartsLettering.Margin + PartsLettering.GlyphHeight);
+        var letters = PartsLettering.Block;
+        var topLeft = OnPlate(camera, plate, letters.Position.X, letters.Position.Y);
+        var bottomRight = OnPlate(camera, plate, letters.End.X, letters.End.Y);
         var block = new Rect2I((int)Mathf.Round(topLeft.X), (int)Mathf.Round(topLeft.Y), (int)Mathf.Round(bottomRight.X - topLeft.X), (int)Mathf.Round(bottomRight.Y - topLeft.Y));
         AssertThat(new Rect2I(Vector2I.Zero, frame.GetSize()).Encloses(block)).OverrideFailureMessage($"the lettering ({block}) is not wholly in the picture").IsTrue();
 
@@ -90,27 +89,20 @@ public class PartsBoxFramesTest
         AssertThat(text.Contrast).OverrideFailureMessage($"the lettering's contrast is {text.Contrast:F2}:1, under {MinimumTextContrast}:1").IsGreaterEqual(MinimumTextContrast);
         AssertThat(text.TallestGlyph).OverrideFailureMessage($"the tallest letter is {text.TallestGlyph} px high in {block}, under {Tolerances.MinGlyphHeight}").IsGreaterEqual(Tolerances.MinGlyphHeight);
 
-        // each letter's cells, read at the middle of each texel: dark where the letter has ink, light where it has none
+        // each letter's points: dark where the letter has ink, light where it has none
         var lum = Enumerable.Range(block.Position.Y, block.Size.Y).SelectMany(y => Enumerable.Range(block.Position.X, block.Size.X).Select(x => Luminance(frame.GetPixel(x, y)))).ToList();
         var middle = (lum.Min() + lum.Max()) * Half;
         var wrong = new List<string>();
-        for (var letter = 0; letter < PartsLettering.Text.Length; letter++)
+        foreach (var (letter, texel, ink) in PartsLettering.Points())
         {
-            for (var down = 0; down < PartsLettering.GlyphHeight; down++)
+            var at = OnPlate(camera, plate, texel.X, texel.Y);
+            var dark = Luminance(frame.GetPixel((int)at.X, (int)at.Y)) < middle;
+            if (dark != ink)
             {
-                for (var across = 0; across < PartsLettering.GlyphWidth; across++)
-                {
-                    var texel = PartsLettering.Texel(letter, across, down);
-                    var at = OnPlate(camera, plate, texel.X + Half, texel.Y + Half);
-                    var dark = Luminance(frame.GetPixel((int)at.X, (int)at.Y)) < middle;
-                    if (dark != PartsLettering.IsInk(texel.X, texel.Y))
-                    {
-                        wrong.Add($"{PartsLettering.Text[letter]} cell {across},{down}");
-                    }
-                }
+                wrong.Add($"{letter} at texel {texel}");
             }
         }
 
-        AssertThat(wrong.Count).OverrideFailureMessage($"cells that read back wrong: {string.Join("; ", wrong)}").IsEqual(0);
+        AssertThat(wrong.Count).OverrideFailureMessage($"points that read back wrong: {string.Join("; ", wrong)}").IsEqual(0);
     }
 }

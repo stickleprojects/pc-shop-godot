@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -8,8 +9,7 @@ namespace PcShop.Tests;
 
 /// <summary>
 /// What the lettering on the parts box front should be, written out here on its own (not read from the tool that paints it), so a test
-/// of the exported texture or of the drawn frame fails on a wrong or missing letter. The layout is the badge's: a one-texel border, a
-/// one-texel margin, then 3x5 letters four texels apart.
+/// of the exported texture or of the drawn frame fails on a wrong or missing letter. Each letter is checked at a 5x7 grid of points.
 /// </summary>
 internal static class PartsLettering
 {
@@ -22,53 +22,58 @@ internal static class PartsLettering
     /// <summary>The mesh of the plate in the parts box model, a child of the box.</summary>
     public const string MeshName = "parts_box_label";
 
-    /// <summary>The texels from the plate's edge to its first letter, and from the last letter to the other edge: border and margin.</summary>
-    public const int Margin = 2;
-
-    /// <summary>Texels from one letter's left column to the next one's.</summary>
-    public const int Pitch = 4;
-
-    /// <summary>The letters' width in texels.</summary>
-    public const int GlyphWidth = 3;
-
-    /// <summary>The letters' height in texels, and the plate's height less its border and margin on both sides.</summary>
-    public const int GlyphHeight = 5;
-
-    /// <summary>The texels the plate has beyond its letters' pitch, across: the margins and the border, less the gap after the last letter.</summary>
-    public const int SideExtra = 3;
+    /// <summary>The plate's width in texels.</summary>
+    public const int Columns = 200;
 
     /// <summary>The plate's height in texels.</summary>
-    public const int Rows = GlyphHeight + Margin + Margin;
+    public const int Rows = 64;
 
-    /// <summary>The plate's width in texels.</summary>
-    public static int Columns => (Text.Length * Pitch) + SideExtra;
+    // The letters' place on the plate, in texels: the first letter's top left corner, a letter's size, and the step from one to the next.
+    private const int Left = 14;
+    private const int Top = 11;
+    private const int GlyphWidth = 28;
+    private const int GlyphHeight = 42;
+    private const int Pitch = 36;
 
-    // Each letter, row by row: "#" is ink.
+    // From a letter's edge to the middle of the stroke along it. The grid's outer points lie there, not at the edge, where a pixel is only part ink.
+    private const int Inset = 4;
+
+    // Each letter, row by row: "#" is ink, "." is plate, and "?" is too near a stroke's edge to say.
     private static readonly string[][] Glyphs =
     {
-        new[] { "##.", "#.#", "##.", "#..", "#.." },
-        new[] { "###", "#.#", "###", "#.#", "#.#" },
-        new[] { "##.", "#.#", "##.", "#.#", "#.#" },
-        new[] { "###", ".#.", ".#.", ".#.", ".#." },
-        new[] { "###", "#..", "###", "..#", "###" },
+        new[] { "####?", "#???#", "#?.?#", "####?", "#???.", "#?...", "#?..." },
+        new[] { ".?#?.", ".???.", "?????", "?#?#?", "?###?", "?????", "#?.?#" },
+        new[] { "####?", "#???#", "#?.?#", "####?", "#????", "#??#?", "#?.?#" },
+        new[] { "#####", "??#??", ".?#?.", ".?#?.", ".?#?.", ".?#?.", ".?#?." },
+        new[] { "?###?", "#????", "#???.", "?###?", ".???#", "????#", "?###?" },
     };
 
-    /// <summary>True when the texel at <paramref name="column"/>, <paramref name="row"/> of the plate is ink: the border or part of a letter.</summary>
-    public static bool IsInk(int column, int row)
+    /// <summary>The rectangle of the plate, in texels, that the letters fill.</summary>
+    public static Rect2 Block => new(Left, Top, ((Text.Length - 1) * Pitch) + GlyphWidth, GlyphHeight);
+
+    /// <summary>The points of the plate where the letters say what is there: the letter, the place in texels, and whether it is ink.</summary>
+    /// <returns>Every point that is clearly ink or clearly plate.</returns>
+    public static IEnumerable<(char Letter, Vector2 Texel, bool Ink)> Points()
     {
-        if (column == 0 || row == 0 || column == Columns - 1 || row == Rows - 1)
+        for (var letter = 0; letter < Text.Length; letter++)
         {
-            return true;
+            var glyph = Glyphs[letter];
+            for (var down = 0; down < glyph.Length; down++)
+            {
+                for (var across = 0; across < glyph[down].Length; across++)
+                {
+                    if (glyph[down][across] == '?')
+                    {
+                        continue;
+                    }
+
+                    var x = Left + (letter * Pitch) + Inset + (across * (GlyphWidth - Inset - Inset) / (glyph[down].Length - 1f));
+                    var y = Top + Inset + (down * (GlyphHeight - Inset - Inset) / (glyph.Length - 1f));
+                    yield return (Text[letter], new Vector2(x, y), glyph[down][across] == '#');
+                }
+            }
         }
-
-        var letter = (column - Margin) / Pitch;
-        var across = (column - Margin) % Pitch;
-        var down = row - Margin;
-        return column >= Margin && letter < Text.Length && across < GlyphWidth && down >= 0 && down < GlyphHeight && Glyphs[letter][down][across] == '#';
     }
-
-    /// <summary>The texel of letter <paramref name="letter"/>'s cell (<paramref name="across"/>, <paramref name="down"/>) on the plate.</summary>
-    public static Vector2I Texel(int letter, int across, int down) => new((Margin + (letter * Pitch)) + across, Margin + down);
 
     /// <summary>The image the .glb at <paramref name="path"/> holds under <paramref name="imageName"/>, read from the file's own data.</summary>
     /// <param name="path">A <c>res://</c> path of a .glb.</param>

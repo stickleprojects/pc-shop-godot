@@ -239,22 +239,25 @@ public class AssetsTest
         var texture = PartsLettering.ReadImage(PartsBoxPath, PartsLettering.Name);
         AssertThat(texture.GetWidth()).IsEqual(PartsLettering.Columns);
         AssertThat(texture.GetHeight()).IsEqual(PartsLettering.Rows);
-        var ink = new List<Color>();
-        var paper = new List<Color>();
-        for (var row = 0; row < PartsLettering.Rows; row++)
-        {
-            for (var column = 0; column < PartsLettering.Columns; column++)
-            {
-                (PartsLettering.IsInk(column, row) ? ink : paper).Add(texture.GetPixel(column, row));
-            }
-        }
+        var points = PartsLettering.Points().Select(p => (p.Ink, texture.GetPixel((int)p.Texel.X, (int)p.Texel.Y).Luminance)).ToList();
 
-        // every texel is ink or paper as the letters P, A, R, T, S say, ink being darker than any paper texel
-        var darkestPaper = paper.Min(c => c.Luminance);
-        var lightestInk = ink.Max(c => c.Luminance);
-        AssertThat(lightestInk).OverrideFailureMessage($"a texel that should be ink ({lightestInk:F2}) is as light as one that should be paper ({darkestPaper:F2}): the letters are wrong").IsLess(darkestPaper);
+        // every point is ink or plate as the letters P, A, R, T, S say, ink being darker than any of the plate
+        var darkestPaper = points.Where(p => !p.Ink).Min(p => p.Luminance);
+        var lightestInk = points.Where(p => p.Ink).Max(p => p.Luminance);
+        AssertThat(lightestInk).OverrideFailureMessage($"a point that should be ink ({lightestInk:F2}) is as light as one that should be plate ({darkestPaper:F2}): the letters are wrong").IsLess(darkestPaper);
         // and the texture was extracted next to the glb for the game to load
         AssertThat(Godot.FileAccess.FileExists(Models + "parts_box_tex_parts_label.png")).IsTrue();
+    }
+
+    // Drawn at about a quarter of its size, the lettering has jagged strokes unless its texture is filtered smoothly.
+    [TestCase]
+    public void The_lettering_is_filtered_smoothly_so_its_strokes_are_not_jagged()
+    {
+        var box = Load(PartsBoxPath);
+        var material = (BaseMaterial3D)Nodes.Find<MeshInstance3D>(box, PartsLettering.MeshName).Mesh.SurfaceGetMaterial(0);
+        var filter = material.TextureFilter;
+        box.Free();
+        AssertThat(filter).IsEqual(BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps);
     }
 
     [TestCase]
