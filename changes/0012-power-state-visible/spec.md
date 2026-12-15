@@ -40,12 +40,13 @@ The machine shows its power state three ways. The case's power LED (one of the t
 - AC10 (R6): An in-engine test shows the monitor lamp is named "Monitor light" on hover with the hand.
 - AC11 (R6): An in-engine test shows the monitor lamp is amber with the power off, amber with the power on and a dead card, and green with the power on and a working card, and changes colour when the state changes (for example when the card is swapped).
 - AC12 (R7): An in-engine test with the audio bus muted shows the power LED still changes between power on and power off.
-- AC13 (R8): `make audio` exits 0 with the whirr playing, and finds the beep's tones and the click with quiet between them as before.
+- AC13 (R8): `make audio` exits 0 with the whirr playing, and still finds the beep's tones and the click, each apart from the next: between them it hears nothing louder than the whirr, whose level stays below the beep's by AC14's margin.
 - AC14 (R8): An audio test shows the beep's loudness exceeds the whirr's loudness by a margin held as a named constant, so the beep's count can be heard over the whirr.
+- AC14b (R5): An audio test shows the whirr is steady: over several repeats of the loop, including the points where it starts again, there is no gap, and its loudness stays within a named tolerance.
 - AC15 (R9): An in-engine test shows the `leds` parts and the monitor lamp are separate parts with their own materials the game can light, and a frame test at 640×480 shows each as at least a minimum number of pixels across.
 - AC16 (R9): The fan sound's folder has a `README.md` giving its source (or that it is made by us), author and licence, and `make validate` exits 0.
 - AC17 (R10): An in-engine test shows the screen displays a picture when the monitor light is green and none when it is amber, so the picture can be told without the light's colour.
-- AC18 (R11): The existing in-engine suites for the first job (open, find the fault, swap the card, close, power-on, beep codes, captions, prices) pass unchanged, and an end-to-end in-engine test plays the whole loop with mouse input only.
+- AC18 (R11): The existing in-engine suites for the first job (open, find the fault, swap the card, close, power-on, beep codes, captions, prices) pass, changed only where they name the case's LEDs or the monitor's lamp ("LEDs" becomes "Power LED" and "Hard disk LED", and the lamp gets its own name), and an end-to-end in-engine test plays the whole loop with mouse input only.
 
 ## Policy concerns
 
