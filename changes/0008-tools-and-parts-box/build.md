@@ -24,7 +24,7 @@ None.
 
 ### M1. Tools (R1 to R5)
 
-- **Status:** done (0dc6e11, 15 Dec 2026, Core 557 + analyzer 77 xUnit, 199 in-engine, 33 frames; make coverage passes, Core above its floor)
+- **Status:** done (0dc6e11, 15 Dec 2026, Core 557 + analyzer 77 xUnit, 199 in-engine, 33 frames; make coverage passes, Core above its floor); AC7 and AC8 were only partly tested until M4 (see M4 notes)
 - **Goal:** one rule for what a tool works on (`ToolUse`), the hover that follows the tool, right-click to put the tool down, and the power switch answering every tool.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC7b, AC7c, AC8, AC9, AC10, AC11, AC12, AC23 (partial: `ToolInHand`, `HandForCover`, `CoverMustBeOff`), AC25 (this milestone's `make check`)
@@ -88,6 +88,7 @@ None.
   - the `sdlc-verifier` subagent on `changes/0008-tools-and-parts-box`, then the PR
   - CI's required `check` on the PR (AC25): the full in-engine run, the frame suites and the audio check
 - **Notes:** needs M3 merged. This milestone's PR comes from `build/0008-tools-and-parts-box` and sets `change.toml` to done.
+- **Gap found by the verifier, closed in M4 (15 Dec 2026):** M1 left AC7 (screwdriver) and AC8 (hand) only partly tested: the screwdriver was never hovered over `reset_button`, `turbo_button`, `badge_386`, `isa_slot`, `monitor`, `bay_525_lower`, `leds`, `key_lock`, `psu_fan_grille`, `psu_vents`, `slot_covers` or `card_connectors`, and the hand never over `badge_386`, `isa_slot` or `monitor`; HoverTest's screwdriver case filters its list with the rule under test. Closed in `ToolHoverTest` from `tests/Game/Support/DressingParts.cs`, an explicit list of every dressing part: the hand outlines and names each; the screwdriver, at the same point where the hand has just been shown to name the part, hovers nothing; a completeness test fails if a labelled dressing node in the scene is not listed (it found `screen`, which nobody had listed). Counts: ToolHoverTest 15 passed (12 before), plus HoverTest in the final run.
 
 ## Deviations from the plan
 
