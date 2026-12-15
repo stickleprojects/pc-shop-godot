@@ -43,7 +43,7 @@ None.
 
 ### M3. Start view and move in (Core)
 
-- **Status:** done (5c7d5f2, 2026-12-15). Core: OrbitViewTests 40 passed (22 new, 18 existing unchanged). Each new rule checked by mutation: removing the stop in Turn, Tilt, Zoom, the cover takeover, StartWide clearing the move, a linear curve, the long way round, the final snap, MoveIn/StartWide clearing the cover ease, a doubled move time, and the tilt easing each fail a test. Coverage: not run in M3 (M6 runs it).
+- **Status:** done (d442cf1, 2026-12-15). Core: OrbitViewTests 42 passed (24 new, 18 existing unchanged). Each new rule checked by mutation: removing the stop in Turn, Tilt, Zoom, the cover takeover, StartWide clearing the move, a linear curve, the long way round, the final snap, MoveIn/StartWide clearing the cover ease, a doubled move time, and the tilt easing each fail a test. Coverage: not run in M3 (M6 runs it).
 - **Goal:** `OrbitView` has `StartWide()` and `MoveIn()`, and the stop and cover rules.
 - **Plan steps:** 3
 - **Acceptance criteria:** AC3, AC4, AC6 (partial: Core), AC7, AC10 (partial: Core), AC19 (partial: Core)
@@ -51,7 +51,7 @@ None.
 - **Done when:**
   - `make lint`, once, just before the push
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~OrbitViewTests`
-- **Notes:** `MoveIn()` records where the view is, then `Advance` eases distance, tilt and turn on a smoothstep curve of the time gone (so any split of the time gives the same view); the turn goes the shorter way (`IEEERemainder`) and lands on exactly 0. Zoom, Turn and Tilt (so every drag) clear the move. `FrameWide()` during the move clears it, takes the start distance as the way back, and leaves tilt and turn where they are (the cover only eases distance). `MoveIn()` and `StartWide()` clear any cover ease. New `IsMoving`. A reading to confirm: "the cover takes over and returns to today's start view" is done for the distance only.
+- **Notes:** `MoveIn()` records where the view is, then `Advance` eases distance, tilt and turn on a smoothstep curve of the time gone (so any split of the time gives the same view); the turn goes the shorter way (`IEEERemainder`) and lands on exactly 0. Zoom, Turn and Tilt (so every drag) clear the move. `FrameWide()` during the move hands the distance to the cover's ease, with the start distance as the way back, while the move finishes the tilt and turn, so the view returns to exactly today's start view. `MoveIn()` and `StartWide()` clear any cover ease. New `IsMoving`.
 
 ### M4. Start view and move in (Godot)
 
