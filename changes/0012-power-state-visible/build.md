@@ -66,7 +66,7 @@ Checks and test approval (Kieron approved both with this plan, 2026-12-15):
 
 ### M4. The whole loop, docs and close
 
-- **Status:** todo
+- **Status:** done (e5c7d7f, 2026-12-15; one full `heavy make check` exit 0: Core 610 pass, analyzers 77 pass, in-engine 240 pass, frames 37 pass, audio check ok; FullLoopTest 1 pass; coverage core 99.77% lines / 97.85% branches, analyzers 98.92% / 93.02%; verifier and PR still to do)
 - **Goal:** the full mouse-only loop checks the three signs; README, roadmap and change status updated; verifier; PR.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC18 (and the final pass over all)
@@ -96,3 +96,4 @@ None.
 - 2026-12-15: M3 built, pushed; coverage and the 20-run audio check wait on the cpu-quiet marker.
 - 2026-12-15: human checks (plan, Descopes) by Kieron in the running game with the fan at RMS 1500, answered "all good": the fan's volume, Esc, and the lights with the cover on. Then, with the game reopened for the cover off: "lights work properly on monitor and pc". Both human checks are done; M4 lists them in the PR as done.
 - 2026-12-15: M3 done (65c963d).
+- 2026-12-15: M4 done (e5c7d7f): FullLoopTest reads the three signs, README, roadmap row and change.toml done; origin/main merged first.
