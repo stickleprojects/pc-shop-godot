@@ -28,7 +28,7 @@ presets() {
   grep -qx 'name="Linux"' "$f" && grep -qx 'platform="Linux"' "$f" || { echo "no Linux preset"; return 1; }
   [ "$(grep -cx 'binary_format/architecture="x86_64"' "$f")" -eq 2 ] || { echo "both presets must be x86_64"; return 1; }
   grep -qx 'codesign/enable=false' "$f" || { echo "Windows codesign is not off"; return 1; }
-  grep -qx 'debug/export_console_wrapper=1' "$f" || { echo "the Windows console wrapper is not exported"; return 1; }
+  grep -qx 'debug/export_console_wrapper=2' "$f" || { echo "the Windows console wrapper is not exported in release builds"; return 1; }
   grep -qx 'export_path="build/windows/PcShop.exe"' "$f" || { echo "wrong Windows export path"; return 1; }
   grep -qx 'export_path="build/linux/PcShop.x86_64"' "$f" || { echo "wrong Linux export path"; return 1; }
   grep -qx 'binary_format/embed_pck=false' "$f" || { echo "the pck must be a separate file (check_zip looks for PcShop.pck)"; return 1; }
@@ -161,7 +161,7 @@ make_export() { # os, dir: an export folder with a runtime in it, like a self-co
   echo x >"$dir/data_PcShop_${os}_x86_64/System.Private.CoreLib.dll"
   echo x >"$dir/data_PcShop_${os}_x86_64/$host"
   echo x >"$dir/data_PcShop_${os}_x86_64/PcShop.dll"
-  if [ "$os" = windows ]; then echo console >"$dir/PcShop_console.exe"; fi
+  if [ "$os" = windows ]; then echo console >"$dir/PcShop.console.exe"; fi
 }
 pkg_root="$tmp/pkgroot"
 mkdir -p "$pkg_root/assets/models" "$tmp/dotnet_root" "$tmp/out"
@@ -222,12 +222,14 @@ m_gdunit() { echo x >"$(runtime_dir "$1")/gdUnit4.api.dll"; }
 m_xunit() { echo x >"$(runtime_dir "$1")/xunit.core.dll"; }
 m_testsdk() { echo x >"$(runtime_dir "$1")/Microsoft.NET.Test.Sdk.dll"; }
 m_testhost() { echo x >"$(runtime_dir "$1")/testhost.dll"; }
+m_no_console() { rm "$1/PcShop.console.exe"; }
 m_no_pck() { rm "$1/PcShop.pck"; }
 zip_no_runtime() { zip_must_fail linux m_no_corelib "no bundled .NET runtime" && zip_must_fail windows m_no_corelib "no bundled .NET runtime" && zip_must_fail linux m_no_hostfxr "hostfxr"; }
 zip_test_files() {
   zip_must_fail linux m_tests_dir "test files" && zip_must_fail linux m_gdunit "test files" && zip_must_fail linux m_xunit "test files" \
     && zip_must_fail windows m_testsdk "test files" && zip_must_fail windows m_testhost "test files"
 }
+zip_no_console() { zip_must_fail windows m_no_console "no PcShop.console.exe"; }
 zip_no_pck() { zip_must_fail linux m_no_pck "no PcShop.pck"; }
 zip_lacks_text() { # removing each text file from a good zip, and a NOTICES without Godot's MIT text
   local z f out
@@ -256,7 +258,7 @@ zip_wrong_os() { # a Linux zip is not a Windows zip
 for c in presets ready_line_matches_main smoke_ready smoke_ready_on_stdout smoke_engine_error smoke_script_error smoke_unhandled \
   smoke_early_exit smoke_crash_no_log smoke_never_ready smoke_missing_exe smoke_sees_no_dotnet smoke_passes_audio_dummy \
   hide_moves_folder_and_shim hide_shim_outside_the_folder hide_fails_when_it_cannot_move hide_nothing_to_hide \
-  package_contents package_refuses_bad_input zip_no_runtime zip_test_files zip_no_pck zip_lacks_text zip_wrong_os; do
+  package_contents package_refuses_bad_input zip_no_runtime zip_test_files zip_no_console zip_no_pck zip_lacks_text zip_wrong_os; do
   run_case "$c"
 done
 

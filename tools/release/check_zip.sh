@@ -17,6 +17,7 @@ fault() { echo "check_zip: $zip: $1" >&2; bad=1; }
 has() { grep -qE "$1" <<<"$list"; }
 
 has "^[^/]+/$game\$" || fault "no $game at the top of the folder"
+[ "$os" != windows ] || has '^[^/]+/PcShop\.console\.exe$' || fault "no PcShop.console.exe (the console wrapper the Windows smoke test runs)"
 has '^[^/]+/PcShop\.pck$' || fault "no PcShop.pck"
 # a self-contained .NET export puts the runtime in the data_PcShop_* folder beside the game
 has "/data_PcShop_[^/]+/System\.Private\.CoreLib\.dll\$" || fault "no bundled .NET runtime (System.Private.CoreLib.dll in data_PcShop_*)"
