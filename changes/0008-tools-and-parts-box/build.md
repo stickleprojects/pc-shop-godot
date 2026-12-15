@@ -11,7 +11,7 @@ before starting its own milestone. -->
 - **Coverage:** `make coverage`, run by `make test` (and so by `make local-check` and `make check`); Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than its figures on `origin/main` when each milestone starts; analyzer (`tests/Analyzers`): 90% lines, 80% branches, unchanged. `src/Game` has no line coverage (plan.md Descopes, approved).
 - **First demo:** after M1: with the screwdriver chosen, the hover names only what it can act on (screws, holes, the power switch), a right-click puts the screwdriver down, and the power switch works with either tool. After M3 the removed card goes into a parts box on the bench.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#67)
 - **Approved:** Kieron, 15 Dec 2026 ("agree with the plan and recommendations on delivery")
 
 ## Questions before approval
