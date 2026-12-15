@@ -33,6 +33,8 @@ public partial class Screwdriver : Node
     {
         _picker = picker;
         _hud = hud;
+        // a tool put down (a right-click) ends a hold in progress, keeping its progress, so no screw goes on turning without the tool
+        hud.Toolbar.State.Changed += _ => Release();
     }
 
     public override void _Input(InputEvent @event)
@@ -48,7 +50,7 @@ public partial class Screwdriver : Node
             return;
         }
 
-        if (_hud.Toolbar.State.Selected != Tool.Screwdriver || GetTree().Paused
+        if (!ToolUse.Acts(_hud.Toolbar.State.Selected, ThingKind.Screw) || GetTree().Paused
             || GetViewport().GuiGetHoveredControl() is not null)
         {
             return;

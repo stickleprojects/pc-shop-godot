@@ -19,6 +19,8 @@ public class RefusalTests
     [InlineData(Refusal.PowerMustBeOff, "the power must be off")]
     [InlineData(Refusal.CoverMustBeOff, "the cover must be off")]
     [InlineData(Refusal.DoesNotBoot, "the machine doesn't boot")]
+    [InlineData(Refusal.ToolInHand, "pick the hand to move the card")]
+    [InlineData(Refusal.HandForCover, "pick the hand to move the cover")]
     public void The_spec_s_messages_are_said(Refusal refusal, string words)
     {
         Assert.Equal(words, refusal.Reason());

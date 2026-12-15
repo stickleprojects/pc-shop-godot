@@ -7,7 +7,7 @@ using static PcShop.Tests.BenchHelpers;
 
 namespace PcShop.Tests;
 
-/// <summary>R4 (AC5): a click on the red rocker with no tool in hand switches the machine on, cover on or off, and a second click switches it off.</summary>
+/// <summary>R4 (AC10, AC11): a click on the red rocker, with the hand or the screwdriver, switches the machine on, cover on or off, and a second click switches it off.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class PowerTest
@@ -39,13 +39,17 @@ public class PowerTest
     }
 
     [TestCase]
-    public async Task With_the_screwdriver_chosen_a_click_on_the_rocker_does_nothing()
+    public async Task With_the_screwdriver_chosen_a_click_on_the_rocker_switches_on_and_the_next_click_switches_off()
     {
         using var runner = SceneRunners.Load(MainScene);
         await ChooseScrewdriver(runner);
+        var machine = BenchOf(runner).Shop.Machine;
         await ClickPowerSwitch(runner);
-        AssertThat(BenchOf(runner).Shop.Machine.IsPoweredOn).IsFalse();
-        AssertThat(BenchOf(runner).Sound.Log.Entries.Count).IsEqual(0);
+        AssertThat(machine.IsPoweredOn).IsTrue();
+        AssertThat(BenchOf(runner).Sound.Log.Entries.Count).IsGreater(0);
+        await ClickPowerSwitch(runner);
+        AssertThat(machine.IsPoweredOn).IsFalse();
+        AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(Tool.Screwdriver);
     }
 
     [TestCase]

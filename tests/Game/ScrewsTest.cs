@@ -256,7 +256,7 @@ public class ScrewsTest
         var screw = Screws(runner)[0];
         var at = await ShowScrew(runner, screw);
         AssertThat(at is not null).IsTrue();
-        AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(Tool.None);
+        AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(Tool.Hand);
         var home = screw.Position;
 
         await Press(runner, at!.Value);

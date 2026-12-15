@@ -84,6 +84,12 @@ public sealed class Machine
         return PowerOn();
     }
 
+    /// <summary>
+    /// What a press on the power switch with <paramref name="tool"/> in hand does: the same as <see cref="TogglePower"/> when the tool works on the switch
+    /// (every tool does), else nothing, and null.
+    /// </summary>
+    public PostResult? PressSwitch(Tool tool) => ToolUse.Acts(tool, ThingKind.PowerSwitch) ? TogglePower() : null;
+
     /// <summary>Switches off. Whether it booted since the last change is kept.</summary>
     public void PowerOff()
     {
