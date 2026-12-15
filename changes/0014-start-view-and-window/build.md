@@ -55,7 +55,7 @@ None.
 
 ### M4. Start view and move in (Godot)
 
-- **Status:** done (see the commit below, 2026-12-15). Core: StartViewTests 3 passed. Engine (headless): StartViewTest, TicketTest, CameraTest, FpsBenchTest, HandBackTest 27 passed; HoverTest, CoverTest, FullLoopTest 46 passed; frames (xvfb): PowerLightsFramesTest 4 passed. `make lint` passed once, before the push. Coverage: not run in M4 (M6 runs it).
+- **Status:** done (e716086, 2026-12-15). Core: StartViewTests 3 passed. Engine (headless): StartViewTest, TicketTest, CameraTest, FpsBenchTest, HandBackTest 27 passed; HoverTest, CoverTest, FullLoopTest 46 passed; frames (xvfb): PowerLightsFramesTest 4 passed. `make lint` passed once, before the push. Coverage: not run in M4 (M6 runs it).
 - **Goal:** The game starts zoomed out and moves in when the job is accepted. Test helpers and the benchmark follow.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC1, AC2, AC5, AC6, AC9 and AC11 (partial: before the lettering), AC10, AC18, AC19, AC21 (partial: `FpsBenchTest`)
