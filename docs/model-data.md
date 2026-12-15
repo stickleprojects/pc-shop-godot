@@ -38,6 +38,13 @@ Added for 0006 (the first customer), all in the same files:
 - `monitor` ("Monitor", its own model and `.glb`): a small colour monitor facing -Y whose origin is the middle of its foot.
   Its child mesh `screen` ("Screen") is a flat one-quad face with a UV map over the whole face, for a live texture.
 
+Added for 0008 (the parts box):
+
+- `parts_box` ("Parts box", its own model and `.glb`): an open box with no lid, 0.17 m wide, 0.27 m long front to back and
+  0.06 m high outside, walls 8 mm, floor 6 mm. Its origin is the middle of the floor's underside. It uses only the bench's
+  own ramps (`case_dark` sides, `bench` rim). Its child mesh `parts_box_floor` has no label: it is the floor's top,
+  0.154 x 0.254 m inside the walls, and the game reads the inside's footprint from it.
+
 ## Named points (empties)
 
 | Node (Blender name) | On | Meaning |
@@ -47,6 +54,7 @@ Added for 0006 (the first customer), all in the same files:
 | `slot.isa.1` | `case_at_desktop` | Where the VGA card's origin goes when it is seated, a few millimetres below the top of the ISA slot so the card's lower edge stands inside it (the card is aligned with the slot's front-to-back axis). The slot is a pale socket, so it shows against the board and in the card's shadow. |
 | `screw.bracket` | `vga_card` | Where the bracket screw sits, on the bracket's outer face under the cover's lip (the screw model's origin goes there, like `screw.M3.01`). Its position is in the card's own frame, so it follows the card. |
 | `place.monitor` | `bench` | Where the monitor's origin goes: behind the case and a little to its left, clear of it at any yaw and away from the cover's background place on the right, so the eye at the start view sees the whole screen above the case. The empty is turned a little to face the eye and scaled up (`MONITOR_SCALE` in `tools/make_models_blend.py`), so the POST text is at least 8 px tall at 640x480; the game puts the monitor at the point's whole transform. |
+| `place.parts_box` | `bench` | Where the parts box's origin goes: to the right of the rest card, its long side front to back, with its nearest point 0.705 m from the turntable's axis (clear of the cover's slide-off sweep, 0.68 m) and its far edge inside the bench top. |
 | `place.loose_card.2` | `bench` | The second place for a loose card, beside the first along the bench's depth, with the same turn (Kieron, 15 Dec 2026, playtesting: both cards must be able to lie on the bench at once). |
 | `place.loose_card` | `bench` | Where a loose card's origin goes to rest on the bench, lying flat (the empty's rotation turns the card on its side, chips and the bracket flange up), at the front right, clear of the case at any yaw and of the cover's place. |
 | `case_origin` | `bench` | Where the case stands. |

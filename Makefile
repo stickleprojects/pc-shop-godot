@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools test test-core test-game frames audio audio-repeat fps coverage validate check
+.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio audio-repeat fps coverage validate check
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -50,6 +50,11 @@ lint:
 # The shell tooling's own tests (fetch_godot.sh, ci_packages.sh): plain bash, no network.
 test-tools:
 	tools/tests/run.sh
+
+# The committed .glb files match an export of assets/models/models.blend, byte for byte. Needs Blender, which CI
+# has not, so run it through heavy (`heavy make models-check`); tools/tests/models_check_test.sh tests the check.
+models-check:
+	tools/models_check.sh
 
 # Core: xUnit, fast, no Godot. `make coverage` adds coverlet and its 90% line / 80% branch floor.
 test-core:
