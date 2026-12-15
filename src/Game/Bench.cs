@@ -66,6 +66,9 @@ public partial class Bench : Node3D
     /// <summary>What the monitor's screen shows.</summary>
     public MonitorView MonitorDisplay => GetNode<MonitorView>("MonitorView");
 
+    /// <summary>The case LEDs and the monitor light, which follow the machine's power state.</summary>
+    public PowerLights Lights => GetNode<PowerLights>("PowerLights");
+
     /// <summary>The node that plays, logs and captions every sound.</summary>
     public SoundPlayer Sound => GetNode<SoundPlayer>("SoundPlayer");
 
@@ -168,6 +171,7 @@ public partial class Bench : Node3D
         Sound.Setup(Shop.Data, hud.Captions);
         GetNode<PauseMenu>("PauseMenu").Setup(Sound.Captions);
         MonitorDisplay.Setup(_monitor, Shop.Data.Post);
+        Lights.Setup(CaseBody, _monitor, Shop.Machine);
         Shop.Job.Changed += ShowMachine;
         ShowMachine();
         if (AcceptOnReady)
