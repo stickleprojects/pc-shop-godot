@@ -24,6 +24,27 @@ public class MachineTests
     }
 
     [Fact]
+    public void A_new_machine_has_a_working_fan_and_one_made_without_reports_it()
+    {
+        Assert.True(WithDeadCard().FanWorks);
+        Assert.False(new Machine(Card.DeadVga, fanWorks: false).FanWorks);
+    }
+
+    [Fact]
+    public void The_picture_is_set_by_POST_at_power_on_and_cleared_at_power_off()
+    {
+        var machine = WithWorkingCard();
+        Assert.False(machine.HasPicture);
+        machine.PowerOn();
+        Assert.True(machine.HasPicture);
+        machine.PowerOff();
+        Assert.False(machine.HasPicture);
+        var dead = WithDeadCard();
+        dead.PowerOn();
+        Assert.False(dead.HasPicture);
+    }
+
+    [Fact]
     public void A_dead_card_fails_POST_with_the_video_code()
     {
         var result = WithDeadCard().Post();

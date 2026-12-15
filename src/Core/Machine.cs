@@ -29,9 +29,10 @@ public enum MachinePart
 /// </summary>
 public sealed class Machine
 {
-    /// <summary>A machine whose slot holds <paramref name="fitted"/>, screwed in, with the power off.</summary>
-    public Machine(Card fitted)
+    /// <summary>A machine whose slot holds <paramref name="fitted"/>, screwed in, with the power off; <paramref name="fanWorks"/> says whether its fan turns.</summary>
+    public Machine(Card fitted, bool fanWorks = true)
     {
+        FanWorks = fanWorks;
         Slot = IsaSlot.WithFitted(fitted);
         Slot.Changed += OnSlotChanged;
     }
@@ -47,6 +48,12 @@ public sealed class Machine
 
     /// <summary>True while the power is on.</summary>
     public bool IsPoweredOn { get; private set; }
+
+    /// <summary>True when the machine's fan turns. Always true in the shop's machine for now; nothing breaks it yet.</summary>
+    public bool FanWorks { get; }
+
+    /// <summary>True while the monitor has a picture: set to POST's result at power-on, and cleared at power-off. Changes to the card while it runs leave it as it was.</summary>
+    public bool HasPicture { get; private set; }
 
     /// <summary>True once the machine has powered on and booted with the slot as it is now; any change to the card or its screw clears it (R10).</summary>
     public bool BootedSinceChange { get; private set; }
@@ -67,6 +74,7 @@ public sealed class Machine
         }
 
         IsPoweredOn = true;
+        HasPicture = result.Boots;
         BootedSinceChange = result.Boots;
         Changed?.Invoke();
         return result;
@@ -99,6 +107,7 @@ public sealed class Machine
         }
 
         IsPoweredOn = false;
+        HasPicture = false;
         Changed?.Invoke();
     }
 
