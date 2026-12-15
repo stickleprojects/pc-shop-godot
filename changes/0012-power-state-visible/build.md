@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage` (core and analyzer suites: 90% lines, 80% branches each). `src/Game` has no line coverage (plan Descope, approved by Kieron, 2026-12-15).
 - **First demo:** after M2: the case's power LED and the monitor's lamp change colour with the machine's state in the running game.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#71)
 - **Approved:** Kieron, 2026-12-15
 
 ## Questions before approval
@@ -97,3 +97,4 @@ None.
 - 2026-12-15: human checks (plan, Descopes) by Kieron in the running game with the fan at RMS 1500, answered "all good": the fan's volume, Esc, and the lights with the cover on. Then, with the game reopened for the cover off: "lights work properly on monitor and pc". Both human checks are done; M4 lists them in the PR as done.
 - 2026-12-15: M3 done (65c963d).
 - 2026-12-15: M4 done (e5c7d7f): FullLoopTest reads the three signs, README, roadmap row and change.toml done; origin/main merged first.
+- 2026-12-15: AC15 frame check extended to the hard disk LED (b80418b), 37 frame tests pass; PR #71 opened.
