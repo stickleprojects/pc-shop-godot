@@ -282,6 +282,8 @@ scope_test_catches_each_fault() {
   printf '%s\n' "$clean_use" >"$t/src/Core/ToolUse.cs"
   printf '%s\n' "$clean_bar" >"$t/src/Game/Toolbar.cs"
   SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1 || { echo "a clean tree failed: $(cat "$t/out")"; return 1; }
+  # the old names are put together here so that this file does not hold them itself (scope_test.sh's check 9 reads tools/ too)
+  local second=".2" cards="Cards" spots=".Spots"
   local faults=(
     "scenes/counter.tscn|"
     "src/Game/A.cs|class A { int pay = 120; }"
@@ -299,6 +301,9 @@ scope_test_catches_each_fault() {
     "src/Game/K.cs|class K { bool X(Hud h) => h.Toolbar.State.Selected == Tool.Screwdriver; }"
     "src/Game/L.cs|class L { bool X(Tool t) => t != Tool.Hand; }"
     "src/Game/Toolbar.cs|class Toolbar { bool X(InputEvent e) => e is InputEventKey; }"
+    "src/Game/M.cs|class M { string s = \"place.loose_card$second\"; }"
+    "src/Game/N.cs|class N { Node3D[] Rest${cards}; }"
+    "src/Core/O.cs|class O { int n = Hand$spots; }"
     "src/Core/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) { if (k == ThingKind.Screw) { return t == Tool.Screwdriver; } return false; } }"
     "src/Core/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) { switch (t) { default: return true; } } }"
     "src/Core/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.Open ? true : false; }"

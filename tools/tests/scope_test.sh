@@ -10,6 +10,8 @@
 #   - no real BIOS vendor name in the POST text of data/first_job.json
 #   - (0008) no direct tool comparison in src/Game outside Toolbar.cs: what a tool works on is asked of ToolUse
 #   - (0008) no key event in the tool bar's code: the right-click puts the tool down, Esc stays the pause menu's
+#   - (0008) no second loose-card place or its old API left in src, tools and tests (the box replaced it): the patterns are written so that this
+#     file does not match them itself
 #   - (0008) ToolUse has no switch, if, case or conditional expression and names no ThingKind or Tool member: which tools work on a part
 #     is declared by the part (ThingKind.AcceptedTools), and ToolUse only looks the tool up in that set (Kieron, 15 Dec 2026)
 # SCOPE_ROOT points the checks at another tree (tools/tests/run.sh probes them on a copy with one fault each).
@@ -107,6 +109,10 @@ if [ -f "$use" ]; then
   found="$(code_of "$use" | grep -nE '\b(switch|if|case)\b|ThingKind\.[A-Za-z]|\bTool\.[A-Za-z]|\?[^?:]*:' || true)"
   [ -z "$found" ] || fail "src/Core/ToolUse.cs branches on the kind or the tool (declare it on the part): $(head -1 <<<"$found")"
 fi
+
+# 9. The second loose-card place, the old rest places and the hand's spots are gone: the parts box replaced them.
+found="$(grep -rInE --include='*.cs' --include='*.py' --include='*.sh' --include='*.tscn' 'loose_card[._]2|Rest[C]ards|Hand\.Spots|LOOSE_CARD_2' "$root/src" "$root/tools" "$root/tests" 2>/dev/null | grep -v '/bin/\|/obj/' || true)"
+[ -z "$found" ] || fail "the second loose-card place or its API is still named: $(head -1 <<<"$found")"
 
 [ "$status" -eq 0 ] && echo "PASS scope"
 exit "$status"

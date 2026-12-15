@@ -43,7 +43,7 @@ public class GuardsTest
         await ClickPowerSwitch(runner);
         await FitBoughtCard(runner);
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
-        AssertThat(bench.Shop.Hand.At(0)?.IsWorking).IsEqual(true);
+        AssertThat(bench.Shop.RestPlace.Card?.IsWorking).IsEqual(true);
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(Said(runner)).IsEqual(Refusal.PowerMustBeOff.Reason());
     }
@@ -113,7 +113,7 @@ public class GuardsTest
         await ToggleScrewdriver(runner);
         await DragCard(runner, from, BinPoint(runner));
         AssertThat(Said(runner)).IsEqual(Refusal.ToolInHand.Reason());
-        AssertThat(bench.Shop.Hand.At(0)?.IsWorking).IsEqual(true);
+        AssertThat(bench.Shop.RestPlace.Card?.IsWorking).IsEqual(true);
     }
 
     // AC12: money and ticket are as they were, and the line says the machine does not boot.

@@ -30,7 +30,8 @@ public partial class Bench : Node3D
     private CameraRig? _camera;
     private Node3D? _monitor;
     private Node3D? _slotCard;
-    private Node3D[]? _restCards;
+    private Node3D? _restCard;
+    private Node3D? _partsBox;
     private Node3D? _carriedCard;
     private Node3D? _bracketScrew;
     private PartPicker? _picker;
@@ -74,11 +75,14 @@ public partial class Bench : Node3D
     /// <summary>The card in the case's slot.</summary>
     public Node3D SlotCard => _slotCard!;
 
-    /// <summary>The card model on the first loose-card place on the bench; visible while a card rests there.</summary>
-    public Node3D RestCard => _restCards![0];
+    /// <summary>The card model on the bench's rest place; visible while a card rests there.</summary>
+    public Node3D RestCard => _restCard!;
 
-    /// <summary>The card models on the loose-card places on the bench, one per place (<see cref="Hand.Spots"/>); each visible while a card rests there.</summary>
-    public Node3D[] RestCards => _restCards!;
+    /// <summary>The parts box on the bench: where a removed part goes.</summary>
+    public Node3D PartsBox => _partsBox!;
+
+    /// <summary>The view of the parts box's contents: the card models lying in it.</summary>
+    public PartsBoxView BoxView => GetNode<PartsBoxView>("PartsBoxView");
 
     /// <summary>The card model the player has lifted and moves about; visible only while one is carried.</summary>
     public Node3D CarriedCard => _carriedCard!;
@@ -131,7 +135,10 @@ public partial class Bench : Node3D
     private void SetUpCards(PartPicker picker, Hud hud, Screwdriver screwdriver)
     {
         var coverOff = () => CoverControl.State.IsOff;
-        Cards.Setup(Shop, _slotCard!, _restCards!, _carriedCard!, BenchProps.SlotPointOf(CaseBody), picker, _camera!, hud, coverOff);
+        var boxView = new PartsBoxView { Name = "PartsBoxView" };
+        AddChild(boxView);
+        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker);
+        Cards.Setup(Shop, _slotCard!, _restCard!, boxView, _carriedCard!, BenchProps.SlotPointOf(CaseBody), picker, _camera!, hud, coverOff);
         // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
         screwdriver.Reach = part => CardGuard.Reach(_slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)), coverOff());
     }
@@ -156,7 +163,8 @@ public partial class Bench : Node3D
         bracket.State.Removed += () => ShowRefusal(hud, Shop.Machine.TryUnscrew(CoverControl.State.IsOff));
         bracket.State.Refitted += () => ShowRefusal(hud, Shop.Machine.TryScrew(CoverControl.State.IsOff));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
-        _restCards = BenchProps.PlaceRestCards(benchModel, _stage!);
+        _restCard = BenchProps.PlaceRestCard(benchModel, _stage!);
+        _partsBox = BenchProps.PlacePartsBox(benchModel, _stage!);
         Sound.Setup(Shop.Data, hud.Captions);
         GetNode<PauseMenu>("PauseMenu").Setup(Sound.Captions);
         MonitorDisplay.Setup(_monitor, Shop.Data.Post);

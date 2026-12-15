@@ -131,7 +131,7 @@ internal static class CardHelpers
         await ZoomInFully(runner);
     }
 
-    /// <summary>Zooms out so the whole bench is in view (the loose-card places are out to the right of the case), and lets go of the wheel.</summary>
+    /// <summary>Zooms out so the whole bench is in view (the parts box and the rest place are out to the right of the case), and lets go of the wheel.</summary>
     public static async Task ShowWholeBench(ISceneRunner runner)
     {
         await ZoomOutFully(runner);
@@ -140,15 +140,34 @@ internal static class CardHelpers
         await runner.AwaitInputProcessed();
     }
 
-    /// <summary>The frame position of loose-card place <paramref name="spot"/> on the bench, as the view is now.</summary>
-    public static Vector2 RestPoint(ISceneRunner runner, int spot) => CameraOf(runner).UnprojectPosition(BenchOf(runner).RestCards[spot].GlobalPosition);
+    /// <summary>The frame position of the middle of the parts box's inside, as the view is now: over the box, whatever lies in it.</summary>
+    public static Vector2 BoxPoint(ISceneRunner runner)
+    {
+        var bench = BenchOf(runner);
+        return CameraOf(runner).UnprojectPosition(bench.PartsBox.GlobalTransform * bench.BoxView.Inside.GetCenter());
+    }
 
-    /// <summary>With the whole bench in view, drags the card in the slot to loose-card place <paramref name="spot"/> and lets it go there (its screw must be out and the cover off, the power off).</summary>
-    public static async Task DragSlotCardToBench(ISceneRunner runner, int spot)
+    /// <summary>With the whole bench in view, a frame position on the card lying in the parts box as part number <paramref name="index"/>.</summary>
+    public static async Task<Vector2> BoxCardPoint(ISceneRunner runner, int index)
+    {
+        await ShowWholeBench(runner);
+        var card = BenchOf(runner).BoxView.Cards[index];
+        return await ShowCard(runner, card) ?? throw new InvalidOperationException($"no view shows card {index} in the parts box");
+    }
+
+    /// <summary>With the whole bench in view, drags the card in the slot into the parts box and lets it go there (its screw must be out and the cover off, the power off).</summary>
+    public static async Task DragSlotCardToBox(ISceneRunner runner)
     {
         await ShowWholeBench(runner);
         var from = await ShowCard(runner, BenchOf(runner).SlotCard) ?? throw new InvalidOperationException("no view of the case shows the card in the slot");
-        await DragCard(runner, from, RestPoint(runner, spot));
+        await DragCard(runner, from, BoxPoint(runner));
+    }
+
+    /// <summary>With the whole bench in view, drags part number <paramref name="index"/> out of the parts box to <paramref name="to"/> and lets it go there.</summary>
+    public static async Task DragBoxCardTo(ISceneRunner runner, int index, Vector2 to)
+    {
+        var from = await BoxCardPoint(runner, index);
+        await DragCard(runner, from, to);
     }
 
     // The wheel the other way, as many presses as ZoomOutFully makes, so the eye is back at the closest zoom.

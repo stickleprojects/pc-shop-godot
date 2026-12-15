@@ -10,7 +10,7 @@ public enum CardKind
 /// <summary>An expansion card, working or dead (the one fault of the first job is a dead video card).</summary>
 /// <param name="Kind">What the card is.</param>
 /// <param name="IsWorking">False for a dead card.</param>
-public sealed record Card(CardKind Kind, bool IsWorking)
+public sealed record Card(CardKind Kind, bool IsWorking) : IPart
 {
     /// <summary>A video card that works.</summary>
     public static Card WorkingVga { get; } = new(CardKind.Vga, true);

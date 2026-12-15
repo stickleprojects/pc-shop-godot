@@ -2,19 +2,19 @@ using System;
 
 namespace PcShop.Core;
 
-/// <summary>The stock panel's one item, a working video card (R7): taking it costs its price and puts the card on the bench.</summary>
+/// <summary>The stock panel's one item, a working video card (R7): taking it costs its price and puts the card on the rest place.</summary>
 public sealed class Stock
 {
     private readonly Wallet _wallet;
-    private readonly Hand _hand;
+    private readonly RestPlace _restPlace;
 
-    /// <summary>A stock of one working VGA card named <paramref name="name"/>, priced <paramref name="price"/> pounds, paid from <paramref name="wallet"/> and put down on <paramref name="hand"/>.</summary>
-    public Stock(string name, int price, Wallet wallet, Hand hand)
+    /// <summary>A stock of one working VGA card named <paramref name="name"/>, priced <paramref name="price"/> pounds, paid from <paramref name="wallet"/> and put down on <paramref name="restPlace"/>.</summary>
+    public Stock(string name, int price, Wallet wallet, RestPlace restPlace)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegative(price);
         _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
-        _hand = hand ?? throw new ArgumentNullException(nameof(hand));
+        _restPlace = restPlace ?? throw new ArgumentNullException(nameof(restPlace));
         Name = name;
         Price = price;
     }
@@ -26,12 +26,12 @@ public sealed class Stock
     public int Price { get; }
 
     /// <summary>
-    /// Buys the card. Refuses, with the money and the bench unchanged, when every place on the bench holds a card
-    /// or the money is short. The bench is checked first so that money is never taken for a card with nowhere to go.
+    /// Buys the card. Refuses, with the money and the bench unchanged, when the rest place holds a card
+    /// or the money is short. The rest place is checked first so that money is never taken for a card with nowhere to go.
     /// </summary>
     public Refusal? TryTake()
     {
-        if (_hand.Count >= Hand.Spots)
+        if (_restPlace.Card is not null)
         {
             return Refusal.BenchFull;
         }
@@ -42,6 +42,6 @@ public sealed class Stock
             return refusal;
         }
 
-        return _hand.TryPlace(Card.WorkingVga);
+        return _restPlace.TryPlace(Card.WorkingVga);
     }
 }

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace PcShop.Core;
 
@@ -9,8 +8,11 @@ public enum CardOrigin
     /// <summary>The ISA slot.</summary>
     Slot,
 
-    /// <summary>One of the loose-card places on the bench.</summary>
+    /// <summary>The bench's rest place.</summary>
     Rest,
+
+    /// <summary>The parts box.</summary>
+    Box,
 }
 
 /// <summary>Where a card is after it has been let go.</summary>
@@ -19,8 +21,11 @@ public enum CardPlace
     /// <summary>In the ISA slot (seated, its screw out).</summary>
     Slot,
 
-    /// <summary>On one of the loose-card places on the bench.</summary>
+    /// <summary>On the rest place on the bench.</summary>
     Rest,
+
+    /// <summary>In the parts box.</summary>
+    Box,
 
     /// <summary>In the bin: gone from the bench.</summary>
     Bin,
@@ -35,7 +40,10 @@ public enum CardDropTarget
     /// <summary>The bin panel.</summary>
     Bin,
 
-    /// <summary>Anywhere else: the card goes to the bench, on the loose-card place nearest.</summary>
+    /// <summary>The parts box.</summary>
+    Box,
+
+    /// <summary>Anywhere else: a card from the slot or the box goes to the box, and a card from the rest place goes back to it.</summary>
     Elsewhere,
 }
 
@@ -50,33 +58,20 @@ public static class CardDrop
     /// <summary>How near the slot, in metres along the slot's plane, a released card must be to count as over the slot.</summary>
     public const double SlotReachMetres = 0.06;
 
-    /// <summary>The bin wins when the pointer is over it; otherwise the slot when the card is within reach of it; otherwise the rest spot.</summary>
-    public static CardDropTarget Choose(bool overBin, double metresFromSlot)
+    /// <summary>The bin wins when the pointer is over it, then the parts box; otherwise the slot when the card is within reach of it; otherwise elsewhere.</summary>
+    public static CardDropTarget Choose(bool overBin, bool overBox, double metresFromSlot)
     {
         if (overBin)
         {
             return CardDropTarget.Bin;
         }
 
+        if (overBox)
+        {
+            return CardDropTarget.Box;
+        }
+
         return metresFromSlot <= SlotReachMetres ? CardDropTarget.Slot : CardDropTarget.Elsewhere;
-    }
-
-    /// <summary>Which loose-card place a card let go on the bench goes to: the nearest, by <paramref name="metresFromEach"/> (one distance per place).</summary>
-    public static int NearestSpot(IReadOnlyList<double> metresFromEach)
-    {
-        ArgumentNullException.ThrowIfNull(metresFromEach);
-        if (metresFromEach.Count == 0)
-        {
-            throw new ArgumentException("there is no place to be nearest to", nameof(metresFromEach));
-        }
-
-        var nearest = 0;
-        for (var i = 1; i < metresFromEach.Count; i++)
-        {
-            nearest = metresFromEach[i] < metresFromEach[nearest] ? i : nearest;
-        }
-
-        return nearest;
     }
 }
 
@@ -104,19 +99,19 @@ public sealed class CardCarry
     /// <summary>Where the carried card came from.</summary>
     public CardOrigin Origin { get; private set; }
 
-    /// <summary>Which loose-card place the carried card came from, when it came off the bench.</summary>
-    public int FromSpot { get; private set; }
+    /// <summary>Which place in the parts box the carried card came from, when it came out of the box.</summary>
+    public int FromIndex { get; private set; }
 
     /// <summary>
-    /// Lifts the card from the slot or from a loose-card place on the bench. From the slot this is the machine's pull guard: refused with the cover on, the power
+    /// Lifts the card from the slot, the rest place or the parts box. From the slot this is the machine's pull guard: refused with the cover on, the power
     /// on, the slot empty or the screw in. Refused with <see cref="Refusal.PutOtherCardDown"/> when a card is already carried.
     /// </summary>
     /// <param name="from">Where to lift from.</param>
     /// <param name="coverOff">True when the cover is off the case.</param>
-    /// <param name="spot">Which loose-card place to lift from, when lifting from the bench.</param>
+    /// <param name="index">Which part of the box to lift, when lifting from the box (found by position, never by equality).</param>
     /// <returns>Why the lift was refused, or null when the card is now carried.</returns>
-    /// <exception cref="InvalidOperationException">The place holds no card (the game only lifts a card it shows).</exception>
-    public Refusal? TryLift(CardOrigin from, bool coverOff, int spot = 0)
+    /// <exception cref="InvalidOperationException">The place holds no card, or the box part is not a card (the game only lifts a card it shows).</exception>
+    public Refusal? TryLift(CardOrigin from, bool coverOff, int index = 0)
     {
         if (Carried is not null)
         {
@@ -124,37 +119,42 @@ public sealed class CardCarry
         }
 
         Card? card;
-        if (from == CardOrigin.Slot)
+        switch (from)
         {
-            var refusal = _shop.Machine.TryPull(coverOff, out card);
-            if (refusal is not null)
-            {
-                return refusal;
-            }
-        }
-        else
-        {
-            card = _shop.Hand.TryTake(spot) ?? throw new InvalidOperationException("no card rests there on the bench to lift");
+            case CardOrigin.Slot:
+                var refusal = _shop.Machine.TryPull(coverOff, out card);
+                if (refusal is not null)
+                {
+                    return refusal;
+                }
+
+                break;
+            case CardOrigin.Rest:
+                card = _shop.RestPlace.TryTake() ?? throw new InvalidOperationException("no card rests on the bench to lift");
+                break;
+            default:
+                card = _shop.Box.At(index) as Card ?? throw new InvalidOperationException("that part of the box is not a card to lift");
+                _shop.Box.TakeAt(index);
+                break;
         }
 
         Carried = card;
         Origin = from;
-        FromSpot = spot;
+        FromIndex = index;
         Changed?.Invoke();
         return null;
     }
 
     /// <summary>
     /// Lets the carried card go over <paramref name="target"/>. Over the slot it is fitted (refused with the cover on, the power on or the slot
-    /// taken); over the bin it is gone; elsewhere it rests on the bench, on <paramref name="spot"/> or the first free place (refused when
-    /// every place is taken). A refused card goes back to where it came from.
+    /// taken); over the bin it is gone; over the box it goes into the box; elsewhere a card from the slot or the box goes to the box, and a card from the
+    /// rest place goes back to it. A refused card goes back to where it came from.
     /// </summary>
     /// <param name="target">What the card was let go over.</param>
     /// <param name="coverOff">True when the cover is off the case.</param>
-    /// <param name="spot">The loose-card place the card is let go nearest, for a drop on the bench.</param>
     /// <returns>Where the card is now, and the refusal if the drop was refused.</returns>
     /// <exception cref="InvalidOperationException">No card is carried.</exception>
-    public CardDropResult Drop(CardDropTarget target, bool coverOff, int spot = 0)
+    public CardDropResult Drop(CardDropTarget target, bool coverOff)
     {
         var card = Carried ?? throw new InvalidOperationException("no card is being carried");
         Carried = null;
@@ -168,9 +168,11 @@ public sealed class CardCarry
             case CardDropTarget.Bin:
                 result = new CardDropResult(CardPlace.Bin, null);
                 break;
+            case CardDropTarget.Box:
+                result = PutInBox(card);
+                break;
             default:
-                var place = _shop.Hand.TryPlace(card, spot, out _);
-                result = place is null ? new CardDropResult(CardPlace.Rest, null) : GoBack(card, place.Value);
+                result = Origin == CardOrigin.Rest ? BackOnRestPlace(card) : PutInBox(card);
                 break;
         }
 
@@ -178,8 +180,17 @@ public sealed class CardCarry
         return result;
     }
 
-    // A card whose drop was refused returns to where it was lifted from, which is free (it was emptied by the lift),
-    // unless the other place has been taken since: then it rests on the bench if it can, else the slot.
+    private CardDropResult PutInBox(Card card)
+    {
+        _shop.Box.Put(card);
+        return new CardDropResult(CardPlace.Box, null);
+    }
+
+    private CardDropResult BackOnRestPlace(Card card) =>
+        _shop.RestPlace.TryPlace(card) is null ? new CardDropResult(CardPlace.Rest, null) : PutInBox(card);
+
+    // A card whose drop was refused returns to where it was lifted from, which is free (the lift emptied it); if it somehow is not, the box
+    // takes it, as it takes anything.
     private CardDropResult GoBack(Card card, Refusal refusal)
     {
         if (Origin == CardOrigin.Slot && _shop.Machine.Slot.TrySeat(card) is null)
@@ -187,12 +198,12 @@ public sealed class CardCarry
             return new CardDropResult(CardPlace.Slot, refusal);
         }
 
-        if (_shop.Hand.TryPlace(card, FromSpot, out _) is null)
+        if (Origin == CardOrigin.Rest && _shop.RestPlace.TryPlace(card) is null)
         {
             return new CardDropResult(CardPlace.Rest, refusal);
         }
 
-        _shop.Machine.Slot.TrySeat(card);
-        return new CardDropResult(CardPlace.Slot, refusal);
+        _shop.Box.Put(card);
+        return new CardDropResult(CardPlace.Box, refusal);
     }
 }
