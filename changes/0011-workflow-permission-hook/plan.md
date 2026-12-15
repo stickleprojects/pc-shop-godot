@@ -9,6 +9,10 @@ Approved: Kieron, 2026-12-15
 
 The first plan was a PreToolUse hook that read every shell command. It was dropped on 15 Dec 2026 for a GitHub setting that does the same job at the push. Intent: `changes/0011-workflow-permission-hook/intent.md`.
 
+## Approach
+
+GitHub enforces the rule through the App's permissions, and `CLAUDE.md` and the README explain it. No code, hook or workflow is added.
+
 ## Steps
 
 1. Kieron sets the App's Workflows permission to "No access". Done 15 Dec 2026.
@@ -18,9 +22,13 @@ The first plan was a PreToolUse hook that read every shell command. It was dropp
 
 ## Verification
 
+- **Definition of done:** Docs only.
 - **The permission:** `gh api /apps/pc-shop-dos-claude --jq .permissions`, run as the App, shows no `workflows` key and `"actions":"read"`. Checked 15 Dec 2026.
 - **Merging main:** on a scratch branch with no PR, push a commit older than the last workflow change on `main`, merge `main` and push again. Record whether GitHub accepts it, then delete the branch. A branch push without a PR starts no workflow here. Result, 15 Dec 2026: accepted, with a token issued after the permission was removed, and no workflow ran.
-- **Not tested:** that GitHub rejects a real workflow change from the App. If the setting were wrong, the test itself would run an unapproved workflow.
+
+## Descopes
+
+- Descope: no test that GitHub rejects a real workflow change from the App, because if the setting were wrong the test itself would run an unapproved workflow. Approved: Kieron, 2026-12-15.
 
 ## Risks
 
