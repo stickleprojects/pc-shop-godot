@@ -76,7 +76,7 @@ None.
 
 ### M4. The whole loop and close (R11)
 
-- **Status:** todo
+- **Status:** in progress (tests written; the end runs are in the notes)
 - **Goal:** the full loop played with mouse events only, every guard's message checked, and the change closed.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC22, AC23, AC23b, AC25, the Coverage row, the All row
@@ -109,3 +109,4 @@ None.
 - 15 Dec 2026: M1 built (`build/0008-tools-and-parts-box-m1`): `ThingKind` declares each part's tool set, `ToolUse` only looks it up, guarded by scope_test.sh probes (with planted faults in run.sh).
 - 15 Dec 2026: M2 built (parts box model, models-check); see its notes.
 - 15 Dec 2026: M3 built (`build/0008-tools-and-parts-box-m3`): the box in play, one rest place, `Hand` renamed `RestPlace`; see its notes.
+- 15 Dec 2026: M4 built (`build/0008-tools-and-parts-box`): `FullLoopTest` through the parts box, a tool-in-hand guard test for a boxed card, scope_test.sh checks the beep timings; change set to done.
