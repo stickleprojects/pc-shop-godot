@@ -6,15 +6,18 @@
 - **Coverage:** `make coverage` (core and analyzer suites: 90% lines, 80% branches each). `src/Game` has no line coverage (plan Descope, approved by Kieron, 2026-12-15).
 - **First demo:** after M2: the case's power LED and the monitor's lamp change colour with the machine's state in the running game.
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 2026-12-15
 
 ## Questions before approval
 
-1. **Done when and `make check`.** This repo has no `make local-check`; its full check is `make check` (lint, tests, frames, audio, validate), which is heavy. Each milestone's Done when is therefore `make lint`, `make coverage` and the in-engine/frame/audio suites that milestone touches, run through `heavy`, as the plan's *Test runs* paragraph says. Full `make check` is run once, in M4, only if Kieron agrees (plan AC18). Recommendation: as written. Alternative: full `make check` every milestone (slow, and it competes for the shared laptop's CPU).
-2. **Test approval per run.** CLAUDE.md requires telling Kieron which tests run and getting his OK before each heavy run or push. Workers cannot ask. Recommendation: approving this build plan also approves, for each milestone, running exactly the suites in its Done when through `heavy`; a worker that needs more returns `BLOCKED`. Alternative: each worker returns `BLOCKED` before every heavy run.
+None.
 
 ## Milestones
+
+Checks and test approval (Kieron approved both with this plan, 2026-12-15):
+- The repo has no `make local-check`. Each milestone runs the checks in its own Done when; the full `make check` runs once, in M4.
+- That approval covers running exactly the suites in each milestone's Done when, heavy ones through `heavy`. A worker that needs any other heavy run returns `BLOCKED`.
 
 ### M1. Core state and signs
 
@@ -69,7 +72,7 @@
   - `make lint` and `make coverage`
   - `heavy make test-game FILTER=FullyQualifiedName~FullLoopTest`
   - `make validate`
-  - full `heavy make check`, if Kieron agrees (otherwise CI's required checks)
+  - full `heavy make check`, once
   - `sdlc-verifier` on `changes/0012-power-state-visible`, then the PR
 - **Notes:** `make sync-changes CHANGE=0012-power-state-visible STATUS=done FIX=1`; roadmap row to done. Human checks (listen to the whirr; look at the LED and lamp) go in the PR's "To check by hand".
 
@@ -84,3 +87,4 @@ None.
 ## Session log
 
 - 2026-12-15: build plan drafted (orchestrator).
+- 2026-12-15: build plan approved by Kieron, with both recommendations.
