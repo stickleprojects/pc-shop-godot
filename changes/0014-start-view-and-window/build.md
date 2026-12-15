@@ -95,6 +95,7 @@ None.
 ## Deviations from the plan
 
 - M1 to M5 run lint, coverage and the suites they touch, not `make local-check`, which here is the whole `make check`. This follows plan.md (Verification, *While building*); the draft said otherwise by mistake, corrected just after approval. Engineer decides: no.
+- Extra, not in the plan: `tools/fetch_godot.sh` copies the main checkout's verified Godot into a new worktree instead of downloading it. Kieron asked for it in this worktree, 2026-12-15 ("just do the fix", "in this worktree"). Engineer decides: no.
 
 ## Flaky tests
 
