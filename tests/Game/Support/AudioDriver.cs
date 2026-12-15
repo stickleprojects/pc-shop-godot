@@ -8,7 +8,9 @@ namespace PcShop.Tests;
 /// <summary>
 /// Run by <c>make audio</c> (tools/tests/audio_test.sh) in its own Godot process with the real PulseAudio driver, never by a suite:
 /// plays the fixed test sequence (tests/Game/Fixtures/audio_sequence.json: a beep code, then the click) through <see cref="SoundPlayer"/>
-/// and quits. It has no bench, job or power-on. With the user argument <c>--silent</c> it plays nothing, for the self-test. It refuses
+/// and quits. Each step waits on the audio, not only the game's clock (0010-flaky-tone-check): the lead counts only while the sound
+/// server is taking the game's audio, and each sound's quiet starts when the player reports it has finished, so a sound the server
+/// starts late is still played whole, with its quiet after it, before the next one. It has no bench, job or power-on. With the user argument <c>--silent</c> it plays nothing, for the self-test. It refuses
 /// to run unless <c>PULSE_SERVER</c> names a private socket and the driver really is PulseAudio, so it cannot reach the default sink.
 /// </summary>
 public partial class AudioDriver : Node
@@ -23,8 +25,12 @@ public partial class AudioDriver : Node
     private const int WrongSetupExitCode = 3;
     private const int BadSequenceExitCode = 4;
 
-    // Chosen, not derived: quiet kept after each sound, so the recording ends after the last of it has been played out.
+    // Chosen, not derived: quiet kept after each sound has finished, so the recording ends after the last of it has been played out.
     private const double TailSeconds = 0.5;
+
+    // Chosen, not derived: a mix this overdue means the sound server has stopped taking the game's audio (at start-up it was
+    // over a second, 0010-flaky-tone-check); a mix on time is at most a few milliseconds late.
+    private const double StalledMixSeconds = 0.1;
 
     private enum Step
     {
@@ -41,6 +47,7 @@ public partial class AudioDriver : Node
     private Step _step = Step.Lead;
     private double _waitSeconds;
     private AudioStreamWav? _beep;
+    private bool _playing;
 
     /// <summary>Checks the setup is the private server's, reads the sequence and sets the sound player up.</summary>
     public override void _Ready()
@@ -71,15 +78,23 @@ public partial class AudioDriver : Node
         _sound = new SoundPlayer { Name = "SoundPlayer" };
         AddChild(_sound);
         _sound.Setup(_data, null);
+        _sound.Player.Finished += OnSoundFinished;
         _beep = SoundPlayer.RenderBeep(_sequence.Pattern, _sequence.Timings);
         _waitSeconds = _sequence.LeadSeconds;
     }
 
-    /// <summary>Plays the sequence a step at a time on the game's clock, then quits.</summary>
+    /// <summary>Plays the sequence a step at a time, each after the last sound has finished and its quiet has passed, then quits.</summary>
     public override void _Process(double delta)
     {
-        if (_sequence is null || _step == Step.Done)
+        if (_sequence is null || _step == Step.Done || _playing)
         {
+            return;
+        }
+
+        if (_step == Step.Lead && AudioServer.GetTimeToNextMix() < -StalledMixSeconds)
+        {
+            // The sound server is not taking the game's audio yet: the lead starts again once it is.
+            _waitSeconds = _sequence.LeadSeconds;
             return;
         }
 
@@ -96,6 +111,7 @@ public partial class AudioDriver : Node
                 _waitSeconds = _beep!.GetLength() + TailSeconds;
                 if (!_silent)
                 {
+                    _playing = true;
                     _sound!.Play(_data!.CueFor(_sequence.BeepSound), _beep);
                 }
 
@@ -106,6 +122,7 @@ public partial class AudioDriver : Node
                 _waitSeconds = click.GetLength() + TailSeconds;
                 if (!_silent)
                 {
+                    _playing = true;
                     _sound!.PlayClick();
                 }
 
@@ -115,6 +132,14 @@ public partial class AudioDriver : Node
                 GetTree().Quit();
                 break;
         }
+    }
+
+    // The player has played the sound out: its quiet starts now, and lasts until what the game has handed the sound server has been
+    // heard too (the server's latency), so the recording holds all of it.
+    private void OnSoundFinished()
+    {
+        _playing = false;
+        _waitSeconds = TailSeconds + AudioServer.GetOutputLatency();
     }
 
     private void Refuse(string why, int exitCode)
