@@ -21,6 +21,8 @@ public partial class PartPicker : Node
     private const float Scale = 1000f;
 
     // Metres added round a mesh's box for the early-out, so a ray grazing a thin part is not lost.
+    private const string BinLabel = "Bin";
+
     private const float BoxMargin = 0.002f;
 
     // The face table lists every triangle's three corners one after the other.
@@ -167,7 +169,18 @@ public partial class PartPicker : Node
                 label = pinnedLabel;
                 break;
             default:
+                if (free && _hud.Bin.Contains(pointer))
+                {
+                    HoverBin(pointer);
+                    return;
+                }
+
                 part = PickAt(pointer, out label);
+                if (part is not null && !Hovers(part))
+                {
+                    part = null;
+                }
+
                 break;
         }
 
@@ -182,10 +195,48 @@ public partial class PartPicker : Node
             Highlight(part);
         }
 
+        _hud.Bin.Highlighted = false;
+
         HoveredPart = part;
         HoveredLabel = label;
         _outlines.SetHighlight(part);
         _hud.ShowLabel(label, pointer);
+    }
+
+    // The tool in hand decides what is outlined and named: only what it works on, and is ready for (an empty hole only when a screw can go in).
+    private bool Hovers(Node3D part)
+    {
+        var kind = Things.KindOf(part);
+        return ToolUse.Hovers(_hud!.Toolbar.State.Selected, kind, IsReady(part, kind));
+    }
+
+    private bool IsReady(Node part, ThingKind kind)
+    {
+        if (kind != ThingKind.ScrewHole)
+        {
+            return true;
+        }
+
+        var hole = ScrewView.OfHole(part);
+        return hole is not null
+            && ScrewdriverState.Classify(ScrewTarget.Hole, hole.State.IsOut, hole.IsDropping, _hud!.Tray.Tray.Count) == PressAction.Refit;
+    }
+
+    // The bin is a panel, not a part: with a tool that works on it, its border is drawn in the outline colour and its name shown.
+    private void HoverBin(Vector2 pointer)
+    {
+        if (!ToolUse.Hovers(_hud!.Toolbar.State.Selected, ThingKind.Bin, ready: true))
+        {
+            Clear();
+            return;
+        }
+
+        Unhighlight();
+        HoveredPart = null;
+        _outlines!.SetHighlight(null);
+        HoveredLabel = BinLabel;
+        _hud.Bin.Highlighted = true;
+        _hud.ShowLabel(BinLabel, pointer);
     }
 
     // Every mesh the picker can hit: those on the turntable and those put down on the stage (the cover in the background).
@@ -356,6 +407,7 @@ public partial class PartPicker : Node
 
     private void Clear()
     {
+        _hud!.Bin.Highlighted = false;
         if (HoveredPart is null && !_hud!.LabelVisible)
         {
             return;

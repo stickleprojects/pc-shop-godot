@@ -4,7 +4,7 @@ using PcShop.Core;
 namespace PcShop.Game;
 
 /// <summary>
-/// The power switch (R4): a left click on the red rocker with no tool in hand toggles the machine's power, cover on or off. Switching on
+/// The power switch (R4): a left click on the red rocker, with any tool in hand, toggles the machine's power, cover on or off. Switching on
 /// sounds POST's beep code and, when the machine boots, starts the monitor; switching off blanks it.
 /// </summary>
 public partial class PowerSwitch : Node
@@ -35,22 +35,25 @@ public partial class PowerSwitch : Node
             return;
         }
 
-        if (_hud.Toolbar.State.Selected != Tool.Hand || GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
+        var tool = _hud.Toolbar.State.Selected;
+        if (!ToolUse.Acts(tool, ThingKind.PowerSwitch) || GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
         {
             return;
         }
 
-        if (_picker.PickAt(button.Position, out _) is { } part && part.Name == PartName)
+        if (_picker.PickAt(button.Position, out _) is { } part && Things.KindOf(part) == ThingKind.PowerSwitch)
         {
             GetViewport().SetInputAsHandled();
-            Toggle();
+            Show(_machine!.PressSwitch(tool));
         }
     }
 
     /// <summary>Switches the power the way a click on the rocker does.</summary>
-    public void Toggle()
+    public void Toggle() => Show(_machine!.TogglePower());
+
+    private void Show(PostResult? switched)
     {
-        if (_machine!.TogglePower() is not { } result)
+        if (switched is not { } result)
         {
             _monitor!.Blank();
             return;

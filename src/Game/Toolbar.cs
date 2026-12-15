@@ -21,6 +21,7 @@ public partial class Toolbar : PanelContainer
 
     private Button? _screwdriver;
     private Button? _hand;
+    private Vector2? _rightPressAt;
 
     /// <summary>Which tool is in hand.</summary>
     public ToolState State { get; } = new();
@@ -40,17 +41,45 @@ public partial class Toolbar : PanelContainer
     public override void _Ready()
     {
         ScrewdriverButton.Toggled += pressed => State.Select(pressed ? Tool.Screwdriver : Tool.Hand);
-        HandButton.Pressed += () =>
-        {
-            State.Select(Tool.Hand);
-            ShowSelected();
-        };
+        HandButton.Pressed += PutToolDown;
         State.Changed += tool =>
         {
             ShowSelected();
             ApplyCursor(tool);
         };
         ShowSelected();
+    }
+
+    /// <summary>
+    /// Puts the tool in hand back (the hand button, and a right-click anywhere). A right-click is a press and a release of the right button that
+    /// moves no more than <see cref="PointerClick.WobblePixels"/>; it is never handled here, so the camera's zoom still sees both events, and no
+    /// key is read (Esc stays the pause menu's).
+    /// </summary>
+    public void PutToolDown()
+    {
+        State.PutToolDown();
+        ShowSelected();
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right } button)
+        {
+            return;
+        }
+
+        if (button.Pressed)
+        {
+            _rightPressAt = button.Position;
+            return;
+        }
+
+        var pressAt = _rightPressAt;
+        _rightPressAt = null;
+        if (pressAt is { } from && PointerClick.IsClick(from, button.Position) && !GetTree().Paused)
+        {
+            PutToolDown();
+        }
     }
 
     public override void _ExitTree()
