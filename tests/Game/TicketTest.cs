@@ -26,7 +26,7 @@ public class TicketTest
     [TestCase]
     public void The_ticket_shows_the_customer_the_machine_the_complaint_and_the_pay_from_the_data()
     {
-        var runner = ISceneRunner.Load(GameScene);
+        using var runner = SceneRunners.Load(GameScene);
         var data = ShopLoader.Load();
         var ticket = HudOf(runner).Ticket;
         AssertThat(ticket.Customer.Text).IsEqual(data.Customer);
@@ -36,13 +36,12 @@ public class TicketTest
         AssertThat(ticket.Pay.Text).Contains(Wallet.Pounds(data.Pay));
         AssertThat(ticket.State.Text).IsEqual(ShopText.StateLine(JobState.Offered));
         AssertThat(ticket.Accept.Visible).IsTrue();
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task Before_accepting_no_machine_is_on_the_bench_and_nothing_of_it_can_be_picked()
     {
-        var runner = ISceneRunner.Load(GameScene);
+        using var runner = SceneRunners.Load(GameScene);
         var bench = BenchOf(runner);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(bench.Turntable.IsVisibleInTree()).IsFalse();
@@ -55,7 +54,6 @@ public class TicketTest
             AssertThat(PickerOf(runner).PickAt(camera.UnprojectPosition(centre), out _)).IsNull();
         }
 
-        runner.Dispose();
     }
 
     [TestCase]
@@ -68,7 +66,7 @@ public class TicketTest
     [TestCase]
     public async Task Accepting_the_ticket_puts_the_machine_and_the_monitor_on_the_bench()
     {
-        var runner = ISceneRunner.Load(GameScene);
+        using var runner = SceneRunners.Load(GameScene);
         var bench = BenchOf(runner);
         var ticket = HudOf(runner).Ticket;
         await Click(runner, ticket.Accept);
@@ -80,17 +78,15 @@ public class TicketTest
         AssertThat(bench.Monitor.IsVisibleInTree()).IsTrue();
         AssertThat(PointOn(runner, bench.CaseBody) is not null).OverrideFailureMessage("no part of the case can be picked after accepting").IsTrue();
         AssertThat(PointOn(runner, bench.Monitor) is not null).OverrideFailureMessage("the monitor cannot be picked after accepting").IsTrue();
-        runner.Dispose();
     }
 
     [TestCase]
     public void The_ticket_offers_the_one_job()
     {
-        var runner = ISceneRunner.Load(GameScene);
+        using var runner = SceneRunners.Load(GameScene);
         var ticket = HudOf(runner).Ticket;
         AssertThat(Nodes.FindAll<Button>(ticket, "*").Count).IsEqual(TicketButtons);
         AssertThat(ticket.HandBack.Visible).IsFalse();
         AssertThat(Nodes.FindAll<PanelContainer>(HudOf(runner), "Ticket").Count).IsEqual(1);
-        runner.Dispose();
     }
 }

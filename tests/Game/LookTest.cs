@@ -38,7 +38,7 @@ public class LookTest
     [TestCase]
     public void The_window_cannot_be_made_smaller_than_the_lowest_multiple_of_the_frame()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var lowest = TestFrames.Size * LookSettings.MinimumScale;
         AssertThat(runner.Scene().GetWindow().MinSize).IsEqual(lowest);
         AssertThat(RetroLook.MinimumWindowSize()).IsEqual(lowest);
@@ -53,7 +53,7 @@ public class LookTest
     [TestCase]
     public void Both_colour_modes_are_available_by_one_setting()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var look = LookOf(runner);
         var original = (string)ProjectSettings.GetSetting(LookSettings.ModeSetting);
         try
@@ -83,14 +83,14 @@ public class LookTest
     [TestCase]
     public void The_post_process_layer_is_above_the_pause_menu()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         AssertThat(LookOf(runner).Layer).IsGreater(Nodes.Find<CanvasLayer>(runner, "PauseMenu").Layer);
     }
 
     [TestCase]
     public void One_key_light_casts_shadows_and_one_fill_light_does_not()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var lights = Nodes.FindAll<Light3D>(runner.Scene(), "*");
         AssertThat(lights.Count).IsEqual(LightsInScene);
         AssertThat(lights.Count(l => l.ShadowEnabled)).IsEqual(1);
@@ -101,7 +101,7 @@ public class LookTest
     [TestCase]
     public void The_camera_carries_the_full_screen_outline_pass()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var quad = OutlinesOf(runner).Quad;
         AssertThat(quad).IsNotNull();
         AssertThat(quad!.GetParent()).IsEqual(CameraOf(runner));
@@ -111,7 +111,7 @@ public class LookTest
     [TestCase]
     public async Task Outlines_are_off_during_a_drag_and_back_after_it()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var outlines = OutlinesOf(runner);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(outlines.Visible).IsTrue();
@@ -134,7 +134,7 @@ public class LookTest
     [TestCase]
     public void The_parts_the_look_checks_carry_a_texture()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         foreach (var name in new[] { "front_vents", "slot_covers", "psu_sticker" })
         {
@@ -148,7 +148,7 @@ public class LookTest
     [TestCase]
     public void The_textured_parts_map_their_texture_over_the_face_not_to_one_texel()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var parts = new List<MeshInstance3D>
         {

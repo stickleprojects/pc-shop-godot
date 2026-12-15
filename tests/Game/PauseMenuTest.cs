@@ -22,7 +22,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task Esc_opens_the_menu_with_Resume_and_Quit_and_pauses()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -48,7 +48,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task A_second_Esc_closes_the_menu_and_unpauses()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -70,7 +70,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task Resume_closes_the_menu_and_unpauses()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -90,7 +90,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task Quit_asks_the_tree_to_quit()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -111,7 +111,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task While_the_menu_is_open_the_camera_ignores_the_mouse()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var tree = runner.Scene().GetTree();
         try
         {

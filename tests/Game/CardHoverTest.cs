@@ -27,7 +27,7 @@ public class CardHoverTest
     [TestCase]
     public async Task Hovering_the_card_outlines_its_board_and_its_bracket_and_not_the_space_beside_the_board()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         var at = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
@@ -45,13 +45,12 @@ public class CardHoverTest
         var boardAt = ((MeshInstance3D)body).GetAabb().GetCenter();
         var beside = body.ToGlobal(new Vector3(bracketAt.X, boardAt.Y, boardAt.Z));
         AssertThat(outlines.Claims(beside)).OverrideFailureMessage("the highlight claims the space beside the board, where the panel's and the motherboard's edges lie").IsFalse();
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task Hovering_the_card_tints_its_meshes_but_not_the_screw_in_its_bracket()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         var at = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
@@ -76,6 +75,5 @@ public class CardHoverTest
             AssertThat(mesh.MaterialOverlay).OverrideFailureMessage("the screw is tinted with the card").IsNull();
         }
 
-        runner.Dispose();
     }
 }
