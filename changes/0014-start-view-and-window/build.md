@@ -110,3 +110,4 @@ None.
 - 2026-12-15: M4 done: Bench and CameraRig start wide and move in on Accept; AcceptJob helpers; StartViewTests, StartViewTest and the changed suites.
 - 2026-12-15: M5 done: PARTS lettering on the parts box.
 - 2026-12-15: M6 docs: README, CLAUDE.md, roadmap row and change.toml updated.
+- 2026-12-15, 22:58: paused at Kieron's request (tokens). M6's docs are done. The one full `make check` runs unattended from `~/.local/state/pc-shop-0014/overnight-check.sh`; read `result.txt` there first (full output in `check.log`). Next: fix anything that failed, drop README's misleading "(the same trip as at the start, unless you have zoomed)" in the cover paragraph, record counts and coverage, run `sdlc-verifier`, open the PR. `make fps` is on hold: Kieron, "hold off until another day".
