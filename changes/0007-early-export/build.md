@@ -83,7 +83,7 @@ None.
 
 ### M5. Verify in Actions
 
-- **Status:** todo
+- **Status:** in progress
 - **Goal:** the workflow proven in Actions, from `build/0007-early-export` after M4 has merged: a dry run on this branch (all green, both zips each holding `RELEASE-NOTES.txt`, publish skipped), then a run on a throwaway branch whose `run/main_scene` points at a missing scene (smoke fails, publish doesn't run, no tag, no Release). The change is marked done in this PR.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC2, AC3, AC9, AC10, AC11, AC15 to AC17 (the CI runs, complete); AC18 and AC19 (the same text in the zips' RELEASE-NOTES.txt)
@@ -98,6 +98,8 @@ None.
 ## Deviations from the plan
 
 - Faster lint: `make lint` uses the whitespace-only `dotnet format` check (19.1 s to 3.0 s, measured on an idle laptop), and using order is no longer required. Kieron, 15 Dec 2026: 'Include it in M2', then 'whitespace only and drop the need to sort usings'. Engineer decides: no.
+- M5, the M4 review's nit (Kieron, 15 Dec 2026: 'in M5'): `pr_titles.sh` used to start at the newest tag reachable from HEAD while `release.yml` bumped the highest tag in the repo, so a higher tag on another branch got a bump level and notes from a different range. Now `pr_titles.sh` lists the merges in HEAD's history that no `v<major>.<minor>.<patch>` tag contains, on any branch, so the range and the bump base agree (plan.md still says "newest tag reachable"; the rule that the last version is the highest tag stays). The fixture case `pt_tag_on_another_branch` is rewritten: it failed before the fix, because an already-released PR gave 0.6.0 where 0.5.1 is right. Engineer decides: no.
+- M5, CLAUDE.md's `make lint` row now describes the whitespace-only check as the Makefile runs it (coordinator's request, Kieron, 15 Dec 2026).
 
 ## Flaky tests
 
