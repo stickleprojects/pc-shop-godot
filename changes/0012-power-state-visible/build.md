@@ -94,4 +94,4 @@ None.
 - 2026-12-15: M1 done (b64e187).
 - 2026-12-15: M2 done (00a2e40). LEDs 14 x 10 mm, monitor light 16 x 10 mm; in the 640x480 start view the LED is 11 x 8 px and the lamp 10 x 7 px, contrast 6.39:1.
 - 2026-12-15: M3 built, pushed; coverage and the 20-run audio check wait on the cpu-quiet marker.
-- 2026-12-15: human checks (plan, Descopes) done by Kieron in the running game with the fan at RMS 1500: asked to check the fan's volume, Esc stopping it and bringing it back, and the power LED with the cover on and off, he answered "all good". M4 lists both in the PR as done.
+- 2026-12-15: human checks (plan, Descopes) by Kieron in the running game with the fan at RMS 1500, answered "all good": the fan's volume, Esc, and the lights with the cover on. Still to do: the power LED and monitor light with the cover off ("i didnt check with the cover off"). M4 lists that one in the PR's To check by hand.
