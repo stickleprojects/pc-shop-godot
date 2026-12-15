@@ -1,0 +1,4 @@
+number = "0009"
+slug = "0009-test-orphan-nodes"
+title = "The in-engine tests leave their scenes behind as orphan nodes"
+status = "open"
