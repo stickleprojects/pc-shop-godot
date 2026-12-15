@@ -38,6 +38,14 @@ presets() {
   git -C "$root" check-ignore -q build/linux/PcShop.x86_64 || { echo "build/ is not git-ignored"; return 1; }
 }
 
+# 0013: Windows draws through Direct3D 11 (ANGLE), and no other platform's driver is set.
+windows_draws_through_direct3d() {
+  local rendering
+  rendering="$(sed -n '/^\[rendering\]$/,/^\[/p' "$root/project.godot")"
+  grep -qx 'gl_compatibility/driver.windows="opengl3_angle"' <<<"$rendering" || { echo "the Windows driver is not opengl3_angle"; return 1; }
+  ! grep -E '^gl_compatibility/driver(\.linuxbsd)?=' <<<"$rendering" || { echo "a driver is set beyond Windows"; return 1; }
+}
+
 ready_line_matches_main() {
   local expected
   expected="$(sed -n "s/^ready='\(.*\)'\$/\1/p" "$rel/smoke.sh")"
@@ -102,6 +110,20 @@ smoke_passes_audio_dummy() {
   g="$(fake_game audio 'case "$ARGS" in *"--audio-driver Dummy"*) ;; *) echo "no dummy audio" >&2; exit 5 ;; esac
 echo "PcShop: main scene ready" >"$LOG"; exit 0')"
   smoke "$g" >/dev/null 2>&1 || { echo "the game was not started with --audio-driver Dummy"; return 1; }
+}
+
+# 0013: the smoke test of a Windows build (a .exe) passes only when the game drew through Direct3D 11.
+opengl_log='echo "OpenGL API 4.1 (Core Profile) Mesa 24.0.2 - Compatibility - Using Device: Mesa - SVGA3D" >"$LOG"'
+direct3d_log='echo "OpenGL API OpenGL ES 3.0 (ANGLE 2.1.1) - Compatibility - Using Device: Google Inc. - ANGLE (VirtualBox Graphics Adapter (WDDM) Direct3D11 vs_5_0 ps_5_0)" >"$LOG"'
+ready_log='echo "PcShop: main scene ready" >>"$LOG"; exit 0'
+smoke_windows_needs_direct3d() { smoke_must_fail opengl.exe "$opengl_log; $ready_log" "Direct3D 11"; }
+smoke_windows_direct3d_passes() {
+  local out
+  out="$(smoke "$(fake_game direct3d.exe "$direct3d_log; $ready_log")" 2>&1)" || { echo "failed: $out"; return 1; }
+}
+smoke_linux_opengl_passes() {
+  local out
+  out="$(smoke "$(fake_game opengl.x86_64 "$opengl_log; $ready_log")" 2>&1)" || { echo "failed: $out"; return 1; }
 }
 
 # The hide tests run with a PATH of their own: the fixture's bin and a folder of links to the few tools the script needs.
@@ -271,8 +293,9 @@ zip_wrong_os() { # a Linux zip is not a Windows zip
   return 0
 }
 
-for c in presets ready_line_matches_main smoke_ready smoke_ready_on_stdout smoke_engine_error smoke_script_error smoke_unhandled \
+for c in presets windows_draws_through_direct3d ready_line_matches_main smoke_ready smoke_ready_on_stdout smoke_engine_error smoke_script_error smoke_unhandled \
   smoke_early_exit smoke_crash_no_log smoke_never_ready smoke_missing_exe smoke_sees_no_dotnet smoke_passes_audio_dummy \
+  smoke_windows_needs_direct3d smoke_windows_direct3d_passes smoke_linux_opengl_passes \
   hide_moves_folder_and_shim hide_shim_outside_the_folder hide_fails_when_it_cannot_move hide_nothing_to_hide \
   package_contents package_refuses_bad_input zip_no_runtime zip_test_files zip_no_console zip_no_pck zip_lacks_text zip_lacks_a_run_step zip_wrong_os; do
   run_case "$c"
