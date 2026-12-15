@@ -204,6 +204,14 @@ The run has five jobs:
 
 Each zip (`pc-shop-<version>-windows-x86_64.zip`, `pc-shop-<version>-linux-x86_64.zip`) holds the game with its own .NET runtime, `CREDITS.txt`, `NOTICES.txt` (Godot's and .NET's licences), `HOW-TO-RUN.txt` and `RELEASE-NOTES.txt`. The Windows build is unsigned, so Windows SmartScreen warns once: "More info", then "Run anyway". Every action in the workflow is pinned by its full commit SHA, only the publish job can write to the repo, and it uses only `GITHUB_TOKEN`.
 
+## Workflow permissions
+
+Claude works on GitHub as an App, `pc-shop-dos-claude`, which can't add, change, delete, start or re-run a GitHub Actions workflow: it has no Workflows permission, and its Actions permission is read-only. GitHub runs a workflow from the pushed commit itself, so one that never reaches `main` would still run; this stops it at the push.
+
+When a workflow has to change, Claude prepares the commit if Kieron asks for it, and Kieron pushes the branch with his own login. That includes framework updates that change the `sdlc-*.yml` workflows. Kieron also starts workflows himself, such as Release.
+
+The setting is in the [App's permissions](https://github.com/settings/apps/pc-shop-dos-claude/permissions). It covers only sessions that act as the App.
+
 ## Repository layout
 
 ```

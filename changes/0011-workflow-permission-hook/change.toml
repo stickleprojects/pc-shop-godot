@@ -1,0 +1,4 @@
+number = "0011"
+slug = "0011-workflow-permission-hook"
+title = "Agents can't change or run a workflow"
+status = "in-progress"
