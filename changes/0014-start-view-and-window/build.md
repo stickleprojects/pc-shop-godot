@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage`, run once, by `make check` in M6; Core suite and analyzer suite: 90% lines, 80% branches each. `src/Game` has no line coverage (descope approved in plan.md).
 - **First demo:** after M1: resize the window to any size and the 640×480 picture fills it, 4:3, crisp, with black bars where needed
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#78)
 - **Approved:** Kieron Wray, 2026-12-15
 
 ## Questions before approval
@@ -82,7 +82,7 @@ None.
 
 ### M6. Docs, full check and PR
 
-- **Status:** in progress (docs, full check, lettering and verifier done; the PR is next). AC21's `make fps` part and AC22's hand checks are waiting for Kieron, not done.
+- **Status:** in progress (PR open, #78). AC21's `make fps` part and AC22's hand checks are waiting for Kieron, not done.
 - **Goal:** README and roadmap updated, everything green, verifier run, PR open.
 - **Plan steps:** 6
 - **Acceptance criteria:** AC20 (README), AC21 (`make fps`, with Kieron's word), AC22 (human checks listed in the PR), AC23
