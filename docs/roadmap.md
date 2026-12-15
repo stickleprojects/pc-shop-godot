@@ -19,7 +19,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Coding standards, enforced by analyzers and the Claude review, with the existing code brought up to them, as finishing work ([adjustment 0004](roadmap/adjustments/0004-coding-standards.md)).
 
 **Exit criteria**
-- [ ] The scene renders at 640×480 and scales to the window by whole multiples with nearest-neighbour filtering.
+- [ ] The scene renders at 640×480 and scales to fill the window with nearest-neighbour filtering ([adjustment 0010](roadmap/adjustments/0010-start-view-and-window.md)).
 - [ ] Left-drag turns the case and raises or lowers the eye within the limits set on the case's model. The wheel, `+`/`-` and right-drag zoom.
 - [ ] The part under the pointer is highlighted and named.
 - [ ] With the screwdriver, holding on a screw for about 1 s undoes it into the tray, and progress is kept if the button is let go early.
@@ -50,6 +50,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - A playtest build: the game exported for Windows and Linux, published as zips on a GitHub Release, which needs nothing installed ([adjustment 0006](roadmap/adjustments/0006-early-export.md)).
 - Polish from the first playtest: a right-click puts the tool down, hover highlights only what the selected tool can use, the power switch works with any tool, and an open parts box holds removed parts ([adjustment 0007](roadmap/adjustments/0007-tools-and-parts-box.md)).
 - The power state can be seen and heard: a power LED on the case, a fan that whirrs while the power is on, and a monitor light that is amber without a picture and green with one ([adjustment 0009](roadmap/adjustments/0009-power-state-visible.md)).
+- The window opens at a size that fits the screen and the picture fills it at any size down to 640×480. The game starts zoomed out with the whole, lettered parts box in view, and zooms in when the machine lands on the bench ([adjustment 0010](roadmap/adjustments/0010-start-view-and-window.md)).
 - Process tooling: Claude's GitHub App can't change or run a GitHub Actions workflow ([adjustment 0008](roadmap/adjustments/0008-workflow-permission-hook.md)).
 
 **Exit criteria**
@@ -67,6 +68,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0007-early-export](../changes/0007-early-export/) | Early desktop export: Windows and Linux zips on a GitHub Release, for playtesting | ✅ done |
 | [0012-power-state-visible](../changes/0012-power-state-visible/) | See and hear that the power is on: a case LED, a fan and a monitor light | ✅ done |
 | [0011-workflow-permission-hook](../changes/0011-workflow-permission-hook/) | Agents can't change or run a workflow | ✅ done |
+| [0014-start-view-and-window](../changes/0014-start-view-and-window/) | Fit the window to the screen, and start zoomed out on the labelled parts box | planned |
 
 ## M3: Inside the machine · `draft`
 
