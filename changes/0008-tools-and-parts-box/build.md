@@ -24,7 +24,7 @@ None.
 
 ### M1. Tools (R1 to R5)
 
-- **Status:** todo
+- **Status:** done (0dc6e11, 15 Dec 2026, Core 557 + analyzer 77 xUnit, 199 in-engine, 33 frames; make coverage passes, Core above its floor)
 - **Goal:** one rule for what a tool works on (`ToolUse`), the hover that follows the tool, right-click to put the tool down, and the power switch answering every tool.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC7b, AC7c, AC8, AC9, AC10, AC11, AC12, AC23 (partial: `ToolInHand`, `HandForCover`, `CoverMustBeOff`), AC25 (this milestone's `make check`)
@@ -97,3 +97,4 @@ None.
 
 - 15 Dec 2026: drafted the build plan (4 milestones).
 - 15 Dec 2026: Kieron approved the build plan, with the per-part tool rule (Deviations).
+- 15 Dec 2026: M1 built (`build/0008-tools-and-parts-box-m1`): `ThingKind` declares each part's tool set, `ToolUse` only looks it up, guarded by scope_test.sh probes (with planted faults in run.sh).
