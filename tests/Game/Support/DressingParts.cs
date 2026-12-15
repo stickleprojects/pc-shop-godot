@@ -9,11 +9,10 @@ namespace PcShop.Tests;
 /// </summary>
 internal static class DressingParts
 {
-    /// <summary>One dressing part: its node's name in the scene, the name the game shows, and whether the cover must be off and the card out to see it.</summary>
+    /// <summary>One dressing part: its node's name in the scene and the name the game shows.</summary>
     /// <param name="Node">The node's name in the scene.</param>
     /// <param name="Label">The name the model gives it, which the hover shows.</param>
-    /// <param name="Inside">True when the part is inside the case, seen only with the cover off and the slot empty.</param>
-    internal sealed record Part(string Node, string Label, bool Inside = false);
+    internal sealed record Part(string Node, string Label);
 
     /// <summary>The dressing parts, every one.</summary>
     public static readonly IReadOnlyList<Part> All = new[]
@@ -33,7 +32,7 @@ internal static class DressingParts
         new Part("slot_covers", "Expansion slot covers"),
         new Part("card_connectors", "Card bracket connectors"),
         new Part("badge_386", "386 AT badge"),
-        new Part("isa_slot", "ISA slot", Inside: true),
+        new Part("isa_slot", "ISA slot"),
         new Part("monitor", "Monitor"),
         new Part("screen", "Screen"),
     };
