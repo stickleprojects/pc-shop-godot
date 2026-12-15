@@ -31,7 +31,7 @@ None.
 - **Demo:** choose the screwdriver: only screws, empty holes and the power switch outline and get a label; the cover refuses it with "pick the hand to move the cover"; a right-click anywhere puts it down; the switch toggles the power with either tool; with the hand, the bin, the cover, cards and the dressing parts are named.
 - **Done when:**
   - `make local-check`
-  - `heavy make test-game FILTER="RightClickTest|ToolHoverTest|PowerTest|HoverTest|CoverTest|ToolbarTest|PauseMenuTest|PanelsFramesTest"`
+  - `heavy make test-game FILTER="RightClickTest|ToolHoverTest|PowerTest|HoverTest|CoverTest|ToolbarTest|PauseMenuTest|CaptureGuardTest"`, and `heavy make frames` for `PanelsFramesTest` (a frame suite: it draws, so it cannot run headless; run headless it waited for the 15-minute session timeout until `CaptureGuardTest`'s guard made it fail at once)
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter "FullyQualifiedName~ToolUseTests|FullyQualifiedName~PointerClickTests|FullyQualifiedName~MachineTests|FullyQualifiedName~CardGuardTests|FullyQualifiedName~RefusalTests|FullyQualifiedName~ToolStateTests"`
   - `make test-tools` (the `scope_test.sh` probes: no direct tool comparison, no key event in the right-click code)
   - `env -u GODOT -u GODOT_BIN make coverage`
