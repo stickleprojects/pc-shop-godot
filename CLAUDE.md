@@ -11,7 +11,7 @@ It is the successor to a DOS/486 version that was frozen on 13 Dec 2026 (README,
 
 Deploy targets: none
 Bug path: fast
-Tooling paths: tools/ .github/actions/ Makefile
+Tooling paths: tools/ .github/actions/ .sdlc-local/hooks/ Makefile
 Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO_MERGE=merge`; squash merging is off in the repo settings). A merged branch then stays recognisably merged, so the worktree tools and `git branch -d` see it, and a bug fix keeps its failing-test commit ahead of the fix in main's history.
 
 ## Commands
@@ -24,6 +24,7 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
 | `make frames` | The frame suites (`tests/Game/Frames`): real rendering, OpenGL 3 on Mesa software GL under `xvfb-run` (a 2048x1536 display); comparison frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
 | `make check` | lint, test, frames, validate, exec-bits: what CI runs |
+| Make a release | Start the Release workflow by hand: Actions, Release, Run workflow, or `gh workflow run release.yml -f branch=<branch> -f prerelease=<true\|false> -f dry_run=<true\|false>` (README, *Making a release*). It only runs once it is on `main`. Never in ordinary CI, and don't start a real one before 0007's M5 has merged |
 | One core suite | `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~ModelNamesTests` |
 | One in-engine suite | `make test-game FILTER=...`, or `dotnet build PcShop.csproj && dotnet test PcShop.csproj --no-build --settings .runsettings --filter FullyQualifiedName~ModelsTest` with `GODOT_BIN` set |
 
