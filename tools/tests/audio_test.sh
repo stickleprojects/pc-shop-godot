@@ -12,6 +12,11 @@ set -uo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 sink=pcshop_audio_test
+# parec asks for a short record latency. With PulseAudio's default record buffering the null sink runs at its 2 s maximum latency
+# and renders up to 2 s ahead; Godot's stream, joining part-way through, then waited for the sink's next wake-up before any of
+# its audio was played, and the game stopped mixing for over a second (0010-flaky-tone-check). Chosen, not derived: short enough
+# that the sink wakes often, long enough that parec, on a busy machine, keeps up.
+record_latency_msec=20
 
 fail() { echo "audio_test: $*" >&2; exit 1; }
 
@@ -66,7 +71,7 @@ play() {
   local name="$1"
   shift
   [ "$PULSE_SERVER" = "unix:$socket" ] || fail "PULSE_SERVER changed; refusing to start Godot"
-  parec -d "$sink.monitor" --file-format=wav --format=s16le --rate=44100 --channels=1 "$out/$name.wav" &
+  parec -d "$sink.monitor" --latency-msec="$record_latency_msec" --file-format=wav --format=s16le --rate=44100 --channels=1 "$out/$name.wav" &
   parec_pid=$!
   xvfb-run -a "$GODOT" --path "$root" --audio-driver PulseAudio res://tests/Game/Support/audio_driver.tscn -- "$@" >"$out/$name.log" 2>&1
   local rc=$?
