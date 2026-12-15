@@ -3,11 +3,11 @@
 - **Change:** `changes/0014-start-view-and-window/` ([spec](spec.md), [plan](plan.md))
 - **Branch:** `build/0014-start-view-and-window`
 - **Built against:** `origin/main` at `d75bf81` (2026-12-15)
-- **Coverage:** `make coverage`, run by `make local-check`; Core suite and analyzer suite: 90% lines, 80% branches each. `src/Game` has no line coverage (descope approved in plan.md).
+- **Coverage:** `make coverage`, run at every milestone and again by `make check` in M6; Core suite and analyzer suite: 90% lines, 80% branches each. `src/Game` has no line coverage (descope approved in plan.md).
 - **First demo:** after M1: resize the window to any size and the 640×480 picture fills it, 4:3, crisp, with black bars where needed
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron Wray, 2026-12-15
 
 ## Questions before approval
 
@@ -23,9 +23,9 @@ None.
 - **Acceptance criteria:** AC14, AC15, AC16, AC17, AC22 (partial: hi-DPI setting)
 - **Demo:** Drag the window to any size: the picture fills it in 4:3, black bars at the sides when wide, and it stops at 640×480.
 - **Done when:**
-  - `make local-check`
+  - `make lint` and `make coverage`
   - `make test-game FILTER=ScalingTest` (through `heavy`)
-  - `make test-game FILTER=ProjectSettingsTest`
+  - `make test-game FILTER=ProjectSettingsTest`, `LookTest`, `FpsBenchTest`
   - `heavy make frames` (PointerScalingTest)
 - **Notes:**
 
@@ -37,7 +37,7 @@ None.
 - **Acceptance criteria:** AC12, AC13, AC22 (partial: size calculation at 125% and 150%)
 - **Demo:** The game opens at 1280×960 where there is room, otherwise the largest 4:3 size that fits, title bar in view.
 - **Done when:**
-  - `make local-check`
+  - `make lint` and `make coverage`
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~WindowFitTests`
 - **Notes:**
 
@@ -49,7 +49,7 @@ None.
 - **Acceptance criteria:** AC3, AC4, AC6 (partial: Core), AC7, AC10 (partial: Core), AC19 (partial: Core)
 - **Demo:** nothing, backend only (the Godot wiring comes next)
 - **Done when:**
-  - `make local-check`
+  - `make lint` and `make coverage`
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~OrbitViewTests`
 - **Notes:**
 
@@ -61,7 +61,7 @@ None.
 - **Acceptance criteria:** AC1, AC2, AC5, AC6, AC9 and AC11 (partial: before the lettering), AC10, AC18, AC19, AC21 (partial: `FpsBenchTest`)
 - **Demo:** Start the game: the parts box is in view, zoomed out. Accept the job and the view eases in to the usual start view.
 - **Done when:**
-  - `make local-check`
+  - `make lint` and `make coverage`
   - `make test-game FILTER=StartViewTest`, `TicketTest`, `CameraTest`, `HoverTest`, `CoverTest`, `HandBackTest`, `FullLoopTest`, `FpsBenchTest`
   - `heavy make frames` (PowerLightsFramesTest)
 - **Notes:**
@@ -74,7 +74,7 @@ None.
 - **Acceptance criteria:** AC8, AC9, AC11, AC20 (partial: models-check, glb)
 - **Demo:** PARTS reads on the front of the box at the start view.
 - **Done when:**
-  - `make local-check`
+  - `make lint` and `make coverage`
   - `make models-check` (laptop only, result recorded in the PR)
   - `make test-game FILTER=AssetsTest`, `HoverTest`
   - `heavy make frames` (PartsBoxFramesTest, OutlinesTest, ColourModesTest)
@@ -88,17 +88,18 @@ None.
 - **Acceptance criteria:** AC20 (README), AC21 (`make fps`, with Kieron's word), AC22 (human checks listed in the PR), AC23
 - **Demo:** nothing new
 - **Done when:**
-  - `make local-check`
-  - `heavy make check` (once, with Kieron's approval)
+  - `heavy make local-check` (it is the full `make check`; once, after telling Kieron)
   - the `sdlc-verifier` subagent, then the PR
 - **Notes:** `make fps` opens a live window: ask Kieron first and wait for the VM crash test to end.
 
 ## Deviations from the plan
 
-None yet.
+- M1 to M5 run lint, coverage and the suites they touch, not `make local-check`, which here is the whole `make check`. This follows plan.md (Verification, *While building*); the draft said otherwise by mistake, corrected just after approval. Engineer decides: no.
 
 ## Flaky tests
 
 None.
 
 ## Session log
+
+- 2026-12-15: build plan approved by Kieron.
