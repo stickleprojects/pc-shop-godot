@@ -224,8 +224,12 @@ cat >"$stubs/sudo" <<'STUB'
 #!/bin/sh
 echo "$*" >>"$STUB_SUDO_LOG"
 STUB
-chmod +x "$stubs/dpkg" "$stubs/sudo"
-all_packages="xvfb libgl1-mesa-dri libglx-mesa0 libxi6 libxcursor1 libxrandr2 libxinerama1 shellcheck pulseaudio pulseaudio-utils"
+cat >"$stubs/ruff" <<'STUB'
+#!/bin/sh
+echo "ruff ${STUB_RUFF_VERSION:-0.15.20}"
+STUB
+chmod +x "$stubs/dpkg" "$stubs/sudo" "$stubs/ruff"
+all_packages="xvfb libgl1-mesa-dri libglx-mesa0 libxi6 libxcursor1 libxrandr2 libxinerama1 shellcheck pulseaudio pulseaudio-utils python3-yaml"
 
 packages_present_skips() {
   local log="$tmp/sudo-present.log" out
@@ -233,6 +237,15 @@ packages_present_skips() {
   out="$(PATH="$stubs:$PATH" STUB_DPKG_RC=0 STUB_SUDO_LOG="$log" "$root/tools/ci_packages.sh" 2>&1)" || { echo "non-zero exit"; return 1; }
   [ ! -s "$log" ] || { echo "sudo was called: $(cat "$log")"; return 1; }
   grep -q 'all present, skipping apt' <<<"$out" || { echo "no skip message: $out"; return 1; }
+  grep -q 'ruff 0.15.20 present, skipping pip' <<<"$out" || { echo "ruff not skipped: $out"; return 1; }
+}
+
+packages_wrong_ruff_installs_pinned() {
+  local log="$tmp/sudo-ruff.log"
+  : >"$log"
+  PATH="$stubs:$PATH" STUB_DPKG_RC=0 STUB_RUFF_VERSION=0.1.0 STUB_SUDO_LOG="$log" "$root/tools/ci_packages.sh" >/dev/null 2>&1 || { echo "non-zero exit"; return 1; }
+  grep -q 'pip install .*ruff==0.15.20' "$log" || { echo "pinned ruff not installed: $(cat "$log")"; return 1; }
+  ! grep -q '^apt-get' "$log" || { echo "apt ran though all packages were present"; return 1; }
 }
 
 packages_missing_installs() {
@@ -303,11 +316,14 @@ for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_m
   run_case "$c"
 done
 run_case scope_test_catches_each_fault
-for c in packages_present_skips packages_missing_installs audio_fails_without_its_tools; do
+for c in packages_present_skips packages_wrong_ruff_installs_pinned packages_missing_installs audio_fails_without_its_tools; do
   run_case "$c"
 done
 
 report godot_version_test "$("$root/tools/tests/godot_version_test.sh" >"$tmp/godot_version.out" 2>&1; echo $?)" "$(cat "$tmp/godot_version.out")"
+
+# 0007 M2: the release scripts (pr_titles, next_version, release_notes, credits) and the notices.
+report release_scripts_test "$("$root/tools/tests/release_scripts_test.sh" >"$tmp/release_scripts.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/release_scripts.out")"
 
 report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
 

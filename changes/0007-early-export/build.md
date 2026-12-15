@@ -40,7 +40,7 @@ None.
 
 ### M2. Version, notes, credits, notices
 
-- **Status:** todo
+- **Status:** done (920e03a, 15 Dec 2026, run.sh adds 23 cases (22 in release_scripts_test.sh, 1 ci_packages); xUnit 492 core + 77 analyzer, 179 + 32 in-engine, Core and analyzer coverage floors held (no C# changed))
 - **Goal:** the scripts that decide the release's content: `tools/release/{pr_titles,next_version,release_notes,credits}.sh`, `how-to-run.md`, and `notices/` (Godot's licence and third-party notices, with a README naming their source URLs), with their cases; lint (`shellcheck tools/release/*.sh`, `ruff check tools/tests/*.py`) and `ci_packages.sh` changes.
 - **Plan steps:** 2
 - **Acceptance criteria:** AC6, AC7, AC18, AC19 (complete); AC16 (partial: `credits.sh`, the zip check is M3); AC17 (partial: the notices files, the zip check is M3)
@@ -97,7 +97,7 @@ None.
 
 ## Deviations from the plan
 
-None yet.
+- Faster lint: `make lint` uses the whitespace-only `dotnet format` check (19.1 s to 3.0 s, measured on an idle laptop), and using order is no longer required. Kieron, 15 Dec 2026: 'Include it in M2', then 'whitespace only and drop the need to sort usings'. Engineer decides: no.
 
 ## Flaky tests
 
@@ -108,3 +108,4 @@ None.
 - 15 Dec 2026: wrote this build plan as a draft (`chore(0007-early-export): draft build plan`).
 - 15 Dec 2026: Kieron approved the build plan.
 - 15 Dec 2026: M1 built (`feat(0007-early-export): M1 ...`): templates pin, `fetch_godot.sh --templates`, `check_upstream_sums.sh`, run.sh cases. `make check` passed every step except `audio`, which needs pulseaudio (not installed on this laptop; CI has it).
+- 15 Dec 2026: M2 built on `build/0007-early-export-m2` (scripts, how-to-run.md, notices, lint and ci_packages changes). `heavy make check` passed lint, test-tools, coverage, in-engine and frames, validate, exec-bits; its `audio` step failed only because pulseaudio is not installed on this laptop (`audio_test: pulseaudio is missing`), unchanged by M2, left to CI.
