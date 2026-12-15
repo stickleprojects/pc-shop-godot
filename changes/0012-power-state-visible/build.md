@@ -81,7 +81,7 @@ Checks and test approval (Kieron approved both with this plan, 2026-12-15):
 
 ## Deviations from the plan
 
-None yet.
+- **The fan whirr is three times louder than first made, and the beep's minimum margin goes from 18 dB to 12 dB** (plan: Approach, *Fan sound* "about 24 dB below the beep's", and *The audio check* `BeepOverWhirrDecibels` (18 dB)). `TARGET_RMS` is 1500, about 14.7 dB under the beep. Decided by Kieron, 2026-12-15, in the build session, after hearing the first level in the game ("have to put volume on max to hear the fan, increase volume by 200%") and then 2x and 3x side by side with the beep over them (chose "3x, the second one", an option that stated the 12 dB minimum). The spec is unchanged: AC14 asks for a named margin, not a number. Engineer decides: yes (decided above; to be approved on the PR).
 
 ## Flaky tests
 
