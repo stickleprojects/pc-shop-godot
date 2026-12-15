@@ -26,6 +26,8 @@ This is nearly the same view in a Linux test frame (software renderer), from the
 
 ![Nearly the same view on Linux](linux-reference.png)
 
+Product owner decided (Kieron, 15 Dec 2026): the Windows build uses Direct3D (Godot's `opengl3_angle` driver) by default on every Windows PC, not only on the driver that shows the fault. Linux stays on OpenGL.
+
 ## Steps to reproduce
 
 1. Start the Windows 11 VM (`pc-shop-win11`, VirtualBox).
