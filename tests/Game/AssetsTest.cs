@@ -232,7 +232,7 @@ public class AssetsTest
     public void The_cursor_and_hand_icon_are_recorded_as_generated_by_the_project()
     {
         var readme = Godot.FileAccess.GetFileAsString(UiReadmePath);
-        foreach (var name in new[] { "cursor_screwdriver.png", "icon_restPlace.png", "tools/make_cursors.py" })
+        foreach (var name in new[] { "cursor_screwdriver.png", "icon_hand.png", "tools/make_cursors.py" })
         {
             AssertThat(readme.Contains(name)).OverrideFailureMessage($"{name} is not recorded").IsTrue();
         }
