@@ -17,7 +17,7 @@ None.
 
 ### M1. Fractional scaling and the smallest size
 
-- **Status:** todo
+- **Status:** done (cef2532, 2026-12-15). Core: 16 passed (WindowFitTests, LookSettingsTests). Engine: 16 passed (ProjectSettingsTest, LookTest, FpsBenchTest); frames: ScalingTest 6 passed, PointerScalingTest 2 passed. Coverage: not run in M1 (M6 runs it).
 - **Goal:** The picture scales by any factor without blurring, the window can't go under 640×480, and the pointer still lands right. If in-between sizes blur, stop and ask.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC14, AC15, AC16, AC17, AC22 (partial: hi-DPI setting)
@@ -27,7 +27,7 @@ None.
   - Core: `WindowFitTests`, `LookSettingsTests`
   - `make test-game FILTER=ProjectSettingsTest`, `LookTest`, `FpsBenchTest`
   - the frame suites this milestone touches, by filter, under `heavy xvfb-run` (ScalingTest, PointerScalingTest)
-- **Notes:**
+- **Notes:** Scaling prototype first: at 1000x750 every screen pixel is a colour of the frame pixel it falls on (0 blended of 750000), whole multiples are exact blocks, black bars are pure black. The test hides the HUD, whose changing text differed between the two captures. `PointerScalingTest` maps window pixels to the frame with the window's final transform and drives the scene runner: pushed events (`Window.PushInput`, `Input.ParseInputEvent`) and real xdotool events do not reach nodes' `_Input` under the runner here, so the OS-to-frame mapping itself is not exercised (left to the human check).
 
 ### M2. Opening size
 
@@ -104,3 +104,4 @@ None.
 ## Session log
 
 - 2026-12-15: build plan approved by Kieron.
+- 2026-12-15: M1 done: WindowFit and GameWindow, fractional scaling, ScalingTest and PointerScalingTest.
