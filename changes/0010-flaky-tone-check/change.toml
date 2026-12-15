@@ -1,0 +1,4 @@
+number = "0010"
+slug = "0010-flaky-tone-check"
+title = "make audio's tone check fails now and then on a working sound path"
+status = "done"
