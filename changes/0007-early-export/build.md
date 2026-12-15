@@ -83,7 +83,7 @@ None.
 
 ### M5. Verify in Actions
 
-- **Status:** done
+- **Status:** done (328bcdb, 15 Dec 2026, run.sh adds watch_pr_test.py (13 tests) and one export_scripts_test.sh case (26 now); no C# changed)
 - **Goal:** the workflow proven in Actions, from `build/0007-early-export` after M4 has merged: a dry run on this branch (all green, both zips each holding `RELEASE-NOTES.txt`, publish skipped), then a run on a throwaway branch whose `run/main_scene` points at a missing scene (smoke fails, publish doesn't run, no tag, no Release). The change is marked done in this PR.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC2, AC3, AC9, AC10, AC11, AC15 to AC17 (the CI runs, complete); AC18 and AC19 (the same text in the zips' RELEASE-NOTES.txt)
@@ -99,7 +99,10 @@ None.
 
 - Faster lint: `make lint` uses the whitespace-only `dotnet format` check (19.1 s to 3.0 s, measured on an idle laptop), and using order is no longer required. Kieron, 15 Dec 2026: 'Include it in M2', then 'whitespace only and drop the need to sort usings'. Engineer decides: no.
 - M5, the M4 review's nit (Kieron, 15 Dec 2026: 'in M5'): `pr_titles.sh` used to start at the newest tag reachable from HEAD while `release.yml` bumped the highest tag in the repo, so a higher tag on another branch got a bump level and notes from a different range. Now `pr_titles.sh` lists the merges in HEAD's history that no `v<major>.<minor>.<patch>` tag contains, on any branch, so the range and the bump base agree (plan.md still says "newest tag reachable"; the rule that the last version is the highest tag stays). The fixture case `pt_tag_on_another_branch` is rewritten: it failed before the fix, because an already-released PR gave 0.6.0 where 0.5.1 is right. This differs from plan.md's Approach, which isn't edited on a build branch. Engineer decides: yes.
-- M5 also adds `tools/watch_pr.py`, the PR watch, with its tests (`tools/tests/watch_pr_test.py`) and a CLAUDE.md row. It isn't part of the release: it is copied from spellbound's `po/bin/watch-pr` and extended (Kieron, 15 Dec 2026: 'copy that here as its spellbounds' script', then 'if you found holes with it plug those too'), after a hand-written watch missed a finding on #59. Engineer decides: no.
+- M3, the ready line is printed by `src/Game/Bench.cs` (the main scene's script), not `Main._Ready`: there is no `Main.cs`. Engineer decides: no.
+- M3 and M5, `check_zip.sh` looked only for "More info" and "Run anyway" in HOW-TO-RUN.txt, less than plan.md's AC18/AC19 row asks. M5 makes it check both text files for every required run step, from one list shared with `release_notes.sh` (`tools/release/run_steps.sh`). Found by the verifier; the zips from the dry run already had every part. Engineer decides: no.
+- M5, the font's credit now says where its licence text is in a release zip (`NOTICES.txt`); it named only `OFL.txt`, which isn't in the zip. Engineer decides: no.
+- M5 also adds `tools/watch_pr.py`, the PR watch, with its tests (`tools/tests/watch_pr_test.py`), a CLAUDE.md row and a CLAUDE.md section, "Watching PRs", that tells every session to use it. It isn't part of the release: it is copied from spellbound's `po/bin/watch-pr` and extended (Kieron, 15 Dec 2026: 'copy that here as its spellbounds' script', then 'if you found holes with it plug those too'), after a hand-written watch missed a finding on #59. Engineer decides: no.
 - M5, CLAUDE.md's `make lint` row now describes the whitespace-only check as the Makefile runs it (coordinator's request, Kieron, 15 Dec 2026).
 
 ## Flaky tests

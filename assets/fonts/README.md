@@ -9,4 +9,4 @@ the ASCII glyphs and the pound sign (the game's money) of **Terminus Font 14 (bo
 - **Licence:** SIL Open Font License 1.1, Copyright (c) 2010-2014 Dimitar Toshkov Zhekov, with
   Reserved Font Name "Terminus Font". The licence allows use, modification and bundling with a game.
   This derivative is named "Shop Label", so the Reserved Font Name is not used. The full licence text is
-  in `OFL.txt`.
+  in `OFL.txt` beside this file, and in `NOTICES.txt` in a release zip.

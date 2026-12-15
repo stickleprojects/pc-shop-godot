@@ -24,7 +24,7 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
 | `make frames` | The frame suites (`tests/Game/Frames`): real rendering, OpenGL 3 on Mesa software GL under `xvfb-run` (a 2048x1536 display); comparison frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
 | `make check` | lint, test, frames, validate, exec-bits: what CI runs |
-| Make a release | Start the Release workflow by hand: Actions, Release, Run workflow, or `gh workflow run release.yml -f branch=<branch> -f prerelease=<true\|false> -f dry_run=<true\|false>` (README, *Making a release*). It only runs once it is on `main`. Never in ordinary CI, and don't start a real one before 0007's M5 has merged |
+| Make a release | Start the Release workflow by hand: Actions, Release, Run workflow, or `gh workflow run release.yml -f branch=<branch> -f prerelease=<true\|false> -f dry_run=<true\|false>` (README, *Making a release*). It only runs once it is on `main`. Never in ordinary CI |
 | `tools/watch_pr.py N HH:MM` | Watches PR N in the background until something needs attention, then says what (`--known`: changes only, not what already needs attention). Use it for every PR watch, not a hand-written loop |
 | One core suite | `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~ModelNamesTests` |
 | One in-engine suite | `make test-game FILTER=...`, or `dotnet build PcShop.csproj && dotnet test PcShop.csproj --no-build --settings .runsettings --filter FullyQualifiedName~ModelsTest` with `GODOT_BIN` set |
