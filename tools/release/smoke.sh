@@ -4,7 +4,8 @@
 # in sight: no DOTNET_ROOT, no dotnet directory on PATH, no multilevel lookup.
 # Usage: tools/release/smoke.sh <exe> [frames]   (frames defaults to 600, about 10 s)
 # Run it under xvfb-run on Linux (a real renderer, never --headless). Engine ERROR: lines the game does not cause are
-# allowed only by name, in ALLOWED_ENGINE_ERRORS below.
+# allowed only by name, in ALLOWED_ENGINE_ERRORS below. A Windows build (a .exe) must also have drawn through Direct3D 11,
+# as project.godot sets it: some Windows OpenGL drivers lose the scene's lights (change 0013).
 set -uo pipefail
 
 exe="${1:?usage: smoke.sh <exe> [frames]}"
@@ -45,6 +46,9 @@ fail() { echo "smoke: FAIL: $1" >&2; exit 1; }
 [ "$code" -ne 124 ] || fail "the game did not finish in 120 s"
 [ "$code" -eq 0 ] || fail "the game exited with code $code"
 grep -qF "$ready" <<<"$all" || fail "the line '$ready' never appeared"
+case "$exe" in
+  *.exe) grep -qF 'Direct3D11' <<<"$all" || fail "the Windows build did not draw through Direct3D 11 (its log must name Direct3D11)" ;;
+esac
 
 errors="$(grep -E 'ERROR:|SCRIPT ERROR|Unhandled exception' <<<"$all" || true)"
 for allowed in "${ALLOWED_ENGINE_ERRORS[@]}"; do
