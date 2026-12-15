@@ -48,6 +48,8 @@ public class StockTest
         var data = ShopLoader.Load();
         var hud = HudOf(runner);
         await Click(runner, hud.Stock.Take);
+        // the bought card leaves the rest place (the place is checked before the money), so only the money can refuse the second take
+        BenchOf(runner).Shop.RestPlace.TryTake();
         await Click(runner, hud.Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Message.Text.Text).IsEqual(Refusal.NotEnoughMoney.Reason());
@@ -76,6 +78,19 @@ public class StockTest
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(Nodes.Find<Node3D>(bench.RestCard, CardView.ScorchName).Visible).IsFalse();
         AssertThat(Nodes.Find<Node3D>(bench.BoxView.Cards[0], CardView.ScorchName).Visible).IsTrue();
+    }
+
+    [TestCase]
+    public async Task A_second_take_while_the_bought_card_still_rests_is_refused_as_no_room_and_takes_no_money()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var data = ShopLoader.Load();
+        var hud = HudOf(runner);
+        await Click(runner, hud.Stock.Take);
+        await Click(runner, hud.Stock.Take);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(hud.Message.Text.Text).IsEqual(Refusal.BenchFull.Reason());
+        AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
     }
 
     [TestCase]

@@ -60,13 +60,13 @@ None.
 
 ### M3. The parts box in play (R6 to R9)
 
-- **Status:** todo
+- **Status:** done (see commit below, 15 Dec 2026, Core 574 + analyzer 77 xUnit, M3 filter 74 in-engine, 34 frames; Core 99.75% lines / 97.72% branches)
 - **Goal:** the box in the game: a removed card goes into it, a card in it can be lifted back to the slot or the bin, and the rest place holds only the bought card.
 - **Plan steps:** 3
 - **Acceptance criteria:** AC13, AC14, AC15, AC16, AC17, AC18, AC19, AC20, AC21b (the M3 `models-check` run), AC24, R7 "where it can be seen" (`PartsBoxFramesTest`), "box clear of the cover" (`PartsBoxTest`)
 - **Demo:** pull the dead card with the hand and let go anywhere: it lies in the open box beside the bench; take the working card, fit it; drag either card out of the box to the slot or the bin.
 - **Done when:**
-  - `make local-check`
+  - `make lint`, `make coverage`, `make test-tools`, `make validate` (replacing `make local-check`; see Deviations)
   - `heavy make test-game FILTER="PartsBoxTest|ToolHoverTest|StockTest|CardRemovalTest|AssetsTest|PrimeTest|CardFitTest|GuardsTest|SceneDressingTest"`
   - `heavy make frames`
   - `heavy make models-check`
@@ -96,6 +96,9 @@ None.
 - One PR per milestone, as plan.md's Steps say, rather than the skill's one PR for the whole build: the plan is the approved record of this, and Kieron approved it on 15 Dec 2026. Engineer decides: no.
 - M1, 15 Dec 2026: **which tools work on a part is declared by the part, not by a central table.** Kieron, approving the build plan: "please do ensure 'what tool is needed for this part' supports multiple tools and is linked to the part and not a massive if statement somewhere central". So plan.md's `ToolUse.WorksOn(Tool, ThingKind)` table is not one central `switch` or `if` chain. Each kind of thing declares the set of tools that work on it, beside its own definition in Core (for example a `Thing` descriptor per kind with an `AcceptedTools` set, a set so that several tools can work on one part, as every tool does on the power switch). `ToolUse.Acts(tool, thing)` and `ToolUse.Hovers(tool, thing, ready)` only look the tool up in that set; they never branch on the kind or the tool. Adding a tool or a part touches only that part's declaration. The behaviour, the table's values and every Verification row are unchanged: `ToolUseTests` still checks every (tool, kind) pair against the plan's table. A guard keeps it that way where one can (a `scope_test.sh` probe or an analyzer rule against a `switch`/`if` over `ThingKind` or `Tool` in `ToolUse`). Engineer decides: no (Kieron asked for it).
 
+- M3, 15 Dec 2026: `make local-check` is not run on the laptop. The targeted runs in M3's Done when replace it; the full in-engine run and `make audio` run in CI's required `check`. Decided by Kieron in session ("approved"), under the rule to run tests deliberately. Engineer decides: no.
+- M3, 15 Dec 2026: **the parts box moved** from (0.79, -0.06) to (0.775, 0.15) in `tools/make_models_blend.py` (bench y; `place.parts_box`). At the proposed place the box's right edge was at x = 674 px at the whole-bench view, 34 px out of the 640 px frame, and nearer the axis was not possible (its nearest point was already at the cover's sweep). Moving it back (towards the wall) lets it come in: now x 526 to 626 px, nearest point 0.69 m from the axis (sweep 0.68 m), far edge 0.86 m (bench top 0.90 m). The cover-clearance test (cover triangles against the box's bounds at every yaw step and every step of the trip) passes. Because further back is higher on screen, the box's rect now starts above the middle of the frame, so the "bottom-right quadrant" test checks the rect's centre, not its whole rect (centre y about 244 of 480). Engineer decides: yes.
+
 ## Flaky tests
 
 - None from this change. `make audio` is flaky on `origin/main` too (15 Dec 2026, M1: 8 of 14 runs failed on this branch and 3 of 10 on `a8aa60c`, "heard 3 sound(s), wanted the beep's 3 tone(s) and then the click"). Change 0010-flaky-tone-check (#59) owns the fix; this change touches no audio.
@@ -106,3 +109,4 @@ None.
 - 15 Dec 2026: Kieron approved the build plan, with the per-part tool rule (Deviations).
 - 15 Dec 2026: M1 built (`build/0008-tools-and-parts-box-m1`): `ThingKind` declares each part's tool set, `ToolUse` only looks it up, guarded by scope_test.sh probes (with planted faults in run.sh).
 - 15 Dec 2026: M2 built (parts box model, models-check); see its notes.
+- 15 Dec 2026: M3 built (`build/0008-tools-and-parts-box-m3`): the box in play, one rest place, `Hand` renamed `RestPlace`; see its notes.
