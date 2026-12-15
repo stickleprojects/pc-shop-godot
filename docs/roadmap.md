@@ -49,6 +49,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - The fault is a dead ISA VGA card in the bench case, dressed as a 386 AT. Failure shows on a monitor on the bench with a beep code, also captioned. The job is one ticket on a 2D panel, and the working card comes from a stock panel at a cost ([adjustment 0005](roadmap/adjustments/0005-agree-m2-scope.md)).
 - A playtest build: the game exported for Windows and Linux, published as zips on a GitHub Release, which needs nothing installed ([adjustment 0006](roadmap/adjustments/0006-early-export.md)).
 - Polish from the first playtest: a right-click puts the tool down, hover highlights only what the selected tool can use, the power switch works with any tool, and an open parts box holds removed parts ([adjustment 0007](roadmap/adjustments/0007-tools-and-parts-box.md)).
+- The power state can be seen and heard: a power LED on the case, a fan that whirrs while the power is on, and a monitor light that is amber without a picture and green with one ([adjustment 0009](roadmap/adjustments/0009-power-state-visible.md)).
 - Process tooling: Claude's GitHub App can't change or run a GitHub Actions workflow ([adjustment 0008](roadmap/adjustments/0008-workflow-permission-hook.md)).
 
 **Exit criteria**
@@ -64,6 +65,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0006-first-customer](../changes/0006-first-customer/) | The first customer: a thin shop loop from job to payment | ✅ done |
 | [0008-tools-and-parts-box](../changes/0008-tools-and-parts-box/) | Tools and the parts box: clearer tool handling and a box for removed parts | planned |
 | [0007-early-export](../changes/0007-early-export/) | Early desktop export: Windows and Linux zips on a GitHub Release, for playtesting | ✅ done |
+| [0012-power-state-visible](../changes/0012-power-state-visible/) | See and hear that the power is on: a case LED, a fan and a monitor light | planned |
 | [0011-workflow-permission-hook](../changes/0011-workflow-permission-hook/) | Agents can't change or run a workflow | ✅ done |
 
 ## M3: Inside the machine · `draft`
@@ -95,6 +97,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - The multimeter (volts DC on the rails, resistance), the POST card, the inline current adapter.
 - More fault kinds for M2's loop to draw on.
 - Fault grades: an easy grade with a visible clue on the part (such as a burnt chip) and a hard grade with a hidden fault in one chip that only measuring finds (Kieron, 15 Dec 2026).
+- A dead-fan fault: the machine runs without its whirr, and the player finds and replaces the fan ([adjustment 0009](roadmap/adjustments/0009-power-state-visible.md)).
 
 **Exit criteria**
 <!-- To be agreed before the milestone is. -->
