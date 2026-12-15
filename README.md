@@ -181,6 +181,27 @@ The sound of the cover's click is `assets/sounds/click.wav`, now a synthesised p
 
 To play, open the project in the Godot .NET editor (from Rider or VS Code, with the Godot .NET build as the debugger target) and press F5, or run the .NET build with `--path .`.
 
+## Making a release
+
+A release is made only by hand: the **Release** workflow (`.github/workflows/release.yml`) has no trigger but `workflow_dispatch`, so pull requests and merges to `main` never export or publish anything. Start it from the Actions tab (Release, Run workflow), or with `gh workflow run release.yml`. It runs only once the workflow is on `main`.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `branch` | `main` | The branch to release from. The notes name it when it isn't `main`. |
+| `prerelease` | on | Marks the Release as a pre-release. Turn it off for a full release. |
+| `dry_run` | off | Does everything except publish: a way to try a branch first. The zips are in the run's artifacts. |
+
+There is no version input. The version is worked out from the conventional titles of the PRs merged since the last release (`tools/release/pr_titles.sh`, `next_version.sh`): the first release is `0.1.0`, then `feat` raises the minor number, `fix` the patch number, and `!` after the type or `BREAKING CHANGE` the major number, the highest winning and the lower numbers reset. Other types (`plan`, `spec`, `chore`, `docs` ...) don't bump, and a run with nothing that does stops with "Nothing to release". The last version is the highest `v*` tag in the repo, whichever branch it is on, so a release from another branch never makes `main` reuse its number.
+
+The run has five jobs:
+
+1. **version** resolves the branch to one commit (every later job builds that commit), then the version and the release notes.
+2. **export** gets Godot and its export templates through `tools/fetch_godot.sh`, both checked against the SHA512 in `tools/godot/version.env` (and that file's pins against Godot's own `SHA512-SUMS.txt`), exports the Windows and Linux presets of `export_presets.cfg` with `--export-release` (no test code, no signing), and packages and checks each zip.
+3. **smoke-linux** and **smoke-windows** unzip each build on a runner of its own OS, take .NET off the runner (`tools/release/hide_dotnet.sh`), and start the game for about ten seconds with a real renderer. They pass only if the game prints `PcShop: main scene ready` and no error.
+4. **publish** runs only when both smoke jobs passed (and not on a dry run). `tools/release/publish.sh` has `gh` create the tag `v<version>` and the Release, with both zips and the notes, then reads the Release back and fails if the pre-release flag, a zip or the notes are wrong. A failed smoke test therefore leaves no tag and no Release.
+
+Each zip (`pc-shop-<version>-windows-x86_64.zip`, `pc-shop-<version>-linux-x86_64.zip`) holds the game with its own .NET runtime, `CREDITS.txt`, `NOTICES.txt` (Godot's and .NET's licences), `HOW-TO-RUN.txt` and `RELEASE-NOTES.txt`. The Windows build is unsigned, so Windows SmartScreen warns once: "More info", then "Run anyway". Every action in the workflow is pinned by its full commit SHA, only the publish job can write to the repo, and it uses only `GITHUB_TOKEN`.
+
 ## Repository layout
 
 ```
@@ -197,6 +218,9 @@ assets/models/     models.blend and its exported .glb files
 shaders/           the outline and post-process shaders
 assets/palette/    palette.gpl (our 256 colours) and the lookup texture made from it
 tools/             Blender scripts (build models.blend, export glTF), the palette, font and click scripts, fetch_godot.sh, ci_packages.sh and fps.sh
+tools/release/     the release scripts (version, notes, credits, notices, packaging, smoke test, publish)
+export_presets.cfg the Windows and Linux export presets (x86_64, unsigned)
+.github/workflows/release.yml  the hand-started release workflow
 docs/              the concept graphic, the roadmap, and design notes as they come
 changes/           the claude-sdlc change folders (intent, spec, plan, build)
 ```
