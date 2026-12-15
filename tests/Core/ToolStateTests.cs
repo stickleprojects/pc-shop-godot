@@ -35,6 +35,17 @@ public class ToolStateTests
     }
 
     [Fact]
+    public void PutToolDown_selects_the_hand()
+    {
+        var state = new ToolState();
+        state.Select(Tool.Screwdriver);
+        state.PutToolDown();
+        Assert.Equal(Tool.Hand, state.Selected);
+        state.PutToolDown();
+        Assert.Equal(Tool.Hand, state.Selected);
+    }
+
+    [Fact]
     public void Works_without_a_listener()
     {
         var state = new ToolState();

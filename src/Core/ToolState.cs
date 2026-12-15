@@ -24,6 +24,9 @@ public sealed class ToolState
     /// <summary>Chooses <paramref name="tool"/>; the one already chosen goes back (Hand).</summary>
     public void Toggle(Tool tool) => Select(Selected == tool ? Tool.Hand : tool);
 
+    /// <summary>Puts the tool in hand back: the empty hand is chosen (a right-click does this, as the hand button does).</summary>
+    public void PutToolDown() => Select(Tool.Hand);
+
     /// <summary>Chooses <paramref name="tool"/> (Hand puts the tool back).</summary>
     public void Select(Tool tool)
     {

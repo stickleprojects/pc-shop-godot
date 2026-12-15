@@ -9,7 +9,7 @@ public static class CardGuard
     /// </summary>
     public static Refusal? GuardPress(CardOrigin origin, Tool tool, bool coverOff)
     {
-        if (tool == Tool.Hand)
+        if (ToolUse.Acts(tool, ThingKind.Card))
         {
             return null;
         }

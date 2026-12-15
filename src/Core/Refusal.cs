@@ -37,6 +37,9 @@ public enum Refusal
 
     /// <summary>There is no accepted, open job to hand back.</summary>
     NoOpenJob,
+
+    /// <summary>A tool is in hand, and the cover is moved with the empty hand.</summary>
+    HandForCover,
 }
 
 /// <summary>The words the message line shows for a <see cref="Refusal"/>.</summary>
@@ -56,6 +59,7 @@ public static class Refusals
         Refusal.SlotTaken => "the slot already holds a card",
         Refusal.SlotEmpty => "there is no card in the slot",
         Refusal.NoOpenJob => "there is no open job",
+        Refusal.HandForCover => "pick the hand to move the cover",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),
     };
 }

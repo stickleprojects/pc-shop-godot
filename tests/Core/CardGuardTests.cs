@@ -33,6 +33,13 @@ public class CardGuardTests
     }
 
     [Fact]
+    public void The_hand_is_the_only_tool_that_moves_a_card()
+    {
+        Assert.All(System.Enum.GetValues<Tool>(), tool =>
+            Assert.Equal(ToolUse.Acts(tool, ThingKind.Card), CardGuard.GuardPress(CardOrigin.Rest, tool, CoverOn) is null));
+    }
+
+    [Fact]
     public void The_slot_card_is_reached_only_with_the_cover_off()
     {
         Assert.Null(CardGuard.Reach(onSlotCard: true, CoverOff));
