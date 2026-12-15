@@ -15,7 +15,7 @@ public class MonitorFramesTest
     [TestCase]
     public async Task The_booted_screen_has_more_than_one_colour_and_legible_glyphs_at_640x480()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         HideJobPanels(runner);
         FitWorkingCard(bench.Shop.Machine);
@@ -30,6 +30,5 @@ public class MonitorFramesTest
         var text = MeasureText(frame, area);
         AssertThat(text.Contrast).OverrideFailureMessage($"the screen's text has a contrast of {text.Contrast:F2}:1, under {MinimumTextContrast}:1").IsGreaterEqual(MinimumTextContrast);
         AssertThat(text.TallestGlyph).OverrideFailureMessage($"the tallest glyph is {text.TallestGlyph} px high in a screen {area}").IsGreaterEqual(Tolerances.MinGlyphHeight);
-        runner.Dispose();
     }
 }

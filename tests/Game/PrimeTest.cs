@@ -27,20 +27,19 @@ public class PrimeTest
     [TestCase]
     public async Task The_face_tables_exist_before_the_first_pointer_event()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var picker = PickerOf(runner);
         var meshes = PickableMeshes(runner).Count;
         AssertThat(meshes).IsGreater(0);
         AssertThat(picker.FacesCached).IsEqual(meshes);
         await runner.SimulateFrames(1);
         AssertThat(picker.FacesCached).IsEqual(meshes);
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task The_load_frames_end_and_leave_nothing_highlighted()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var picker = PickerOf(runner);
         var meshes = PickableMeshes(runner);
         AssertThat(picker.Primed).IsFalse();
@@ -50,13 +49,12 @@ public class PrimeTest
         AssertThat(picker.Primed).IsTrue();
         AssertThat(meshes.Any(m => m.MaterialOverlay is not null)).IsFalse();
         AssertThat(picker.HoveredPart is null).IsTrue();
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task The_meshes_hidden_until_accepting_are_cached_at_load_and_primed_when_shown()
     {
-        var runner = ISceneRunner.Load(GameScene);
+        using var runner = SceneRunners.Load(GameScene);
         var bench = BenchOf(runner);
         var picker = PickerOf(runner);
         var meshes = PickableMeshes(runner);
@@ -73,13 +71,12 @@ public class PrimeTest
         await Wait.Until(runner, () => picker.HoveredPart is null, TestTimings.Slack, "the hover to clear");
         AssertThat(meshes.Any(m => m.MaterialOverlay is not null)).IsFalse();
         AssertThat(picker.FacesCached).IsEqual(meshes.Count);
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task The_card_nodes_meshes_are_cached_shown_or_not_and_the_carried_card_can_be_picked_once_shown()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var picker = PickerOf(runner);
         var pickable = PickableMeshes(runner);
@@ -98,6 +95,5 @@ public class PrimeTest
         await ZoomOutFully(runner);
         var at = await CardHelpers.ShowCard(runner, bench.CarriedCard);
         AssertThat(at is not null).OverrideFailureMessage("the carried card cannot be picked").IsTrue();
-        runner.Dispose();
     }
 }

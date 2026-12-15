@@ -27,7 +27,7 @@ public class WaitTest
     [TestCase]
     public async Task Returns_at_once_when_the_condition_is_already_true()
     {
-        var runner = ISceneRunner.Load(BenchHelpers.MainScene);
+        using var runner = SceneRunners.Load(BenchHelpers.MainScene);
         var asked = 0;
 
         await Wait.Until(runner, () => ++asked > 0, Generous, "a condition that is already true");
@@ -40,7 +40,7 @@ public class WaitTest
     [TestCase]
     public async Task Returns_when_the_condition_becomes_true_within_the_timeout()
     {
-        var runner = ISceneRunner.Load(BenchHelpers.MainScene);
+        using var runner = SceneRunners.Load(BenchHelpers.MainScene);
         var asked = 0;
 
         await Wait.Until(runner, () => ++asked >= AsksBeforeTrue, Generous, "a condition that turns true after a few polls");
@@ -53,7 +53,7 @@ public class WaitTest
     [TestCase]
     public async Task Throws_a_timeout_naming_what_was_waited_for_when_the_condition_never_becomes_true()
     {
-        var runner = ISceneRunner.Load(BenchHelpers.MainScene);
+        using var runner = SceneRunners.Load(BenchHelpers.MainScene);
         const string what = "a lid that never opens";
 
         // AssertThrown on a task gives null when the task finishes without throwing: that is the failure to name

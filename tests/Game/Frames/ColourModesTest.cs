@@ -51,7 +51,7 @@ public class ColourModesTest
     [TestCase]
     public async Task Palette_mode_leaves_at_most_256_colours_all_from_the_table()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var frame = await FrameIn(runner, ColourMode.Palette);
         Save(frame, "closed_case_palette.png");
         var palette = LoadPalette();
@@ -70,7 +70,7 @@ public class ColourModesTest
     [TestCase]
     public async Task Posterise_mode_leaves_at_most_the_set_number_of_levels_a_channel()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var levels = (int)(long)ProjectSettings.GetSetting(LookSettings.LevelsSetting);
         var frame = await FrameIn(runner, ColourMode.Posterise);
         Save(frame, "closed_case_posterise.png");
@@ -93,7 +93,7 @@ public class ColourModesTest
     [TestCase]
     public async Task One_setting_switches_the_same_frame_between_the_modes()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         // The frame-rate reading changes from frame to frame, so it stays out of a byte-for-byte comparison.
         Nodes.Find<FpsView>(runner, "Fps").Visible = false;
         var palette = await FrameIn(runner, ColourMode.Palette);
@@ -138,7 +138,7 @@ public class ColourModesTest
     [TestCase]
     public async Task Each_surface_keeps_roughly_its_hue_in_both_modes()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         HideJobPanels(runner);
         var palette = await FrameIn(runner, ColourMode.Palette);
         var posterise = await FrameIn(runner, ColourMode.Posterise);

@@ -39,7 +39,7 @@ public class CameraTest
     [TestCase]
     public async Task Turn()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var camera = CameraOf(runner);
         var benchModel = Nodes.Find<Node3D>(runner, "BenchModel");
@@ -80,7 +80,7 @@ public class CameraTest
     [TestCase]
     public async Task ElevationClamps()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var camera = CameraOf(runner);
         var limits = LimitsOf(bench);
@@ -119,7 +119,7 @@ public class CameraTest
     [TestCase]
     public async Task At_the_zoom_out_limit_nothing_in_the_frame_looks_past_the_backdrops_edges()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var benchModel = Nodes.Find<Node3D>(runner, "BenchModel");
         var camera = CameraOf(runner);
         var wall = MeshBox(Nodes.Find<Node3D>(benchModel, "backdrop"));
@@ -160,7 +160,7 @@ public class CameraTest
     [TestCase]
     public async Task ElevationLimitsComeFromTheCaseModelData()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var view = CameraOf(runner).View!;
         var original = LimitsOf(bench);
@@ -195,7 +195,7 @@ public class CameraTest
     [TestCase]
     public async Task ZoomByWheel()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var limits = LimitsOf(BenchOf(runner));
         var view = CameraOf(runner).View!;
         var presses = ZoomLimitPresses(limits);
@@ -238,7 +238,7 @@ public class CameraTest
     [TestCase]
     public async Task ZoomByKeys()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var limits = LimitsOf(BenchOf(runner));
         var view = CameraOf(runner).View!;
         var presses = ZoomLimitPresses(limits);
@@ -276,7 +276,7 @@ public class CameraTest
     [TestCase]
     public async Task ZoomByRightDrag()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var limits = LimitsOf(BenchOf(runner));
         var view = CameraOf(runner).View!;
         var yaw = BenchOf(runner).Turntable.Rotation.Y;

@@ -46,7 +46,7 @@ public class PanelsFramesTest
     [TestCase]
     public async Task The_ticket_money_stock_and_bin_text_is_legible_at_640x480()
     {
-        var runner = ISceneRunner.Load(GameScene);
+        using var runner = SceneRunners.Load(GameScene);
         var hud = HudOf(runner);
         runner.SimulateMouseMove(BenchPoints.EmptyBench);
         var frame = await Capture(runner);
@@ -56,14 +56,13 @@ public class PanelsFramesTest
             CheckText(frame, control, what);
         }
 
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task The_message_line_text_is_legible_at_640x480()
     {
         using var poor = ShopDataPath.Use(ShopDataPath.PoorShop);
-        var runner = ISceneRunner.Load(GameScene);
+        using var runner = SceneRunners.Load(GameScene);
         var hud = HudOf(runner);
         await Click(runner, hud.Stock.Take);
         runner.SimulateMouseMove(BenchPoints.EmptyBench);
@@ -71,28 +70,25 @@ public class PanelsFramesTest
         Save(frame, "panels_message.png");
         AssertThat(hud.Message.Visible).IsTrue();
         CheckText(frame, hud.Message.Text, "the message");
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task The_accepted_bench_shows_the_monitor_beside_the_case_in_the_frame()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var frame = await Capture(runner);
         Save(frame, "panels_accepted.png");
         var area = ScreenRect(CameraOf(runner), MeshBox(bench.Monitor), TestFrames.Size);
         AssertThat(area.Size.X).OverrideFailureMessage("the monitor is not in the frame").IsGreater(0);
         AssertThat(Colours(frame, area).Count).OverrideFailureMessage("the monitor's area is a single colour").IsGreater(1);
-        runner.Dispose();
     }
 
     [TestCase]
     public void The_panel_font_has_a_glyph_for_the_pound_sign_the_money_is_written_with()
     {
-        var runner = ISceneRunner.Load(GameScene);
+        using var runner = SceneRunners.Load(GameScene);
         var money = HudOf(runner).Money.Text;
         AssertThat(money.GetThemeFont("font").HasChar(Wallet.Pounds(0)[0])).OverrideFailureMessage("the font has no pound sign").IsTrue();
-        runner.Dispose();
     }
 }

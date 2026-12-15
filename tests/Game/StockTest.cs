@@ -18,19 +18,18 @@ public class StockTest
     [TestCase]
     public void The_panel_offers_the_one_card_with_its_price_from_the_data()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var data = ShopLoader.Load();
         var stock = HudOf(runner).Stock;
         AssertThat(stock.Item.Text).IsEqual(ShopText.StockLine(data.Card.Name, data.Card.Price));
         AssertThat(Nodes.FindAll<Button>(stock, "*").Count).IsEqual(1);
         AssertThat(HudOf(runner).Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney));
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task Taking_the_card_lowers_the_money_by_exactly_its_price_and_rests_a_working_card_on_the_bench()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var data = ShopLoader.Load();
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
@@ -41,13 +40,12 @@ public class StockTest
         AssertThat(bench.Shop.Hand.At(0)?.IsWorking).IsEqual(true);
         AssertThat(bench.RestCard.IsVisibleInTree()).IsTrue();
         AssertThat(hud.Message.Visible).IsFalse();
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task A_second_take_with_too_little_money_left_is_refused_with_that_reason_and_takes_nothing()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var data = ShopLoader.Load();
         var hud = HudOf(runner);
         await Click(runner, hud.Stock.Take);
@@ -55,14 +53,13 @@ public class StockTest
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Message.Text.Text).IsEqual(Refusal.NotEnoughMoney.Reason());
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
-        runner.Dispose();
     }
 
     // Playtest 15 Dec 2026 (Kieron): "clicking vga card take is telling me to put down the other card, when its clearly on the desk".
     [TestCase]
     public async Task Taking_the_card_works_while_the_dead_card_lies_on_the_bench()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var data = ShopLoader.Load();
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
@@ -78,14 +75,13 @@ public class StockTest
         AssertThat(bench.Shop.Hand.Count).IsEqual(Hand.Spots);
         AssertThat(bench.RestCards.All(card => card.Visible)).IsTrue();
         AssertThat(bench.RestCards.Count(card => Nodes.Find<Node3D>(card, CardView.ScorchName).Visible)).IsEqual(1);
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task With_less_money_than_the_price_taking_is_refused_with_its_reason_and_nothing_changes()
     {
         using var poor = ShopDataPath.Use(ShopDataPath.PoorShop);
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var data = ShopLoader.Load();
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
@@ -97,19 +93,17 @@ public class StockTest
         AssertThat(bench.RestCard.Visible).IsFalse();
         AssertThat(hud.Message.Visible).IsTrue();
         AssertThat(hud.Message.Text.Text).IsEqual(Refusal.NotEnoughMoney.Reason());
-        runner.Dispose();
     }
 
     [TestCase]
     public async Task The_message_goes_after_its_time()
     {
         using var poor = ShopDataPath.Use(ShopDataPath.PoorShop);
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var hud = HudOf(runner);
         await Click(runner, hud.Stock.Take);
         await Wait.Until(runner, () => hud.Message.Visible, TestTimings.Slack, "the refusal to show");
         await Wait.Until(runner, () => !hud.Message.Visible, TestTimings.Beyond(MessageState.ShowSeconds), "the message to go");
         AssertThat(hud.Message.Text.Text).IsEqual(string.Empty);
-        runner.Dispose();
     }
 }

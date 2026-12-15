@@ -38,7 +38,7 @@ public class CoverFramesTest
     [TestCase]
     public async Task The_cover_shakes_when_locked_slides_when_free_and_rests_in_the_background()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = BenchOf(runner).CoverControl;
         await TurnBy(runner, CoverInSightDegrees);

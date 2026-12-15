@@ -59,7 +59,7 @@ public class ShadowsTest
     [TestCase]
     public async Task The_case_throws_a_shadow_on_the_bench()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var (on, off) = await FramesWithAndWithoutShadows(runner);
         var camera = CameraOf(runner);
         var box = ScreenRect(camera, MeshBox(BenchOf(runner).CaseBody), TestFrames.Size);
@@ -95,7 +95,7 @@ public class ShadowsTest
     [TestCase]
     public async Task Parts_throw_shadows_on_the_case()
     {
-        var runner = ISceneRunner.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene);
         var (on, off) = await FramesWithAndWithoutShadows(runner);
         var camera = CameraOf(runner);
         var box = MeshBox(BenchOf(runner).CaseBody);

@@ -80,7 +80,7 @@ public class NodesTest
     [TestCase]
     public void Find_through_a_runner_returns_the_node_and_throws_for_a_missing_one()
     {
-        var runner = ISceneRunner.Load(BenchHelpers.MainScene);
+        using var runner = SceneRunners.Load(BenchHelpers.MainScene);
 
         AssertThat(Nodes.Find<Camera3D>(runner, "Camera")).IsNotNull();
         AssertThrown(() => Nodes.Find<Node3D>(runner, "NoSuchNode"))
@@ -92,7 +92,7 @@ public class NodesTest
     [TestCase]
     public void The_screw_view_helpers_return_the_view_and_throw_naming_the_node_when_there_is_none()
     {
-        var runner = ISceneRunner.Load(BenchHelpers.MainScene);
+        using var runner = SceneRunners.Load(BenchHelpers.MainScene);
         var screw = BenchHelpers.Screws(runner)[0];
         var bare = new Node3D { Name = "Bare" };
         var notHole = new Node3D { Name = "NotAHole" };
@@ -148,7 +148,7 @@ public class NodesTest
     [TestCase]
     public void InGroup_returns_the_members_of_the_type_and_throws_when_there_are_too_few()
     {
-        var runner = ISceneRunner.Load(BenchHelpers.MainScene);
+        using var runner = SceneRunners.Load(BenchHelpers.MainScene);
         var scene = runner.Scene();
         var marked = new Node3D { Name = "InGroupMember" };
         scene.AddChild(marked);
