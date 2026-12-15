@@ -9,13 +9,15 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 how_to_run="${HOW_TO_RUN_FILE:-$here/how-to-run.md}"
+# shellcheck source=tools/release/run_steps.sh
+source "$here/run_steps.sh"
 
 only_how=0
 if [ "${1:-}" = "--how-to-run" ]; then only_how=1; shift; fi
 version="${1:?usage: release_notes.sh <version> [branch]}"
 branch="${2:-main}"
 
-for needed in 'windows-x86_64.zip' 'linux-x86_64.zip' 'PcShop.exe' 'chmod +x' 'More info' 'Run anyway'; do
+for needed in "${run_steps[@]}"; do
   if ! grep -qF -- "$needed" "$how_to_run"; then
     echo "release_notes: $how_to_run lacks '$needed'" >&2
     exit 1

@@ -168,7 +168,7 @@ mkdir -p "$pkg_root/assets/models" "$tmp/dotnet_root" "$tmp/out"
 printf '# Models\n\nMade for this project.\n' >"$pkg_root/assets/models/README.md"
 printf 'MIT dotnet licence\n' >"$tmp/dotnet_root/LICENSE.txt"
 printf 'dotnet third party\n' >"$tmp/dotnet_root/ThirdPartyNotices.txt"
-printf '# PC Shop 1.2.3\n\n- feat: a\n\n## How to run\n\nMore info, Run anyway.\n' >"$tmp/notes.md"
+echo 'feat: a' | "$rel/release_notes.sh" 1.2.3 >"$tmp/notes.md"
 package() { # os [out-name]: prints zip path
   PACKAGE_ROOT="$pkg_root" DOTNET_ROOT="$tmp/dotnet_root" "$rel/package.sh" "$1" 1.2.3 "$tmp/notes.md" "$tmp/out/${2:-$1}"
 }
@@ -247,6 +247,22 @@ zip_lacks_text() { # removing each text file from a good zip, and a NOTICES with
   out="$(check "$z" linux 2>&1)" && { echo "passed with a NOTICES lacking Godot's licence"; return 1; }
   grep -qF "MIT licence" <<<"$out" || { echo "message lacks the MIT complaint: $out"; return 1; }
 }
+zip_lacks_a_run_step() { # each required part of the run instructions, missing from each of the two files in turn
+  local z f needed out w="$tmp/nostep" folder="pc-shop-1.2.3-linux-x86_64"
+  # shellcheck source=tools/release/run_steps.sh
+  source "$rel/run_steps.sh"
+  for f in HOW-TO-RUN.txt RELEASE-NOTES.txt; do
+    for needed in "${run_steps[@]}"; do
+      z="$(good_zip linux no_step)"
+      rm -rf "$w"
+      mkdir -p "$w/$folder"
+      unzip -p "$z" "*/$f" | grep -vF -- "$needed" >"$w/$folder/$f"
+      (cd "$w" && zip -q "$z" "$folder/$f")
+      out="$(check "$z" linux 2>&1)" && { echo "passed with $f lacking '$needed'"; return 1; }
+      grep -qF "$f lacks '$needed'" <<<"$out" || { echo "message lacks \"$f lacks '$needed'\": $out"; return 1; }
+    done
+  done
+}
 zip_wrong_os() { # a Linux zip is not a Windows zip
   local z
   z="$(good_zip linux wrongos)"
@@ -258,7 +274,7 @@ zip_wrong_os() { # a Linux zip is not a Windows zip
 for c in presets ready_line_matches_main smoke_ready smoke_ready_on_stdout smoke_engine_error smoke_script_error smoke_unhandled \
   smoke_early_exit smoke_crash_no_log smoke_never_ready smoke_missing_exe smoke_sees_no_dotnet smoke_passes_audio_dummy \
   hide_moves_folder_and_shim hide_shim_outside_the_folder hide_fails_when_it_cannot_move hide_nothing_to_hide \
-  package_contents package_refuses_bad_input zip_no_runtime zip_test_files zip_no_console zip_no_pck zip_lacks_text zip_wrong_os; do
+  package_contents package_refuses_bad_input zip_no_runtime zip_test_files zip_no_console zip_no_pck zip_lacks_text zip_lacks_a_run_step zip_wrong_os; do
   run_case "$c"
 done
 
