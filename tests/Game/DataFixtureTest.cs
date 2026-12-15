@@ -16,12 +16,6 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class DataFixtureTest
 {
-    private static ShopData Shipped()
-    {
-        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopLoader.DefaultDataPath));
-        return parsed.IsValid ? parsed.Value : throw new InvalidOperationException(parsed.Error);
-    }
-
     private static void AssertTones(SoundPlayer sound, ShopData data, BeepKind kind)
     {
         var heard = TonesPlayed(sound);
@@ -36,7 +30,7 @@ public class DataFixtureTest
     [TestCase]
     public void The_fixture_really_differs_from_the_shipped_data_in_every_value_the_test_changes()
     {
-        var shipped = Shipped();
+        var shipped = ShopDataPath.Shipped();
         using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
         var data = ShopLoader.Load();
         AssertThat(data.StartMoney).IsNotEqual(shipped.StartMoney);
@@ -58,7 +52,7 @@ public class DataFixtureTest
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var hud = HudOf(runner);
-        AssertThat(data.Customer).IsNotEqual(Shipped().Customer);
+        AssertThat(data.Customer).IsNotEqual(ShopDataPath.Shipped().Customer);
         AssertThat(hud.Ticket.Customer.Text).IsEqual(data.Customer);
         AssertThat(hud.Ticket.Pay.Text).IsEqual(ShopText.PayLine(data.Pay));
         AssertThat(hud.Stock.Item.Text).IsEqual(ShopText.StockLine(data.Card.Name, data.Card.Price));

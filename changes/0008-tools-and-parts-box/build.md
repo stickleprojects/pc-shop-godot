@@ -11,7 +11,7 @@ before starting its own milestone. -->
 - **Coverage:** `make coverage`, run by `make test` (and so by `make local-check` and `make check`); Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than its figures on `origin/main` when each milestone starts; analyzer (`tests/Analyzers`): 90% lines, 80% branches, unchanged. `src/Game` has no line coverage (plan.md Descopes, approved).
 - **First demo:** after M1: with the screwdriver chosen, the hover names only what it can act on (screws, holes, the power switch), a right-click puts the screwdriver down, and the power switch works with either tool. After M3 the removed card goes into a parts box on the bench.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#67)
 - **Approved:** Kieron, 15 Dec 2026 ("agree with the plan and recommendations on delivery")
 
 ## Questions before approval
@@ -24,7 +24,7 @@ None.
 
 ### M1. Tools (R1 to R5)
 
-- **Status:** done (0dc6e11, 15 Dec 2026, Core 557 + analyzer 77 xUnit, 199 in-engine, 33 frames; make coverage passes, Core above its floor)
+- **Status:** done (0dc6e11, 15 Dec 2026, Core 557 + analyzer 77 xUnit, 199 in-engine, 33 frames; make coverage passes, Core above its floor); AC7 and AC8 were only partly tested until M4 (see M4 notes)
 - **Goal:** one rule for what a tool works on (`ToolUse`), the hover that follows the tool, right-click to put the tool down, and the power switch answering every tool.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC7b, AC7c, AC8, AC9, AC10, AC11, AC12, AC23 (partial: `ToolInHand`, `HandForCover`, `CoverMustBeOff`), AC25 (this milestone's `make check`)
@@ -76,20 +76,19 @@ None.
 
 ### M4. The whole loop and close (R11)
 
-- **Status:** todo
+- **Status:** done (15 Dec 2026, FullLoop|Guards|Stock|Beep 22 in-engine, Core 574 + analyzer 77 xUnit, Core 99.75% lines / 97.72% branches; test-tools, lint, validate pass; PR and CI `check` to follow)
 - **Goal:** the full loop played with mouse events only, every guard's message checked, and the change closed.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC22, AC23, AC23b, AC25, the Coverage row, the All row
 - **Demo:** nothing new; the loop plays end to end.
-- **Done when:**
-  - `make local-check`
-  - `heavy make check`
-  - `heavy make models-check`
-  - `heavy make frames`
-  - `make test-tools`, `make validate`
+- **Done when:** (the laptop list Kieron agreed on 15 Dec 2026, once each; see Deviations)
+  - `heavy make test-game FILTER="FullLoopTest|GuardsTest|StockTest|BeepTest"`
+  - `make coverage`, `make lint`, `make test-tools`, `make validate`
   - `make sync-changes CHANGE=0008-tools-and-parts-box STATUS=done FIX=1`, and the roadmap row marked done
   - the `sdlc-verifier` subagent on `changes/0008-tools-and-parts-box`, then the PR
+  - CI's required `check` on the PR (AC25): the full in-engine run, the frame suites and the audio check
 - **Notes:** needs M3 merged. This milestone's PR comes from `build/0008-tools-and-parts-box` and sets `change.toml` to done.
+- **Gap found by the verifier, closed in M4 (15 Dec 2026):** M1 left AC7 (screwdriver) and AC8 (hand) only partly tested: the screwdriver was never hovered over `reset_button`, `turbo_button`, `badge_386`, `isa_slot`, `monitor`, `bay_525_lower`, `leds`, `key_lock`, `psu_fan_grille`, `psu_vents`, `slot_covers` or `card_connectors`, and the hand never over `badge_386`, `isa_slot` or `monitor`; HoverTest's screwdriver case filters its list with the rule under test. Closed in `ToolHoverTest` from `tests/Game/Support/DressingParts.cs`, an explicit list of every dressing part: the hand outlines and names each; the screwdriver, at the same point where the hand has just been shown to name the part, hovers nothing; a completeness test fails if a labelled dressing node in the scene is not listed (it found `screen`, which nobody had listed). Counts: ToolHoverTest 15 passed (12 before), plus HoverTest in the final run.
 
 ## Deviations from the plan
 
@@ -98,6 +97,7 @@ None.
 
 - M3, 15 Dec 2026: `make local-check` is not run on the laptop. The targeted runs in M3's Done when replace it; the full in-engine run and `make audio` run in CI's required `check`. Decided by Kieron in session ("approved"), under the rule to run tests deliberately. Engineer decides: no.
 - M3, 15 Dec 2026: **the parts box moved** from (0.79, -0.06) to (0.775, 0.15) in `tools/make_models_blend.py` (bench y; `place.parts_box`). At the proposed place the box's right edge was at x = 674 px at the whole-bench view, 34 px out of the 640 px frame, and nearer the axis was not possible (its nearest point was already at the cover's sweep). Moving it back (towards the wall) lets it come in: now x 526 to 626 px, nearest point 0.69 m from the axis (sweep 0.68 m), far edge 0.86 m (bench top 0.90 m). The cover-clearance test (cover triangles against the box's bounds at every yaw step and every step of the trip) passes. Because further back is higher on screen, the box's rect now starts above the middle of the frame, so the "bottom-right quadrant" test checks the rect's centre, not its whole rect (centre y about 244 of 480). Decided by Kieron in session, 15 Dec 2026, from the frame `parts_box_dead_card.png` (chose "Accept the new place"); the PR lists it for approval on GitHub.
+- M4, 15 Dec 2026: `make local-check`, `heavy make check`, `heavy make frames` and `heavy make models-check` are not run on the laptop. The targeted runs in M4's Done when replace them, CI's required `check` does the full run (AC25), and M4 touches no model, so M3's `models-check` run stands. If M4 turns out to change game code or models, the list goes back to Kieron first. Decided by Kieron in session ("m4 tests agreed"), under the rule to run tests deliberately.
 
 ## Flaky tests
 
@@ -110,3 +110,4 @@ None.
 - 15 Dec 2026: M1 built (`build/0008-tools-and-parts-box-m1`): `ThingKind` declares each part's tool set, `ToolUse` only looks it up, guarded by scope_test.sh probes (with planted faults in run.sh).
 - 15 Dec 2026: M2 built (parts box model, models-check); see its notes.
 - 15 Dec 2026: M3 built (`build/0008-tools-and-parts-box-m3`): the box in play, one rest place, `Hand` renamed `RestPlace`; see its notes.
+- 15 Dec 2026: M4 built (`build/0008-tools-and-parts-box`): `FullLoopTest` through the parts box, a tool-in-hand guard test for a boxed card, scope_test.sh checks the beep timings; change set to done.
