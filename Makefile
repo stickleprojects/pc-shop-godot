@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio fps coverage validate check
+.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio audio-repeat fps coverage validate check
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -94,6 +94,12 @@ frames:
 # a missing tool fails the run. Heavy: run it through ~/.local/bin/heavy on the laptop.
 audio:
 	GODOT=$(GODOT) tools/tests/audio_test.sh
+
+# make audio RUNS times in a row (default 20), failing if any run fails: the flaky-test check (0010-flaky-tone-check).
+# Failing runs' reports are kept in reports/audio-repeat/. Heavy, as make audio.
+RUNS ?= 20
+audio-repeat:
+	GODOT=$(GODOT) tools/tests/audio_repeat.sh $(RUNS)
 
 # The frame-rate benchmark (AC22): a scripted orbit and zoom at 1280x960 and 1920x1440 in a real window
 # on the laptop's GPU. Exclusive: tools/fps.sh takes the CPU lock and the quiet marker. Never in CI.

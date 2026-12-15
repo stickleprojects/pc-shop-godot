@@ -164,6 +164,7 @@ make coverage  # the core suite alone, with coverlet's 90% line and 80% branch f
 make lint      # dotnet format --verify-no-changes, a build with the analyzer, and shellcheck
 make test-tools # the shell tooling's own tests, and tools/tests/scope_test.sh, which keeps 0006 thin (no counter scene, no literal data values, no out-of-scope code)
 make audio     # plays the game's sounds through a private PulseAudio null sink and checks the recording's tones (needs pulseaudio; CI runs it)
+make audio-repeat RUNS=20 # make audio RUNS times in a row, failing if any run fails: the check for a flaky audio test
 make fmt       # dotnet format
 make check     # everything CI runs (lint, test-tools, test, frames, audio, validate)
 ```
