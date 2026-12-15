@@ -276,6 +276,11 @@ scope_test_catches_each_fault() {
   printf 'namespace X;\npublic class Border { void OrderedWork() { var b = Borderless; var s = list.OrderBy(x => x); } }\n' >"$t/src/Core/Clean.cs"
   printf 'namespace X;\n// the deadline, 50 and 120 are in a comment only\npublic class Diag : DiagnosticAnalyzer {}\n' >"$t/src/Analyzers/Roslyn.cs"
   printf 'class T {}\n' >"$t/tests/Game/FullLoopTest.cs"
+  # the clean tool code: a lookup in the part's own set, and a tool bar that only compares nothing and reads no key
+  local clean_use='static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.AcceptedTools.Contains(t); }'
+  local clean_bar='class Toolbar { bool X(Tool t) => State.Selected == Tool.Screwdriver; }'
+  printf '%s\n' "$clean_use" >"$t/src/Core/ToolUse.cs"
+  printf '%s\n' "$clean_bar" >"$t/src/Game/Toolbar.cs"
   SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1 || { echo "a clean tree failed: $(cat "$t/out")"; return 1; }
   local faults=(
     "scenes/counter.tscn|"
@@ -291,6 +296,12 @@ scope_test_catches_each_fault() {
     "src/Core/H.cs|class H { void PlaceOrder() {} }"
     "src/Game/I.cs|class I { void Diagnose() {} }"
     "tests/Game/FullLoopTest.cs|class T { InputEventKey k; }"
+    "src/Game/K.cs|class K { bool X(Hud h) => h.Toolbar.State.Selected == Tool.Screwdriver; }"
+    "src/Game/L.cs|class L { bool X(Tool t) => t != Tool.Hand; }"
+    "src/Game/Toolbar.cs|class Toolbar { bool X(InputEvent e) => e is InputEventKey; }"
+    "src/Core/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) { if (k == ThingKind.Screw) { return t == Tool.Screwdriver; } return false; } }"
+    "src/Core/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) { switch (t) { default: return true; } } }"
+    "src/Core/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.Open ? true : false; }"
   )
   local fault file body
   for fault in "${faults[@]}"; do
@@ -299,7 +310,12 @@ scope_test_catches_each_fault() {
     mkdir -p "$(dirname "$t/$file")"
     printf '%s\n' "$body" >"$t/$file"
     if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "the fault in $file was not caught"; return 1; fi
-    if [ "$file" = tests/Game/FullLoopTest.cs ]; then printf 'class T {}\n' >"$t/$file"; else rm -f "$t/$file"; fi
+    case "$file" in
+      tests/Game/FullLoopTest.cs) printf 'class T {}\n' >"$t/$file" ;;
+      src/Core/ToolUse.cs) printf '%s\n' "$clean_use" >"$t/$file" ;;
+      src/Game/Toolbar.cs) printf '%s\n' "$clean_bar" >"$t/$file" ;;
+      *) rm -f "$t/$file" ;;
+    esac
   done
   # a real vendor in the POST text
   sed 's/Millbrook System ROM v1.04/Phoenix BIOS v1.04/' "$root/data/first_job.json" >"$t/data/first_job.json"
