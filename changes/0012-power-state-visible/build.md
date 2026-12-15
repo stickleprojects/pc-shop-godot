@@ -21,7 +21,7 @@ Checks and test approval (Kieron approved both with this plan, 2026-12-15):
 
 ### M1. Core state and signs
 
-- **Status:** todo
+- **Status:** done (b64e187, 2026-12-15; Core tests 588 pass, 38 in MachineTests and PowerSignsTests; coverage core 99.75% lines / 97.73% branches, analyzers 98.92% / 93.02%)
 - **Goal:** `Machine` knows its fan and picture; `PowerSigns.Of` decides case LED, whirr and monitor light.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC1, AC2, AC3
@@ -88,3 +88,4 @@ None.
 
 - 2026-12-15: build plan drafted (orchestrator).
 - 2026-12-15: build plan approved by Kieron, with both recommendations.
+- 2026-12-15: M1 done (b64e187).
