@@ -38,7 +38,7 @@ fmt:
 # The build is part of lint: the coding-standards analyzer (src/Analyzers, PCS0001 to PCS0005) runs inside it,
 # at error severity, so a breach fails lint as it fails the build.
 lint:
-	dotnet format PcShop.sln --verify-no-changes --exclude $(FMT_EXCLUDE)
+	dotnet format whitespace . --folder --verify-no-changes --exclude $(FMT_EXCLUDE) .claude .idea
 	dotnet build PcShop.sln --no-restore
 	shellcheck tools/*.sh tools/tests/*.sh tools/release/*.sh
 	ruff check tools/tests
