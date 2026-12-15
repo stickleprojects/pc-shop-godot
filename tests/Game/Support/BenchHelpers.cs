@@ -160,6 +160,63 @@ internal static class BenchHelpers
         return centres;
     }
 
+    /// <summary>
+    /// Accepts the job the way a player does, by clicking Accept on the ticket, and waits (on the condition, never a fixed time) until the
+    /// job is accepted and the view has finished its move in to the start view.
+    /// </summary>
+    /// <param name="runner">The scene runner of the game's main scene, at the ticket.</param>
+    /// <returns>The task that ends once the view has settled.</returns>
+    public static async Task AcceptJob(ISceneRunner runner)
+    {
+        await Click(runner, HudOf(runner).Ticket.Accept);
+        await FinishMoveIn(runner);
+    }
+
+    /// <summary>
+    /// Accepts the job by clicking Accept with the camera's own frame step paused, then lets the move in get under way and pauses it
+    /// again: it returns with the machine on the bench and the view part way through its move, held there until
+    /// <see cref="FinishMoveIn"/>. The move cannot run out between the click and what the test looks at.
+    /// </summary>
+    /// <param name="runner">The scene runner of the game's main scene, at the ticket.</param>
+    /// <returns>The task that ends once the view is part way in.</returns>
+    public static async Task AcceptJobMidMove(ISceneRunner runner)
+    {
+        var camera = CameraOf(runner);
+        var view = camera.View ?? throw new InvalidOperationException("the camera has no view yet");
+        camera.SetProcess(false);
+        await Click(runner, HudOf(runner).Ticket.Accept);
+        if (!view.IsMoving)
+        {
+            throw new InvalidOperationException("accepting the job did not start the move in");
+        }
+
+        var from = view.Distance;
+        camera.SetProcess(true);
+        await Wait.Until(runner, () => view.Distance < from, TestTimings.Beyond(OrbitView.MoveInSeconds), "the move in to get under way");
+        camera.SetProcess(false);
+        if (!view.IsMoving)
+        {
+            throw new InvalidOperationException("the move in was over before it could be held part way");
+        }
+    }
+
+    /// <summary>Lets the camera run again and waits until the job is accepted and the view has finished moving in.</summary>
+    /// <param name="runner">The scene runner whose camera is held or running.</param>
+    /// <returns>The task that ends once the view has settled.</returns>
+    public static async Task FinishMoveIn(ISceneRunner runner)
+    {
+        CameraOf(runner).SetProcess(true);
+        var view = CameraOf(runner).View!;
+        var bench = BenchOf(runner);
+        await Wait.Until(runner, () => bench.Shop.Job.State != JobState.Offered && !view.IsMoving, TestTimings.Beyond(OrbitView.MoveInSeconds), "the job to be accepted and the view to move in");
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>The view the move in ends at: today's start view, which a new <see cref="OrbitView"/> has.</summary>
+    /// <param name="runner">The scene runner whose camera's limits are used.</param>
+    /// <returns>A view at the start.</returns>
+    public static OrbitView StartViewOf(ISceneRunner runner) => new(CameraOf(runner).View!.Limits);
+
     /// <summary>Clicks the middle of <paramref name="control"/> with the left button.</summary>
     public static async Task Click(ISceneRunner runner, Control control)
     {
