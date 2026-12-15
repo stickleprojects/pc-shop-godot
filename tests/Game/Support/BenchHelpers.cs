@@ -313,4 +313,10 @@ internal static class BenchHelpers
     {
         await Click(runner, HudOf(runner).Toolbar.ScrewdriverButton);
     }
+
+    /// <summary>Chooses the empty hand by clicking its button.</summary>
+    public static async Task ChooseHand(ISceneRunner runner)
+    {
+        await Click(runner, HudOf(runner).Toolbar.HandButton);
+    }
 }

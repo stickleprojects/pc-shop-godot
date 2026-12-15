@@ -1,0 +1,240 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using GdUnit4;
+using Godot;
+using PcShop.Core;
+using PcShop.Game;
+using static GdUnit4.Assertions;
+using static PcShop.Tests.BenchHelpers;
+
+namespace PcShop.Tests;
+
+/// <summary>AC6, AC7, AC7c, AC8, AC9 (R3, R4): the hover follows the tool in hand. The screwdriver outlines and names only screws, empty holes it can refit and the power switch; the hand names the rest, and never a screw.</summary>
+[TestSuite]
+[RequireGodotRuntime]
+public class ToolHoverTest
+{
+    private static async Task MoveTo(ISceneRunner runner, Vector2 at)
+    {
+        runner.SimulateMouseMove(at);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    private static bool Related(Node a, Node b) => a == b || a.IsAncestorOf(b) || b.IsAncestorOf(a);
+
+    // Turns the case until the part is seen, puts the pointer on it and waits for the hover to settle.
+    private static async Task HoverOn(ISceneRunner runner, Node3D part)
+    {
+        var at = await ShowPart(runner, part);
+        AssertThat(at is not null).OverrideFailureMessage($"no view of the case shows {part.Name}").IsTrue();
+        await MoveTo(runner, at!.Value);
+    }
+
+    private static void AssertOutlined(ISceneRunner runner, Node part, string label)
+    {
+        var picker = PickerOf(runner);
+        AssertThat(picker.HoveredLabel).OverrideFailureMessage($"{label}: not named").IsEqual(label);
+        AssertThat(picker.HoveredPart is not null && Related(picker.HoveredPart, part)).OverrideFailureMessage($"{label}: the wrong part is hovered").IsTrue();
+        AssertThat(HudOf(runner).LabelVisible).IsTrue();
+        AssertThat(HudOf(runner).LabelText.Text).IsEqual(label);
+        AssertThat(Nodes.Find<Outlines>(runner, "Outlines").Highlighted is not null).OverrideFailureMessage($"{label}: no outline").IsTrue();
+        var meshes = PartPicker.OwnMeshes(picker.HoveredPart!).ToList();
+        AssertThat(meshes.Count).IsGreater(0);
+        AssertThat(meshes.All(mesh => mesh.MaterialOverlay is not null)).OverrideFailureMessage($"{label}: not tinted").IsTrue();
+    }
+
+    private static void AssertNothingOutlined(ISceneRunner runner, string what)
+    {
+        AssertThat(PickerOf(runner).HoveredPart).OverrideFailureMessage($"{what}: a part is hovered").IsNull();
+        AssertThat(PickerOf(runner).HoveredLabel).OverrideFailureMessage($"{what}: a name is set").IsNull();
+        AssertThat(HudOf(runner).LabelVisible).OverrideFailureMessage($"{what}: the label shows").IsFalse();
+        AssertThat(Nodes.Find<Outlines>(runner, "Outlines").Highlighted).OverrideFailureMessage($"{what}: an outline is drawn").IsNull();
+        AssertThat(HudOf(runner).Bin.Highlighted).OverrideFailureMessage($"{what}: the bin is highlighted").IsFalse();
+        AssertThat(Nodes.FindAll<MeshInstance3D>(runner.Scene(), "*", atLeast: 0).All(mesh => mesh.MaterialOverlay is null)).OverrideFailureMessage($"{what}: a mesh is tinted").IsTrue();
+    }
+
+    private static async Task TakeCoverOff(ISceneRunner runner)
+    {
+        await TakeScrewsOut(runner);
+        var cover = BenchOf(runner).CoverControl;
+        cover.State.Drag(cover.State.Travel, locked: false);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    private static Node3D Named(ISceneRunner runner, string name) => Nodes.Find<Node3D>(runner, name);
+
+    [TestCase]
+    public async Task The_screwdriver_outlines_and_names_a_screw()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await ChooseScrewdriver(runner);
+        var screw = Screws(runner)[0];
+        await HoverOn(runner, screw);
+        AssertOutlined(runner, screw, "Screw");
+    }
+
+    [TestCase]
+    public async Task The_screwdriver_outlines_and_names_an_empty_hole_it_can_refit()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await TakeScrewsOut(runner);
+        await ChooseScrewdriver(runner);
+        AssertThat(HudOf(runner).Tray.Tray.Count).IsGreater(0);
+        var hole = CaseHoles(runner)[0];
+        await HoverOn(runner, hole);
+        AssertOutlined(runner, hole, "Screw hole");
+    }
+
+    [TestCase]
+    public async Task The_screwdriver_leaves_an_empty_hole_alone_when_no_screw_can_go_into_it()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await TakeScrewsOut(runner);
+        var tray = HudOf(runner).Tray.Tray;
+        while (tray.TryTake())
+        {
+        }
+
+        await ChooseScrewdriver(runner);
+        var hole = CaseHoles(runner)[0];
+        var at = await ShowPart(runner, hole);
+        AssertThat(at is not null).IsTrue();
+        await MoveTo(runner, at!.Value);
+        AssertNothingOutlined(runner, "an empty hole with the tray emptied");
+    }
+
+    [TestCase]
+    public async Task The_screwdriver_outlines_and_names_the_power_switch()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await ChooseScrewdriver(runner);
+        var rocker = Named(runner, PowerSwitch.PartName);
+        await HoverOn(runner, rocker);
+        AssertOutlined(runner, rocker, "Power switch");
+    }
+
+    [TestCase]
+    public async Task The_screwdriver_ignores_the_cover_a_card_the_bin_and_the_dressing()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await ChooseScrewdriver(runner);
+
+        foreach (var name in new[] { "Cover", "bay_525_upper", "bay_35", "front_vents", "psu_sticker", "keyboard_socket" })
+        {
+            var at = await ShowPart(runner, Named(runner, name));
+            AssertThat(at is not null).OverrideFailureMessage($"no view shows {name}").IsTrue();
+            await MoveTo(runner, at!.Value);
+            AssertNothingOutlined(runner, name);
+        }
+
+        await MoveTo(runner, HudOf(runner).Bin.GetGlobalRect().GetCenter());
+        AssertNothingOutlined(runner, "the bin");
+
+        await TakeCoverOff(runner);
+        var card = BenchOf(runner).SlotCard;
+        var onCard = await ShowPart(runner, card);
+        AssertThat(onCard is not null).IsTrue();
+        await MoveTo(runner, onCard!.Value);
+        AssertNothingOutlined(runner, "a card");
+    }
+
+    [TestCase]
+    public async Task The_hand_outlines_and_names_the_cover_the_switch_the_bin_and_a_card()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var cover = Named(runner, "Cover");
+        await HoverOn(runner, cover);
+        AssertOutlined(runner, cover, "Cover");
+
+        var rocker = Named(runner, PowerSwitch.PartName);
+        await HoverOn(runner, rocker);
+        AssertOutlined(runner, rocker, "Power switch");
+
+        await MoveTo(runner, HudOf(runner).Bin.GetGlobalRect().GetCenter());
+        AssertThat(HudOf(runner).Bin.Highlighted).IsTrue();
+        AssertThat(HudOf(runner).LabelVisible).IsTrue();
+        AssertThat(HudOf(runner).LabelText.Text).IsEqual("Bin");
+        AssertThat(Nodes.Find<Outlines>(runner, "Outlines").Highlighted).IsNull();
+
+        await MoveTo(runner, BenchPoints.EmptyBench);
+        AssertThat(HudOf(runner).Bin.Highlighted).IsFalse();
+
+        await TakeCoverOff(runner);
+        await ChooseHand(runner);
+        var card = BenchOf(runner).SlotCard;
+        await HoverOn(runner, card);
+        AssertOutlined(runner, card, "VGA card");
+    }
+
+    [TestCase]
+    public async Task The_hand_names_the_dressing_parts()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        foreach (var (name, label) in new[] { ("bay_525_upper", "5.25-inch drive bay"), ("front_vents", "Front vents"), ("psu_sticker", "Rating sticker") })
+        {
+            var part = Named(runner, name);
+            await HoverOn(runner, part);
+            AssertOutlined(runner, part, label);
+        }
+    }
+
+    [TestCase]
+    public async Task The_hand_does_not_outline_or_name_a_case_screw_or_the_bracket_screw()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var screw = Screws(runner)[0];
+        var at = await ShowPart(runner, screw);
+        AssertThat(at is not null).IsTrue();
+        await MoveTo(runner, at!.Value);
+        AssertNothingOutlined(runner, "a case screw");
+
+        await TakeCoverOff(runner);
+        var bracket = BenchOf(runner).BracketScrew.Screw;
+        var onBracket = await ShowPart(runner, bracket);
+        AssertThat(onBracket is not null).IsTrue();
+        await MoveTo(runner, onBracket!.Value);
+        AssertNothingOutlined(runner, "the bracket screw");
+    }
+
+    [TestCase]
+    public async Task Putting_the_screwdriver_down_makes_the_hover_follow_the_hand_at_once()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await ChooseScrewdriver(runner);
+        var screw = Screws(runner)[0];
+        await HoverOn(runner, screw);
+        AssertOutlined(runner, screw, "Screw");
+        HudOf(runner).Toolbar.PutToolDown();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertNothingOutlined(runner, "a screw after the tool is put down");
+    }
+
+    // every ThingKind is one the hover can end up asking about
+    [TestCase]
+    public void Every_kind_the_game_maps_a_node_to_is_a_known_kind()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var kinds = new List<ThingKind>
+        {
+            Things.KindOf(Screws(runner)[0]),
+            Things.KindOf(CaseHoles(runner)[0]),
+            Things.KindOf(Named(runner, "Cover")),
+            Things.KindOf(BenchOf(runner).SlotCard),
+            Things.KindOf(BenchOf(runner).BracketScrew.Screw),
+            Things.KindOf(Named(runner, PowerSwitch.PartName)),
+            Things.KindOf(Named(runner, "bay_35")),
+        };
+        AssertThat(kinds).ContainsExactly(ThingKind.Screw, ThingKind.ScrewHole, ThingKind.Cover, ThingKind.Card, ThingKind.Screw, ThingKind.PowerSwitch, ThingKind.Dressing);
+    }
+}

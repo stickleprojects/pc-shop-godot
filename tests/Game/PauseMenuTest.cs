@@ -109,6 +109,29 @@ public class PauseMenuTest
     }
 
     [TestCase]
+    public async Task Esc_leaves_the_tool_in_hand()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var tree = runner.Scene().GetTree();
+        try
+        {
+            await ChooseScrewdriver(runner);
+            runner.SimulateKeyPress(Key.Escape);
+            await runner.AwaitInputProcessed();
+            AssertThat(MenuOf(runner).IsOpen).IsTrue();
+            AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(PcShop.Core.Tool.Screwdriver);
+            runner.SimulateKeyPress(Key.Escape);
+            await runner.AwaitInputProcessed();
+            AssertThat(MenuOf(runner).IsOpen).IsFalse();
+            AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(PcShop.Core.Tool.Screwdriver);
+        }
+        finally
+        {
+            tree.Paused = false;
+        }
+    }
+
+    [TestCase]
     public async Task While_the_menu_is_open_the_camera_ignores_the_mouse()
     {
         using var runner = SceneRunners.Load(MainScene);

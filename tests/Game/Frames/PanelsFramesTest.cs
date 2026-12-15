@@ -58,6 +58,28 @@ public class PanelsFramesTest
 
     }
 
+    // A non-text contrast: the hovered bin's border against the panel's own colour, as drawn (after the colour limit), at least 3:1.
+    private const double MinimumBorderContrast = 3.0;
+
+    // Chosen, not derived: how far in from the bin's top left corner the sample of its fill is taken, clear of the border and the text.
+    private const int FillInset = 4;
+
+    [TestCase]
+    public async Task The_hovered_bins_border_is_at_least_3_to_1_against_its_panel()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bin = HudOf(runner).Bin;
+        runner.SimulateMouseMove(bin.GetGlobalRect().GetCenter());
+        var frame = await Capture(runner);
+        Save(frame, "panels_bin_hovered.png");
+        AssertThat(bin.Highlighted).IsTrue();
+        AssertThat(Contrast(bin.BorderColour, bin.FillColour)).OverrideFailureMessage("the border's colour is too near the fill's").IsGreaterEqual(MinimumBorderContrast);
+        var rect = bin.GetGlobalRect();
+        var border = frame.GetPixel((int)rect.Position.X, (int)rect.GetCenter().Y);
+        var fill = frame.GetPixel((int)rect.Position.X + FillInset, (int)rect.Position.Y + FillInset);
+        AssertThat(Contrast(border, fill)).OverrideFailureMessage("the drawn border is too near the drawn fill").IsGreaterEqual(MinimumBorderContrast);
+    }
+
     [TestCase]
     public async Task The_message_line_text_is_legible_at_640x480()
     {
