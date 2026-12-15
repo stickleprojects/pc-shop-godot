@@ -98,7 +98,7 @@ None.
 
 ## Flaky tests
 
-None.
+- `make audio` (not a change of this build; it fails the same on `origin/main` a8aa60c). 15 Dec 2026, M1: 8 of 14 runs on this branch failed ("heard 3 sound(s), wanted the beep's 3 tone(s) and then the click"), and 3 of 10 on a detached `origin/main` worktree. In every failed recording the last tone is cut short and the click is missing, and the tones begin about 2.03 s into the recording; in passing runs they begin earlier. The audio driver (`tests/Game/Support/AudioDriver.cs`) quits on the game's clock (the beep's length plus 0.5 s, then the click's length plus 0.5 s), so it looks as if the process ends while PulseAudio still holds the last of the sound. Not shown yet (no timestamps in the driver); not fixed here, since no code of this change is involved. Needs its own fix (for example, quit only after the output latency has passed).
 
 ## Session log
 
