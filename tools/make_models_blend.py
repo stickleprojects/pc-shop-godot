@@ -452,6 +452,10 @@ ISA_TOP = MOTHERBOARD_TOP + ISA_HEIGHT
 CARD_SEAT = 0.004  # how far the card's lower edge stands down inside the slot: it is seated, not resting on top
 CARD_ORIGIN_Z = ISA_TOP - CARD_SEAT  # the named point slot.isa.1: where the card's origin goes
 MONITOR_X, MONITOR_Y = -0.10, 0.57  # place.monitor: the foot's middle on the bench top, behind the case and a little to its left (far enough in that the ticket panel does not cover the screen's left edge, and with it the POST prompt, at the start view)
+LED_SIZE = (0.014, 0.004, 0.010)  # a case LED: 14 mm wide and 10 mm high (it was 8 by 5), so it reads at 640x480
+LED_POWER_X = -0.115  # clear of the vents' edge (-0.1525) and 7 mm clear of the other LED
+LED_DISK_X = -0.094  # clear of the key lock's edge (-0.044)
+MONITOR_LIGHT = ((0.13, -0.061, 0.075), (0.016, 0.002, 0.010))  # the monitor's lamp: centre and size, before MONITOR_SCALE
 MONITOR_SCALE = 1.45  # the monitor's size: a big tube, so its POST text is legible at the game's frame size from the start view
 MONITOR_YAW = math.radians(13)  # turned a little to the right, to face the eye (which is in front of the case's axis)
 LOOSE_CARD_X, LOOSE_CARD_Y = 0.62, -0.22  # place.loose_card: where the card's origin lies, flat
@@ -560,10 +564,16 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
 
     # The front panel's controls, on the lower front: LEDs, key lock, power switch, reset, turbo.
     zl = zc - 0.045
-    p = Builder()
-    p.box((-0.08, -0.2225, zl), (0.008, 0.004, 0.005), "ui", ("+y",))
-    p.box((-0.065, -0.2225, zl), (0.008, 0.004, 0.005), "case_dark", ("+y",))
-    parts.append(p.finish("leds", "LEDs"))
+    # The two LEDs sit in the free space between the vents and the key lock, each LED_SIZE across with a
+    # gap between them. The game lights the power LED and the monitor light itself (PowerLights), each with
+    # a material of its own, so each is its own mesh; the ramp here is only what the part looks like unlit.
+    for name, label, x, ramp in (
+        ("power_led", "Power LED", LED_POWER_X, "ui"),
+        ("hard_disk_led", "Hard disk LED", LED_DISK_X, "case_dark"),
+    ):
+        p = Builder()
+        p.box((x, -0.2225, zl), LED_SIZE, ramp, ("+y",))
+        parts.append(p.finish(name, label))
     p = Builder()
     p.cylinder_y((-0.035, -0.2235, zl), 0.009, 0.005, 12, "case_dark", ("+y",))
     parts.append(p.finish("key_lock", "Key lock"))
@@ -779,7 +789,7 @@ def build_vga_card() -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types
     return card, screw, parts
 
 
-def build_monitor() -> tuple[bpy.types.Object, bpy.types.Object]:
+def build_monitor() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object]:
     """A small colour monitor of our own design: a bezel and a tapered back, a neck and a foot, and
     the `screen` mesh (its own child, flat, one UV map over the whole face so the game can put a
     live texture on it). It faces -Y like the case; its origin is the middle of its foot on the bench."""
@@ -788,13 +798,17 @@ def build_monitor() -> tuple[bpy.types.Object, bpy.types.Object]:
     b.box((0, 0.02, 0.045), (0.08, 0.08, 0.042), "case")  # the neck
     b.box((0, -0.03, 0.2), (0.36, 0.06, 0.30), "case")  # the bezel and front of the tube
     b.box((0, 0.10, 0.2), (0.28, 0.20, 0.23), "case")  # the tapered back, drawn as a smaller block
-    b.box((0.13, -0.061, 0.075), (0.012, 0.002, 0.008), "red", ("+y",))  # a small power lamp
     monitor = b.finish("monitor", "Monitor")
+    # The lamp is its own mesh so the game can light it (PowerLights); the ramp is only what it looks like unlit.
+    lamp = Builder()
+    lamp.box(MONITOR_LIGHT[0], MONITOR_LIGHT[1], "red", ("+y",))
+    monitor_light = lamp.finish("monitor_light", "Monitor light")
+    monitor_light.parent = monitor
     s = Builder()
     s.box((0, -0.0615, 0.2), (0.28, 0.001, 0.21), "glass", ("+y", "+x", "-x", "+z", "-z"))
     screen = s.finish("screen", "Screen")
     screen.parent = monitor
-    return monitor, screen
+    return monitor, screen, monitor_light
 
 
 def build_parts_box() -> tuple[bpy.types.Object, bpy.types.Object]:
@@ -873,9 +887,9 @@ def main(out: str) -> None:
     screw = build_screw()
     bench, backdrop = build_bench()
     card, card_screw, card_parts = build_vga_card()
-    monitor, screen = build_monitor()
+    monitor, screen, monitor_light = build_monitor()
     parts_box, parts_box_floor = build_parts_box()
-    for obj in (case, cover, screw, bench, card, monitor, screen, card_screw, *card_parts):
+    for obj in (case, cover, screw, bench, card, monitor, screen, monitor_light, card_screw, *card_parts):
         models.objects.link(obj)
     for part in parts:
         part.parent = case

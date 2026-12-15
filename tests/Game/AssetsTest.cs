@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using GdUnit4;
 using Godot;
 using PcShop.Core;
@@ -138,6 +139,29 @@ public class AssetsTest
         var body = Nodes.Find<MeshInstance3D>(monitor, "monitor");
         AssertThat(screen.Mesh.GetSurfaceCount()).IsGreater(0);
         AssertThat(ModelData.ParseLabel(ModelExtras.Of(body)).Value).IsEqual("Monitor");
+        monitor.Free();
+    }
+
+    [TestCase]
+    public void The_two_case_LEDs_and_the_monitor_light_are_separate_labelled_meshes_the_game_can_light()
+    {
+        var caseScene = Load(CasePath);
+        var monitor = Load(MonitorPath);
+        var lamps = new[]
+        {
+            (Nodes.Find<MeshInstance3D>(caseScene, "power_led"), "Power LED"),
+            (Nodes.Find<MeshInstance3D>(caseScene, "hard_disk_led"), "Hard disk LED"),
+            (Nodes.Find<MeshInstance3D>(monitor, "monitor_light"), "Monitor light"),
+        };
+        foreach (var (lamp, label) in lamps)
+        {
+            AssertThat(lamp.Mesh.GetSurfaceCount()).IsEqual(1);
+            AssertThat(ModelData.ParseLabel(ModelExtras.Of(lamp)).Value).IsEqual(label);
+        }
+
+        AssertThat(lamps.Select(l => l.Item1.Mesh).Distinct().Count()).IsEqual(lamps.Length);
+        AssertThat(Nodes.Find<MeshInstance3D>(monitor, "monitor_light").GetParent()).IsEqual(Nodes.Find<MeshInstance3D>(monitor, "monitor"));
+        caseScene.Free();
         monitor.Free();
     }
 
