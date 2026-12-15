@@ -35,6 +35,8 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 - `src/Core` uses only Godot's value types, from the `GodotSharp` package at the version in `tools/godot/version.env` (ADR 0001, Amendment 1); the analyzer rule PCS0005 and `GodotAllowlistTests` enforce the allowlist. The coding-standards analyzer is `src/Analyzers` (PCS0001 to PCS0005, errors, run by the build and `make lint`; `src/Analyzers/README.md`). Game code has no line coverage (an approved descope in change 0001's plan); every behaviour there is tested in engine.
 - Reference images for frame checks are made in CI's software renderer (GitHub's runners have no GPU), or compared with a tolerance; never taken from a local GPU.
 
+- **Only Kieron changes or runs workflows on GitHub.** Claude's GitHub App has no permission to (README, *Workflow permissions*). When a GitHub Actions workflow has to change or run, stop and tell Kieron which one and why. Prepare the commit only when he asks for it, and he pushes it. If GitHub rejects a push over a workflow, report it; never look for a way round it, such as his own login.
+
 ## Conventions
 
 Standards that tools check where a tool can, and the review checks where none can:
@@ -51,6 +53,14 @@ Every session and subagent that waits on a PR uses `tools/watch_pr.py <number> <
 1. Start it without `--known`. If something already needs attention (an open thread, a failing check, behind main, all green), it says so and exits at once: deal with that first.
 2. Then start it with `--known` to wait for changes. It exits on the first one, or at the deadline, with one line saying what happened.
 3. Act on what it says, then start it again, until the PR merges. One watch per PR: stop the old one first.
+
+## Running tests
+
+Run tests deliberately, so that each run is worth its time (Kieron, 15 Dec 2026):
+- Before running tests, or before a push or PR that makes CI run them, tell Kieron which tests would run, what each could catch in this change and what is left out, and get his approval.
+- Match the tests to what the change touches. When a skill or plan calls for a full run that can't catch anything here, say so and suggest the smaller set.
+- Push only finished work whose relevant tests pass locally, with fixes batched into one push. Never push to CI to see what happens.
+- Required checks still have to pass before a merge.
 
 ## The shared laptop
 
