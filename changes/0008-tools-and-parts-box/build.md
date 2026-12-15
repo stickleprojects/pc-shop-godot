@@ -6,18 +6,17 @@ is written. After that, each session checks the previous one (committed, pushed,
 before starting its own milestone. -->
 
 - **Change:** `changes/0008-tools-and-parts-box/` ([spec](spec.md), [plan](plan.md))
-- **Branch:** `build/0008-tools-and-parts-box` (see Question 1 for one PR per milestone)
+- **Branch:** each milestone merges as its own PR (plan.md, Steps: "4 milestones, one PR each"). M1, M2 and M3 come from `build/0008-tools-and-parts-box-m<n>`, cut from `build/0008-tools-and-parts-box` (for this file) merged with `origin/main` once the milestones they depend on have merged. M4, whose PR marks the change done, comes from `build/0008-tools-and-parts-box`: CI's plan-first check requires a PR from that branch to set `change.toml` to done. Every milestone merges `origin/main` in before its PR (merge commits, never rebase). M1 and M2 are built in parallel, each in its own worktree; each milestone branch edits only its own section of this file and adds its own session-log line.
 - **Built against:** `origin/main` at `677b58d` (15 Dec 2026)
 - **Coverage:** `make coverage`, run by `make test` (and so by `make local-check` and `make check`); Core (`tests/Core`): 90% lines, 80% branches as the floor, and no lower than its figures on `origin/main` when each milestone starts; analyzer (`tests/Analyzers`): 90% lines, 80% branches, unchanged. `src/Game` has no line coverage (plan.md Descopes, approved).
 - **First demo:** after M1: with the screwdriver chosen, the hover names only what it can act on (screws, holes, the power switch), a right-click puts the screwdriver down, and the power switch works with either tool. After M3 the removed card goes into a parts box on the bench.
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 15 Dec 2026 ("agree with the plan and recommendations on delivery")
 
 ## Questions before approval
 
-1. **One PR per milestone, or one PR for the build?** plan.md's Steps say "4 milestones, one PR each, as 0006 did", but this skill ends every build in exactly one PR. Options: (a) **one PR per milestone, as plan.md says and 0006 did (recommended):** M1 and M2 can be built and merged in parallel, each PR stays small to review, and the in-engine tests (about a minute more each) run per PR; only the last milestone's PR (M4, from `build/0008-tools-and-parts-box`) marks the change done, because CI's plan-first check wants that from the change's own branch; M1 to M3 come from `build/0008-tools-and-parts-box-m<n>`; (b) one PR at the end from `build/0008-tools-and-parts-box`: one big review, and M1 and M2 cannot run in parallel on separate branches without merging into the build branch.
-2. **Merge `origin/main` before each milestone's PR?** Plan Risks say 0007-early-export is being built alongside. Recommended: yes, each milestone merges `origin/main` first (merge commits, never rebase), as the plan says. No decision needed unless you object.
+None.
 
 ## Milestones
 
@@ -87,7 +86,8 @@ before starting its own milestone. -->
 
 ## Deviations from the plan
 
-None yet.
+- One PR per milestone, as plan.md's Steps say, rather than the skill's one PR for the whole build: the plan is the approved record of this, and Kieron approved it on 15 Dec 2026. Engineer decides: no.
+- M1, 15 Dec 2026: **which tools work on a part is declared by the part, not by a central table.** Kieron, approving the build plan: "please do ensure 'what tool is needed for this part' supports multiple tools and is linked to the part and not a massive if statement somewhere central". So plan.md's `ToolUse.WorksOn(Tool, ThingKind)` table is not one central `switch` or `if` chain. Each kind of thing declares the set of tools that work on it, beside its own definition in Core (for example a `Thing` descriptor per kind with an `AcceptedTools` set, a set so that several tools can work on one part, as every tool does on the power switch). `ToolUse.Acts(tool, thing)` and `ToolUse.Hovers(tool, thing, ready)` only look the tool up in that set; they never branch on the kind or the tool. Adding a tool or a part touches only that part's declaration. The behaviour, the table's values and every Verification row are unchanged: `ToolUseTests` still checks every (tool, kind) pair against the plan's table. A guard keeps it that way where one can (a `scope_test.sh` probe or an analyzer rule against a `switch`/`if` over `ThingKind` or `Tool` in `ToolUse`). Engineer decides: no (Kieron asked for it).
 
 ## Flaky tests
 
@@ -96,3 +96,4 @@ None.
 ## Session log
 
 - 15 Dec 2026: drafted the build plan (4 milestones).
+- 15 Dec 2026: Kieron approved the build plan, with the per-part tool rule (Deviations).
