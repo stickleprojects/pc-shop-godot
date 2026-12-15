@@ -48,7 +48,7 @@ Checks and test approval (Kieron approved both with this plan, 2026-12-15):
 
 ### M3. The whirr and the audio check
 
-- **Status:** todo
+- **Status:** in progress
 - **Goal:** a looping fan sound plays while the machine runs and pauses with Esc; `make audio` still passes and now checks the whirr.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC8, AC9, AC13, AC14, AC14b, AC16
@@ -60,6 +60,9 @@ Checks and test approval (Kieron approved both with this plan, 2026-12-15):
   - `make validate`
   - `heavy make audio-repeat RUNS=20`
 - **Notes:** no workflow changes (`audio.yml` already runs `make audio`).
+  Built and pushed (633148f, 9a5cf41, 8bea1ef and the audio_test.sh commit): Loudness, WhirrCheck, ToneCheck with the whirr, tone_check `--whirr`, fan.wav and make_fan.py, SoundPlayer.Fan and SetFan, PowerLights passing FanWhirrs on, FanSoundTest, AudioDriver `--whirr`, audio_test.sh. Passed so far: lint ok; Core LoudnessTests, ToneCheckTests, WhirrCheckTests 30 pass; AssetsTest 17 pass; FanSoundTest and PowerLightsTest 15 pass; `make audio` passed (whirr RMS 503.7, beep RMS 8123.7, beep over whirr 24.2 dB against 18.0; whirr alone 8.005 s, 15 windows, furthest 0.19 dB from its level; silent runs fail both modes); `make validate` ok.
+  Still to run, held by the cpu-quiet marker (Windows VM, 17:12): `make coverage` and the full `heavy make audio-repeat RUNS=20` from the start (a partial run that overlapped the VM was discarded). Then mark M3 done with the last sha, counts and coverage.
+  AC8's pause: no code needed. The sound player is pausable, so Godot pauses the Fan player with the tree and `Fan.Playing` reads false while paused (a test with `Playing` alone passed), true again on resume.
 
 ### M4. The whole loop, docs and close
 
@@ -90,3 +93,4 @@ None.
 - 2026-12-15: build plan approved by Kieron, with both recommendations.
 - 2026-12-15: M1 done (b64e187).
 - 2026-12-15: M2 done (00a2e40). LEDs 14 x 10 mm, monitor light 16 x 10 mm; in the 640x480 start view the LED is 11 x 8 px and the lamp 10 x 7 px, contrast 6.39:1.
+- 2026-12-15: M3 built, pushed; coverage and the 20-run audio check wait on the cpu-quiet marker.
