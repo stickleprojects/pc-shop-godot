@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Checks a release zip: the game, its own .NET runtime, the four text files, and nothing from the test tooling.
+# Exits 1 listing every fault. Usage: tools/release/check_zip.sh <zip> <windows|linux>
+set -uo pipefail
+
+zip="${1:?usage: check_zip.sh <zip> <windows|linux>}"
+os="${2:?usage: check_zip.sh <zip> <windows|linux>}"
+[ -f "$zip" ] || { echo "check_zip: no such zip $zip" >&2; exit 1; }
+case "$os" in
+  windows) game='PcShop\.exe' hostfxr='hostfxr\.dll' ;;
+  linux) game='PcShop\.x86_64' hostfxr='libhostfxr\.so' ;;
+  *) echo "check_zip: the OS must be windows or linux, not '$os'" >&2; exit 1 ;;
+esac
+list="$(unzip -Z1 "$zip")" || { echo "check_zip: $zip is not a readable zip" >&2; exit 1; }
+bad=0
+fault() { echo "check_zip: $zip: $1" >&2; bad=1; }
+has() { grep -qE "$1" <<<"$list"; }
+
+has "^[^/]+/$game\$" || fault "no $game at the top of the folder"
+has '^[^/]+/PcShop\.pck$' || fault "no PcShop.pck"
+# a self-contained .NET export puts the runtime in the data_PcShop_* folder beside the game
+has "/data_PcShop_[^/]+/System\.Private\.CoreLib\.dll\$" || fault "no bundled .NET runtime (System.Private.CoreLib.dll in data_PcShop_*)"
+has "/data_PcShop_[^/]+/$hostfxr\$" || fault "no bundled .NET host (hostfxr) in data_PcShop_*"
+for f in CREDITS.txt NOTICES.txt HOW-TO-RUN.txt RELEASE-NOTES.txt; do
+  has "^[^/]+/$f\$" || fault "no $f"
+done
+if has '^[^/]+/NOTICES\.txt$'; then
+  notices="$(unzip -p "$zip" '*/NOTICES.txt')"
+  grep -qF 'Permission is hereby granted, free of charge' <<<"$notices" || fault "NOTICES.txt lacks Godot's MIT licence text"
+  grep -qF 'Copyright (c)' <<<"$notices" || fault "NOTICES.txt lacks the copyright line"
+fi
+if has '^[^/]+/HOW-TO-RUN\.txt$'; then
+  how="$(unzip -p "$zip" '*/HOW-TO-RUN.txt')"
+  for needed in 'More info' 'Run anyway'; do grep -qF "$needed" <<<"$how" || fault "HOW-TO-RUN.txt lacks '$needed'"; done
+fi
+# no test code or test tooling
+if grep -nE '(^|/)tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" >/dev/null; then
+  fault "test files in the zip: $(grep -E '(^|/)tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" | head -5 | tr '\n' ' ')"
+fi
+
+[ "$bad" -eq 0 ] || exit 1
+echo "check_zip: $zip is complete ($(wc -l <<<"$list") entries, $(du -h "$zip" | cut -f1))"
