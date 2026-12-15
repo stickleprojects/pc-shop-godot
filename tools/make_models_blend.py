@@ -456,6 +456,13 @@ MONITOR_SCALE = 1.45  # the monitor's size: a big tube, so its POST text is legi
 MONITOR_YAW = math.radians(13)  # turned a little to the right, to face the eye (which is in front of the case's axis)
 LOOSE_CARD_X, LOOSE_CARD_Y = 0.62, -0.22  # place.loose_card: where the card's origin lies, flat
 LOOSE_CARD_2_Y = LOOSE_CARD_Y + 0.28  # place.loose_card.2: the second place, beside the first (Kieron: both cards must lie on the bench)
+# The parts box (0008): an open box on the bench that takes the parts taken off the machine. Its origin is the
+# middle of its floor's underside, on the bench top; it is long front to back (y), like a card lying flat.
+BOX_WIDTH, BOX_LENGTH, BOX_HEIGHT = 0.17, 0.27, 0.06  # outside, along x, y, z
+BOX_WALL = 0.008
+BOX_FLOOR = 0.006
+BOX_RIM = 0.004  # the lighter strip along the top of the walls
+PARTS_BOX_X, PARTS_BOX_Y = 0.79, -0.06  # place.parts_box: right of the rest card, clear of the cover's sweep (0.68 m from the axis)
 BADGE_X, BADGE_Z = -0.1085, 0.135  # the badge's centre on the front, clear of the vents and the floppy slot
 
 # The VGA card's own frame: its origin is the middle of the board's lower edge, the board stands in
@@ -791,6 +798,33 @@ def build_monitor() -> tuple[bpy.types.Object, bpy.types.Object]:
     return monitor, screen
 
 
+def build_parts_box() -> tuple[bpy.types.Object, bpy.types.Object]:
+    """The parts box: four walls with a lighter rim, no lid, and the floor as its own child mesh
+    (`parts_box_floor`, unlabelled, the inside's footprint) so the game can lay parts on it. Only
+    the bench's own colour ramps are used."""
+    b = Builder()
+    half_w, half_l = BOX_WIDTH / 2, BOX_LENGTH / 2
+    wall_h = BOX_HEIGHT - BOX_RIM
+    for y in (-(half_l - BOX_WALL / 2), half_l - BOX_WALL / 2):  # front and back walls, full width
+        b.box((0, y, wall_h / 2), (BOX_WIDTH, BOX_WALL, wall_h), "case_dark", ("-z",))
+        b.box((0, y, wall_h + BOX_RIM / 2), (BOX_WIDTH, BOX_WALL, BOX_RIM), "bench", ("-z",))
+    side_len = BOX_LENGTH - 2 * BOX_WALL
+    for x in (-(half_w - BOX_WALL / 2), half_w - BOX_WALL / 2):  # side walls, between them
+        b.box((x, 0, wall_h / 2), (BOX_WALL, side_len, wall_h), "case_dark", ("-z", "+y", "-y"))
+        b.box((x, 0, wall_h + BOX_RIM / 2), (BOX_WALL, side_len, BOX_RIM), "bench", ("-z", "+y", "-y"))
+    box = b.finish("parts_box", "Parts box")
+    f = Builder()
+    f.box(
+        (0, 0, BOX_FLOOR / 2),
+        (BOX_WIDTH - 2 * BOX_WALL, BOX_LENGTH - 2 * BOX_WALL, BOX_FLOOR),
+        "case_dark",
+        ("-z", "+x", "-x", "+y", "-y"),
+    )
+    floor = f.finish("parts_box_floor")
+    floor.parent = box
+    return box, floor
+
+
 def build_bench() -> tuple[bpy.types.Object, bpy.types.Object]:
     """The workbench, and the plain wall behind it (its own child mesh, `backdrop`)."""
     b = Builder()
@@ -841,6 +875,7 @@ def main(out: str) -> None:
     bench, backdrop = build_bench()
     card, card_screw, card_parts = build_vga_card()
     monitor, screen = build_monitor()
+    parts_box, parts_box_floor = build_parts_box()
     for obj in (case, cover, screw, bench, card, monitor, screen, card_screw, *card_parts):
         models.objects.link(obj)
     for part in parts:
@@ -848,6 +883,8 @@ def main(out: str) -> None:
         models.objects.link(part)
     backdrop.parent = bench
     models.objects.link(backdrop)
+    models.objects.link(parts_box)
+    models.objects.link(parts_box_floor)
     points = {
         "bay_upper": (0.13, -0.23, zc + 0.03),
         "bay_lower": (0.13, -0.23, zc - 0.03),
@@ -876,6 +913,8 @@ def main(out: str) -> None:
     # (rotated a quarter turn about y), clear of the case at any yaw and of the cover's place at the back.
     for name, y in (("place.loose_card", LOOSE_CARD_Y), ("place.loose_card.2", LOOSE_CARD_2_Y)):
         models.objects.link(add_empty(name, (LOOSE_CARD_X, y, CARD_BOARD_THICK / 2), bench, (0.0, -math.pi / 2, 0.0)))
+    # The parts box stands on the bench to the right of the rest card, its long side front to back.
+    models.objects.link(add_empty("place.parts_box", (PARTS_BOX_X, PARTS_BOX_Y, 0.0), bench))
     bpy.ops.wm.save_as_mainfile(filepath=out, compress=False)
     tris = {
         o.name: len(o.data.polygons)  # type: ignore[union-attr]

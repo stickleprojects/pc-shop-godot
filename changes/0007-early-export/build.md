@@ -54,7 +54,7 @@ None.
 
 ### M3. Export and smoke locally
 
-- **Status:** todo
+- **Status:** done (cc28ef6, 15 Dec 2026, run.sh adds the 25 cases of export_scripts_test.sh; xUnit and in-engine suites unchanged by the one `Bench.cs` line)
 - **Goal:** `export_presets.cfg` (Windows Desktop and Linux, x86_64, no signing), `.gitignore` `build/`, the `PcShop: main scene ready` line in `Main._Ready`, and `package.sh`, `check_zip.sh`, `smoke.sh`, `hide_dotnet.sh`, with their cases; on the laptop, both builds exported and packaged, both zips checked, and the Linux zip smoke-tested under xvfb.
 - **Plan steps:** 3
 - **Acceptance criteria:** AC1 (complete: the presets test); AC3 (partial: the run.sh cases for `hide_dotnet.sh`, `smoke.sh` and the bundled runtime; the CI runs are M5); AC10 (partial: run.sh smoke cases and the local Linux smoke); AC15, AC16, AC17 (complete for the zip checks, local zips); AC20 (partial: presets and `project.godot`)
@@ -69,7 +69,7 @@ None.
 
 ### M4. Workflow
 
-- **Status:** todo
+- **Status:** done (0b41d5c, 15 Dec 2026, run.sh adds publish_test.sh (9 cases) and release_files_test.py (24 tests); no C# changed, so xUnit, in-engine and coverage floors are unchanged)
 - **Goal:** `.github/workflows/release.yml` (the five jobs of plan.md, Approach), `publish.sh` with its fake-`gh` cases, and `release_files_test.py`; a README section "Making a release" and a CLAUDE.md command row.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC2, AC3 (the workflow definitions; the runs are M5); AC4, AC5, AC8, AC9, AC11 (the structure), AC13, AC14, AC15 (`--export-release` checked), AC20 (complete: no signing, no installer, Compatibility)
@@ -109,3 +109,5 @@ None.
 - 15 Dec 2026: Kieron approved the build plan.
 - 15 Dec 2026: M1 built (`feat(0007-early-export): M1 ...`): templates pin, `fetch_godot.sh --templates`, `check_upstream_sums.sh`, run.sh cases. `make check` passed every step except `audio`, which needs pulseaudio (not installed on this laptop; CI has it).
 - 15 Dec 2026: M2 built on `build/0007-early-export-m2` (scripts, how-to-run.md, notices, lint and ci_packages changes). `heavy make check` passed lint, test-tools, coverage, in-engine and frames, validate, exec-bits; its `audio` step failed only because pulseaudio is not installed on this laptop (`audio_test: pulseaudio is missing`), unchanged by M2, left to CI.
+- 15 Dec 2026: M3 built on `build/0007-early-export-m3`: presets, the ready line, `package.sh`, `check_zip.sh`, `smoke.sh`, `hide_dotnet.sh`, 25 cases. Local run through `heavy`: both presets exported (Windows cross-exported from Linux, no problem), both zips packaged and checked, `heavy make check` fully green (audio too, with this laptop's current setup), Linux zip smoke-tested under xvfb with .NET out of the game's PATH and environment. The real `hide_dotnet.sh` was not run on the laptop (it would move `/usr/lib/dotnet`, which needs sudo): that proof is M5.
+- 15 Dec 2026: M4 built on `build/0007-early-export-m4`: `.github/workflows/release.yml` (five jobs, every action pinned by SHA), `publish.sh` with 9 fake-gh cases, `release_files_test.py` (24 tests), README "Making a release", a CLAUDE.md command row. The workflow was not run (it can only be dispatched from `main`): that is M5.

@@ -11,6 +11,9 @@ namespace PcShop.Game;
 /// </summary>
 public partial class Bench : Node3D
 {
+    /// <summary>The line printed once the main scene is set up: the release smoke test waits for it.</summary>
+    public const string ReadyLine = "PcShop: main scene ready";
+
     private const string CasePointsName = "case_at_desktop";
     private const string CoverPath = "res://assets/models/cover.glb";
     private const string ScrewPointPrefix = "screw.M3.";
@@ -120,6 +123,8 @@ public partial class Bench : Node3D
         SetUpCover(cover, benchModel, picker, hud);
         Power.Setup(picker, hud, Shop.Machine, Sound, MonitorDisplay);
         SetUpCards(picker, hud, screwdriver);
+        // The release smoke test (tools/release/smoke.sh) starts the exported game and passes only when it sees this line.
+        GD.Print(ReadyLine);
     }
 
     // The cards and the bracket screw. The bracket screw is in step with the slot: undoing it unscrews the slot's card, doing it up screws it.

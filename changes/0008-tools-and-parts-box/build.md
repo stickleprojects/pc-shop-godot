@@ -39,7 +39,7 @@ None.
 
 ### M2. The parts box model (R10)
 
-- **Status:** todo
+- **Status:** done (4080928, 15 Dec 2026, AssetsTest 14 passed, no Core change so coverage unchanged)
 - **Goal:** `parts_box.glb` made by `tools/make_models_blend.py`, `place.parts_box` on the bench, and `make models-check` to prove the committed `.glb` files match `models.blend`.
 - **Plan steps:** 2
 - **Acceptance criteria:** AC21, AC21b (partial: the laptop run is recorded in the PR; the CI part is `AssetsTest`)
@@ -50,6 +50,13 @@ None.
   - `heavy make models-check`
   - `tools/tests/models_check_test.sh` (a passing run, and a tampered copy that must fail)
 - **Notes:** Blender runs through `heavy`; every other `.glb` must re-export byte-identical. `place.loose_card.2` stays until M3. The box's human check (style) is for Kieron on this PR's frames. Independent of M1: can be built in parallel.
+- **Build notes (M2):**
+  - `build_parts_box()` in `tools/make_models_blend.py`: outside 0.17 x 0.27 x 0.06 m, walls 8 mm, floor 6 mm, `case_dark` walls with a 4 mm `bench` rim; `parts_box_floor` is an unlabelled child covering the inside (0.154 x 0.254 m). `place.parts_box` at (0.79, -0.06, 0) on the bench, no rotation (the box is already long front to back). `place.loose_card.2` stays.
+  - `models.blend` regenerated from the script; export changed only `bench.glb` and added `parts_box.glb` (the other six `.glb` byte-identical).
+  - `tools/models_check.sh`, `make models-check`, `tools/tests/models_check_test.sh` (not in `make test-tools`: it needs Blender, which CI lacks), `docs/model-data.md`, `AssetsTest` (3 new cases), `tests/Game/Support/ModelPoints.cs`.
+  - **Recorded runs (the PR quotes these; CI has no Blender):** `heavy make models-check` printed `models-check: every .glb matches models.blend` (exit 0). `heavy tools/tests/models_check_test.sh` printed `PASS passes_on_the_committed_models`, `PASS fails_on_a_changed_glb` (a byte appended to `parts_box.glb`: exit 1, names `parts_box.glb differs`), `PASS fails_on_a_missing_glb`.
+  - `make local-check` run: lint, `make test`, `make frames` (32 passed) all green; its last step `make audio` failed with "D-Bus name org.PulseAudio1 already taken" in `reports/audio/pulseaudio.log`, because the parallel M1 worker's private PulseAudio was running. It is environmental, unrelated to this change (no audio touched); to re-run once M1's audio run is over.
+  - The box's place (0.79, -0.06, 0) is the plan's proposal; the in-frame and clearance tests are M3's.
 
 ### M3. The parts box in play (R6 to R9)
 
@@ -98,3 +105,4 @@ None.
 - 15 Dec 2026: drafted the build plan (4 milestones).
 - 15 Dec 2026: Kieron approved the build plan, with the per-part tool rule (Deviations).
 - 15 Dec 2026: M1 built (`build/0008-tools-and-parts-box-m1`): `ThingKind` declares each part's tool set, `ToolUse` only looks it up, guarded by scope_test.sh probes (with planted faults in run.sh).
+- 15 Dec 2026: M2 built (parts box model, models-check); see its notes.

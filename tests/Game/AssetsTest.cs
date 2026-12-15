@@ -16,6 +16,8 @@ public class AssetsTest
     private const string CasePath = Models + "case_at_desktop.glb";
     private const string BenchPath = Models + "bench.glb";
     private const string CardPath = Models + "vga_card.glb";
+    private const string PartsBoxPath = Models + "parts_box.glb";
+    private const string ModelsBlendPath = Models + "models.blend";
     private const string MonitorPath = Models + "monitor.glb";
     private const string BeepPath = "res://assets/sounds/beep_tone.wav";
     private const string SoundsReadmePath = "res://assets/sounds/README.md";
@@ -149,6 +151,68 @@ public class AssetsTest
         }
 
         bench.Free();
+    }
+
+    [TestCase]
+    public void The_parts_box_loads_labelled_Parts_box_and_has_its_floor()
+    {
+        AssertThat(Godot.FileAccess.FileExists(PartsBoxPath)).OverrideFailureMessage($"{PartsBoxPath} is missing").IsTrue();
+        var box = Load(PartsBoxPath);
+        var body = Nodes.Find<MeshInstance3D>(box, "parts_box");
+        var floor = Nodes.Find<MeshInstance3D>(box, "parts_box_floor");
+        var floorLabelled = ModelExtras.Of(floor).ContainsKey(ModelData.LabelKey);
+        var label = ModelData.ParseLabel(ModelExtras.Of(body)).Value;
+        var floorSurfaces = floor.Mesh.GetSurfaceCount();
+        box.Free();
+        AssertThat(label).IsEqual("Parts box");
+        AssertThat(floorSurfaces).IsGreater(0);
+        AssertThat(floorLabelled).OverrideFailureMessage("the floor must carry no label").IsFalse();
+    }
+
+    [TestCase]
+    public void The_parts_box_uses_only_ramps_the_bench_and_case_already_use()
+    {
+        var known = new HashSet<string>();
+        foreach (var path in new[] { BenchPath, CasePath })
+        {
+            known.UnionWith(MaterialNames(path));
+        }
+
+        var used = MaterialNames(PartsBoxPath);
+        AssertThat(used.Count).IsGreater(0);
+        foreach (var name in used)
+        {
+            AssertThat(known.Contains(name)).OverrideFailureMessage($"the parts box uses a new ramp: {name}").IsTrue();
+        }
+    }
+
+    [TestCase]
+    public void The_bench_has_the_parts_boxs_place_and_models_blend_has_the_box()
+    {
+        var bench = Load(BenchPath);
+        var place = ModelPoints.Find(bench, "place.parts_box");
+        var rest = ModelPoints.Find(bench, "place.loose_card");
+        var box = place.Position;
+        var restAt = rest.Position;
+        bench.Free();
+        // to the right of the rest card, on the bench top
+        AssertThat(box.X).IsGreater(restAt.X);
+        // models.blend is saved uncompressed, so its object names are readable in the file
+        var blend = System.IO.File.ReadAllBytes(ProjectSettings.GlobalizePath(ModelsBlendPath));
+        var text = System.Text.Encoding.Latin1.GetString(blend);
+        AssertThat(text.Contains("OBparts_box", System.StringComparison.Ordinal)).OverrideFailureMessage("OBparts_box is not in models.blend").IsTrue();
+    }
+
+    private static HashSet<string> MaterialNames(string path)
+    {
+        using var json = ModelFiles.ReadJson(path);
+        var names = new HashSet<string>();
+        foreach (var material in json.RootElement.GetProperty("materials").EnumerateArray())
+        {
+            names.Add(material.GetProperty("name").GetString() ?? string.Empty);
+        }
+
+        return names;
     }
 
     [TestCase]
