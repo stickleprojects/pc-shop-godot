@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the shell tooling (tools/fetch_godot.sh, tools/ci_packages.sh, tools/tests/godot_version_test.sh, the coding-standards probe): no network, no sudo, no apt.
+# Tests for the shell tooling (tools/fetch_godot.sh, tools/release/check_upstream_sums.sh, tools/ci_packages.sh, tools/tests/godot_version_test.sh, the coding-standards probe): no network, no sudo, no apt.
 # Prints PASS/FAIL per case and exits non-zero if any case fails. Usage: tools/tests/run.sh
 set -uo pipefail
 
@@ -28,11 +28,12 @@ printf 'GODOT_VERSION=%s\nGODOT_MONO_ZIP_SHA512=%s\n' "$ver" "$bad_hash" >"$tmp/
 
 version_only_in_env() {
   local env="$root/tools/godot/version.env" found
-  found="$(cd "$root" && grep -rn '4\.7\.2' Makefile tools/*.sh .github/actions/ || true)"
+  found="$(cd "$root" && grep -rn '4\.7\.2' Makefile tools/*.sh tools/release/*.sh .github/actions/ || true)"
   [ -z "$found" ] || { echo "version literal outside version.env: $found"; return 1; }
-  [ "$(grep -c . "$env")" -eq 2 ] || { echo "version.env must have exactly two lines"; return 1; }
+  [ "$(grep -c . "$env")" -eq 3 ] || { echo "version.env must have exactly three lines"; return 1; }
   grep -qE '^GODOT_VERSION=[^[:space:]]+$' "$env" || { echo "GODOT_VERSION missing or empty"; return 1; }
   grep -qE '^GODOT_MONO_ZIP_SHA512=[0-9a-f]{128}$' "$env" || { echo "GODOT_MONO_ZIP_SHA512 is not 128 hex"; return 1; }
+  grep -qE '^GODOT_TEMPLATES_TPZ_SHA512=[0-9a-f]{128}$' "$env" || { echo "GODOT_TEMPLATES_TPZ_SHA512 is not 128 hex"; return 1; }
   local want got
   want="$(sed -n 's/^GODOT_VERSION=//p' "$env")"
   got="$(cd "$root" && make -pn 2>/dev/null | sed -n 's/^GODOT_VERSION *:\?= *//p' | head -1)"
@@ -86,6 +87,101 @@ reuse_with_marker() {
   [ "$out" = "$d/dest/$folder/$exe_name" ] || { echo "printed '$out'"; return 1; }
   grep -q 'cached godot' "$out" || { echo "the cached exe was replaced"; return 1; }
   grep -q 'fetch_godot: reusing verified' <<<"$err" || { echo "no reuse message: $err"; return 1; }
+}
+
+# A fake templates .tpz for the same fake version: templates/ holds the four files wanted and one more (never installed).
+tfolder="${ver//-/.}.mono"
+tsrc="$rel/tsrc/templates"
+mkdir -p "$tsrc"
+printf '%s\n' "$tfolder" >"$tsrc/version.txt"
+printf '#!/bin/sh\necho fake linux template\n' >"$tsrc/linux_release.x86_64"
+echo win >"$tsrc/windows_release_x86_64.exe"
+echo wincon >"$tsrc/windows_release_x86_64_console.exe"
+echo unwanted >"$tsrc/android_release.apk"
+tpz="Godot_v${ver}_mono_export_templates.tpz"
+(cd "$rel/tsrc" && zip -q -r "$rel/$tpz" templates)
+tpz_hash="$(sha512sum "$rel/$tpz" | cut -d' ' -f1)"
+printf 'GODOT_VERSION=%s\nGODOT_MONO_ZIP_SHA512=%s\nGODOT_TEMPLATES_TPZ_SHA512=%s\n' "$ver" "$good_hash" "$tpz_hash" >"$tmp/tpl_good.env"
+printf 'GODOT_VERSION=%s\nGODOT_MONO_ZIP_SHA512=%s\nGODOT_TEMPLATES_TPZ_SHA512=%s\n' "$ver" "$good_hash" "$bad_hash" >"$tmp/tpl_bad.env"
+
+templates_bad_tpz_refused() {
+  local d="$tmp/tpl_refuse" out rc
+  mkdir -p "$d"
+  out="$(GODOT_VERSION_ENV="$tmp/tpl_bad.env" GODOT_BASE_URL="file://$rel" "$fetch" --templates "$d/dest" 2>&1)"
+  rc=$?
+  [ "$rc" -eq 1 ] || { echo "exit $rc, wanted 1"; return 1; }
+  grep -q "$bad_hash" <<<"$out" || { echo "message lacks the expected hash"; return 1; }
+  grep -q "$tpz_hash" <<<"$out" || { echo "message lacks the actual hash"; return 1; }
+  [ ! -e "$d/dest" ] || { echo "something was installed: $(ls -A "$d/dest")"; return 1; }
+}
+
+templates_good_tpz_installs_four_files() {
+  local d="$tmp/tpl_accept" out got
+  mkdir -p "$d"
+  out="$(GODOT_VERSION_ENV="$tmp/tpl_good.env" GODOT_BASE_URL="file://$rel" "$fetch" --templates "$d/dest" 2>/dev/null)" || { echo "non-zero exit"; return 1; }
+  [ "$out" = "$d/dest/$tfolder" ] || { echo "printed '$out'"; return 1; }
+  got="$(find "$out" -type f -not -name '.*' -printf '%f\n' | LC_ALL=C sort | tr '\n' ' ')"
+  [ "$got" = "linux_release.x86_64 version.txt windows_release_x86_64.exe windows_release_x86_64_console.exe " ] || { echo "installed: $got"; return 1; }
+  [ -x "$out/linux_release.x86_64" ] || { echo "linux template not executable"; return 1; }
+  [ "$(cat "$out/.tpz.sha512")" = "$tpz_hash" ] || { echo "no verified marker written"; return 1; }
+}
+
+# A templates folder with no marker or a wrong one is replaced by a checked download; one marked for this pin is reused with no download.
+templates_reuse_needs_marker() {
+  local d="$tmp/tpl_reuse" out marker
+  for marker in none wrong; do
+    rm -rf "$d"
+    mkdir -p "$d/dest/$tfolder"
+    echo stale >"$d/dest/$tfolder/stale.txt"
+    [ "$marker" = none ] || echo "$bad_hash" >"$d/dest/$tfolder/.tpz.sha512"
+    out="$(GODOT_VERSION_ENV="$tmp/tpl_good.env" GODOT_BASE_URL="file://$rel" "$fetch" --templates "$d/dest" 2>/dev/null)" || { echo "$marker marker: non-zero exit"; return 1; }
+    [ ! -e "$out/stale.txt" ] || { echo "$marker marker: the unverified folder was reused"; return 1; }
+    [ "$(cat "$out/.tpz.sha512")" = "$tpz_hash" ] || { echo "$marker marker: no verified marker written"; return 1; }
+  done
+  local err
+  echo kept >"$out/kept.txt"
+  out="$(GODOT_VERSION_ENV="$tmp/tpl_good.env" GODOT_BASE_URL="file://$tmp/nowhere" "$fetch" --templates "$d/dest" 2>"$d/err")" || { echo "reuse: non-zero exit: $(cat "$d/err")"; return 1; }
+  err="$(cat "$d/err")"
+  [ -e "$out/kept.txt" ] || { echo "the verified folder was replaced"; return 1; }
+  grep -q 'reusing verified templates' <<<"$err" || { echo "no reuse message: $err"; return 1; }
+}
+
+# A tpz that passes the pin but holds templates for another version is refused with nothing installed.
+templates_wrong_version_refused() {
+  local d="$tmp/tpl_wrongver" out rc h
+  mkdir -p "$d/src/templates" "$d/rel"
+  cp "$tsrc"/* "$d/src/templates/"
+  echo "1.0.0.stable.mono" >"$d/src/templates/version.txt"
+  (cd "$d/src" && zip -q -r "$d/rel/$tpz" templates)
+  h="$(sha512sum "$d/rel/$tpz" | cut -d' ' -f1)"
+  printf 'GODOT_VERSION=%s\nGODOT_MONO_ZIP_SHA512=%s\nGODOT_TEMPLATES_TPZ_SHA512=%s\n' "$ver" "$good_hash" "$h" >"$d/env"
+  out="$(GODOT_VERSION_ENV="$d/env" GODOT_BASE_URL="file://$d/rel" "$fetch" --templates "$d/dest" 2>&1)"
+  rc=$?
+  [ "$rc" -eq 1 ] || { echo "exit $rc, wanted 1"; return 1; }
+  grep -q 'not 9.9.9.test.mono' <<<"$out" || { echo "message: $out"; return 1; }
+  [ ! -e "$d/dest" ] || { echo "something was installed"; return 1; }
+}
+
+# check_upstream_sums.sh: with both pins in the upstream file it passes; with either missing it fails, naming it.
+upstream_sums_check() {
+  local sums="$root/tools/release/check_upstream_sums.sh" d="$tmp/sums" out rc
+  mkdir -p "$d"
+  printf '%s  %s\n%s  %s\n' "$good_hash" "Godot_v${ver}_mono_linux_x86_64.zip" "$tpz_hash" "$tpz" >"$d/SHA512-SUMS.txt"
+  out="$(GODOT_VERSION_ENV="$tmp/tpl_good.env" GODOT_BASE_URL="file://$d" "$sums" 2>&1)" || { echo "both pins present, but failed: $out"; return 1; }
+  # the editor pin missing
+  printf '%s  %s\n' "$tpz_hash" "$tpz" >"$d/SHA512-SUMS.txt"
+  out="$(GODOT_VERSION_ENV="$tmp/tpl_good.env" GODOT_BASE_URL="file://$d" "$sums" 2>&1)" && { echo "passed with the editor pin missing"; return 1; }
+  grep -q 'mono_linux_x86_64.zip is not in' <<<"$out" || { echo "no message naming the editor zip: $out"; return 1; }
+  # the templates pin missing
+  printf '%s  %s\n' "$good_hash" "Godot_v${ver}_mono_linux_x86_64.zip" >"$d/SHA512-SUMS.txt"
+  out="$(GODOT_VERSION_ENV="$tmp/tpl_good.env" GODOT_BASE_URL="file://$d" "$sums" 2>&1)" && { echo "passed with the templates pin missing"; return 1; }
+  grep -q 'export_templates.tpz is not in' <<<"$out" || { echo "no message naming the tpz: $out"; return 1; }
+  # a pin present against the wrong file name is not accepted
+  printf '%s  %s\n%s  %s\n' "$tpz_hash" "Godot_v${ver}_mono_linux_x86_64.zip" "$good_hash" "$tpz" >"$d/SHA512-SUMS.txt"
+  out="$(GODOT_VERSION_ENV="$tmp/tpl_good.env" GODOT_BASE_URL="file://$d" "$sums" 2>&1)" && { echo "passed with the pins on the wrong files"; return 1; }
+  # no pin line at all in version.env for the templates
+  out="$(GODOT_VERSION_ENV="$tmp/good.env" GODOT_BASE_URL="file://$d" "$sums" 2>&1)" && { echo "passed with no templates pin"; return 1; }
+  return 0
 }
 
 # setup-stack caches exactly two things, Godot and NuGet, both only for the jobs that need Godot. The Godot key
@@ -216,7 +312,7 @@ run_case() {
   report "$1" $? "$out"
 }
 
-for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_marker reuse_with_marker setup_stack_cache_keys; do
+for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_marker reuse_with_marker templates_bad_tpz_refused templates_good_tpz_installs_four_files templates_reuse_needs_marker templates_wrong_version_refused upstream_sums_check setup_stack_cache_keys; do
   run_case "$c"
 done
 run_case scope_test_catches_each_fault
