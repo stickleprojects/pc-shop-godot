@@ -80,10 +80,13 @@ pt_tag_on_another_branch() {
   g tag v0.5.0
   g switch -q main
   merge_pr "fix: after"
-  # v0.5.0 is not reachable from main: it does not cut main's list, but it is the highest tag for the next version.
-  [ "$(cd "$repo" && "$rel/pr_titles.sh")" = $'feat: on main\nfix: after' ] || { echo "an unreachable tag cut the list"; return 1; }
-  [ "$(g tag --list 'v*' --sort=-v:refname | head -n 1)" = "v0.5.0" ] || { echo "highest tag not v0.5.0"; return 1; }
-  [ "$(cd "$repo" && "$rel/pr_titles.sh" | "$rel/next_version.sh" "$(g tag --list 'v*' --sort=-v:refname | head -n 1)")" = "0.6.0" ] || { echo "main reuses the other branch's version"; return 1; }
+  # v0.5.0 is the highest tag but not reachable from main. "feat: on main" is inside it, so it is already released:
+  # only "fix: after" is new, and the version is v0.5.0's patch bump.
+  local top
+  top="$(g tag --list 'v*' --sort=-v:refname | head -n 1)"
+  [ "$top" = "v0.5.0" ] || { echo "highest tag not v0.5.0"; return 1; }
+  [ "$(cd "$repo" && "$rel/pr_titles.sh")" = "fix: after" ] || { echo "titles do not match the highest tag's base: $(cd "$repo" && "$rel/pr_titles.sh")"; return 1; }
+  [ "$(cd "$repo" && "$rel/pr_titles.sh" | "$rel/next_version.sh" "$top")" = "0.5.1" ] || { echo "bump level comes from already released PRs"; return 1; }
 }
 pt_explicit_since() {
   new_repo explicit

@@ -350,6 +350,9 @@ report publish_test "$("$root/tools/tests/publish_test.sh" >"$tmp/publish.out" 2
 # 0007 M4: the release workflow's structure and the export presets (stdlib unittest + PyYAML).
 report release_files_test "$(python3 "$root/tools/tests/release_files_test.py" >"$tmp/release_files.out" 2>&1; echo $?)" "$(cat "$tmp/release_files.out")"
 
+# The PR watch (stdlib unittest, a fake gh).
+report watch_pr_test "$(python3 "$root/tools/tests/watch_pr_test.py" >"$tmp/watch_pr.out" 2>&1; echo $?)" "$(cat "$tmp/watch_pr.out")"
+
 report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
 
 report orphan_check "$("$root/tools/tests/orphan_check_test.sh" >"$tmp/orphan.out" 2>&1; echo $?)" "$(cat "$tmp/orphan.out")"

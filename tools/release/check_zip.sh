@@ -3,6 +3,9 @@
 # Exits 1 listing every fault. Usage: tools/release/check_zip.sh <zip> <windows|linux>
 set -uo pipefail
 
+# shellcheck source=tools/release/run_steps.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/run_steps.sh" || exit 1
+
 zip="${1:?usage: check_zip.sh <zip> <windows|linux>}"
 os="${2:?usage: check_zip.sh <zip> <windows|linux>}"
 [ -f "$zip" ] || { echo "check_zip: no such zip $zip" >&2; exit 1; }
@@ -30,10 +33,11 @@ if has '^[^/]+/NOTICES\.txt$'; then
   grep -qF 'Permission is hereby granted, free of charge' <<<"$notices" || fault "NOTICES.txt lacks Godot's MIT licence text"
   grep -qF 'Copyright (c)' <<<"$notices" || fault "NOTICES.txt lacks the copyright line"
 fi
-if has '^[^/]+/HOW-TO-RUN\.txt$'; then
-  how="$(unzip -p "$zip" '*/HOW-TO-RUN.txt')"
-  for needed in 'More info' 'Run anyway'; do grep -qF "$needed" <<<"$how" || fault "HOW-TO-RUN.txt lacks '$needed'"; done
-fi
+for f in HOW-TO-RUN.txt RELEASE-NOTES.txt; do
+  has "^[^/]+/$f\$" || continue # reported above
+  text="$(unzip -p "$zip" "*/$f")"
+  for needed in "${run_steps[@]}"; do grep -qF -- "$needed" <<<"$text" || fault "$f lacks '$needed'"; done
+done
 # no test code or test tooling
 if grep -nE '(^|/)tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" >/dev/null; then
   fault "test files in the zip: $(grep -E '(^|/)tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" | head -5 | tr '\n' ' ')"

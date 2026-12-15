@@ -11,7 +11,7 @@ before starting its own milestone. -->
 - **Coverage:** `make coverage`, run by `make test` and `make check`; Core (`tests/Core`) and analyzer (`tests/Analyzers`): 90% lines, 80% branches, unchanged by this change. The release scripts are bash and Python, outside the C# suites: each is covered by cases in `tools/tests/run.sh` and `tools/tests/release_files_test.py` (plan.md, Verification). `src/Game` has no line coverage (0001 descope); the one `Main._Ready` line is covered by a run.sh case that checks smoke.sh's expected text against `Main.cs`.
 - **First demo:** after M3: `heavy` run on the laptop exports both builds, packages both zips and smoke-tests the Linux zip under xvfb, ending in a zip a person can unzip and start. After M5: the Release page, with both zips (human check in plan.md Descopes).
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (M5, the last one, from `build/0007-early-export`)
 - **Approved:** Kieron, 15 Dec 2026 ("approved")
 
 ## Questions before approval
@@ -83,7 +83,7 @@ None.
 
 ### M5. Verify in Actions
 
-- **Status:** todo
+- **Status:** done (328bcdb, 15 Dec 2026, run.sh adds watch_pr_test.py (13 tests) and one export_scripts_test.sh case (26 now); no C# changed)
 - **Goal:** the workflow proven in Actions, from `build/0007-early-export` after M4 has merged: a dry run on this branch (all green, both zips each holding `RELEASE-NOTES.txt`, publish skipped), then a run on a throwaway branch whose `run/main_scene` points at a missing scene (smoke fails, publish doesn't run, no tag, no Release). The change is marked done in this PR.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC2, AC3, AC9, AC10, AC11, AC15 to AC17 (the CI runs, complete); AC18 and AC19 (the same text in the zips' RELEASE-NOTES.txt)
@@ -98,6 +98,12 @@ None.
 ## Deviations from the plan
 
 - Faster lint: `make lint` uses the whitespace-only `dotnet format` check (19.1 s to 3.0 s, measured on an idle laptop), and using order is no longer required. Kieron, 15 Dec 2026: 'Include it in M2', then 'whitespace only and drop the need to sort usings'. Engineer decides: no.
+- M5, the M4 review's nit (Kieron, 15 Dec 2026: 'in M5'): `pr_titles.sh` used to start at the newest tag reachable from HEAD while `release.yml` bumped the highest tag in the repo, so a higher tag on another branch got a bump level and notes from a different range. Now `pr_titles.sh` lists the merges in HEAD's history that no `v<major>.<minor>.<patch>` tag contains, on any branch, so the range and the bump base agree (plan.md still says "newest tag reachable"; the rule that the last version is the highest tag stays). The fixture case `pt_tag_on_another_branch` is rewritten: it failed before the fix, because an already-released PR gave 0.6.0 where 0.5.1 is right. This differs from plan.md's Approach, which isn't edited on a build branch. Engineer decides: yes.
+- M3, the ready line is printed by `src/Game/Bench.cs` (the main scene's script), not `Main._Ready`: there is no `Main.cs`. Engineer decides: no.
+- M3 and M5, `check_zip.sh` looked only for "More info" and "Run anyway" in HOW-TO-RUN.txt, less than plan.md's AC18/AC19 row asks. M5 makes it check both text files for every required run step, from one list shared with `release_notes.sh` (`tools/release/run_steps.sh`). Found by the verifier; the zips from the dry run already had every part. Engineer decides: no.
+- M5, the font's credit now says where its licence text is in a release zip (`NOTICES.txt`); it named only `OFL.txt`, which isn't in the zip. Engineer decides: no.
+- M5 also adds `tools/watch_pr.py`, the PR watch, with its tests (`tools/tests/watch_pr_test.py`), a CLAUDE.md row and a CLAUDE.md section, "Watching PRs", that tells every session to use it. It isn't part of the release: it is copied from spellbound's `po/bin/watch-pr` and extended (Kieron, 15 Dec 2026: 'copy that here as its spellbounds' script', then 'if you found holes with it plug those too'), after a hand-written watch missed a finding on #59. Engineer decides: no.
+- M5, CLAUDE.md's `make lint` row now describes the whitespace-only check as the Makefile runs it (coordinator's request, Kieron, 15 Dec 2026).
 
 ## Flaky tests
 
@@ -111,3 +117,6 @@ None.
 - 15 Dec 2026: M2 built on `build/0007-early-export-m2` (scripts, how-to-run.md, notices, lint and ci_packages changes). `heavy make check` passed lint, test-tools, coverage, in-engine and frames, validate, exec-bits; its `audio` step failed only because pulseaudio is not installed on this laptop (`audio_test: pulseaudio is missing`), unchanged by M2, left to CI.
 - 15 Dec 2026: M3 built on `build/0007-early-export-m3`: presets, the ready line, `package.sh`, `check_zip.sh`, `smoke.sh`, `hide_dotnet.sh`, 25 cases. Local run through `heavy`: both presets exported (Windows cross-exported from Linux, no problem), both zips packaged and checked, `heavy make check` fully green (audio too, with this laptop's current setup), Linux zip smoke-tested under xvfb with .NET out of the game's PATH and environment. The real `hide_dotnet.sh` was not run on the laptop (it would move `/usr/lib/dotnet`, which needs sudo): that proof is M5.
 - 15 Dec 2026: M4 built on `build/0007-early-export-m4`: `.github/workflows/release.yml` (five jobs, every action pinned by SHA), `publish.sh` with 9 fake-gh cases, `release_files_test.py` (24 tests), README "Making a release", a CLAUDE.md command row. The workflow was not run (it can only be dispatched from `main`): that is M5.
+- 15 Dec 2026: M5 verified in Actions. Both runs were started by Kieron, because Claude's GitHub App may not start workflows.
+  - Dry run on `build/0007-early-export` at `c71e07d` ([49456018781](https://github.com/stickleprojects/pc-shop-godot/actions/runs/49456018781)): version, export and both smoke jobs green, publish skipped. Both zips downloaded and checked again with `check_zip.sh`; the `RELEASE-NOTES.txt` in each is identical to the notes artifact. With .NET moved off the runner, both games printed the ready line with no errors. The Windows runner has no GPU: Godot fell back to ANGLE on Microsoft's software Direct3D driver, so this proves that the build starts, not how it looks or performs on a real PC (the human check).
+  - Broken-scene run on `throwaway/0007-broken-scene`, `dry_run=false` ([49457159846](https://github.com/stickleprojects/pc-shop-godot/actions/runs/49457159846)): both smoke jobs failed on the missing scene (the game exited with code 1), publish skipped. Releases and tags: none before, none after. The branch is deleted.
