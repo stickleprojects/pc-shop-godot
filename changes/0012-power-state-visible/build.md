@@ -48,7 +48,7 @@ Checks and test approval (Kieron approved both with this plan, 2026-12-15):
 
 ### M3. The whirr and the audio check
 
-- **Status:** in progress
+- **Status:** done (65c963d, 2026-12-15; Core 610 pass (Loudness, ToneCheck, WhirrCheck tests 22 of them in the last filtered run), analyzers 77 pass; coverage core 99.77% lines / 97.85% branches, analyzers 98.92% / 93.02%; FanSoundTest and AssetsTest 24 pass; lint ok; validate ok; `make audio` ok, beep over whirr 14.8 dB (minimum 12.0), whirr steady within 0.19 dB; audio-repeat 20 passed, 0 failed)
 - **Goal:** a looping fan sound plays while the machine runs and pauses with Esc; `make audio` still passes and now checks the whirr.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC8, AC9, AC13, AC14, AC14b, AC16
@@ -61,7 +61,7 @@ Checks and test approval (Kieron approved both with this plan, 2026-12-15):
   - `heavy make audio-repeat RUNS=20`
 - **Notes:** no workflow changes (`audio.yml` already runs `make audio`).
   Built and pushed (633148f, 9a5cf41, 8bea1ef and the audio_test.sh commit): Loudness, WhirrCheck, ToneCheck with the whirr, tone_check `--whirr`, fan.wav and make_fan.py, SoundPlayer.Fan and SetFan, PowerLights passing FanWhirrs on, FanSoundTest, AudioDriver `--whirr`, audio_test.sh. Passed so far: lint ok; Core LoudnessTests, ToneCheckTests, WhirrCheckTests 30 pass; AssetsTest 17 pass; FanSoundTest and PowerLightsTest 15 pass; `make audio` passed (whirr RMS 503.7, beep RMS 8123.7, beep over whirr 24.2 dB against 18.0; whirr alone 8.005 s, 15 windows, furthest 0.19 dB from its level; silent runs fail both modes); `make validate` ok.
-  Still to run, held by the cpu-quiet marker (Windows VM, 17:12): `make coverage` and the full `heavy make audio-repeat RUNS=20` from the start (a partial run that overlapped the VM was discarded). Then mark M3 done with the last sha, counts and coverage.
+  After Kieron's level decision (whirr RMS 1500, minimum margin 12 dB) everything was re-run: see the Status line. A first run after the change failed with the whirr at RMS 504.9 because the imported fan.wav was stale (the re-import had been refused by the quiet marker); after a re-import it passed, with the whirr at RMS 1505.3. The beep's peak (9969) clears the detection level (whirr peak 5433 plus 3 dB, 7674) by 2.3 dB; the click's peak (26166) by 10.6 dB.
   AC8's pause: no code needed. The sound player is pausable, so Godot pauses the Fan player with the tree and `Fan.Playing` reads false while paused (a test with `Playing` alone passed), true again on resume.
 
 ### M4. The whole loop, docs and close
@@ -95,3 +95,4 @@ None.
 - 2026-12-15: M2 done (00a2e40). LEDs 14 x 10 mm, monitor light 16 x 10 mm; in the 640x480 start view the LED is 11 x 8 px and the lamp 10 x 7 px, contrast 6.39:1.
 - 2026-12-15: M3 built, pushed; coverage and the 20-run audio check wait on the cpu-quiet marker.
 - 2026-12-15: human checks (plan, Descopes) by Kieron in the running game with the fan at RMS 1500, answered "all good": the fan's volume, Esc, and the lights with the cover on. Then, with the game reopened for the cover off: "lights work properly on monitor and pc". Both human checks are done; M4 lists them in the PR as done.
+- 2026-12-15: M3 done (65c963d).
