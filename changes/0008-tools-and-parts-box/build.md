@@ -76,7 +76,7 @@ None.
 
 ### M4. The whole loop and close (R11)
 
-- **Status:** in progress (tests written; the end runs are in the notes)
+- **Status:** done (15 Dec 2026, FullLoop|Guards|Stock|Beep 22 in-engine, Core 574 + analyzer 77 xUnit, Core 99.75% lines / 97.72% branches; test-tools, lint, validate pass; PR and CI `check` to follow)
 - **Goal:** the full loop played with mouse events only, every guard's message checked, and the change closed.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC22, AC23, AC23b, AC25, the Coverage row, the All row
