@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the shell tooling (tools/fetch_godot.sh, tools/ci_packages.sh, tools/tests/godot_version_test.sh, the coding-standards probe): no network, no sudo, no apt.
+# Tests for the shell tooling (tools/fetch_godot.sh, tools/ci_packages.sh, tools/orphan_check.py, tools/tests/godot_version_test.sh, the coding-standards probe): no network, no sudo, no apt.
 # Prints PASS/FAIL per case and exits non-zero if any case fails. Usage: tools/tests/run.sh
 set -uo pipefail
 
@@ -214,6 +214,8 @@ done
 report godot_version_test "$("$root/tools/tests/godot_version_test.sh" >"$tmp/godot_version.out" 2>&1; echo $?)" "$(cat "$tmp/godot_version.out")"
 
 report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
+
+report orphan_check "$("$root/tools/tests/orphan_check_test.sh" >"$tmp/orphan.out" 2>&1; echo $?)" "$(cat "$tmp/orphan.out")"
 
 report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
 

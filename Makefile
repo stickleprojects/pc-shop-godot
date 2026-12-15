@@ -59,9 +59,15 @@ coverage:
 # In-engine GdUnit4Net suites (tests/Game) in headless Godot. The runner builds Debug itself, without
 # its project references, so build those first.
 # The frame suites (tests/Game/Frames) draw for real, so they are left out here and run by `make frames`.
+# GdUnit4 only warns when a test leaves orphan nodes: tools/orphan_check.py reads the run's results (a TRX in
+# reports/) and fails the run, naming each such test. It runs even when the tests failed, so a leak is still named.
+GAME_TRX := reports/game.trx
+FRAMES_TRX := reports/frames.trx
 test-game:
 	dotnet build PcShop.csproj -c Debug
-	dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings --filter "$(if $(FILTER),$(FILTER),FullyQualifiedName!~PcShop.Tests.Frames)"
+	rm -f $(GAME_TRX)
+	status=0; dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings --logger "trx;LogFileName=$(abspath $(GAME_TRX))" --filter "$(if $(FILTER),$(FILTER),FullyQualifiedName!~PcShop.Tests.Frames)" || status=$$?; \
+	python3 -I tools/orphan_check.py $(GAME_TRX) || status=1; exit $$status
 
 # The frame suites: the same in-engine runner, but with a real renderer, OpenGL 3 on Mesa's software
 # GL (llvmpipe) inside an X display large enough for the biggest window (3x). Comparison frames go to
@@ -69,7 +75,9 @@ test-game:
 FRAMES_DISPLAY := -screen 0 2048x1536x24
 frames:
 	dotnet build PcShop.csproj -c Debug
-	xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings.frames --filter "FullyQualifiedName~PcShop.Tests.Frames"
+	rm -f $(FRAMES_TRX)
+	status=0; xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings.frames --logger "trx;LogFileName=$(abspath $(FRAMES_TRX))" --filter "FullyQualifiedName~PcShop.Tests.Frames" || status=$$?; \
+	python3 -I tools/orphan_check.py $(FRAMES_TRX) || status=1; exit $$status
 
 # The real audio path (AC22): the audio driver scene plays a fixed sequence through a private PulseAudio daemon's null sink,
 # the sink is recorded and tools/tone_check judges the recording (tools/tests/audio_test.sh). Needs pulseaudio and pulseaudio-utils:
