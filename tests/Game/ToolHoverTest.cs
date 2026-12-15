@@ -138,6 +138,73 @@ public class ToolHoverTest
         AssertNothingOutlined(runner, "a card");
     }
 
+    // The case opened and its card out, so that the parts inside show (the ISA slot).
+    private static async Task OpenTheCase(ISceneRunner runner)
+    {
+        await TakeCoverOff(runner);
+        await UndoBracketScrew(runner);
+        await BinTheSlotCard(runner);
+    }
+
+    // A frame position where the eye sees the part, turning the case to find it.
+    private static async Task<Vector2> PointOn(ISceneRunner runner, DressingParts.Part part)
+    {
+        var node = Named(runner, part.Node);
+        var at = await ShowPart(runner, node);
+        AssertThat(at is not null).OverrideFailureMessage($"no view of the case shows {part.Node}").IsTrue();
+        return at!.Value;
+    }
+
+    [TestCase]
+    public async Task The_hand_outlines_and_names_every_dressing_part()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await OpenTheCase(runner);
+        foreach (var part in DressingParts.All)
+        {
+            var at = await PointOn(runner, part);
+            await MoveTo(runner, at);
+            AssertOutlined(runner, Named(runner, part.Node), part.Label);
+        }
+    }
+
+    [TestCase]
+    public async Task The_screwdriver_ignores_every_dressing_part_the_hand_names_at_the_same_point()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await OpenTheCase(runner);
+        foreach (var part in DressingParts.All)
+        {
+            var at = await PointOn(runner, part);
+            // the hand first: the pointer is over this part, so a blank hover below is the screwdriver's doing
+            await MoveTo(runner, at);
+            AssertOutlined(runner, Named(runner, part.Node), part.Label);
+            await ChooseScrewdriver(runner);
+            await MoveTo(runner, at);
+            AssertNothingOutlined(runner, part.Node);
+            HudOf(runner).Toolbar.PutToolDown();
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+        }
+    }
+
+    [TestCase]
+    public void The_list_of_dressing_parts_holds_every_labelled_dressing_node_in_the_scene()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var found = bench.PickRoots
+            .SelectMany(root => Nodes.FindAll<Node3D>(root, "*", atLeast: 0))
+            .Where(node => ModelData.ParseLabel(ModelExtras.Of(node)).IsValid && Things.KindOf(node) == ThingKind.Dressing)
+            .Select(node => node.Name.ToString())
+            .Distinct()
+            .OrderBy(name => name, System.StringComparer.Ordinal)
+            .ToList();
+        var listed = DressingParts.All.Select(part => part.Node).OrderBy(name => name, System.StringComparer.Ordinal).ToList();
+        AssertThat(found).OverrideFailureMessage($"a labelled dressing part is missing from DressingParts, or listed but not in the scene: in the scene {string.Join('/', found)}; listed {string.Join('/', listed)}").IsEqual(listed);
+    }
+
     [TestCase]
     public async Task The_hand_outlines_and_names_the_cover_the_switch_the_bin_and_a_card()
     {

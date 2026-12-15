@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # What 0006-first-customer must not contain (AC16, AC17, AC18, AC19): greps the repo and fails, naming each hit.
 #   - no counter or walk-in scene in scenes/
-#   - no literal for the data's money, pay, price, prompt or beep patterns in src/Core and src/Game
+#   - no literal for the data's money, pay, price, prompt, beep patterns or beep tone and gap lengths in src/Core and src/Game
 #     (the values are read from data/first_job.json, so changing the data moves this check too)
 #   - no deadline, reputation, damage, order or diagnostic identifier in src/Core and src/Game
 #     (an identifier is split into its words, so Borderless and OrderBy-free code pass; LINQ's OrderBy is allowed;
@@ -39,6 +39,8 @@ d = json.load(open(sys.argv[1], encoding="utf-8"))
 for n in (d["money"]["start"], d["money"]["pay"], d["card"]["price"]):
     print("number", n)
 print("text", d["post"]["prompt"])
+for n in (d["beeps"]["longMs"], d["beeps"]["shortMs"], d["beeps"]["gapMs"]):
+    print("timing", n)
 for p in d["beeps"]["patterns"].values():
     print("pattern", p)
 PY
@@ -48,6 +50,7 @@ while read -r kind value; do
   while IFS= read -r file; do
     case "$kind" in
       number) found="$(code_of "$file" | grep -nwE -- "$value" || true)" ;;
+      timing) found="$(code_of "$file" | grep -nwE -- "$value" | grep -iE 'ms|millis|second|gap|tone|beep' || true)" ;;
       text) found="$(code_of "$file" | grep -nF -- "${value%%\\*}" || true)" ;;
       pattern) found="$(code_of "$file" | grep -nF -- "\"$value\"" || true)" ;;
     esac
