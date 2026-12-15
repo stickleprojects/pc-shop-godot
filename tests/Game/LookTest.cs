@@ -36,12 +36,11 @@ public class LookTest
     private static Outlines OutlinesOf(ISceneRunner runner) => Nodes.Find<Outlines>(runner, "Outlines");
 
     [TestCase]
-    public void The_window_cannot_be_made_smaller_than_the_lowest_multiple_of_the_frame()
+    public void The_window_cannot_be_made_smaller_than_the_frame()
     {
         using var runner = SceneRunners.Load(MainScene);
-        var lowest = TestFrames.Size * LookSettings.MinimumScale;
-        AssertThat(runner.Scene().GetWindow().MinSize).IsEqual(lowest);
-        AssertThat(RetroLook.MinimumWindowSize()).IsEqual(lowest);
+        AssertThat(runner.Scene().GetWindow().MinSize).IsEqual(TestFrames.Size);
+        AssertThat(GameWindow.MinimumWindowSize()).IsEqual(TestFrames.Size);
     }
 
     [TestCase]

@@ -35,6 +35,7 @@ public partial class Bench : Node3D
     private Node3D? _carriedCard;
     private Node3D? _bracketScrew;
     private PartPicker? _picker;
+    private bool _movedIn;
     private readonly List<ScrewView> _screws = new();
 
     /// <summary>The group the cover is in.</summary>
@@ -118,6 +119,12 @@ public partial class Bench : Node3D
         var hud = GetNode<Hud>("Hud");
         hud.Tray.Setup(screws + Machine.BracketScrews);
         ApplyModelData();
+        // the game starts zoomed out, with the parts box in view; the move in begins when the job is accepted (a test scene that accepts at once starts at the start view)
+        if (!AcceptOnReady)
+        {
+            _camera.StartWide();
+        }
+
         SetUpShop(benchModel, hud);
 
         var outlines = GetNode<Outlines>("Outlines");
@@ -181,6 +188,7 @@ public partial class Bench : Node3D
     }
 
     // Shows the case and the monitor once the job is accepted; the picker primes its overlay on them as it did on the case at load.
+    // The view moves in once, when the job goes from offered to accepted (never for a scene that accepts at once).
     private void ShowMachine()
     {
         var accepted = Shop.Job.State != JobState.Offered;
@@ -189,6 +197,12 @@ public partial class Bench : Node3D
         if (accepted)
         {
             _picker?.Reprime();
+            if (!_movedIn && !AcceptOnReady)
+            {
+                _camera!.MoveIn();
+            }
+
+            _movedIn = true;
         }
     }
 

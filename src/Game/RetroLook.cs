@@ -7,7 +7,6 @@ namespace PcShop.Game;
 /// The retro colour limit. A top canvas layer draws a full-screen rectangle that reads the finished
 /// 640x480 frame and leaves only allowed colours on it (shaders/retro_post.gdshader). The project
 /// settings in <see cref="LookSettings"/> choose the mode; <see cref="Apply"/> reads them again.
-/// It also holds the window to a minimum of two whole multiples of the 640x480 frame.
 /// </summary>
 public partial class RetroLook : CanvasLayer
 {
@@ -20,14 +19,6 @@ public partial class RetroLook : CanvasLayer
     /// <summary>The settings now in effect; null when the project settings are invalid.</summary>
     public LookSettings? Current { get; private set; }
 
-    /// <summary>The smallest window the game allows: the 640x480 frame at the lowest whole multiple.</summary>
-    public static Vector2I MinimumWindowSize()
-    {
-        var width = (int)ProjectSettings.GetSetting("display/window/size/viewport_width");
-        var height = (int)ProjectSettings.GetSetting("display/window/size/viewport_height");
-        return LookSettings.MinimumWindowSize(new Vector2I(width, height));
-    }
-
     public override void _Ready()
     {
         Layer = TopLayer;
@@ -36,7 +27,6 @@ public partial class RetroLook : CanvasLayer
         var cover = new ColorRect { Material = _material, MouseFilter = Control.MouseFilterEnum.Ignore };
         cover.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(cover);
-        GetWindow().MinSize = MinimumWindowSize();
         Apply();
     }
 

@@ -26,4 +26,7 @@ internal static class Tolerances
 
     /// <summary>The highest value of a colour channel that still counts as black: the renderer's dark shading is never quite zero.</summary>
     public const int NearBlack = 24;
+
+    /// <summary>How far a window's scale (screen pixels per frame pixel) may be from the window's size over the frame's: the transform is a float, so only rounding separates them.</summary>
+    public const float Scale = 0.001f;
 }

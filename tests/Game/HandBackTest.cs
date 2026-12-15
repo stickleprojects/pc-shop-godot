@@ -29,8 +29,16 @@ public class HandBackTest
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
 
+        var view = CameraOf(runner).View!;
+        var (distance, elevation, yaw) = (view.Distance, view.Elevation, view.Yaw);
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
+        // the view stays where it was: handing back does not zoom out
+        AssertThat(view.IsMoving).IsFalse();
+        AssertThat(view.IsEasing).IsFalse();
+        AssertThat(view.Distance).IsEqual(distance);
+        AssertThat(view.Elevation).IsEqual(elevation);
+        AssertThat(view.Yaw).IsEqual(yaw);
         var paid = data.StartMoney - data.Card.Price + data.Pay;
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(paid));
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Closed);

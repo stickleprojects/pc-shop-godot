@@ -45,6 +45,9 @@ Added for 0008 (the parts box):
   0.06 m high outside, walls 8 mm, floor 6 mm. Its origin is the middle of the floor's underside. It uses only the bench's
   own ramps (`case_dark` sides, `bench` rim). Its child mesh `parts_box_floor` has no label: it is the floor's top,
   0.154 x 0.254 m inside the walls, and the game reads the inside's footprint from it.
+- `parts_box_label` (added for 0014, no label of its own, so hovering it names the box): the PARTS lettering, a pale plate
+  0.150 x 0.048 m and 2 mm proud on the box's front wall (the side facing the eye), textured with `tex_parts_label`:
+  dark letters we drew as pen strokes, our own work and no font. It is part of the box's bounds.
 
 ## Named points (empties)
 
@@ -72,5 +75,7 @@ any elevation, the frame never shows past its edges. Move the wall and the tests
 ## Textures
 
 Small pixel textures (vents, slot-cover ribs, the cover's ribs, the screw head's cross, the power
-supply's rating sticker, which is our own generic design with no brand, and the "386 AT" badge's lettering) are painted in
-`tools/make_models_blend.py` and packed into the `.glb` files, sampled nearest-neighbour.
+supply's rating sticker, which is our own generic design with no brand, the "386 AT" badge's lettering and the parts
+box's "PARTS" lettering) are painted in
+`tools/make_models_blend.py` and packed into the `.glb` files, sampled nearest-neighbour. The "PARTS" lettering is the exception: it is drawn finer and
+filtered smoothly, because it is seen small and at a slant, where pixel letters look jagged.

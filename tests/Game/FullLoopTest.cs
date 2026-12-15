@@ -40,8 +40,7 @@ public class FullLoopTest
         var hud = HudOf(runner);
         AssertThat(data.StartMoney).IsEqual(shipped.StartMoney);
 
-        await Click(runner, hud.Ticket.Accept);
-        await runner.SimulateFrames(TestFrames.SettleFrames);
+        await AcceptJob(runner);
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
 
         AssertSigns(runner, ledLit: false, fanWhirrs: false, PowerLights.Amber, "before the first power-on");

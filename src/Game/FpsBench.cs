@@ -31,6 +31,8 @@ public partial class FpsBench : Node
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         Engine.MaxFps = 0;
         _main = GD.Load<PackedScene>(MainScene).Instantiate();
+        // measured with the job accepted: the machine on the bench and the view settled at the start view
+        ((Bench)_main).AcceptOnReady = true;
         AddChild(_main);
         StartSize();
     }

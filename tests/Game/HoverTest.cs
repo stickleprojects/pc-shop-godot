@@ -20,6 +20,9 @@ public class HoverTest
 
     private static readonly Vector2 EmptyBench = BenchPoints.EmptyBench;
 
+    // What hovering the parts box names (the box's own label in the model, not its lettering).
+    private const string BoxLabel = "Parts box";
+
     // The listed parts of the closed case: the node's name in the scene, and the name the game shows.
     private static readonly (string Node, string Label)[] CaseParts =
     {
@@ -234,5 +237,100 @@ public class HoverTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await MoveTo(runner, Nodes.Find<Control>(runner, "Toolbar").GetGlobalRect().GetCenter());
         AssertNothingHovered(runner);
+    }
+
+    // A frame position where the eye sees the parts box and no panel is in the way, at the view as it is now; null when none.
+    private static Vector2? ClearPointOn(ISceneRunner runner, Node part)
+    {
+        var camera = CameraOf(runner);
+        var panels = Nodes.FindAll<PanelContainer>(HudOf(runner), "*", atLeast: 0).Where(p => p.IsVisibleInTree()).ToList();
+        foreach (var centre in TriangleCentres(part))
+        {
+            var at = camera.UnprojectPosition(centre);
+            if (!camera.IsPositionBehind(centre) && at.X >= 0 && at.Y >= 0 && at.X < TestFrames.Width && at.Y < TestFrames.Height
+                && !panels.Any(panel => panel.GetGlobalRect().Grow(ToolbarClearance).HasPoint(at))
+                && PickerOf(runner).PickAt(at, out _) is { } found && Related(found, part))
+            {
+                return at;
+            }
+        }
+
+        return null;
+    }
+
+    // The pointer over the parts box names it "Parts box" and highlights it, and off it both go.
+    private static async Task AssertBoxIsNamed(ISceneRunner runner, string when)
+    {
+        var box = BenchOf(runner).PartsBox;
+        await Wait.Until(runner, () => PickerOf(runner).Primed, TestTimings.Slack, "the picker's load frames to end");
+        var at = ClearPointOn(runner, box);
+        AssertThat(at is not null).OverrideFailureMessage($"{when}: no point of the parts box can be hovered").IsTrue();
+        await MoveTo(runner, at!.Value);
+        AssertHovered(runner, box, BoxLabel);
+        await MoveTo(runner, EmptyBench);
+        AssertNothingHovered(runner);
+    }
+
+    [TestCase]
+    public async Task The_parts_box_is_named_before_the_job_is_accepted_during_the_move_in_and_after_it()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        await AssertBoxIsNamed(runner, "before the job is accepted");
+
+        await AcceptJobMidMove(runner);
+        AssertThat(CameraOf(runner).View!.IsMoving).IsTrue();
+        await AssertBoxIsNamed(runner, "during the move in");
+        AssertThat(CameraOf(runner).View!.IsMoving).OverrideFailureMessage("the move ended while the box was looked at").IsTrue();
+
+        await FinishMoveIn(runner);
+        await AssertBoxIsNamed(runner, "after the move in");
+    }
+
+    // The frame position of the middle of the lettering's plate on the box's front, as the view is now.
+    private static Vector2 LetteringPoint(ISceneRunner runner)
+    {
+        var lettering = Nodes.Find<MeshInstance3D>(BenchOf(runner).PartsBox, PartsLettering.MeshName);
+        var plate = OwnBox(lettering);
+        // the face towards the eye is the one on the camera's side of the plate
+        var camera = CameraOf(runner);
+        var front = camera.GlobalPosition.Z > plate.GetCenter().Z ? plate.End.Z : plate.Position.Z;
+        return camera.UnprojectPosition(new Vector3(plate.GetCenter().X, plate.GetCenter().Y, front));
+    }
+
+    // The pointer on the lettering itself, not on the wall behind it, names the box.
+    private static async Task AssertLetteringNamesTheBox(ISceneRunner runner, string when)
+    {
+        await Wait.Until(runner, () => PickerOf(runner).Primed, TestTimings.Slack, "the picker's load frames to end");
+        var lettering = Nodes.Find<MeshInstance3D>(BenchOf(runner).PartsBox, PartsLettering.MeshName);
+        var at = LetteringPoint(runner);
+        var inFrame = at.X >= 0 && at.Y >= 0 && at.X < TestFrames.Width && at.Y < TestFrames.Height;
+        AssertThat(inFrame).OverrideFailureMessage($"{when}: the lettering at {at} is not in the picture").IsTrue();
+        // the point is on the plate's own face, and the plate stands proud of the wall, so the eye's ray meets the lettering before the wall
+        var plate = OwnBox(lettering);
+        var wall = OwnBox(Nodes.Find<MeshInstance3D>(BenchOf(runner).PartsBox, "parts_box"));
+        var eyeIsInFront = CameraOf(runner).GlobalPosition.Z > plate.GetCenter().Z;
+        AssertThat(eyeIsInFront ? plate.End.Z > wall.End.Z : plate.Position.Z < wall.Position.Z).OverrideFailureMessage($"{when}: the lettering does not stand proud of the box's wall").IsTrue();
+        await MoveTo(runner, at);
+        AssertHovered(runner, BenchOf(runner).PartsBox, BoxLabel);
+        await MoveTo(runner, EmptyBench);
+        AssertNothingHovered(runner);
+    }
+
+    [TestCase]
+    public async Task The_parts_boxs_lettering_names_the_box_before_the_job_part_way_through_the_move_in_and_after_it_zoomed_back_out()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        await AssertLetteringNamesTheBox(runner, "before the job is accepted");
+
+        await AcceptJobMidMove(runner);
+        AssertThat(CameraOf(runner).View!.IsMoving).IsTrue();
+        await AssertLetteringNamesTheBox(runner, "during the move in");
+        AssertThat(CameraOf(runner).View!.IsMoving).OverrideFailureMessage("the move ended while the lettering was looked at").IsTrue();
+
+        await FinishMoveIn(runner);
+        await ZoomOutFully(runner);
+        runner.SimulateMouseButtonRelease(MouseButton.WheelDown);
+        await runner.AwaitInputProcessed();
+        await AssertLetteringNamesTheBox(runner, "after the move in, zoomed back out");
     }
 }

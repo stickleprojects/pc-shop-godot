@@ -47,6 +47,10 @@ public class TicketTest
         AssertThat(bench.Turntable.IsVisibleInTree()).IsFalse();
         AssertThat(bench.Monitor.IsVisibleInTree()).IsFalse();
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Offered);
+        // the view waits zoomed right out, not moving, until the job is accepted
+        var view = CameraOf(runner).View!;
+        AssertThat(view.Distance).IsEqual(view.Limits.ZoomOut);
+        AssertThat(view.IsMoving).IsFalse();
         var camera = CameraOf(runner);
         foreach (var part in new[] { bench.CaseBody, bench.Monitor })
         {
@@ -64,20 +68,51 @@ public class TicketTest
     }
 
     [TestCase]
-    public async Task Accepting_the_ticket_puts_the_machine_and_the_monitor_on_the_bench()
+    public async Task Accepting_the_ticket_puts_the_machine_and_the_monitor_on_the_bench_and_moves_the_view_in_to_the_start_view()
     {
         using var runner = SceneRunners.Load(GameScene);
         var bench = BenchOf(runner);
         var ticket = HudOf(runner).Ticket;
+        var view = CameraOf(runner).View!;
+        var start = StartViewOf(runner);
+
+        // the move is held at its start, so that what the click did can be looked at before it runs out
+        CameraOf(runner).SetProcess(false);
         await Click(runner, ticket.Accept);
-        await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
         AssertThat(ticket.State.Text).IsEqual(ShopText.StateLine(JobState.Accepted));
         AssertThat(ticket.Accept.Visible).IsFalse();
         AssertThat(bench.Turntable.IsVisibleInTree()).IsTrue();
         AssertThat(bench.Monitor.IsVisibleInTree()).IsTrue();
+        AssertThat(view.IsMoving).OverrideFailureMessage("accepting the job did not start the move in").IsTrue();
+        AssertThat(view.Distance).IsEqual(view.Limits.ZoomOut);
+
+        await FinishMoveIn(runner);
+        AssertThat(view.IsMoving).IsFalse();
+        AssertThat(view.Distance).IsEqualApprox(start.Distance, Tolerances.Computed);
+        AssertThat(view.Elevation).IsEqualApprox(start.Elevation, Tolerances.Computed);
+        AssertThat(view.Yaw).IsEqual(start.Yaw);
         AssertThat(PointOn(runner, bench.CaseBody) is not null).OverrideFailureMessage("no part of the case can be picked after accepting").IsTrue();
         AssertThat(PointOn(runner, bench.Monitor) is not null).OverrideFailureMessage("the monitor cannot be picked after accepting").IsTrue();
+    }
+
+    [TestCase]
+    public async Task Accepting_the_ticket_ends_the_move_at_the_start_view_after_the_player_zoomed_and_turned_before_it()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        var view = CameraOf(runner).View!;
+        var start = StartViewOf(runner);
+        runner.SetMousePosition(BenchPoints.EmptyBench);
+        runner.SimulateMouseButtonPress(MouseButton.WheelUp);
+        await runner.AwaitInputProcessed();
+        await TurnBy(runner, SideTurnDegrees);
+        AssertThat(view.Distance).IsLess(view.Limits.ZoomOut);
+        AssertThat(view.Yaw).IsNotEqual(start.Yaw);
+
+        await AcceptJob(runner);
+        AssertThat(view.Distance).IsEqualApprox(start.Distance, Tolerances.Computed);
+        AssertThat(view.Elevation).IsEqualApprox(start.Elevation, Tolerances.Computed);
+        AssertThat(view.Yaw).IsEqual(start.Yaw);
     }
 
     [TestCase]

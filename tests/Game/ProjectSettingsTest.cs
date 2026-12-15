@@ -4,7 +4,7 @@ using static GdUnit4.Assertions;
 
 namespace PcShop.Tests;
 
-/// <summary>The retro look: the game draws at 640x480 and scales up by whole multiples, crisp.</summary>
+/// <summary>The retro look: the game draws at 640x480 and scales up by any factor, crisp.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class ProjectSettingsTest
@@ -21,10 +21,12 @@ public class ProjectSettingsTest
     }
 
     [TestCase]
-    public void Scales_up_crisp_by_whole_multiples()
+    public void Scales_up_crisp_by_any_factor_keeping_the_shape()
     {
         AssertThat((string)ProjectSettings.GetSetting("display/window/stretch/mode")).IsEqual("viewport");
-        AssertThat((string)ProjectSettings.GetSetting("display/window/stretch/scale_mode")).IsEqual("integer");
+        AssertThat((string)ProjectSettings.GetSetting("display/window/stretch/scale_mode")).IsEqual("fractional");
+        AssertThat((string)ProjectSettings.GetSetting("display/window/stretch/aspect")).IsEqual("keep");
+        AssertThat((bool)ProjectSettings.GetSetting("display/window/dpi/allow_hidpi")).IsTrue();
         // 0 is nearest-neighbour filtering: no blur when scaled up
         AssertThat((int)ProjectSettings.GetSetting("rendering/textures/canvas_textures/default_texture_filter")).IsEqual(0);
     }

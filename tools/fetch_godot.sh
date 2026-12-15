@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Provides the Godot .NET build in .tools/godot/ (git-ignored) and prints the executable's path.
 # The version and the zip's SHA512 are pinned in tools/godot/version.env, the one place they live.
-# Order: already in dest and marked as verified against this pin; else download and check the zip against the pin.
+# Order: already in dest and marked as verified against this pin; else, in a git worktree, copied from the main
+# checkout's .tools/godot if that is marked the same way; else download and check the zip against the pin.
 # The marker (.zip.sha512 in the folder) holds the SHA512 of the zip it came from, written only after the check, so a
 # folder restored from a CI cache, or left from another pin, is never trusted unless it was verified under this one.
 # CI runs the same script, so both fetch and verify the same way. Usage: tools/fetch_godot.sh [dest-dir]
@@ -81,6 +82,17 @@ if [ -x "$exe" ] && [ "$(cat "$marker" 2>/dev/null)" = "$GODOT_MONO_ZIP_SHA512" 
   exit 0
 fi
 rm -rf "${dest:?}/$folder"
+
+if common="$(git -C "$here" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"; then
+  main_copy="$(dirname "$common")/.tools/godot/$folder"
+  if [ -x "$main_copy/$(basename "$exe")" ] && [ "$(cat "$main_copy/.zip.sha512" 2>/dev/null)" = "$GODOT_MONO_ZIP_SHA512" ]; then
+    mkdir -p "$dest"
+    cp -a "$main_copy" "$dest/"
+    echo "fetch_godot: copied verified $folder from the main checkout" >&2
+    echo "$exe"
+    exit 0
+  fi
+fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

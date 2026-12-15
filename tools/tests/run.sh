@@ -89,6 +89,27 @@ reuse_with_marker() {
   grep -q 'fetch_godot: reusing verified' <<<"$err" || { echo "no reuse message: $err"; return 1; }
 }
 
+# In a worktree, the main checkout's verified copy is used with no download; an unverified one is not.
+copies_from_main_checkout() {
+  local d="$tmp/worktree" out main_copy
+  mkdir -p "$d/main/tools"
+  cp "$fetch" "$d/main/tools/fetch_godot.sh"
+  git -C "$d/main" init -q
+  git -C "$d/main" add tools
+  git -C "$d/main" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m test
+  git -C "$d/main" -c core.hooksPath=/dev/null worktree add -q --detach "$d/copy" || { echo "no worktree"; return 1; }
+  main_copy="$d/main/.tools/godot/$folder"
+  mkdir -p "$main_copy"
+  printf '#!/bin/sh\necho main godot\n' >"$main_copy/$exe_name"
+  chmod +x "$main_copy/$exe_name"
+  echo "$bad_hash" >"$main_copy/.zip.sha512"
+  GODOT_VERSION_ENV="$tmp/good.env" GODOT_BASE_URL="file://$tmp/nowhere" "$d/copy/tools/fetch_godot.sh" "$d/dest" >/dev/null 2>&1 && { echo "an unverified copy was used"; return 1; }
+  echo "$good_hash" >"$main_copy/.zip.sha512"
+  out="$(GODOT_VERSION_ENV="$tmp/good.env" GODOT_BASE_URL="file://$tmp/nowhere" "$d/copy/tools/fetch_godot.sh" "$d/dest" 2>"$d/err")" || { echo "non-zero exit: $(cat "$d/err")"; return 1; }
+  [ "$out" = "$d/dest/$folder/$exe_name" ] || { echo "printed '$out'"; return 1; }
+  grep -q 'main godot' "$out" || { echo "not the main checkout's copy"; return 1; }
+}
+
 # A fake templates .tpz for the same fake version: templates/ holds the four files wanted and one more (never installed).
 tfolder="${ver//-/.}.mono"
 tsrc="$rel/tsrc/templates"
@@ -336,7 +357,7 @@ run_case() {
   report "$1" $? "$out"
 }
 
-for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_marker reuse_with_marker templates_bad_tpz_refused templates_good_tpz_installs_four_files templates_reuse_needs_marker templates_wrong_version_refused upstream_sums_check setup_stack_cache_keys; do
+for c in version_only_in_env refuses_bad_zip accepts_pinned_zip reuse_requires_marker reuse_with_marker copies_from_main_checkout templates_bad_tpz_refused templates_good_tpz_installs_four_files templates_reuse_needs_marker templates_wrong_version_refused upstream_sums_check setup_stack_cache_keys; do
   run_case "$c"
 done
 run_case scope_test_catches_each_fault
