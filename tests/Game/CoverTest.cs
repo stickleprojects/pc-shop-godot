@@ -693,4 +693,47 @@ public class CoverTest
         AssertThat(readme.Contains("Made for this project")).IsTrue();
         AssertThat(File.Exists(ProjectSettings.GlobalizePath("res://tools/make_click.py"))).IsTrue();
     }
+
+    [TestCase]
+    public async Task After_the_move_in_the_covers_trip_eases_the_eye_out_and_back_to_the_start_view()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        await AcceptJob(runner);
+        var view = CameraOf(runner).View!;
+        var start = StartViewOf(runner);
+        AssertThat(view.Distance).IsEqualApprox(start.Distance, Tolerances.Computed);
+
+        await CardHelpers.TakeCoverOff(runner);
+        AssertThat(CoverOf(runner).State.IsAside).IsTrue();
+        AssertThat(view.IsEasing).IsFalse();
+        AssertThat(view.IsMoving).IsFalse();
+        AssertThat(view.Distance).IsEqualApprox(start.Distance, Tolerances.Computed);
+        AssertThat(view.Elevation).IsEqualApprox(start.Elevation, Tolerances.Computed);
+        AssertThat(view.Yaw).IsEqual(start.Yaw);
+    }
+
+    [TestCase]
+    public async Task A_trip_that_begins_during_the_move_in_takes_over_and_ends_at_the_start_view()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        var view = CameraOf(runner).View!;
+        var start = StartViewOf(runner);
+        var cover = CoverOf(runner);
+        await AcceptJobMidMove(runner);
+        await TakeScrewsOut(runner);
+        AssertThat(view.IsMoving).OverrideFailureMessage("the move ended before the trip began").IsTrue();
+
+        // the cover is pulled off while the view is still on its way in; then the camera runs again
+        AssertThat(cover.State.Drag(cover.State.Travel + cover.State.Travel, locked: false)).IsEqual(CoverDragOutcome.SetAside);
+        cover.Trip.SendToBackground();
+        CameraOf(runner).SetProcess(true);
+        await Wait.Until(runner, () => !cover.Trip.Running, CoverTripTimeout, "the cover to reach the background");
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+
+        AssertThat(view.IsMoving).IsFalse();
+        AssertThat(view.IsEasing).IsFalse();
+        AssertThat(view.Distance).IsEqualApprox(start.Distance, Tolerances.Computed);
+        AssertThat(view.Elevation).IsEqualApprox(start.Elevation, Tolerances.Computed);
+        AssertThat(view.Yaw).IsEqual(start.Yaw);
+    }
 }

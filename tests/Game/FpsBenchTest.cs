@@ -31,4 +31,23 @@ public class FpsBenchTest
         var main = Nodes.Find<Node>(runner.Scene(), "Main");
         AssertThat(Nodes.Find<Camera3D>(main, "Camera")).IsNotNull();
     }
+
+    [TestCase]
+    public async Task The_benchmark_plays_with_the_job_accepted_and_the_view_settled_at_the_start_view()
+    {
+        using var runner = SceneRunners.Load("res://scenes/fps_bench.tscn");
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var main = (Bench)Nodes.Find<Node>(runner.Scene(), "Main");
+        var view = Nodes.Find<CameraRig>(main, "Camera").View!;
+        var start = new OrbitView(view.Limits);
+
+        // accepted at once, so the machine is on the bench and no move in is left to run while it measures
+        AssertThat(main.Shop.Job.State).IsEqual(JobState.Accepted);
+        AssertThat(main.Turntable.IsVisibleInTree()).IsTrue();
+        AssertThat(main.Monitor.IsVisibleInTree()).IsTrue();
+        AssertThat(view.IsMoving).IsFalse();
+        AssertThat(view.Distance).IsEqual(start.Distance);
+        AssertThat(view.Elevation).IsEqual(start.Elevation);
+        AssertThat(view.Yaw).IsEqual(start.Yaw);
+    }
 }

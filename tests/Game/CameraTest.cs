@@ -300,4 +300,116 @@ public class CameraTest
         AssertThat(BenchOf(runner).Turntable.Rotation.Y).IsEqual(yaw);
         AssertThat(view.Elevation).IsEqual(elevation);
     }
+
+    // Wheel, +/- and right-drag each zoom in and out from wherever the view is now.
+    private static async Task AssertEveryZoomInputWorks(ISceneRunner runner)
+    {
+        var view = CameraOf(runner).View!;
+        runner.SetMousePosition(EmptyBench);
+        foreach (var (inInput, outInput, what) in new (System.Func<Task>, System.Func<Task>, string)[]
+        {
+            (async () => { runner.SimulateMouseButtonPress(MouseButton.WheelUp); await runner.AwaitInputProcessed(); },
+                async () => { runner.SimulateMouseButtonPress(MouseButton.WheelDown); await runner.AwaitInputProcessed(); }, "the wheel"),
+            (async () => { runner.SimulateKeyPress(Key.Plus); await runner.AwaitInputProcessed(); },
+                async () => { runner.SimulateKeyPress(Key.Minus); await runner.AwaitInputProcessed(); }, "+ and -"),
+            (() => Drag(runner, MouseButton.Right, EmptyBench, EmptyBench + new Vector2(0, -ZoomNudgePixels)),
+                () => Drag(runner, MouseButton.Right, EmptyBench, EmptyBench + new Vector2(0, ZoomNudgePixels)), "the right drag"),
+        })
+        {
+            var before = view.Distance;
+            await inInput();
+            AssertThat(view.Distance).OverrideFailureMessage($"{what} did not zoom in").IsLess(before);
+            var closer = view.Distance;
+            await outInput();
+            AssertThat(view.Distance).OverrideFailureMessage($"{what} did not zoom out").IsGreater(closer);
+            AssertThat(AngleToCase(runner)).IsLess(Tolerances.FacingDegrees);
+        }
+    }
+
+    [TestCase]
+    public async Task Before_the_job_is_accepted_the_view_is_zoomed_right_out_and_wheel_keys_and_right_drag_zoom_it()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        var view = CameraOf(runner).View!;
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(view.Distance).IsEqual(view.Limits.ZoomOut);
+        AssertThat(view.IsMoving).IsFalse();
+        await AssertEveryZoomInputWorks(runner);
+    }
+
+    [TestCase]
+    public async Task After_the_move_in_the_view_is_at_the_start_view_and_wheel_keys_and_right_drag_zoom_it()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        await AcceptJob(runner);
+        AssertThat(CameraOf(runner).View!.Distance).IsEqualApprox(StartViewOf(runner).Distance, Tolerances.Computed);
+        await AssertEveryZoomInputWorks(runner);
+    }
+
+    // Holds the move in part way, zooms in with <paramref name="zoomIn"/>, and checks the move ended there and stays ended.
+    private static async Task AssertZoomStopsTheMove(System.Func<ISceneRunner, Task> zoomIn)
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        var view = CameraOf(runner).View!;
+        await AcceptJobMidMove(runner);
+        var midway = view.Distance;
+        var elevation = view.Elevation;
+        var yaw = view.Yaw;
+
+        await zoomIn(runner);
+        AssertThat(view.Distance).OverrideFailureMessage("the zoom did not change the view during the move").IsLess(midway);
+        AssertThat(view.IsMoving).OverrideFailureMessage("the move went on after the player zoomed").IsFalse();
+        var zoomed = view.Distance;
+
+        // the camera runs again: nothing eases the view on to the start view
+        CameraOf(runner).SetProcess(true);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        AssertThat(view.Distance).IsEqual(zoomed);
+        AssertThat(view.Elevation).IsEqual(elevation);
+        AssertThat(view.Yaw).IsEqual(yaw);
+    }
+
+    [TestCase]
+    public async Task During_the_move_in_a_wheel_zoom_stops_the_move_where_the_player_left_it() =>
+        await AssertZoomStopsTheMove(async runner =>
+        {
+            runner.SetMousePosition(EmptyBench);
+            runner.SimulateMouseButtonPress(MouseButton.WheelUp);
+            await runner.AwaitInputProcessed();
+        });
+
+    [TestCase]
+    public async Task During_the_move_in_a_key_zoom_stops_the_move_where_the_player_left_it() =>
+        await AssertZoomStopsTheMove(async runner =>
+        {
+            runner.SimulateKeyPress(Key.Plus);
+            await runner.AwaitInputProcessed();
+        });
+
+    [TestCase]
+    public async Task During_the_move_in_a_right_drag_zoom_stops_the_move_where_the_player_left_it() =>
+        await AssertZoomStopsTheMove(runner => Drag(runner, MouseButton.Right, EmptyBench, EmptyBench + new Vector2(0, -ZoomNudgePixels)));
+
+    [TestCase]
+    public async Task During_the_move_in_a_turn_by_the_mouse_stops_the_move_where_the_player_left_it()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        var view = CameraOf(runner).View!;
+        await AcceptJobMidMove(runner);
+        var distance = view.Distance;
+        var yaw = view.Yaw;
+        var elevation = view.Elevation;
+
+        await Drag(runner, MouseButton.Left, EmptyBench, EmptyBench + new Vector2(FirstTurnPixels, ElevationStepPixels));
+        AssertThat(view.IsMoving).OverrideFailureMessage("the move went on after the player turned the view").IsFalse();
+        AssertThat(view.Yaw).IsNotEqual(yaw);
+        var turned = (view.Yaw, view.Elevation);
+
+        CameraOf(runner).SetProcess(true);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        AssertThat(view.Yaw).IsEqual(turned.Yaw);
+        AssertThat(view.Elevation).IsEqual(turned.Elevation);
+        AssertThat(view.Distance).IsEqual(distance);
+        AssertThat(view.Elevation).IsNotEqual(elevation);
+    }
 }

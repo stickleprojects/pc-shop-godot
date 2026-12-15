@@ -87,6 +87,20 @@ public class PowerLightsFramesTest
     }
 
     [TestCase]
+    public async Task After_accepting_the_job_in_the_game_scene_and_the_move_in_the_power_LED_and_monitor_light_read_at_the_start_view()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        await AcceptJob(runner);
+        var start = StartViewOf(runner);
+        var view = CameraOf(runner).View!;
+        AssertThat(view.Distance).IsEqualApprox(start.Distance, Tolerances.Computed);
+        AssertThat(view.Elevation).IsEqualApprox(start.Elevation, Tolerances.Computed);
+        HideJobPanels(runner);
+        var (off, on) = await OffAndOn(runner, "power_lamps_after_move_in");
+        AssertLampsRead(runner, off, on, "after the move in");
+    }
+
+    [TestCase]
     public async Task The_monitor_light_differs_between_amber_and_green_in_the_frame()
     {
         using var runner = SceneRunners.Load(MainScene);
