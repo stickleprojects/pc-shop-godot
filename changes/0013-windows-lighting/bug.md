@@ -16,7 +16,7 @@ In the first Windows build, the 3D scene is almost black. The case, the monitor 
 
 ![The Windows build in the VM](windows-vm.png)
 
-It looks as if only the scene's dim ambient light is drawn, and neither the key light nor the fill light. That is a reading of the picture, not a confirmed cause.
+It looks as if only the scene's dim ambient light is drawn, and neither the key light nor the fill light.
 
 ## What should happen
 
@@ -32,7 +32,13 @@ This is nearly the same view in a Linux test frame (software renderer), from the
 2. In Windows, open `P:` and double-click `play.cmd`, which copies the build to the local disk and starts `PcShop.exe`.
 3. Accept the first customer's job and look at the machine on the bench.
 
-Seen on the first and only run so far, so whether it happens every time is not known.
+Seen on the one run with the default driver. With Direct3D instead, the same build in the same VM is lit correctly: press Win+R and run
+
+```
+cmd /c "%LOCALAPPDATA%\PcShopBuild\PcShop.exe" --rendering-driver opengl3_angle
+```
+
+![The same Windows build, started with Direct3D](windows-vm-direct3d.png)
 
 ## Where seen
 
@@ -47,6 +53,8 @@ Seen on the first and only run so far, so whether it happens every time is not k
 
   SVGA3D is the virtual machine's own graphics driver. A real PC uses its graphics card maker's driver instead.
 
-Not known yet: whether a real Windows PC shows it too. The VM is the only Windows machine it has run on, so the fault could be in our game, in Godot's Windows rendering or in the VM's graphics driver. Running the same build in the VM through Direct3D (`PcShop.exe --rendering-driver opengl3_angle`) would help to tell: if the lighting is right there, the fault is tied to the VM's OpenGL driver.
+So the fault appears only when the game draws through the VM's OpenGL driver. The scene, its lights and the exported files are sound.
 
-The release's smoke test (0007-early-export, R5) did not catch this: it checks that the game loads and runs without an error, not what the picture looks like.
+Not known yet: whether any real Windows PC's OpenGL driver shows it too. The VM is the only Windows machine the game has been played on.
+
+The release's smoke test (0007-early-export, R5) did not catch this: it checks that the game loads and runs without an error, not what the picture looks like. The release workflow also notes that Godot falls back to Direct3D on a runner without OpenGL 3.3, so the smoke test may never use the driver path that fails here.
