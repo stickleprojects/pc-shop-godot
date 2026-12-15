@@ -83,7 +83,7 @@ None.
 
 ### M5. Verify in Actions
 
-- **Status:** in progress
+- **Status:** done
 - **Goal:** the workflow proven in Actions, from `build/0007-early-export` after M4 has merged: a dry run on this branch (all green, both zips each holding `RELEASE-NOTES.txt`, publish skipped), then a run on a throwaway branch whose `run/main_scene` points at a missing scene (smoke fails, publish doesn't run, no tag, no Release). The change is marked done in this PR.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC2, AC3, AC9, AC10, AC11, AC15 to AC17 (the CI runs, complete); AC18 and AC19 (the same text in the zips' RELEASE-NOTES.txt)
@@ -114,3 +114,6 @@ None.
 - 15 Dec 2026: M2 built on `build/0007-early-export-m2` (scripts, how-to-run.md, notices, lint and ci_packages changes). `heavy make check` passed lint, test-tools, coverage, in-engine and frames, validate, exec-bits; its `audio` step failed only because pulseaudio is not installed on this laptop (`audio_test: pulseaudio is missing`), unchanged by M2, left to CI.
 - 15 Dec 2026: M3 built on `build/0007-early-export-m3`: presets, the ready line, `package.sh`, `check_zip.sh`, `smoke.sh`, `hide_dotnet.sh`, 25 cases. Local run through `heavy`: both presets exported (Windows cross-exported from Linux, no problem), both zips packaged and checked, `heavy make check` fully green (audio too, with this laptop's current setup), Linux zip smoke-tested under xvfb with .NET out of the game's PATH and environment. The real `hide_dotnet.sh` was not run on the laptop (it would move `/usr/lib/dotnet`, which needs sudo): that proof is M5.
 - 15 Dec 2026: M4 built on `build/0007-early-export-m4`: `.github/workflows/release.yml` (five jobs, every action pinned by SHA), `publish.sh` with 9 fake-gh cases, `release_files_test.py` (24 tests), README "Making a release", a CLAUDE.md command row. The workflow was not run (it can only be dispatched from `main`): that is M5.
+- 15 Dec 2026: M5 verified in Actions. Both runs were started by Kieron, because Claude's GitHub App may not start workflows.
+  - Dry run on `build/0007-early-export` at `c71e07d` ([49456018781](https://github.com/stickleprojects/pc-shop-godot/actions/runs/49456018781)): version, export and both smoke jobs green, publish skipped. Both zips downloaded and checked again with `check_zip.sh`; the `RELEASE-NOTES.txt` in each is identical to the notes artifact. With .NET moved off the runner, both games printed the ready line with no errors. The Windows runner has no GPU: Godot fell back to ANGLE on Microsoft's software Direct3D driver, so this proves that the build starts, not how it looks or performs on a real PC (the human check).
+  - Broken-scene run on `throwaway/0007-broken-scene`, `dry_run=false` ([49457159846](https://github.com/stickleprojects/pc-shop-godot/actions/runs/49457159846)): both smoke jobs failed on the missing scene (the game exited with code 1), publish skipped. Releases and tags: none before, none after. The branch is deleted.
