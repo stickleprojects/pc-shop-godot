@@ -11,7 +11,7 @@ using static PcShop.Tests.Frames.FrameHelpers;
 namespace PcShop.Tests.Frames;
 
 /// <summary>
-/// R3, R6, R9, R10 (the pixels): at the start view at 640x480, the power LED and the monitor light each cover at least a minimum of pixels
+/// R3, R4, R6, R9, R10 (the pixels): at the start view at 640x480, the two case LEDs and the monitor light each cover at least a minimum of pixels
 /// across, the power LED's lit and dark pixels differ in contrast, and the screen holds more than one colour when the light is green and one when
 /// amber, with the cover on and off. Measured properties only, no reference image.
 /// </summary>
@@ -51,7 +51,7 @@ public class PowerLightsFramesTest
     private static void AssertLampsRead(ISceneRunner runner, Image off, Image on, string state)
     {
         var lights = BenchOf(runner).Lights;
-        foreach (var (lamp, label) in new[] { (lights.PowerLed, "power LED"), (lights.MonitorLamp, "monitor light") })
+        foreach (var (lamp, label) in new[] { (lights.PowerLed, "power LED"), (lights.DiskLed, "hard disk LED"), (lights.MonitorLamp, "monitor light") })
         {
             var area = LampRect(runner, lamp);
             Console.WriteLine($"[power-lamps] {state}: {label} is {area.Size.X} x {area.Size.Y} px");
