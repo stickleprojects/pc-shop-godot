@@ -57,6 +57,9 @@ public sealed class OrbitView
     private double _moveFromYaw;
     private double _moveYawToGo;
 
+    // The cover's trip has taken the distance over from the move, which only finishes the tilt and turn.
+    private bool _coverHasDistance;
+
     /// <summary>True while the left button is held: a drag turns the case and moves the eye on its arc.</summary>
     public bool Turning { get; set; }
 
@@ -82,7 +85,7 @@ public sealed class OrbitView
     private double StartDistance => Math.Sqrt(Limits.ZoomIn * Limits.ZoomOut);
 
     /// <summary>True while the view is moving in from the zoomed-out start (<see cref="MoveIn"/>).</summary>
-    public bool IsMoving => _moveElapsed is not null;
+    public bool IsMoving => _moveElapsed is not null && !_coverHasDistance;
 
     /// <summary>Turns the case by <paramref name="degrees"/>. The player's own turn ends the move in.</summary>
     public void Turn(double degrees)
@@ -116,6 +119,7 @@ public sealed class OrbitView
         _goal = null;
         _before = null;
         _moveElapsed = 0;
+        _coverHasDistance = false;
         _moveFromDistance = Distance;
         _moveFromElevation = Elevation;
         _moveFromYaw = Yaw;
@@ -169,10 +173,10 @@ public sealed class OrbitView
     /// </summary>
     public void FrameWide()
     {
-        if (_moveElapsed is not null)
+        if (IsMoving)
         {
-            // the cover's trip takes over from the move in, and comes back to the start view
-            _moveElapsed = null;
+            // the cover's trip takes the distance over from the move in, which still brings the tilt and turn to the start view
+            _coverHasDistance = true;
             _before = StartDistance;
         }
 
@@ -208,7 +212,10 @@ public sealed class OrbitView
         if (_moveElapsed is { } elapsed)
         {
             AdvanceMove(elapsed + seconds);
-            return;
+            if (!_coverHasDistance)
+            {
+                return;
+            }
         }
 
         if (_goal is not { } goal)
@@ -229,7 +236,11 @@ public sealed class OrbitView
         var done = elapsed >= MoveInSeconds;
         var t = Math.Min(elapsed / MoveInSeconds, 1);
         var eased = t * t * (SmoothstepThree - (SmoothstepTwo * t));
-        Distance = Math.Clamp(_moveFromDistance + ((StartDistance - _moveFromDistance) * eased), Limits.ZoomIn, Limits.ZoomOut);
+        if (!_coverHasDistance)
+        {
+            Distance = Math.Clamp(_moveFromDistance + ((StartDistance - _moveFromDistance) * eased), Limits.ZoomIn, Limits.ZoomOut);
+        }
+
         Elevation = Math.Clamp(
             _moveFromElevation + ((Limits.ElevationStart - _moveFromElevation) * eased),
             Limits.ElevationMin,

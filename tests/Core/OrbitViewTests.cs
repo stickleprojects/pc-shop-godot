@@ -625,22 +625,58 @@ public class OrbitViewTests
         Assert.Equal(ZoomOut, view.Distance);
     }
 
-    [Fact]
-    public void The_cover_starting_mid_move_takes_over_and_returns_to_the_start_view_distance()
+    private static OrbitView CoverStartedMidMove()
     {
-        var view = Moving();
+        var view = Started();
+        view.Turn(ABit);
+        view.Tilt(ABitTilt);
+        view.StartWide();
+        view.MoveIn();
         view.Advance(OrbitView.MoveInSeconds * HalfShare);
-        var elevation = view.Elevation;
         view.FrameWide();
+        return view;
+    }
+
+    [Fact]
+    public void The_cover_starting_mid_move_takes_over_and_returns_to_the_start_view()
+    {
+        var view = CoverStartedMidMove();
         Assert.False(view.IsMoving);
         Assert.True(view.IsEasing);
         view.Advance(LongTime);
         Assert.Equal(ZoomOut, view.Distance);
+        view.FrameBack();
+        view.Advance(LongTime);
+        AssertStartView(view);
+        Assert.False(view.IsEasing);
+    }
+
+    [Fact]
+    public void A_turn_after_the_cover_took_over_stops_the_turn_and_tilt_but_not_the_cover_ease()
+    {
+        var view = CoverStartedMidMove();
+        view.Turn(ABit);
+        var (yaw, elevation) = (view.Yaw, view.Elevation);
+        view.Advance(LongTime);
+        Assert.Equal(yaw, view.Yaw);
         Assert.Equal(elevation, view.Elevation);
+        Assert.Equal(ZoomOut, view.Distance);
         view.FrameBack();
         view.Advance(LongTime);
         Assert.Equal(StartDistance, view.Distance, TestValues.Precision);
-        Assert.False(view.IsEasing);
+    }
+
+    [Fact]
+    public void A_zoom_after_the_cover_took_over_stops_everything()
+    {
+        var view = CoverStartedMidMove();
+        view.Zoom(ABitZoom);
+        var (yaw, elevation, distance) = (view.Yaw, view.Elevation, view.Distance);
+        view.FrameBack();
+        view.Advance(LongTime);
+        Assert.Equal(yaw, view.Yaw);
+        Assert.Equal(elevation, view.Elevation);
+        Assert.Equal(distance, view.Distance);
     }
 
     [Fact]
