@@ -31,7 +31,7 @@ None.
 
 ### M2. Opening size
 
-- **Status:** todo
+- **Status:** done (db67a80, 2026-12-15). Core: WindowFitTests 16 passed. Engine: LookTest, ProjectSettingsTest, FpsBenchTest 16 passed; frames: ScalingTest and PointerScalingTest 8 passed. Coverage: not run in M2 (M6 runs it).
 - **Goal:** `WindowFit.Opening` in Core decides the window's place and size, and `GameWindow` applies it once at load.
 - **Plan steps:** 2
 - **Acceptance criteria:** AC12, AC13, AC22 (partial: size calculation at 125% and 150%)
@@ -39,7 +39,7 @@ None.
 - **Done when:**
   - `make lint`, once, just before the push
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~WindowFitTests`
-- **Notes:**
+- **Notes:** `Opening(usable, decorations, frame)` returns the client area's rectangle: 1280x960 if it fits the usable area less the decorations, else the largest 4:3 size (width in steps of 4), never under the frame, the outer window centred and never starting outside the usable area. With no title bar reported (total height 0) `Allow` uses a 48 px title bar and 12 px borders (Windows at 150%). `GameWindow` skips the headless display and opens the window once per run (a static flag), so tests that reload the scene don't reset sizes a test has set.
 
 ### M3. Start view and move in (Core)
 
@@ -105,3 +105,4 @@ None.
 
 - 2026-12-15: build plan approved by Kieron.
 - 2026-12-15: M1 done: WindowFit and GameWindow, fractional scaling, ScalingTest and PointerScalingTest.
+- 2026-12-15: M2 done: WindowFit.Opening and its use in GameWindow.
