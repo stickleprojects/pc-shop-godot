@@ -131,12 +131,18 @@ public partial class CoverView : Node
         }
 
         var part = _picker!.PickAt(button.Position, out _);
-        if (part is null || !IsCover(part))
+        if (part is null || Things.KindOf(part) != ThingKind.Cover)
         {
             return;
         }
 
         GetViewport().SetInputAsHandled();
+        if (!ToolUse.Acts(_hud!.Toolbar.State.Selected, ThingKind.Cover))
+        {
+            _hud.Message.ShowRefusal(Refusal.HandForCover);
+            return;
+        }
+
         if (Trip.CanFetch)
         {
             // a click on the cover in the background brings it back beside the case
@@ -146,19 +152,6 @@ public partial class CoverView : Node
         {
             _dragging = true;
         }
-    }
-
-    private static bool IsCover(Node part)
-    {
-        for (Node? at = part; at is not null; at = at.GetParent())
-        {
-            if (at.IsInGroup(Bench.CoverGroup))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private void OnMotion(InputEventMouseMotion motion)

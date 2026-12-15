@@ -44,7 +44,7 @@ public class ToolbarTest
         AssertThat(rect.Position.Y).IsLess(EdgeMargin);
         AssertThat(rect.End.X).IsLess(ToolbarMaxWidth);
         AssertThat(rect.End.Y).IsLess(ToolbarMaxHeight);
-        AssertThat(bar.State.Selected).IsEqual(Tool.None);
+        AssertThat(bar.State.Selected).IsEqual(Tool.Hand);
     }
 
     [TestCase]
@@ -57,7 +57,7 @@ public class ToolbarTest
         AssertThat(bar.State.Selected).IsEqual(Tool.Screwdriver);
         AssertThat(ScrewdriverOf(runner).ButtonPressed).IsTrue();
         await Click(runner, ScrewdriverOf(runner));
-        AssertThat(bar.State.Selected).IsEqual(Tool.None);
+        AssertThat(bar.State.Selected).IsEqual(Tool.Hand);
         AssertThat(ScrewdriverOf(runner).ButtonPressed).IsFalse();
     }
 
@@ -202,11 +202,11 @@ public class ToolbarTest
         AssertThat(bar.State.Selected).IsEqual(Tool.Screwdriver);
         AssertThat(bar.HandButton.ButtonPressed).IsFalse();
         await Click(runner, bar.HandButton);
-        AssertThat(bar.State.Selected).IsEqual(Tool.None);
+        AssertThat(bar.State.Selected).IsEqual(Tool.Hand);
         AssertThat(bar.HandButton.ButtonPressed).IsTrue();
         AssertThat(bar.ScrewdriverButton.ButtonPressed).IsFalse();
         await Click(runner, bar.HandButton);
-        AssertThat(bar.State.Selected).IsEqual(Tool.None);
+        AssertThat(bar.State.Selected).IsEqual(Tool.Hand);
         AssertThat(bar.HandButton.ButtonPressed).IsTrue();
     }
 

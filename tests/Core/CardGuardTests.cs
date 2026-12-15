@@ -29,7 +29,14 @@ public class CardGuardTests
     [InlineData(CardOrigin.Slot, CoverOn)]
     public void Empty_hands_refuse_nothing(CardOrigin origin, bool coverOff)
     {
-        Assert.Null(CardGuard.GuardPress(origin, Tool.None, coverOff));
+        Assert.Null(CardGuard.GuardPress(origin, Tool.Hand, coverOff));
+    }
+
+    [Fact]
+    public void The_hand_is_the_only_tool_that_moves_a_card()
+    {
+        Assert.All(System.Enum.GetValues<Tool>(), tool =>
+            Assert.Equal(ToolUse.Acts(tool, ThingKind.Card), CardGuard.GuardPress(CardOrigin.Rest, tool, CoverOn) is null));
     }
 
     [Fact]

@@ -8,6 +8,10 @@
 #     src/Analyzers is the coding-standards analyzer and names Roslyn's Diagnostic freely)
 #   - no key event in tests/Game/FullLoopTest.cs (the loop is played with the mouse alone)
 #   - no real BIOS vendor name in the POST text of data/first_job.json
+#   - (0008) no direct tool comparison in src/Game outside Toolbar.cs: what a tool works on is asked of ToolUse
+#   - (0008) no key event in the tool bar's code: the right-click puts the tool down, Esc stays the pause menu's
+#   - (0008) ToolUse has no switch, if, case or conditional expression and names no ThingKind or Tool member: which tools work on a part
+#     is declared by the part (ThingKind.AcceptedTools), and ToolUse only looks the tool up in that set (Kieron, 15 Dec 2026)
 # SCOPE_ROOT points the checks at another tree (tools/tests/run.sh probes them on a copy with one fault each).
 # Usage: tools/tests/scope_test.sh
 set -uo pipefail
@@ -81,6 +85,28 @@ PY
 vendors='AMI|American Megatrends|Award|Phoenix|Quadtel|MR BIOS|Compaq|IBM|Dell|Acer|Olivetti'
 hit="$(grep -iwE -- "$vendors" <<<"$post" || true)"
 [ -z "$hit" ] || fail "a BIOS vendor name is in the POST text: $hit"
+
+# 6. No direct tool comparison in src/Game outside Toolbar.cs (the tool bar shows which button is pressed; every action asks ToolUse).
+while IFS= read -r file; do
+  case "$file" in */src/Game/Toolbar.cs) continue ;; esac
+  case "$file" in */src/Game/*) ;; *) continue ;; esac
+  found="$(code_of "$file" | grep -nE '(Selected|\bTool\.[A-Za-z]+)[[:space:]]*(==|!=)|(==|!=)[[:space:]]*(Tool\.[A-Za-z]+|[A-Za-z_.]*Selected)\b|\bis[[:space:]]+(not[[:space:]]+)?Tool\.' || true)"
+  [ -z "$found" ] || fail "${file#"$root"/} compares the tool itself (ask ToolUse.Acts): $(head -1 <<<"$found")"
+done < <(game_files)
+
+# 7. No key event in the tool bar's right-click code.
+bar="$root/src/Game/Toolbar.cs"
+if [ -f "$bar" ]; then
+  found="$(code_of "$bar" | grep -nE 'InputEventKey|\bKey\.|Keycode' || true)"
+  [ -z "$found" ] || fail "src/Game/Toolbar.cs handles a key: $(head -1 <<<"$found")"
+fi
+
+# 8. ToolUse only looks the tool up in the part's own set: no switch, if, case or conditional expression, and no ThingKind or Tool member named.
+use="$root/src/Core/ToolUse.cs"
+if [ -f "$use" ]; then
+  found="$(code_of "$use" | grep -nE '\b(switch|if|case)\b|ThingKind\.[A-Za-z]|\bTool\.[A-Za-z]|\?[^?:]*:' || true)"
+  [ -z "$found" ] || fail "src/Core/ToolUse.cs branches on the kind or the tool (declare it on the part): $(head -1 <<<"$found")"
+fi
 
 [ "$status" -eq 0 ] && echo "PASS scope"
 exit "$status"

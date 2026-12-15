@@ -204,6 +204,31 @@ public class MachineTests
         Assert.False(machine.IsPoweredOn);
     }
 
+    [Theory]
+    [InlineData(Tool.Hand)]
+    [InlineData(Tool.Screwdriver)]
+    public void Pressing_the_switch_with_any_tool_flips_the_power(Tool tool)
+    {
+        var machine = WithWorkingCard();
+        Assert.Equal(machine.Post(), machine.PressSwitch(tool));
+        Assert.True(machine.IsPoweredOn);
+        Assert.Null(machine.PressSwitch(tool));
+        Assert.False(machine.IsPoweredOn);
+    }
+
+    [Fact]
+    public void Every_tool_there_is_flips_the_power_both_ways()
+    {
+        Assert.All(Enum.GetValues<Tool>(), tool =>
+        {
+            var machine = WithWorkingCard();
+            machine.PressSwitch(tool);
+            Assert.True(machine.IsPoweredOn);
+            machine.PressSwitch(tool);
+            Assert.False(machine.IsPoweredOn);
+        });
+    }
+
     [Fact]
     public void Toggling_a_dead_card_on_gives_the_video_code_and_does_not_boot()
     {

@@ -53,7 +53,7 @@ Money and reputation unlock better tools, more bench space and later eras.
 The game starts at the **job ticket** (top left): the customer, the machine ("386 AT (1989)"), the complaint ("won't show a picture") and what it pays. There is no counter or walk-in scene. The player has **money** (top middle, £50 at the start), a **stock panel** (bottom left) and a **bin** (bottom right).
 
 1. **Accept** the ticket. The machine and its monitor appear on the bench, with a dead ISA VGA card fitted. The card is visibly burnt.
-2. **Power on** by clicking the big red rocker on the case with the hand. The dead card gives a blank monitor and the video beep code (one long, two short). Power off with another click.
+2. **Power on** by clicking the big red rocker on the case, with the hand or the screwdriver. The dead card gives a blank monitor and the video beep code (one long, two short). Power off with another click.
 3. **Open the case.** With the screwdriver, undo the five cover screws and drag the cover off (see below). The card's bracket screw is reachable only with the cover off.
 4. **Take the card out.** Undo the card's bracket screw into the tray. With the hand, drag the card up and out and drop it on the bin. A card can be neither pulled nor fitted while the power is on.
 5. **Buy a working card.** **Take** on the stock panel costs the card's price (£45, so the money goes 50 to 5) and puts a working card on the bench. It is clean, not burnt.
@@ -86,10 +86,10 @@ Play moves through the eras, and stock and customer demands change with them. **
 
 ### The cover and screws (the first piece of gameplay)
 
-- Choose the screwdriver from the tool bar (top left); the pointer turns into a screwdriver. The Hand button next to it puts it away again. Screws under the pointer are highlighted.
+- Choose the screwdriver from the tool bar (top left); the pointer turns into a screwdriver. The Hand button next to it puts it away again, and so does a right-click anywhere (a right-drag still zooms). What is highlighted and named under the pointer follows the tool: with the screwdriver, only screws, empty screw holes it can put a screw back into, and the power switch; with the hand, the cover, cards, the bin, the power switch and the case's other labelled parts, but never a screw.
 - Hold the left button on a screw for about 1 second to undo it. It visibly turns and backs out while you hold, keeps its progress if you let go early, and drops into the tray (bottom right): it falls from its hole to the tray in about half a second, and the tray's count goes up as it lands.
 - The cover won't move while any screw is in: dragging it makes it shake and gives a short click. A drag that starts on the cover is the cover's, so while it is locked it does not turn the view: turn the view by dragging the bench (empty space) instead.
-- With all five screws out, drag the cover back along its rails to take it off. Then the lid goes out of the way: the view eases out to the whole-bench zoom, the lid travels off the turntable to its resting place in the background (leaning against the wall behind the bench, to the right, in sight), and the view eases back in to where you had it (each step about half a second; zooming yourself ends the view's ease). In the background the lid is not on the turntable, so turning the case leaves it still, and hovering it names it. To put it back, click it (with the screwdriver or no tool): the view eases out, the lid returns beside the case at its slide-off place, lined up with the case as it is turned now, and the view eases back. Then drag it along the rails onto the case and screw it down as before.
+- With all five screws out, drag the cover back along its rails to take it off. Then the lid goes out of the way: the view eases out to the whole-bench zoom, the lid travels off the turntable to its resting place in the background (leaning against the wall behind the bench, to the right, in sight), and the view eases back in to where you had it (each step about half a second; zooming yourself ends the view's ease). In the background the lid is not on the turntable, so turning the case leaves it still, and hovering it names it. To put it back, click it (with the hand; with the screwdriver chosen the message line says "pick the hand to move the cover"): the view eases out, the lid returns beside the case at its slide-off place, lined up with the case as it is turned now, and the view eases back. Then drag it along the rails onto the case and screw it down as before.
 - Putting it back works the other way: slide the cover on along the rails, then hold on each empty screw hole to do a screw up from the tray.
 - The screw positions come from the model's named points (`screw.M3.01`–`05`), never from code.
 
@@ -100,12 +100,13 @@ Play moves through the eras, and stock and customer demands change with them. **
 | Left-drag sideways | Turns the case |
 | Left-drag up and down | Raises or lowers the eye on an arc round the case, from level with the bench (0°) to about 60° over it, always looking at the case. The limits are data on the case's model |
 | `+` / `-`, the mouse wheel, right-drag up and down | Zoom in and out, from the whole bench in view to a close look at a part |
-| Left button with a tool | Uses the tool on the part under the pointer (hold to unscrew) |
-| Left-click on the red rocker, no tool | Switches the machine on or off |
-| Left-drag on a card, no tool | Past a few pixels up, lifts it; it follows the pointer and lets go over the slot, the bin or the bench |
+| Left button with the screwdriver | Uses it on the screw or empty hole under the pointer (hold to unscrew); a card or the cover pressed with it is refused, and the message line says to pick the hand |
+| Right-click (no drag) | Puts the tool in hand down: the hand is chosen. Changes nothing else; Esc does not put the tool down |
+| Left-click on the red rocker, any tool | Switches the machine on or off |
+| Left-drag on a card, with the hand | Past a few pixels up, lifts it; it follows the pointer and lets go over the slot, the bin or the bench |
 | The Hand button, the Screwdriver button | Choose the empty hand or the screwdriver. The pointer is a screwdriver while it is in hand; the Hand button puts it away |
-| Left-drag on the cover | Shakes it and clicks while any screw is in; with every screw out, slides it along its rails, and past the end sends it to the background. It does not turn the view |
-| Click on the cover in the background | Brings it back beside the case (drag it onto the rails from there) |
+| Left-drag on the cover, with the hand | Shakes it and clicks while any screw is in; with every screw out, slides it along its rails, and past the end sends it to the background. It does not turn the view |
+| Click on the cover in the background, with the hand | Brings it back beside the case (drag it onto the rails from there) |
 | Esc | Menu (the captions switch) or quit |
 | `F3` | Shows or hides the frame rate and frame time in the top right corner (on at the start) |
 

@@ -40,6 +40,9 @@ internal static class FrameHelpers
     /// <summary>The least contrast ratio body text may have against its background (WCAG 2.x).</summary>
     public const double MinimumTextContrast = 4.5;
 
+    /// <summary>The display server name of a headless run, which draws nothing.</summary>
+    public const string HeadlessDisplay = "headless";
+
     /// <summary>Where comparison frames go; CI uploads this folder.</summary>
     public const string ReportsDir = "res://reports/frames";
 
@@ -66,6 +69,12 @@ internal static class FrameHelpers
     /// <summary>The frame as the game draws it (after the colour limit).</summary>
     public static async Task<Image> Capture(ISceneRunner runner)
     {
+        // a headless run never draws, so FramePostDraw would never come and the test would wait for the session timeout (0008 M1)
+        if (DisplayServer.GetName() == HeadlessDisplay)
+        {
+            throw new InvalidOperationException("a frame cannot be captured headless: run the frame suites with `heavy make frames` (a real renderer under xvfb)");
+        }
+
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var scene = runner.Scene();
         await scene.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);

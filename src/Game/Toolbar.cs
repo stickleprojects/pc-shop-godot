@@ -21,6 +21,7 @@ public partial class Toolbar : PanelContainer
 
     private Button? _screwdriver;
     private Button? _hand;
+    private Vector2? _rightPressAt;
 
     /// <summary>Which tool is in hand.</summary>
     public ToolState State { get; } = new();
@@ -39,12 +40,8 @@ public partial class Toolbar : PanelContainer
 
     public override void _Ready()
     {
-        ScrewdriverButton.Toggled += pressed => State.Select(pressed ? Tool.Screwdriver : Tool.None);
-        HandButton.Pressed += () =>
-        {
-            State.Select(Tool.None);
-            ShowSelected();
-        };
+        ScrewdriverButton.Toggled += pressed => State.Select(pressed ? Tool.Screwdriver : Tool.Hand);
+        HandButton.Pressed += PutToolDown;
         State.Changed += tool =>
         {
             ShowSelected();
@@ -53,17 +50,49 @@ public partial class Toolbar : PanelContainer
         ShowSelected();
     }
 
+    /// <summary>
+    /// Puts the tool in hand back (the hand button, and a right-click anywhere). A right-click is a press and a release of the right button that
+    /// moves no more than <see cref="PointerClick.WobblePixels"/>; it is never handled here, so the camera's zoom still sees both events, and no
+    /// key is read (Esc stays the pause menu's).
+    /// </summary>
+    public void PutToolDown()
+    {
+        State.PutToolDown();
+        ShowSelected();
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is not InputEventMouseButton { ButtonIndex: MouseButton.Right } button)
+        {
+            return;
+        }
+
+        if (button.Pressed)
+        {
+            _rightPressAt = button.Position;
+            return;
+        }
+
+        var pressAt = _rightPressAt;
+        _rightPressAt = null;
+        if (pressAt is { } from && PointerClick.IsClick(from, button.Position) && !GetTree().Paused)
+        {
+            PutToolDown();
+        }
+    }
+
     public override void _ExitTree()
     {
         // the cursor is the window's, not the scene's: the arrow comes back with the tool bar gone
-        ApplyCursor(Tool.None);
+        ApplyCursor(Tool.Hand);
     }
 
     // The button of the tool in hand shows pressed, and the others do not; the hand's stays pressed when it is pressed again.
     private void ShowSelected()
     {
         ScrewdriverButton.SetPressedNoSignal(State.Selected == Tool.Screwdriver);
-        HandButton.SetPressedNoSignal(State.Selected == Tool.None);
+        HandButton.SetPressedNoSignal(State.Selected == Tool.Hand);
     }
 
     private void ApplyCursor(Tool tool)
