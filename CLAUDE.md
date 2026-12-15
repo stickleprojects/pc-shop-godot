@@ -44,6 +44,14 @@ Standards that tools check where a tool can, and the review checks where none ca
 - Naming numbers: `docs/review-rules.md` rule 2 (names say meaning, never the number; no formulae disguised as constants).
 - Guardrail habit: a review finding's fix comes with a lint or analyzer rule where one is possible.
 
+## Watching PRs
+
+Every session and subagent that waits on a PR uses `tools/watch_pr.py <number> <deadline HH:MM>`, run in the background, never a hand-written loop (one missed a review finding on #59 for an hour).
+
+1. Start it without `--known`. If something already needs attention (an open thread, a failing check, behind main, all green), it says so and exits at once: deal with that first.
+2. Then start it with `--known` to wait for changes. It exits on the first one, or at the deadline, with one line saying what happened.
+3. Act on what it says, then start it again, until the PR merges. One watch per PR: stop the old one first.
+
 ## The shared laptop
 
 Several Claude sessions share this laptop, and Kieron playtests on it. Headless Godot and xvfb runs (`make test`, `make frames`, `make check`, imports) are heavy: run them through `~/.local/bin/heavy`, and check `$XDG_RUNTIME_DIR/cpu-quiet` first. A live Godot window or a recording is exclusive (the global CLAUDE.md has the rules).
