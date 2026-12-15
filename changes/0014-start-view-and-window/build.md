@@ -43,7 +43,7 @@ None.
 
 ### M3. Start view and move in (Core)
 
-- **Status:** todo
+- **Status:** done (5c7d5f2, 2026-12-15). Core: OrbitViewTests 40 passed (22 new, 18 existing unchanged). Each new rule checked by mutation: removing the stop in Turn, Tilt, Zoom, the cover takeover, StartWide clearing the move, a linear curve, the long way round, the final snap, MoveIn/StartWide clearing the cover ease, a doubled move time, and the tilt easing each fail a test. Coverage: not run in M3 (M6 runs it).
 - **Goal:** `OrbitView` has `StartWide()` and `MoveIn()`, and the stop and cover rules.
 - **Plan steps:** 3
 - **Acceptance criteria:** AC3, AC4, AC6 (partial: Core), AC7, AC10 (partial: Core), AC19 (partial: Core)
@@ -51,7 +51,7 @@ None.
 - **Done when:**
   - `make lint`, once, just before the push
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~OrbitViewTests`
-- **Notes:**
+- **Notes:** `MoveIn()` records where the view is, then `Advance` eases distance, tilt and turn on a smoothstep curve of the time gone (so any split of the time gives the same view); the turn goes the shorter way (`IEEERemainder`) and lands on exactly 0. Zoom, Turn and Tilt (so every drag) clear the move. `FrameWide()` during the move clears it, takes the start distance as the way back, and leaves tilt and turn where they are (the cover only eases distance). `MoveIn()` and `StartWide()` clear any cover ease. New `IsMoving`. A reading to confirm: "the cover takes over and returns to today's start view" is done for the distance only.
 
 ### M4. Start view and move in (Godot)
 
@@ -106,3 +106,4 @@ None.
 - 2026-12-15: build plan approved by Kieron.
 - 2026-12-15: M1 done: WindowFit and GameWindow, fractional scaling, ScalingTest and PointerScalingTest.
 - 2026-12-15: M2 done: WindowFit.Opening and its use in GameWindow.
+- 2026-12-15: M3 done: OrbitView StartWide, MoveIn and the stop and cover rules.
