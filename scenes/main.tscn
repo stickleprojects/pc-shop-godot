@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://src/Game/PowerSwitch.cs" id="14"]
 [ext_resource type="Script" path="res://src/Game/CardView.cs" id="15"]
 [ext_resource type="Script" path="res://src/Game/PowerLights.cs" id="power_lights"]
+[ext_resource type="Script" path="res://src/Game/GameWindow.cs" id="game_window"]
 
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
@@ -85,3 +86,6 @@ script = ExtResource("6")
 
 [node name="CardView" type="Node" parent="."]
 script = ExtResource("15")
+
+[node name="GameWindow" type="Node" parent="."]
+script = ExtResource("game_window")

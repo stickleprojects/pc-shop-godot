@@ -7,15 +7,15 @@ using static GdUnit4.Assertions;
 
 namespace PcShop.Tests;
 
-/// <summary>AC22's tooling: the benchmark scene starts the real game and measures whole multiples of the game's frame. The run itself needs a GPU and is `make fps`.</summary>
+/// <summary>AC22's tooling: the benchmark scene starts the real game and measures the opening size and the next whole multiple of the game's frame. The run itself needs a GPU and is `make fps`.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class FpsBenchTest
 {
     [TestCase]
-    public void It_measures_the_lowest_multiple_of_the_frame_and_the_next_one_up()
+    public void It_measures_the_opening_size_and_the_next_multiple_of_the_frame_up()
     {
-        AssertThat(FpsBench.Sizes).IsEqual(new[] { TestFrames.Size * LookSettings.MinimumScale, TestFrames.Size * (LookSettings.MinimumScale + 1) });
+        AssertThat(FpsBench.Sizes).IsEqual(new[] { TestFrames.Size * WindowFit.OpeningScale, TestFrames.Size * (WindowFit.OpeningScale + 1) });
         foreach (var size in FpsBench.Sizes)
         {
             AssertThat(size.X % TestFrames.Width).IsEqual(0);

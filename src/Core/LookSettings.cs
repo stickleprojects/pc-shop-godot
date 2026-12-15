@@ -1,5 +1,4 @@
 using System;
-using Godot;
 
 namespace PcShop.Core;
 
@@ -29,12 +28,6 @@ public sealed record LookSettings(ColourMode Mode, int PosteriseLevels)
 
     /// <summary>The most levels a channel can have (one per 8-bit value).</summary>
     public const int MaxLevels = 256;
-
-    /// <summary>The window may not be smaller than the frame at this whole multiple of it.</summary>
-    public const int MinimumScale = 2;
-
-    /// <summary>The smallest window the game allows for a frame of <paramref name="frame"/> pixels: the frame at the lowest whole multiple.</summary>
-    public static Vector2I MinimumWindowSize(Vector2I frame) => frame * MinimumScale;
 
     /// <summary>The setting value for <paramref name="mode"/>.</summary>
     public static string ModeName(ColourMode mode) => mode switch
