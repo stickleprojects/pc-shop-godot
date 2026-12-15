@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using PcShop.Core;
 using PcShop.Game;
 
 namespace PcShop.Tests;
@@ -21,6 +22,14 @@ internal sealed class ShopDataPath : IDisposable
         _had = ProjectSettings.HasSetting(ShopLoader.DataPathSetting);
         _before = _had ? ProjectSettings.GetSetting(ShopLoader.DataPathSetting) : default;
         ProjectSettings.SetSetting(ShopLoader.DataPathSetting, path);
+    }
+
+    /// <summary>The shipped data file, parsed afresh from disk: what the game's values must equal, whatever the running game holds.</summary>
+    /// <returns>The shop data as <c>data/first_job.json</c> gives it.</returns>
+    public static ShopData Shipped()
+    {
+        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopLoader.DefaultDataPath));
+        return parsed.IsValid ? parsed.Value : throw new InvalidOperationException(parsed.Error);
     }
 
     /// <summary>Uses <paramref name="path"/> until the returned value is disposed.</summary>

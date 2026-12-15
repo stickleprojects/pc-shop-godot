@@ -116,6 +116,23 @@ public class GuardsTest
         AssertThat(bench.Shop.RestPlace.Card?.IsWorking).IsEqual(true);
     }
 
+    [TestCase]
+    public async Task A_drag_on_a_card_lying_in_the_parts_box_with_a_tool_in_hand_says_to_pick_the_hand_too()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        await TakeCoverOff(runner);
+        await UndoBracketScrew(runner);
+        await DragSlotCardToBox(runner);
+        AssertThat(bench.Shop.Box.Count).IsEqual(1);
+        await ToggleScrewdriver(runner);
+        await DragBoxCardTo(runner, 0, BinPoint(runner));
+        AssertThat(Said(runner)).IsEqual(Refusal.ToolInHand.Reason());
+        AssertThat(bench.Shop.Box.Count).IsEqual(1);
+        AssertThat(bench.BoxView.Cards.Count).IsEqual(1);
+        AssertThat(bench.CarriedCard.Visible).IsFalse();
+    }
+
     // AC12: money and ticket are as they were, and the line says the machine does not boot.
     private static void AssertRefusedAsNotBooting(ISceneRunner runner, int moneyBefore)
     {
