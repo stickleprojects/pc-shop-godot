@@ -53,7 +53,7 @@ public class LidOffFramesTest
     private static Rect2[] HudPanels(ISceneRunner runner)
     {
         var hud = HudOf(runner);
-        Control[] panels = { hud.Toolbar, Nodes.Find<FpsView>(runner, "Fps"), hud.Tray };
+        Control[] panels = { hud.Toolbar, Nodes.Find<FpsView>(runner, "Fps"), hud.Tray, hud.LabelPanel };
         return panels.Select(panel => panel.GetGlobalRect().Grow(ToolbarClearance)).ToArray();
     }
 
@@ -134,7 +134,6 @@ public class LidOffFramesTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ZoomIn(runner, BaseInViewPresses);
 
-        var hudPanels = HudPanels(runner);
         var worst = 0;
         var n = 0;
         foreach (var (yaw, tilt) in Looks)
@@ -142,7 +141,8 @@ public class LidOffFramesTest
             await Look(runner, yaw, tilt);
             var frame = await Capture(runner);
             Save(frame, $"playtest_lid_off_{n++}.png");
-            var solid = SolidBlackPixels(frame, hudPanels);
+            // the hover label is a panel too, and it moves: the pointer may rest on a labelled part (the loose cable) in some looks
+            var solid = SolidBlackPixels(frame, HudPanels(runner));
             worst = Math.Max(worst, solid);
             AssertThat(solid).OverrideFailureMessage($"{solid} solid near-black pixels at step {n - 1} (yaw {yaw}, tilt {tilt}): a hollow part").IsLess(MostSolidPixels);
         }

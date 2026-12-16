@@ -8,7 +8,7 @@ public class PowerSignsTests
 
     private static Machine WithNoCard()
     {
-        var machine = new Machine(Card.DeadVga);
+        var machine = TestMachines.Of(Card.DeadVga);
         machine.TryUnscrew(CoverOff);
         machine.TryPull(CoverOff, out _);
         return machine;
@@ -17,7 +17,7 @@ public class PowerSignsTests
     [Fact]
     public void Off_the_case_LED_is_dark_the_fan_silent_and_the_light_amber()
     {
-        foreach (var machine in new[] { new Machine(Card.DeadVga), new Machine(Card.WorkingVga), WithNoCard() })
+        foreach (var machine in new[] { TestMachines.Of(Card.DeadVga), TestMachines.Of(Card.WorkingVga), WithNoCard() })
         {
             Assert.Equal(new PowerSigns(false, false, MonitorLight.Amber), PowerSigns.Of(machine));
         }
@@ -28,7 +28,7 @@ public class PowerSignsTests
     [InlineData(true)]
     public void On_with_a_dead_card_or_none_the_LED_is_lit_the_fan_whirrs_and_the_light_is_amber(bool noCard)
     {
-        var machine = noCard ? WithNoCard() : new Machine(Card.DeadVga);
+        var machine = noCard ? WithNoCard() : TestMachines.Of(Card.DeadVga);
         machine.PowerOn();
         machine.Advance(machine.StartUpSeconds);
         Assert.Equal(new PowerSigns(true, true, MonitorLight.Amber), PowerSigns.Of(machine));
@@ -39,7 +39,7 @@ public class PowerSignsTests
     {
         const double StartUp = 1;
         const double JustUnder = 0.999;
-        var machine = new Machine(Card.WorkingVga, startUpSeconds: StartUp);
+        var machine = TestMachines.Of(Card.WorkingVga, startUpSeconds: StartUp);
         machine.PowerOn();
         Assert.Equal(new PowerSigns(true, true, MonitorLight.Amber), PowerSigns.Of(machine));
         machine.Advance(JustUnder);
@@ -49,19 +49,19 @@ public class PowerSignsTests
     }
 
     [Fact]
-    public void A_working_card_seated_but_not_screwed_gives_no_picture_so_the_light_is_amber()
+    public void A_working_card_seated_but_not_screwed_gives_a_picture_so_the_light_is_green()
     {
         var machine = WithNoCard();
         machine.TryFit(Card.WorkingVga, CoverOff);
         machine.PowerOn();
         machine.Advance(machine.StartUpSeconds);
-        Assert.Equal(MonitorLight.Amber, PowerSigns.Of(machine).MonitorLight);
+        Assert.Equal(MonitorLight.Green, PowerSigns.Of(machine).MonitorLight);
     }
 
     [Fact]
     public void Unscrewing_the_card_while_running_leaves_the_picture_and_the_light_green()
     {
-        var machine = new Machine(Card.WorkingVga);
+        var machine = TestMachines.Of(Card.WorkingVga);
         machine.PowerOn();
         machine.Advance(machine.StartUpSeconds);
         machine.TryUnscrew(CoverOff);
@@ -71,7 +71,7 @@ public class PowerSignsTests
     [Fact]
     public void Switching_off_returns_the_light_to_amber()
     {
-        var machine = new Machine(Card.WorkingVga);
+        var machine = TestMachines.Of(Card.WorkingVga);
         machine.PowerOn();
         machine.Advance(machine.StartUpSeconds);
         machine.PowerOff();
@@ -81,7 +81,7 @@ public class PowerSignsTests
     [Fact]
     public void The_signs_are_already_current_when_Changed_is_raised()
     {
-        var machine = new Machine(Card.WorkingVga);
+        var machine = TestMachines.Of(Card.WorkingVga);
         PowerSigns? seen = null;
         machine.Changed += () => seen = PowerSigns.Of(machine);
         machine.PowerOn();
@@ -99,7 +99,7 @@ public class PowerSignsTests
     [InlineData(true, true)]
     public void A_dead_fan_never_whirrs_and_the_light_is_never_dark(bool powerOn, bool working)
     {
-        var machine = new Machine(working ? Card.WorkingVga : Card.DeadVga, fanWorks: false);
+        var machine = TestMachines.Of(working ? Card.WorkingVga : Card.DeadVga, fanWorks: false);
         if (powerOn)
         {
             machine.PowerOn();

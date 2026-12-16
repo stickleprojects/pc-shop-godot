@@ -178,6 +178,56 @@ public class HandBackTest
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(money + bench.Shop.Data.Pay));
     }
 
+    // A working card seated but not screwed in, the machine switched on, its checks run and switched off again; the cover is still off.
+    private static async Task SeatAndBoot(ISceneRunner runner)
+    {
+        await TakeCoverOff(runner);
+        await UndoBracketScrew(runner);
+        await BinTheSlotCard(runner);
+        await FitBoughtCard(runner);
+        await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
+        await ClickPowerSwitch(runner);
+    }
+
+    [TestCase]
+    public async Task R9_a_working_card_left_unscrewed_in_a_closed_case_is_refused_with_a_left_undone_reply_and_nothing_is_paid()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hud = HudOf(runner);
+        await SeatAndBoot(runner);
+        await CloseCase(runner);
+        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
+        AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
+        await Press(runner);
+        AssertReplyOfKind(runner, HandBackProblem.LeftUndone);
+        AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
+        AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price));
+        AssertMarks(
+            runner,
+            (CriterionCheck.CardSecure, CriterionMark.NotMet),
+            (CriterionCheck.CoverOn, CriterionMark.Met),
+            (CriterionCheck.CoverScrewsIn, CriterionMark.Met));
+    }
+
+    [TestCase]
+    public async Task R10_a_card_tested_then_screwed_in_with_the_mouse_is_handed_back_and_paid_without_a_not_working_reply()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hud = HudOf(runner);
+        await SeatAndBoot(runner);
+        await DoUpBracketScrew(runner);
+        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.BootedSinceChange).OverrideFailureMessage("screwing the card in cleared the test result").IsTrue();
+        await CloseCase(runner);
+        await Press(runner);
+        AssertThat(bench.Shop.Job.State).IsEqual(JobState.Closed);
+        AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price + bench.Shop.Data.Pay));
+        AssertThat(bench.Shop.Data.NotDoneReplies[HandBackProblem.NotWorking].Contains(hud.Message.Text.Text)).OverrideFailureMessage("the customer said the machine still does not work").IsFalse();
+    }
+
     [TestCase]
     public async Task No_criterion_is_marked_on_a_new_ticket_and_none_after_the_fix_the_boot_and_closing_the_case_until_Hand_back_is_pressed()
     {

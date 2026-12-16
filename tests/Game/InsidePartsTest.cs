@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using GdUnit4;
+using Godot;
+using PcShop.Core;
+using PcShop.Game;
+using static GdUnit4.Assertions;
+using static PcShop.Tests.BenchHelpers;
+using static PcShop.Tests.CardHelpers;
+
+namespace PcShop.Tests;
+
+/// <summary>
+/// 0017 (R1 to R5, R14, R15): with the cover off, the power supply, its fan and the hard disk are in the case, named on hover and look-only;
+/// the card, its slot and its screw still show and can be picked; a card swapped by hand gives today's start-up text; and nothing the player sees
+/// gives the fault away.
+/// </summary>
+[TestSuite]
+[RequireGodotRuntime]
+public class InsidePartsTest
+{
+    // The new parts: node and the name the game shows. Written out here, not read from the model.
+    private static readonly (string Node, string Label)[] Inside =
+    {
+        ("power_supply", "Power supply"),
+        ("power_supply_fan", "Power supply fan"),
+        ("hard_disk", "Hard disk"),
+    };
+
+    // The parts that are the case's own, and the loose prop on the bench: hover and look-only cover both (AC32).
+    private static readonly (string Node, string Label)[] AllLookOnly = Inside.Append(("power_cable", "Power cable")).ToArray();
+
+    // Chosen, not derived: how far up, in pixels, a part is dragged: well past the lift threshold.
+    private const float DragUp = 80;
+
+    // Chosen, not derived: the words the player must never read (the fault's id and its giveaways), in lower case.
+    private static readonly string[] Giveaways = { "dead", "burnt", "fault code" };
+
+    private static async Task MoveTo(ISceneRunner runner, Vector2 at)
+    {
+        runner.SimulateMouseMove(at);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    private static Node3D Named(ISceneRunner runner, string name) => Nodes.Find<Node3D>(runner, name);
+
+    private static bool Related(Node a, Node b) => a == b || a.IsAncestorOf(b) || b.IsAncestorOf(a);
+
+    [TestCase]
+    public async Task With_the_cover_off_the_power_supply_its_fan_and_the_hard_disk_are_visible_meshes_of_the_case()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var body = BenchOf(runner).CaseBody;
+        await TakeCoverOff(runner);
+        foreach (var (node, _) in Inside)
+        {
+            var mesh = Nodes.Find<MeshInstance3D>(runner, node);
+            AssertThat(body.IsAncestorOf(mesh)).OverrideFailureMessage($"{node} is not part of the case").IsTrue();
+            AssertThat(mesh.IsVisibleInTree()).OverrideFailureMessage($"{node} is hidden").IsTrue();
+            AssertThat(mesh.Mesh is not null && mesh.GetAabb().Size.Length() > 0).OverrideFailureMessage($"{node} has no mesh").IsTrue();
+            AssertThat(await ShowPart(runner, mesh) is not null).OverrideFailureMessage($"no view of the case shows {node}").IsTrue();
+        }
+
+        AssertThat(Named(runner, "power_supply").IsAncestorOf(Named(runner, "power_supply_fan"))).OverrideFailureMessage("the fan is not the power supply's child").IsTrue();
+    }
+
+    // The fan is on the power supply's right side face, behind a round opening in the cover's right wall (plan amendment, 16 Dec 2026): with the
+    // cover on, some turned view of the case lets the picker through the hole to the fan, and hovering it names it. It is still look-only.
+    // The mains cable is a loose prop on the stage: it is named on hover and look-only like the rest (DressingParts lists it), it is not part of the
+    // case, and turning the case leaves it exactly where it was.
+    [TestCase]
+    public async Task The_loose_cable_is_not_the_cases_and_stays_put_when_the_case_turns()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bench = BenchOf(runner);
+        var cable = bench.PowerCable;
+        AssertThat(bench.CaseBody.IsAncestorOf(cable) || bench.Turntable.IsAncestorOf(cable)).OverrideFailureMessage("the cable is a child of the case").IsFalse();
+        var before = cable.GlobalTransform;
+        await TurnBy(runner, TurnDegrees);
+        AssertThat(cable.GlobalTransform).OverrideFailureMessage("the cable moved when the case turned").IsEqual(before);
+        AssertThat(cable.IsVisibleInTree()).IsTrue();
+    }
+
+    // The hard disk's cage is a 5.25-inch one (Kieron, 16 Dec 2026): as wide as the bay covers on the front, on the same x. The disk's mesh holds
+    // the cage (its plates and the shelf), so its box is the cage's.
+    [TestCase]
+    public async Task The_disks_cage_is_as_wide_as_the_bay_and_on_the_same_x()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var disk = Nodes.Find<MeshInstance3D>(runner, "hard_disk");
+        var bay = Nodes.Find<MeshInstance3D>(runner, "bay_525_upper");
+        var cage = disk.GlobalTransform * disk.GetAabb();
+        var cover = bay.GlobalTransform * bay.GetAabb();
+        AssertThat(cage.Size.X).OverrideFailureMessage($"the cage is {cage.Size.X} m wide, the bay {cover.Size.X} m").IsEqualApprox(cover.Size.X, WidthTolerance);
+        AssertThat(cage.GetCenter().X).OverrideFailureMessage("the cage is not on the bay's x").IsEqualApprox(cover.GetCenter().X, WidthTolerance);
+    }
+
+    // The fan sits on the power supply's right side face: wholly within the supply's height, and its centre level with the supply's centre
+    // (a loop variable once leaked into the fan's height and hung it below the case's floor).
+    [TestCase]
+    public async Task The_fan_is_level_with_the_power_supply_and_inside_its_height()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var psu = Nodes.Find<MeshInstance3D>(runner, "power_supply");
+        var fan = Nodes.Find<MeshInstance3D>(runner, "power_supply_fan");
+        var supply = psu.GlobalTransform * psu.GetAabb();
+        var blades = fan.GlobalTransform * fan.GetAabb();
+        AssertThat(blades.Position.Y).OverrideFailureMessage($"the fan reaches {blades.Position.Y}, below the supply's bottom {supply.Position.Y}").IsGreaterEqual(supply.Position.Y - HeightTolerance);
+        AssertThat(blades.End.Y).OverrideFailureMessage($"the fan reaches {blades.End.Y}, above the supply's top {supply.End.Y}").IsLessEqual(supply.End.Y + HeightTolerance);
+        AssertThat(blades.GetCenter().Y).OverrideFailureMessage("the fan is not level with the supply's centre").IsEqualApprox(supply.GetCenter().Y, HeightTolerance);
+    }
+
+    // Chosen, not derived: how far, in metres, the fan may differ in height from the supply (the models are built to the millimetre).
+    private const float HeightTolerance = 0.002f;
+
+    // Chosen, not derived: how far, in metres, the cage may differ from the bay (the models are built to the millimetre).
+    private const float WidthTolerance = 0.002f;
+
+    // Chosen, not derived: a turn, in degrees, that moves the case clearly.
+    private const float TurnDegrees = 90;
+
+    [TestCase]
+    public async Task With_the_cover_on_the_fan_is_seen_and_named_through_the_hole_in_the_cover()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var fan = Named(runner, "power_supply_fan");
+        var at = await ShowPart(runner, fan) ?? throw new InvalidOperationException("no view shows the fan through the cover's hole");
+        await MoveTo(runner, at);
+        var picker = PickerOf(runner);
+        AssertThat(picker.HoveredLabel).IsEqual("Power supply fan");
+        AssertThat(picker.HoveredPart is not null && Related(picker.HoveredPart, fan)).OverrideFailureMessage("the fan is not the hovered part").IsTrue();
+        var transform = fan.GlobalTransform;
+        await DragCard(runner, at, at + (Vector2.Up * DragUp));
+        AssertThat(fan.GlobalTransform).OverrideFailureMessage("the fan moved").IsEqual(transform);
+        AssertThat(BenchOf(runner).CarriedCard.Visible).OverrideFailureMessage("the fan was carried").IsFalse();
+    }
+
+    [TestCase]
+    public async Task With_the_cover_off_the_mouse_over_each_part_names_it_with_the_hand()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await TakeCoverOff(runner);
+        foreach (var (node, label) in AllLookOnly)
+        {
+            var part = Named(runner, node);
+            var at = await ShowPart(runner, part) ?? throw new InvalidOperationException($"no view shows {node}");
+            await MoveTo(runner, at);
+            var picker = PickerOf(runner);
+            AssertThat(picker.HoveredLabel).OverrideFailureMessage($"{node}: not named").IsEqual(label);
+            AssertThat(picker.HoveredPart is not null && Related(picker.HoveredPart, part)).OverrideFailureMessage($"{node}: the wrong part is hovered").IsTrue();
+            AssertThat(HudOf(runner).LabelText.Text).IsEqual(label);
+        }
+    }
+
+    [TestCase]
+    public async Task A_drag_up_on_each_part_with_the_hand_or_the_screwdriver_moves_nothing_and_carries_nothing()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bench = BenchOf(runner);
+        await TakeCoverOff(runner);
+        var trayBefore = HudOf(runner).Tray.Tray.Count;
+        foreach (var screwdriver in new[] { false, true })
+        {
+            if (screwdriver)
+            {
+                await ToggleScrewdriver(runner);
+            }
+
+            foreach (var (node, _) in AllLookOnly)
+            {
+                var part = Named(runner, node);
+                var at = await ShowPart(runner, part) ?? throw new InvalidOperationException($"no view shows {node}");
+                var transform = part.GlobalTransform;
+                var parent = part.GetParent();
+                await DragCard(runner, at, at + (Vector2.Up * DragUp));
+                var what = $"{node} with the {(screwdriver ? "screwdriver" : "hand")}";
+                AssertThat(part.GlobalTransform).OverrideFailureMessage($"{what}: moved").IsEqual(transform);
+                AssertThat(part.GetParent()).OverrideFailureMessage($"{what}: reparented").IsEqual(parent);
+                AssertThat(part.Visible).OverrideFailureMessage($"{what}: hidden").IsTrue();
+                AssertThat(bench.CarriedCard.Visible).OverrideFailureMessage($"{what}: something is carried").IsFalse();
+                AssertThat(bench.Shop.Machine.Slot.State).OverrideFailureMessage($"{what}: the card moved").IsEqual(SlotState.Fitted);
+                AssertThat(HudOf(runner).Tray.Tray.Count).OverrideFailureMessage($"{what}: the tray changed").IsEqual(trayBefore);
+            }
+        }
+    }
+
+    [TestCase]
+    public async Task With_the_cover_off_the_picker_still_finds_the_card_its_slot_and_its_screw_at_the_pointer()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bench = BenchOf(runner);
+        await TakeCoverOff(runner);
+        var picker = PickerOf(runner);
+        var card = Nodes.Find<Node3D>(bench.SlotCard, "vga_card");
+        var onCard = await ShowPart(runner, card) ?? throw new InvalidOperationException("no view shows the card");
+        AssertThat(picker.PickAt(onCard, out _) is { } found && Related(found, card)).OverrideFailureMessage("the card is not found").IsTrue();
+
+        await UndoBracketScrew(runner);
+        var hole = Nodes.Find<Node3D>(bench.SlotCard, HoleName);
+        var onHole = await ShowPart(runner, hole) ?? throw new InvalidOperationException("no view shows the screw's hole");
+        AssertThat(picker.PickAt(onHole, out _) is { } foundHole && Related(foundHole, hole)).OverrideFailureMessage("the screw's hole is not found").IsTrue();
+
+        await BinTheSlotCard(runner);
+        var slot = Named(runner, "isa_slot");
+        var onSlot = await ShowPart(runner, slot) ?? throw new InvalidOperationException("no view shows the slot");
+        AssertThat(picker.PickAt(onSlot, out _) is { } foundSlot && Related(foundSlot, slot)).OverrideFailureMessage("the slot is not found").IsTrue();
+    }
+
+    [TestCase]
+    public async Task A_card_swapped_through_the_mouse_gives_todays_start_up_text_ending_at_the_prompt()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        await SwapCard(runner);
+        await CloseCase(runner);
+        await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
+        var post = bench.Shop.Data.Post;
+        var seconds = post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds);
+        await Wait.Until(runner, () => bench.MonitorDisplay.Text.EndsWith("C:\\>", StringComparison.Ordinal), TestTimings.Beyond(seconds), "the prompt");
+        var text = bench.MonitorDisplay.Text;
+        string[] today = { "Millbrook System ROM v1.04", "Keyboard ... found", "Fixed disk 0 ... 40 MB", "Video ... VGA found" };
+        var at = 0;
+        foreach (var line in today)
+        {
+            var found = text.IndexOf(line, at, StringComparison.Ordinal);
+            AssertThat(found).OverrideFailureMessage($"'{line}' is not in the text, in order: {text}").IsGreaterEqual(0);
+            at = found + line.Length;
+        }
+
+        AssertThat(text.Split('\n').Count(l => l.StartsWith("Fixed disk", StringComparison.Ordinal))).IsEqual(1);
+    }
+
+    [TestCase]
+    public async Task With_the_dead_card_nothing_the_player_reads_names_the_fault()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var ticket = HudOf(runner).Ticket;
+        var seen = new List<string> { bench.MonitorDisplay.Text, ticket.Customer.Text, ticket.Machine.Text, ticket.Complaint.Text, ticket.Pay.Text, ticket.State.Text };
+        seen.AddRange(ticket.Criteria.Select(c => c.Text));
+        seen.AddRange(bench.Shop.Data.NotDoneReplies.Values.SelectMany(replies => replies));
+        seen.AddRange(DressingParts.All.Select(part => part.Label));
+        seen.AddRange(bench.PickRoots.SelectMany(root => Nodes.FindAll<Node3D>(root, "*", atLeast: 0)).Select(node => ModelData.ParseLabel(ModelExtras.Of(node))).Where(label => label.IsValid).Select(label => label.Value));
+        foreach (var text in seen)
+        {
+            var lower = text.ToLowerInvariant();
+            foreach (var word in Giveaways)
+            {
+                AssertThat(lower.Contains(word, StringComparison.Ordinal)).OverrideFailureMessage($"'{text}' contains '{word}'").IsFalse();
+            }
+        }
+    }
+}

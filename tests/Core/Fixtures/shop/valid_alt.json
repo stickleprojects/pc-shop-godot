@@ -5,7 +5,9 @@
     "year": 1989,
     "startUpSeconds": 2.5,
     "case": "slim-tower",
-    "fan": "quiet-fan"
+    "powerSupply": { "fan": "quiet-fan" },
+    "drives": [{ "kind": "hard-disk", "megabytes": 120 }],
+    "card": { "kind": "vga", "faults": [] }
   },
   "caseModels": { "slim-tower": { "noiseReductionDb": 4 }, "at-desktop": { "noiseReductionDb": 2.5 } },
   "fanModels": { "quiet-fan": { "volumeDb": 1.5 }, "psu-fan": { "volumeDb": 2.5 } },
@@ -38,7 +40,8 @@
     "lineSeconds": 0.4,
     "memoryLine": "Memory test: {kb} KB",
     "lines": [
-      "Tanner Test ROM 2.0"
+      "Tanner Test ROM 2.0",
+      "Disk {disk} ... {mb} MB"
     ],
     "prompt": "A:\\>"
   },

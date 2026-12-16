@@ -99,7 +99,7 @@ public partial class PartsBoxView : Node
             model.Transform = new Transform3D(_cardBasis, PartsBoxLayout.Place(i, count, _inside, cardBox));
             if (CardView.ScorchOf(model) is { } scorch)
             {
-                scorch.Visible = _contents.At(i) is Card { IsWorking: false };
+                scorch.Visible = _contents.At(i) is Card { LooksBurnt: true };
             }
         }
 
