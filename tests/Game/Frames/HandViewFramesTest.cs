@@ -10,7 +10,7 @@ using static PcShop.Tests.Frames.FrameHelpers;
 namespace PcShop.Tests.Frames;
 
 /// <summary>
-/// AC17 (the picture, opened by the test, not yet by a click): a held card is drawn large over a softly blurred bench, in a 640x480 viewport of its own,
+/// AC17 and AC5 (M4: turned by real drags and the wheel): the picture, opened by the test, not yet by a click: a held card is drawn large over a softly blurred bench, in a 640x480 viewport of its own,
 /// every colour of the frame in the palette, with a dark edge round it. A frame suite: it draws, so it runs only under make frames.
 /// </summary>
 [TestSuite]
@@ -130,5 +130,67 @@ public class HandViewFramesTest
         var detail = Detail(blurred, card);
         var unblurred = Detail(sharp, card);
         AssertThat(detail).OverrideFailureMessage($"the background keeps {detail:0} of its {unblurred:0} detail").IsLess(unblurred * BlurredDetailShare);
+    }
+
+    // Chosen, not derived: how far the drag goes that turns the card a quarter turn (90 degrees at HandHold's degrees a pixel), and how many wheel notches carry it past its nearest.
+    private static readonly float QuarterTurnDrag = (float)(90 / PcShop.Core.HandHold.DegreesPerPixel);
+    private static readonly float HalfTurnDrag = 2 * QuarterTurnDrag;
+    private const int NotchesToTheNearest = 60;
+
+    // Chosen, not derived: how far in from the frame's edge a drag starts, on the background and inside the frame.
+    private const float EdgeInset = 5;
+
+    private static async Task Turn(ISceneRunner runner, Vector2 delta)
+    {
+        var from = new Vector2(delta.X >= 0 ? EdgeInset : TestFrames.Width - EdgeInset, delta.Y >= 0 ? EdgeInset : TestFrames.Height - EdgeInset);
+        await Drag(runner, MouseButton.Left, from, from + delta);
+    }
+
+    private static void AssertDrawn(Image frame, Rect2I card, string what)
+    {
+        var palette = LoadPalette();
+        var stray = Colours(frame).Select(Unpack).Where(c => !palette.Contains((byte)c.R8, (byte)c.G8, (byte)c.B8)).ToList();
+        AssertThat(stray.Count).OverrideFailureMessage($"{stray.Count} colours of the {what} frame are not in the palette").IsEqual(0);
+        var area = card.Intersection(new Rect2I(Vector2I.Zero, TestFrames.Size));
+        AssertThat(NearBlack(frame, area)).OverrideFailureMessage($"the {what} frame has no dark edge round the card").IsGreater(OutlinePixels);
+    }
+
+    [TestCase]
+    public async Task A_card_turned_by_drags_and_brought_near_by_the_wheel_is_drawn_in_the_palette_with_its_edge_from_every_side()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var (chip, chipRect) = await HoldCard(runner, "hand_view_chip_side.png");
+        var hand = HandViewOf(runner);
+        AssertDrawn(chip, chipRect, "chip side");
+
+        await Turn(runner, Vector2.Up * QuarterTurnDrag);
+        AssertDrawn(await Capture(runner), ScreenRect(hand.Camera, MeshBox(hand.Held!), TestFrames.Size), "contact edge");
+        Save(await Capture(runner), "hand_view_contact_edge.png");
+        await Turn(runner, Vector2.Down * QuarterTurnDrag);
+
+        await Turn(runner, Vector2.Left * QuarterTurnDrag);
+        var bracket = await Capture(runner);
+        Save(bracket, "hand_view_bracket.png");
+        AssertDrawn(bracket, ScreenRect(hand.Camera, MeshBox(hand.Held!), TestFrames.Size), "bracket");
+        await Turn(runner, Vector2.Right * QuarterTurnDrag);
+
+        await Turn(runner, Vector2.Right * HalfTurnDrag);
+        var back = await Capture(runner);
+        Save(back, "hand_view_back.png");
+        AssertDrawn(back, ScreenRect(hand.Camera, MeshBox(hand.Held!), TestFrames.Size), "back");
+        await Turn(runner, Vector2.Left * HalfTurnDrag);
+
+        for (var i = 0; i < NotchesToTheNearest; i++)
+        {
+            runner.SimulateMouseButtonPress(MouseButton.WheelUp);
+        }
+
+        await runner.AwaitInputProcessed();
+        var nearest = await Capture(runner);
+        Save(nearest, "hand_view_nearest.png");
+        var nearRect = ScreenRect(hand.Camera, MeshBox(hand.Held!), TestFrames.Size);
+        AssertDrawn(nearest, nearRect, "nearest");
+        AssertThat(nearRect.Size.X * nearRect.Size.Y).OverrideFailureMessage("the card is not larger at the nearest than at the start").IsGreater(chipRect.Size.X * chipRect.Size.Y);
     }
 }
