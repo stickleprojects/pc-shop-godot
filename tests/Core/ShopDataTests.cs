@@ -45,6 +45,39 @@ public class ShopDataTests
     }
 
     [Fact]
+    public void The_shipped_job_lists_the_four_checks_in_order_with_their_words()
+    {
+        Assert.Equal(
+            [
+                new SuccessCriterion(CriterionCheck.ShowsPicture, "Shows a picture"),
+                new SuccessCriterion(CriterionCheck.BootsWithoutFault, "Boots, no faults"),
+                new SuccessCriterion(CriterionCheck.CoverOn, "Cover back on"),
+                new SuccessCriterion(CriterionCheck.CoverScrewsIn, "5 cover screws in"),
+            ],
+            Shipped().Criteria);
+    }
+
+    [Fact]
+    public void Every_check_has_its_own_id_and_the_data_finds_it_by_that_id()
+    {
+        var checks = Enum.GetValues<CriterionCheck>();
+        Assert.Equal(checks.Length, checks.Select(check => check.Id()).Distinct().Count());
+        Assert.All(checks, check => Assert.Equal(check, CriterionChecks.FromId(check.Id())));
+        Assert.Null(CriterionChecks.FromId("fan-spins"));
+        const int Undefined = -1;
+        Assert.Throws<ArgumentOutOfRangeException>(() => ((CriterionCheck)Undefined).Id());
+        Assert.Throws<ArgumentNullException>(() => CriterionChecks.FromId(null!));
+    }
+
+    [Fact]
+    public void A_criterion_is_an_entry_with_named_fields_and_the_alternative_fixture_lists_other_ones()
+    {
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value;
+        Assert.Equal([CriterionCheck.ShowsPicture, CriterionCheck.BootsWithoutFault], alt.Criteria.Select(c => c.Check));
+        Assert.NotEqual(Shipped().Criteria.Select(c => c.Check), alt.Criteria.Select(c => c.Check));
+    }
+
+    [Fact]
     public void The_shipped_machine_takes_one_second_to_start_up()
     {
         const double OneSecond = 1;
@@ -172,6 +205,16 @@ public class ShopDataTests
     [InlineData("noise_reduction_negative", "'caseModels.slim-tower.noiseReductionDb' must be a number, 0 or more")]
     [InlineData("unknown_fan_model", "'machine.fan' names 'jet-fan', which 'fanModels' does not have")]
     [InlineData("unknown_case_model", "'machine.case' names 'tower', which 'caseModels' does not have")]
+    [InlineData("criteria_missing", "missing 'criteria'")]
+    [InlineData("criteria_empty", "'criteria' must hold at least one entry")]
+    [InlineData("criteria_not_list", "'criteria' must be a list of objects")]
+    [InlineData("criterion_bare_word", "'criteria[1]' must be an object")]
+    [InlineData("criterion_unknown_check", "'criteria[1].check' names 'fan-spins', which is not a check the game knows")]
+    [InlineData("criterion_repeated", "'criteria[2].check' names 'cover-on' twice")]
+    [InlineData("criterion_words_blank", "'criteria[1].words' must not be empty")]
+    [InlineData("criterion_words_missing", "missing 'criteria[1].words'")]
+    [InlineData("criterion_check_missing", "missing 'criteria[1].check'")]
+    [InlineData("criterion_unknown_field", "unknown key 'criteria[1].points'")]
     [InlineData("not_json", "not valid JSON")]
     [InlineData("not_an_object", "must be one JSON object")]
     public void Each_invalid_fixture_is_refused_with_an_error_that_names_its_key(string fixture, string expected)

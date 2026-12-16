@@ -1,0 +1,58 @@
+{
+  "customer": "Mrs Edna Fairweather",
+  "machine": {
+    "name": "386 AT",
+    "year": 1989,
+    "startUpSeconds": 1,
+    "case": "at-desktop",
+    "fan": "psu-fan"
+  },
+  "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
+  "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
+  "complaint": "won't show a picture",
+  "criteria": [
+    { "check": "shows-picture", "words": "Shows a picture" },
+    { "words": "Cover on" }
+  ],
+  "money": {
+    "start": 50,
+    "pay": 120
+  },
+  "card": {
+    "name": "VGA card",
+    "price": 45
+  },
+  "beeps": {
+    "longMs": 600,
+    "shortMs": 180,
+    "gapMs": 200,
+    "patterns": {
+      "video": "-..",
+      "ok": "."
+    }
+  },
+  "post": {
+    "memoryKb": 4096,
+    "countSeconds": 1.6,
+    "lineSeconds": 0.4,
+    "memoryLine": "Memory test: {kb} KB",
+    "lines": [
+      "Millbrook System ROM v1.04",
+      "Keyboard ... found",
+      "Fixed disk 0 ... 40 MB",
+      "Video ... VGA found"
+    ],
+    "prompt": "C:\\>"
+  },
+  "sounds": {
+    "click": {
+      "caption": "Click"
+    },
+    "beep.video": {
+      "caption": "Beep: 1 long, 2 short"
+    },
+    "beep.ok": {
+      "caption": "Beep"
+    }
+  }
+}

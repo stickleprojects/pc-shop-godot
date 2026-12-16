@@ -20,6 +20,9 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 | `caseModels.<id>.noiseReductionDb` | number, 0 or more | How many decibels quieter the fan is with the cover on than with it off. Each case model has its own, so another machine can use the same case. |
 | `fanModels.<id>.volumeDb` | number, 0 or more | How loud the fan is with the cover off, in decibels relative to `assets/sounds/fan.wav` as it is (`0` plays the file unchanged, `2.5` is 2.5 dB louder). With the cover on, the machine's case's noise reduction is taken off it (`PcShop.Core.FanLevel`). |
 | `complaint` | text | What the customer says is wrong. |
+| `criteria` | list of at least one entry | What counts as done: what the ticket lists and what Hand back checks, in this order (see below). |
+| `criteria[].check` | text, one of the ids below | What the game checks. A check named twice, or one the game does not know, is an error. |
+| `criteria[].words` | text | What the ticket says for it, as written. Keep it to 18 characters or fewer: the ticket stops before the monitor's glass at the start view. |
 | `money.start` | whole number, not negative | The money the player starts with. |
 | `money.pay` | whole number, more than 0 | What handing the machine back pays. |
 | `card.name` | text | What the stock panel calls the working VGA card. |
@@ -37,6 +40,21 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 
 `sounds` must hold exactly the ids of `PcShop.Core.SoundIds`: `click`, `beep.video` and `beep.ok`. A sound added to `SoundIds`
 without a caption here makes parsing fail, and a caption for an id the code does not know is an unknown key.
+
+Each entry of `criteria` is an object with exactly `check` and `words`; a bare word is an error, and so is any other field (a later change adds
+its own, such as optional criteria or points, and jobs already written need no change). Every criterion is required. The checks the game knows:
+
+| `check` | Met when |
+|---|---|
+| `shows-picture` | The monitor had a picture when the power-on checks last ran, with the card and its screw unchanged since. Switching off does not undo it. |
+| `boots-without-fault` | The power-on checks have passed since the card or its screw last changed. A boot that ends at "No system disk" still counts. |
+| `cover-on` | The cover is back on the case. |
+| `cover-screws-in` | Every cover screw is in (the case has five). The card's bracket screw is not a cover screw. |
+
+The shipped list is these four, in this order, with the words `Shows a picture`, `Boots, no faults`, `Cover back on` and `5 cover screws in`.
+Every press of Hand back judges the whole list afresh. The job pays only when every criterion is met; otherwise the message line says
+`not done yet:` and the words of the first one, in list order, that is not met. The ticket ticks (`[x]`) the criteria met at the last press and never
+before one. A criterion's words are the player's only account of it, so the ticket shows them as written.
 
 The fan's level while the machine runs is `volumeDb`, less `noiseReductionDb` while the cover is fully on, and it changes as soon as the
 cover starts to slide. The beep must stay at least `ToneCheck.BeepOverWhirrDecibels` (12 dB) above the fan, so with today's sound files

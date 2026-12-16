@@ -2,6 +2,12 @@
   "customer": "Mrs Edna Fairweather",
   "machine": "386",
   "complaint": "won't show a picture",
+  "criteria": [
+    { "check": "shows-picture", "words": "Shows a picture" },
+    { "check": "boots-without-fault", "words": "Boots, no faults" },
+    { "check": "cover-on", "words": "Cover back on" },
+    { "check": "cover-screws-in", "words": "5 cover screws in" }
+  ],
   "money": {
     "start": 50,
     "pay": 120

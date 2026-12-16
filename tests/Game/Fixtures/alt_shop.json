@@ -4,6 +4,10 @@
   "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
   "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "makes a funny noise",
+  "criteria": [
+    { "check": "shows-picture", "words": "Picture shown" },
+    { "check": "boots-without-fault", "words": "Boots OK" }
+  ],
   "money": { "start": 80, "pay": 200 },
   "card": { "name": "EGA card", "price": 60 },
   "beeps": {

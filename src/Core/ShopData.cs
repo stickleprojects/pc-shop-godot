@@ -34,7 +34,7 @@ public sealed record BeepSettings(BeepTimings Timings, string VideoPattern, stri
 
 /// <summary>
 /// Everything the first job takes from data/first_job.json (R12, R16): the customer and the ticket, the money, the one stock item,
-/// the beep codes, the POST screen and the caption of every sound. <see cref="Parse"/> is the format's schema (docs/shop-data.md):
+/// the success criteria, the beep codes, the POST screen and the caption of every sound. <see cref="Parse"/> is the format's schema (docs/shop-data.md):
 /// every key is checked, a missing or unknown key is an error, and each error names its key.
 /// </summary>
 public sealed class ShopData
@@ -52,8 +52,10 @@ public sealed class ShopData
         PostScript post,
         IReadOnlyDictionary<string, string> captions,
         IReadOnlyDictionary<string, CaseModel> caseModels,
-        IReadOnlyDictionary<string, FanModel> fanModels)
+        IReadOnlyDictionary<string, FanModel> fanModels,
+        IReadOnlyList<SuccessCriterion> criteria)
     {
+        Criteria = criteria;
         Customer = customer;
         Machine = machine;
         Complaint = complaint;
@@ -83,6 +85,9 @@ public sealed class ShopData
 
     /// <summary>What the job pays, in pounds.</summary>
     public int Pay { get; }
+
+    /// <summary>What the job asks of the machine when it is handed back, in the order the ticket lists it.</summary>
+    public IReadOnlyList<SuccessCriterion> Criteria { get; }
 
     /// <summary>The working VGA card on the stock panel.</summary>
     public StockItem Card { get; }
@@ -155,6 +160,7 @@ public sealed class ShopData
         var cardJson = root.Object("card");
         var card = new StockItem(cardJson.Text("name"), cardJson.PositiveWholeNumber("price"));
         cardJson.End();
+        var criteria = ReadCriteria(root);
         var beeps = ReadBeeps(root.Object("beeps"));
         var post = ReadPost(root.Object("post"));
         var captions = ReadCaptions(root.Object("sounds"));
@@ -163,7 +169,28 @@ public sealed class ShopData
         root.End();
         RequireModel(caseModels, machine.CaseId, "machine.case", "caseModels");
         RequireModel(fanModels, machine.FanId, "machine.fan", "fanModels");
-        return new ShopData(customer, machine, complaint, start, pay, card, beeps, post, captions, caseModels, fanModels);
+        return new ShopData(customer, machine, complaint, start, pay, card, beeps, post, captions, caseModels, fanModels, criteria);
+    }
+
+    private static List<SuccessCriterion> ReadCriteria(ShopJson root)
+    {
+        var criteria = new List<SuccessCriterion>();
+        var seen = new HashSet<CriterionCheck>();
+        foreach (var entry in root.Objects("criteria"))
+        {
+            var id = entry.Text("check");
+            var check = CriterionChecks.FromId(id)
+                ?? throw new ShopDataException($"'{entry.Where("check")}' names '{id}', which is not a check the game knows");
+            if (!seen.Add(check))
+            {
+                throw new ShopDataException($"'{entry.Where("check")}' names '{id}' twice");
+            }
+
+            criteria.Add(new SuccessCriterion(check, entry.Text("words")));
+            entry.End();
+        }
+
+        return criteria;
     }
 
     private static Dictionary<string, T> ReadModels<T>(ShopJson models, Func<ShopJson, T> read)

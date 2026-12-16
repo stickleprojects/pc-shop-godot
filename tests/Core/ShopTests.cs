@@ -6,7 +6,7 @@ namespace PcShop.Core.Tests;
 
 public class ShopTests
 {
-    internal static ShopData Shipped()
+    internal static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
@@ -14,9 +14,15 @@ public class ShopTests
             dir = dir.Parent;
         }
 
-        var root = dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
-        return ShopData.Parse(File.ReadAllText(Path.Combine(root, "data", "first_job.json"))).Value;
+        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
     }
+
+    internal static string ShippedText() => File.ReadAllText(Path.Combine(RepoRoot(), "data", "first_job.json"));
+
+    internal static ShopData Shipped() => ShopData.Parse(ShippedText()).Value;
+
+    // The fixture whose job lists only the picture and the boot.
+    internal static ShopData Alt() => ShopData.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "tests", "Core", "Fixtures", "shop", "valid_alt.json"))).Value;
 
     [Fact]
     public void A_new_shop_starts_from_the_data()
