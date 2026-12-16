@@ -8,7 +8,7 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 
 ## Requirements
 
-- R1. With the cover off, a power supply is visible inside the case, with its fan on the side face that looks at the case's right wall, recognisable at 640×480 (the fan from a view turned to the right), and its name shows when hovered; the power supply's back face sits against the case's back panel and carries a plain C14 mains inlet (three male pins), seen from behind through a hole of the same outline in the panel; a mains cable (a C13 plug at one end, a UK three-pin plug at the other) lies loose on the bench in front of the case, not plugged in and not turning with the case, look-only and named on hover; the hard disk is held in a 5.25-inch cage as wide as the bay covers on the front; the cover's right wall has a round opening in front of the fan, so the fan is also seen through it with the cover on; it is our own generic design with no brand.
+- R1. With the cover off, a power supply is visible inside the case, with its fan on the side face that looks at the case's right wall, recognisable at 640×480 (the fan from a view turned to the right), and its name shows when hovered; the power supply's back face sits against the case's back panel and carries a plain C14 mains inlet (three male pins), seen from behind through a hole of the same outline in the panel; a mains cable (a C13 plug at one end, a UK three-pin plug at the other) lies loose on the bench, wound into a coil, with its two plugs sticking out of it, not plugged in and not turning with the case, look-only and named on hover; the hard disk is held in a 5.25-inch cage with side rails and screws, as wide as the bay covers on the front, so it reads as a frame for a smaller drive; the cover's right wall has a round opening in front of the fan, so the fan is also seen through it with the cover on; it is our own generic design with no brand.
 - R2. With the cover off, a hard disk is visible inside the case, recognisable at 640×480, and its name shows when hovered; it is the "Fixed disk 0 ... 40 MB" of the start-up text; it is our own generic design with no brand.
 - R3. The power supply and the hard disk can only be looked at: neither can be removed, picked up or opened.
 - R4. The case front has blank covers on its drive bays, because the hard disk is inside and no floppy drive is fitted.
@@ -59,6 +59,8 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 - AC29 (R16): `make lint` exits 0 (the coding-standards analyzer finds no magic numbers or Godot types in `src/Core`), and Core tests cover the decisions of R8 to R13 without the Godot layer.
 - AC30 (R17): `make check` exits 0, and the existing first-job end-to-end test finishes the job through the UI, with the existing time budget unchanged.
 - AC31 (R17): A check reads the README and `docs/model-data.md` and finds the first job's account and the models list the power supply, its fan, the hard disk and the blank covers.
+- AC32 (R1): An in-engine test finds the hard disk's node (its mesh holds the cage) and checks its bounds against the upper bay cover's: the same width and the same x centre, within 2 mm (the hard disk is held in a 5.25-inch cage, as wide as the bay covers).
+- AC33 (R1): An in-engine test hovers the loose `power_cable` with the hand and finds it named "Power cable", and clicks and drags up on it with the hand and with the screwdriver, and finds its position, parent and visibility unchanged and nothing carried.
 
 ## Policy concerns
 
