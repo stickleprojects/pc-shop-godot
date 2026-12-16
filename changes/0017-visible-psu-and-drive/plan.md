@@ -49,13 +49,15 @@ Changes to existing types:
 
 | Node | Label | Where |
 |---|---|---|
-| `power_supply` | Power supply | Metal box at the back right, behind the existing rear grille |
-| `power_supply_fan` | Power supply fan | Its child: grille, blades and hub on the top face, still (Kieron, 16 Dec 2026) |
+| `power_supply` | Power supply | Metal box at the back right, behind the existing rear grille; 0.172 m wide (was 0.18) so its right side face stands 8 mm clear of the cover's right wall |
+| `power_supply_fan` | Power supply fan | Its child: grille, blades and hub on the right side face (the one that looks at the cover's right wall), still (Kieron, 16 Dec 2026; moved from the top face by Kieron, 16 Dec 2026, see build.md Deviations) |
+| `cover` (existing) | Cover | Its right wall gets a round opening (radius 0.03 m, centred on the fan) so the fan shows through it with the cover on; with the cover off there is no wall. The cover's hover label and behaviour are unchanged |
 | `hard_disk` | Hard disk | Front right behind the bays, on a plain bracket, high enough to show over the bezel |
+| `power_socket`, `power_cable` | Power socket, Power cable | A plain inlet on the back panel left of the power supply (box outside, connector block inside) and a plain dark cable from it, forward, right and back to a plug on the power supply's front face; look-only, no brand, no lettering (Kieron, 16 Dec 2026) |
 | `bay_525_upper`, `bay_525_lower` | Blank 5.25-inch cover | Redrawn as flat plates, without the dark slot |
 | `bay_35` | Blank 3.5-inch cover | The same |
 
-Both new parts stay right of x = 0.06 m, clear of the card and its bracket (x up to 0.02 m), and under the cover's inner top (0.156 m). They are `ThingKind.Dressing`, so nothing can pick them up, and no new input code is needed.
+The fan is on the right side because the cover is the only side wall, and the power supply stands on the right; at the start view that face is edge-on, so the fan is seen from a view turned to the right (the tests turn the case -50 degrees). Both new parts stay right of x = 0.06 m, clear of the card and its bracket (x up to 0.02 m), and under the cover's inner top (0.156 m). They are `ThingKind.Dressing`, so nothing can pick them up, and no new input code is needed.
 
 **Build or adopt:** nothing here replaces a library.
 
@@ -77,7 +79,7 @@ While building, run only the suites named here, with a filter. Run lint before t
 
 | Criterion | Test | Expected |
 |---|---|---|
-| AC1 (R1), AC4 (R2) | `InsidePartsTest`: cover off, the power supply, its fan and the hard disk are visible meshes of the case. `ModelsTest`: the `.glb` has them with their labels | pass |
+| AC1 (R1), AC4 (R2) | (AC1 also covers the mains socket and cable: visible, hover labels, look-only, clear of the card, slot and screw in the frame check)  `InsidePartsTest`: cover off, the power supply, its fan and the hard disk are visible meshes of the case; with the cover on, a turned view lets the picker through the cover's hole to the fan, which is named and look-only. `ModelsTest`: the `.glb` has them with their labels | pass |
 | AC2 (R1), AC5 (R2) | `InsidePartsTest`: the mouse over each shows "Power supply", "Power supply fan" or "Hard disk". `ShopDataTests`: the disk line follows the drive list (40 MB, and another size in `valid_alt.json`) | pass |
 | AC3 (R1), AC6 (R2) | `InsidePartsFramesTest`, 640×480, cover off, start view and one turned view: each part covers a minimum area, differs in colour from what is behind it, and doesn't overlap the card, slot or screw at the start view. `ModelsTest`: the case uses only its four known textures, so neither part carries lettering | pass, and the human check below |
 | AC7 (R3) | `InsidePartsTest`: click and drag up on each part with the hand and with the screwdriver. Position, parent and visibility are unchanged, and nothing is carried | pass |

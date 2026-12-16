@@ -26,9 +26,9 @@ Rating sticker (`psu_sticker`), Keyboard socket (`keyboard_socket`), Expansion s
 
 Added for 0017 (a power supply and a hard disk you can see), in `case_at_desktop.glb`, all look-only dressing, made by `build_inside()` in
 `tools/make_models_blend.py` with no new texture and no lettering: `power_supply` ("Power supply"), a steel box at the back right against the back
-panel; `power_supply_fan` ("Power supply fan"), its child, a still grille, blades and hub on the box's top face; `hard_disk` ("Hard disk"), a steel
+panel; `power_supply_fan` ("Power supply fan"), its child, a still grille, blades and hub on the box's right side face (the one that looks at the cover's right wall; the fan sounds as before); `hard_disk` ("Hard disk"), a steel
 disk on a plain bracket (two rails) at the front right, high enough to show over the bezel. Both stay right of x = 0.06 m, clear of the card and its
-bracket, and under the cover's inner top (0.156 m). The three drive bay covers are now flat plates without the dark slot, labelled as blank covers.
+bracket, and under the cover's inner top (0.156 m). The cover's right wall has a round opening (30 mm radius) in front of the fan, so the fan shows through it with the cover on (the cover is the only side wall; the base has none). The mains lead (also 0017, look-only): `power_socket` ("Power socket"), a plain inlet on the back panel left of the power supply (a box outside, a connector block inside), and `power_cable` ("Power cable"), a plain dark cable from that connector, forward and then right, forward past the power supply's front face, right, and back to a plug on that face; right of the card's bracket and the slot (x of 0.035 m and more) and clear of the hard disk (y of 0.03 m and more). The three drive bay covers are now flat plates without the dark slot, labelled as blank covers.
 
 Added for 0006 (the first customer), all in the same files:
 

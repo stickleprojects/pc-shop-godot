@@ -8,7 +8,7 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 
 ## Requirements
 
-- R1. With the cover off, a power supply with its fan is visible inside the case, recognisable at 640×480, and its name shows when hovered; it is our own generic design with no brand.
+- R1. With the cover off, a power supply is visible inside the case, with its fan on the side face that looks at the case's right wall, recognisable at 640×480 (the fan from a view turned to the right), and its name shows when hovered; a plain mains cable runs from an inlet socket on the case's back panel to the power supply, both look-only and named on hover; the cover's right wall has a round opening in front of the fan, so the fan is also seen through it with the cover on; it is our own generic design with no brand.
 - R2. With the cover off, a hard disk is visible inside the case, recognisable at 640×480, and its name shows when hovered; it is the "Fixed disk 0 ... 40 MB" of the start-up text; it is our own generic design with no brand.
 - R3. The power supply and the hard disk can only be looked at: neither can be removed, picked up or opened.
 - R4. The case front has blank covers on its drive bays, because the hard disk is inside and no floppy drive is fitted.
@@ -28,9 +28,9 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 
 ## Acceptance criteria
 
-- AC1 (R1): An in-engine test loads the case with the cover off and finds a power supply node with a fan node among the visible parts; the case's `.glb` contains them, and `docs/model-data.md` lists them.
+- AC1 (R1): An in-engine test loads the case with the cover off and finds `power_socket` and `power_cable` nodes, and a power supply node with a fan node among the visible parts, and with the cover on finds the fan through the cover's wall opening (a turned view); the case's `.glb` contains them, and `docs/model-data.md` lists them.
 - AC2 (R1): An in-engine test hovers the power supply through the view and the hover label shows its name.
-- AC3 (R1): An in-engine frame check at 640×480 with the cover off shows the power supply recognisably and clear of the card, its slot and its screw; the model has no brand text or texture.
+- AC3 (R1): An in-engine frame check at 640×480 with the cover off shows the power supply recognisably and clear of the card, its slot and its screw, and so does the mains cable (its fan is checked from the right, with the cover off and through the cover's opening); the model has no brand text or texture.
 - AC4 (R2): An in-engine test loads the case with the cover off and finds a hard disk node among the visible parts, listed in `docs/model-data.md`.
 - AC5 (R2): An in-engine test hovers the hard disk and the hover label shows its name; a Core test shows the start-up text line for the disk is built from the drive list's hard disk ("Fixed disk 0 ... 40 MB").
 - AC6 (R2): An in-engine frame check at 640×480 with the cover off shows the hard disk recognisably; the hard disk model and its texture carry no brand text or logo.
@@ -66,4 +66,4 @@ None. `sdlc-security-policy` was checked: the change handles no user data, crede
 
 ## Out of scope
 
-Taken from the intent: a machine without a drive and its "No system disk" message; floppy drives; the drive controller and all cables; removing the power supply or the hard disk; a sound for the disk; power per rail, overloads and shorts; CPU and memory as parts (their checks always pass for now); any new fault, including a dead fan or disk (AC23 and AC26 use test stubs only, not game data); starting an operating system.
+Taken from the intent: a machine without a drive and its "No system disk" message; floppy drives; the drive controller and all cables except the one mains cable from the case's back panel to the power supply (Kieron, 16 Dec 2026); removing the power supply or the hard disk; a sound for the disk; power per rail, overloads and shorts; CPU and memory as parts (their checks always pass for now); any new fault, including a dead fan or disk (AC23 and AC26 use test stubs only, not game data); starting an operating system.
