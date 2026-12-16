@@ -48,13 +48,28 @@ its own, such as optional criteria or points, and jobs already written need no c
 |---|---|
 | `shows-picture` | The monitor had a picture when the power-on checks last ran, with the card and its screw unchanged since. Switching off does not undo it. |
 | `boots-without-fault` | The power-on checks have passed since the card or its screw last changed. A boot that ends at "No system disk" still counts. |
+| `card-secure` | A card is in the slot and its bracket screw is done up, working or not. |
 | `cover-on` | The cover is back on the case. |
 | `cover-screws-in` | Every cover screw is in (the case has five). The card's bracket screw is not a cover screw. |
 
-The shipped list is these four, in this order, with the words `Shows a picture`, `Boots, no faults`, `Cover back on` and `5 cover screws in`.
-Every press of Hand back judges the whole list afresh. The job pays only when every criterion is met; otherwise the message line says
-`not done yet:` and the words of the first one, in list order, that is not met. The ticket ticks (`[x]`) the criteria met at the last press and never
-before one. A criterion's words are the player's only account of it, so the ticket shows them as written.
+The shipped list is these five, in this order, with the words `Shows a picture`, `Boots, no faults`, `Card secure`, `Cover back on` and
+`5 cover screws in`. Every press of Hand back judges the whole list afresh. The job pays only when every criterion is met.
+
+**The marks.** Beside each criterion the ticket draws a mark: an empty box before any press of Hand back, and after a press a green tick for
+every criterion met and a red cross for every one not met. The marks change only at a press, never live. After a paid hand back every line is ticked.
+
+**What the customer says.** Each check has a kind of problem: `shows-picture`, `boots-without-fault` and `card-secure` are *not working* (the machine
+still doesn't work), and `cover-on` and `cover-screws-in` are *left undone* (it works, but it is not finished). When a press finds criteria not met,
+the message line shows one reply of the matching kind from `notDoneReplies`, picked at random and never the same one twice running while the kind has
+another. When both kinds apply, *not working* wins. The reply says only what kind of thing is wrong; the crosses on the ticket say exactly what is missing.
+
+| Key | Value | Meaning |
+|---|---|---|
+| `notDoneReplies.notWorking` | list of at least one text | What the customer says when a picture, a boot or the card is missing. |
+| `notDoneReplies.leftUndone` | list of at least one text | What the customer says when only the cover or its screws are missing. |
+
+Both keys are required, and no other key is allowed. A reply must fit the message line inside the 640-wide frame without overlapping the stock
+or bin panels (a frame test measures the longest shipped one).
 
 The fan's level while the machine runs is `volumeDb`, less `noiseReductionDb` while the cover is fully on, and it changes as soon as the
 cover starts to slide. The beep must stay at least `ToneCheck.BeepOverWhirrDecibels` (12 dB) above the fan, so with today's sound files
