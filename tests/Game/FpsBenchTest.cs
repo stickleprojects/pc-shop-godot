@@ -64,11 +64,15 @@ public class FpsBenchTest
         var hand = Nodes.Find<HandView>(main, "HandView");
         AssertThat(hand.IsOpen).IsFalse();
 
-        AssertThat(bench.HoldCard()).IsNull();
+        bench.PutDeadCardInBox();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        bench.HoldCard();
         await runner.SimulateFrames(TestFrames.SettleFrames);
 
         AssertThat(hand.IsOpen).OverrideFailureMessage("the close view is not open on the card").IsTrue();
-        AssertThat(hand.HeldFrom).IsEqual(PartPlace.Bench);
+        AssertThat(hand.HeldFrom).IsEqual(PartPlace.Box);
+        // the burn is drawn, so the figures are those of the card the player looks at
+        AssertThat(Nodes.Find<MeshInstance3D>(hand.Held!, "scorch").IsVisibleInTree()).OverrideFailureMessage("the held card is not the burnt one").IsTrue();
         var before = hand.Pivot.Basis;
         // the script presses in the empty corner and drags with the left button: the held card turns with it
         var corner = FpsScript.PressAt(bench.GetWindow().Size);

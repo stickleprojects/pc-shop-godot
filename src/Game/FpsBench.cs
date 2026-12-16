@@ -9,7 +9,7 @@ namespace PcShop.Game;
 /// The frame-rate benchmark behind <c>make fps</c> (AC22): plays the main scene through a scripted
 /// orbit, tilt and zoom with real input events at each window size, and prints the average frame
 /// rate and the slowest frame. Each window size is played twice: first the bench as it is, then again with
-/// a card held up in the close view, turned and zoomed by the same script, reported apart from the first
+/// the burnt card held up in the close view, turned and zoomed by the same script, reported apart from the first
 /// (0018's AC19). It needs a real window on the GPU (never CI's software renderer), and
 /// it runs with vsync off so the figure is what the GPU can do, not the display's refresh rate.
 /// </summary>
@@ -42,7 +42,6 @@ public partial class FpsBench : Node
     private Basis _heldStartBasis;
     private float _heldNearest;
     private float _heldFurthest;
-    private string? _heldRefusal;
     private int _frame;
     private bool _measuring;
 
@@ -120,6 +119,10 @@ public partial class FpsBench : Node
         _frame = 0;
         _heldOpened = false;
         _heldReadyAt = 0;
+        if (IsHeldRun)
+        {
+            PutDeadCardInBox();
+        }
     }
 
     private bool IsHeldRun => _run % RunsPerSize == 1;
@@ -131,25 +134,25 @@ public partial class FpsBench : Node
     private void OpenCard()
     {
         _heldOpened = true;
-        _heldRefusal = HoldCard();
+        HoldCard();
     }
 
     /// <summary>
-    /// Buys the working card (the first time) and picks it up from the bench, as a click with the hand does, so the close view is open.
-    /// Returns null when it is held, or why the card could not be had.
+    /// Puts the customer's burnt card in the parts box, if it is not there yet. It is the card a player looks at longest, and the one with the most
+    /// to draw (its burn and soot); its model is ready to be held a frame or two later.
     /// </summary>
-    public string? HoldCard()
+    public void PutDeadCardInBox()
     {
-        var bench = (Bench)_main!;
-        if (bench.Shop.RestPlace.Card is null && bench.Shop.Stock.TryTake() is { } refusal)
+        var box = ((Bench)_main!).Shop.Box;
+        if (box.Count == 0)
         {
-            return refusal.Reason();
+            box.Put(Card.DeadVga);
         }
-
-        var body = bench.RestCard.FindChild(CardBodyName, true, false) as Node3D ?? bench.RestCard;
-        HandViewNode().TakeUp(body, PartPlace.Bench);
-        return null;
     }
+
+    /// <summary>Picks the burnt card up from the parts box, as a click with the hand does, so the close view is open.</summary>
+    public void HoldCard() =>
+        HandViewNode().TakeUp((Node3D)((Bench)_main!).BoxView.Cards[0].FindChild(CardBodyName, true, false), PartPlace.Box);
 
     private void FinishSize()
     {
@@ -166,11 +169,11 @@ public partial class FpsBench : Node
             var open = hand.IsOpen;
             var turned = !hand.Pivot.Basis.IsEqualApprox(_heldStartBasis);
             var zoomed = _heldFurthest - _heldNearest >= MovedAtLeast;
-            met = met && open && turned && zoomed && _heldRefusal is null;
+            met = met && open && turned && zoomed;
             held = string.Format(
                 CultureInfo.InvariantCulture,
-                " with a card held (close view open: {0}, card turned: {1}, card zoomed: {2}{3})",
-                open ? "yes" : "NO", turned ? "yes" : "NO", zoomed ? "yes" : "NO", _heldRefusal is null ? string.Empty : $", the card could not be held: {_heldRefusal}");
+                " with the burnt card held (close view open: {0}, card turned: {1}, card zoomed: {2})",
+                open ? "yes" : "NO", turned ? "yes" : "NO", zoomed ? "yes" : "NO");
             hand.Close();
         }
 
