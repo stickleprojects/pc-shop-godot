@@ -123,7 +123,7 @@ public class GuardsTest
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);
-        await DragSlotCardToBox(runner);
+        await DragSlotCardToBoxAndPutDown(runner);
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         await ToggleScrewdriver(runner);
         await DragBoxCardTo(runner, 0, BinPoint(runner));

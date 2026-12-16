@@ -89,6 +89,9 @@ public class CardRemovalTest
         await UndoBracketScrew(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BenchPoints.EmptyBench);
+        // pulling the card out into the parts box opened the close view on it: put it down, as the player does
+        AssertThat(HandViewOf(runner).IsOpen).OverrideFailureMessage("pulling the card into the box did not open the close view").IsTrue();
+        await PutDownHeldPart(runner);
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         AssertThat((bench.Shop.Box.At(0) as Card)?.IsWorking).IsEqual(false);
         AssertThat(bench.Shop.RestPlace.Card).IsNull();
