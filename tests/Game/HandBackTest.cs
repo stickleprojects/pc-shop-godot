@@ -65,7 +65,7 @@ public class HandBackTest
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsFalse();
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        AssertThat(hud.Message.Text.Text).IsEqual(ShopText.NotDoneLine(bench.Shop.Job.Criteria[0]));
+        AssertThat(bench.Shop.Data.NotDoneReplies[HandBackProblem.NotWorking]).Contains(hud.Message.Text.Text);
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price));
     }
@@ -83,7 +83,7 @@ public class HandBackTest
         AssertThat(bench.Shop.Machine.IsStartingUp).IsTrue();
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        AssertThat(hud.Message.Text.Text).IsEqual(ShopText.NotDoneLine(bench.Shop.Job.Criteria[0]));
+        AssertThat(bench.Shop.Data.NotDoneReplies[HandBackProblem.NotWorking]).Contains(hud.Message.Text.Text);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(money));
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
 

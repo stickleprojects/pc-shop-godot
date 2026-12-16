@@ -24,6 +24,7 @@
     }
   },
   "complaint": "won't show a picture",
+  "notDoneReplies": { "notWorking": ["No good."], "leftUndone": ["Not finished."] },
   "criteria": [
     { "check": "shows-picture", "words": "Shows a picture" },
     { "check": "boots-without-fault", "words": "Boots, no faults" },

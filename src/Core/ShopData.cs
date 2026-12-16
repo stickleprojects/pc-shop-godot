@@ -53,9 +53,11 @@ public sealed class ShopData
         IReadOnlyDictionary<string, string> captions,
         IReadOnlyDictionary<string, CaseModel> caseModels,
         IReadOnlyDictionary<string, FanModel> fanModels,
-        IReadOnlyList<SuccessCriterion> criteria)
+        IReadOnlyList<SuccessCriterion> criteria,
+        IReadOnlyDictionary<HandBackProblem, IReadOnlyList<string>> notDoneReplies)
     {
         Criteria = criteria;
+        NotDoneReplies = notDoneReplies;
         Customer = customer;
         Machine = machine;
         Complaint = complaint;
@@ -88,6 +90,9 @@ public sealed class ShopData
 
     /// <summary>What the job asks of the machine when it is handed back, in the order the ticket lists it.</summary>
     public IReadOnlyList<SuccessCriterion> Criteria { get; }
+
+    /// <summary>What the customer may say for each kind of problem when the machine is handed back unfinished; the game picks one at random (<see cref="ReplyPicker"/>).</summary>
+    public IReadOnlyDictionary<HandBackProblem, IReadOnlyList<string>> NotDoneReplies { get; }
 
     /// <summary>The working VGA card on the stock panel.</summary>
     public StockItem Card { get; }
@@ -161,6 +166,7 @@ public sealed class ShopData
         var card = new StockItem(cardJson.Text("name"), cardJson.PositiveWholeNumber("price"));
         cardJson.End();
         var criteria = ReadCriteria(root);
+        var notDoneReplies = ReadReplies(root.Object("notDoneReplies"));
         var beeps = ReadBeeps(root.Object("beeps"));
         var post = ReadPost(root.Object("post"));
         var captions = ReadCaptions(root.Object("sounds"));
@@ -169,7 +175,18 @@ public sealed class ShopData
         root.End();
         RequireModel(caseModels, machine.CaseId, "machine.case", "caseModels");
         RequireModel(fanModels, machine.FanId, "machine.fan", "fanModels");
-        return new ShopData(customer, machine, complaint, start, pay, card, beeps, post, captions, caseModels, fanModels, criteria);
+        return new ShopData(customer, machine, complaint, start, pay, card, beeps, post, captions, caseModels, fanModels, criteria, notDoneReplies);
+    }
+
+    private static Dictionary<HandBackProblem, IReadOnlyList<string>> ReadReplies(ShopJson replies)
+    {
+        var result = new Dictionary<HandBackProblem, IReadOnlyList<string>>
+        {
+            [HandBackProblem.NotWorking] = replies.Texts("notWorking"),
+            [HandBackProblem.LeftUndone] = replies.Texts("leftUndone"),
+        };
+        replies.End();
+        return result;
     }
 
     private static List<SuccessCriterion> ReadCriteria(ShopJson root)

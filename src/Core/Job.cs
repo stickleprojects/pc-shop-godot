@@ -93,20 +93,21 @@ public sealed class Job
 
         _wasChecked = true;
         _met = [.. Criteria.Select(criterion => facts.Meets(criterion.Check))];
-        var firstUnmet = Criteria.Where((_, index) => !_met[index]).FirstOrDefault();
-        if (firstUnmet is null)
+        var problems = Criteria.Where((_, index) => !_met[index]).Select(criterion => criterion.Check.Problem()).ToList();
+        var isDone = problems.Count == 0;
+        if (isDone)
         {
             wallet.Add(Pay);
             State = JobState.Closed;
         }
 
         HandBackChecked?.Invoke();
-        if (firstUnmet is null)
+        if (isDone)
         {
             Changed?.Invoke();
             return HandBackResult.Paid;
         }
 
-        return HandBackResult.NotDone(firstUnmet);
+        return HandBackResult.NotDone(problems.Contains(HandBackProblem.NotWorking) ? HandBackProblem.NotWorking : HandBackProblem.LeftUndone);
     }
 }

@@ -158,7 +158,7 @@ public class JobTests
         var job = Accepted();
         var facts = new HandBackFacts(true, false, true, CoverScrews, CoverScrews);
         var result = job.TryHandBack(facts, new Wallet(Start));
-        Assert.Equal(HandBackResult.NotDone(Shipped[BootAt]), result);
+        Assert.Equal(HandBackResult.NotDone(HandBackProblem.NotWorking), result);
         Assert.Equal([true, false, true, true], job.MetAtLastCheck);
         Assert.Equal([CriterionMark.Met, CriterionMark.NotMet, CriterionMark.Met, CriterionMark.Met], job.Marks);
     }
@@ -172,7 +172,7 @@ public class JobTests
         var wallet = new Wallet(Start);
         var job = Accepted();
         var result = job.TryHandBack(FactsOf(machine, Closed), wallet);
-        Assert.Equal(HandBackResult.NotDone(Shipped[PictureAt]), result);
+        Assert.Equal(HandBackResult.NotDone(HandBackProblem.NotWorking), result);
         Assert.False(job.MetAtLastCheck[PictureAt]);
         Assert.False(job.MetAtLastCheck[BootAt]);
         Assert.True(job.MetAtLastCheck[CoverAt]);
@@ -195,29 +195,29 @@ public class JobTests
     }
 
     [Fact]
-    public void The_cover_off_pays_nothing_keeps_the_job_open_and_names_the_cover()
+    public void The_cover_off_pays_nothing_keeps_the_job_open_and_counts_as_left_undone()
     {
         var wallet = new Wallet(Start);
         var job = Accepted();
         var result = job.TryHandBack(FactsOf(BootedWithWorkingCard(), CoverRemoved), wallet);
         Assert.Equal(HandBackOutcome.NotDone, result.Outcome);
-        Assert.Equal(Shipped[CoverAt], result.FirstUnmet);
-        Assert.Equal("Cover back on", result.FirstUnmet!.Words);
+        Assert.Equal(HandBackProblem.LeftUndone, result.Problem);
+        Assert.Equal(CriterionMark.NotMet, job.Marks[CoverAt]);
         Assert.Equal(Start, wallet.Money);
         Assert.Equal(JobState.Accepted, job.State);
     }
 
     [Fact]
-    public void With_several_unmet_the_first_in_list_order_is_named_and_the_money_does_not_move()
+    public void With_both_kinds_unmet_it_still_does_not_work_whatever_the_list_s_order_and_the_money_does_not_move()
     {
         var wallet = new Wallet(Start);
         var facts = new HandBackFacts(true, false, false, 0, CoverScrews);
         var result = Accepted().TryHandBack(facts, wallet);
-        Assert.Equal(Shipped[BootAt], result.FirstUnmet);
+        Assert.Equal(HandBackProblem.NotWorking, result.Problem);
         Assert.Equal(Start, wallet.Money);
         var reversed = Listing(CriterionCheck.CoverScrewsIn, CoverCheck, CriterionCheck.BootsWithoutFault, CriterionCheck.ShowsPicture);
         var reordered = Accepted(reversed).TryHandBack(facts, wallet);
-        Assert.Equal(reversed[0], reordered.FirstUnmet);
+        Assert.Equal(HandBackProblem.NotWorking, reordered.Problem);
         Assert.Equal(Start, wallet.Money);
     }
 
@@ -245,12 +245,12 @@ public class JobTests
         var machine = FixedNotBooted();
         var job = Accepted();
         var wallet = new Wallet(Start);
-        Assert.Equal(Shipped[PictureAt], job.TryHandBack(FactsOf(machine, Closed), wallet).FirstUnmet);
+        Assert.Equal(HandBackProblem.NotWorking, job.TryHandBack(FactsOf(machine, Closed), wallet).Problem);
         Assert.Equal([false, false, true, true], job.MetAtLastCheck);
         machine.PowerOn();
         machine.Advance(StartUp);
         var result = job.TryHandBack(FactsOf(machine, Closed with { ScrewsIn = OneScrewOut }), wallet);
-        Assert.Equal(Shipped[ScrewsAt], result.FirstUnmet);
+        Assert.Equal(HandBackProblem.LeftUndone, result.Problem);
         Assert.Equal([true, true, true, false], job.MetAtLastCheck);
     }
 
@@ -259,7 +259,7 @@ public class JobTests
     {
         var machine = FixedNotBooted();
         var result = Accepted().TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
-        Assert.Equal(Shipped[PictureAt], result.FirstUnmet);
+        Assert.Equal(HandBackProblem.NotWorking, result.Problem);
     }
 
     [Fact]
@@ -296,7 +296,7 @@ public class JobTests
         var machine = BootedWithWorkingCard();
         machine.PowerOff();
         machine.TryUnscrew(CoverOff);
-        Assert.Equal(Shipped[PictureAt], Accepted().TryHandBack(FactsOf(machine, Closed), new Wallet(Start)).FirstUnmet);
+        Assert.Equal(HandBackProblem.NotWorking, Accepted().TryHandBack(FactsOf(machine, Closed), new Wallet(Start)).Problem);
     }
 
     [Fact]
@@ -307,7 +307,7 @@ public class JobTests
         var wallet = new Wallet(Start);
         var job = Accepted(alt);
         var picture = new HandBackFacts(true, false, true, CoverScrews, CoverScrews);
-        Assert.Equal(HandBackResult.NotDone(alt[BootAt]), job.TryHandBack(picture, wallet));
+        Assert.Equal(HandBackResult.NotDone(HandBackProblem.NotWorking), job.TryHandBack(picture, wallet));
         Assert.Equal(Start, wallet.Money);
         Assert.Equal(HandBackResult.Paid, job.TryHandBack(picture with { ChecksPassed = true }, wallet));
         Assert.Equal(Start + Pay, wallet.Money);

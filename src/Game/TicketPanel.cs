@@ -59,7 +59,7 @@ public partial class TicketPanel : PanelContainer
             switch (result.Outcome)
             {
                 case HandBackOutcome.NotDone:
-                    message.ShowText(ShopText.NotDoneLine(result.FirstUnmet!));
+                    message.ShowText(shop.ReplyTo(result.Problem!.Value));
                     break;
                 case HandBackOutcome.NoOpenJob:
                     message.ShowRefusal(Refusal.NoOpenJob);

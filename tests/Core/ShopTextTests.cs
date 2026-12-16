@@ -37,12 +37,6 @@ public class ShopTextTests
     }
 
     [Fact]
-    public void The_not_done_line_says_the_words_the_ticket_has()
-    {
-        Assert.Equal("not done yet: Cover back on", ShopText.NotDoneLine(new SuccessCriterion(CriterionCheck.CoverOn, "Cover back on")));
-    }
-
-    [Fact]
     public void Every_shipped_criterion_fits_beside_the_monitor_s_glass()
     {
         const int WidestWords = 18; // the font is 8 px wide: the ticket's lines, with their marks, end before the monitor's glass at the start view
@@ -54,7 +48,6 @@ public class ShopTextTests
     {
         Assert.Throws<ArgumentNullException>(() => ShopText.MachineLine(null!));
         Assert.Throws<ArgumentNullException>(() => ShopText.StockLine(null!, Price));
-        Assert.Throws<ArgumentNullException>(() => ShopText.NotDoneLine(null!));
         Assert.Throws<ArgumentOutOfRangeException>(() => ShopText.StateLine((JobState)(-1)));
     }
 }

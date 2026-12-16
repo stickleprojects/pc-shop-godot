@@ -4,6 +4,22 @@
   "caseModels": { "at-desktop": { "noiseReductionDb": 4.5 } },
   "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "won't show a picture",
+  "notDoneReplies": {
+    "notWorking": [
+      "It's still broken!",
+      "It still doesn't work.",
+      "That's just how I brought it in.",
+      "I thought you said you'd fixed it?",
+      "Have another look at it, would you?"
+    ],
+    "leftUndone": [
+      "Have you forgotten something?",
+      "There's a bit missing here.",
+      "It wasn't like that when I brought it in.",
+      "It works, but you haven't finished it.",
+      "I can't take it home in pieces."
+    ]
+  },
   "criteria": [
     { "check": "shows-picture", "words": "Shows a picture" },
     { "check": "boots-without-fault", "words": "Boots, no faults" },

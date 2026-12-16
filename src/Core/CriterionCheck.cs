@@ -31,6 +31,14 @@ public static class CriterionChecks
         _ => throw new ArgumentOutOfRangeException(nameof(check), check, "a check without an id"),
     };
 
+    /// <summary>What kind of thing is wrong when <paramref name="check"/> is not met.</summary>
+    public static HandBackProblem Problem(this CriterionCheck check) => check switch
+    {
+        CriterionCheck.ShowsPicture or CriterionCheck.BootsWithoutFault => HandBackProblem.NotWorking,
+        CriterionCheck.CoverOn or CriterionCheck.CoverScrewsIn => HandBackProblem.LeftUndone,
+        _ => throw new ArgumentOutOfRangeException(nameof(check), check, "a check without a kind of problem"),
+    };
+
     /// <summary>The check with the id <paramref name="id"/>, or null when the game knows none.</summary>
     public static CriterionCheck? FromId(string id)
     {
