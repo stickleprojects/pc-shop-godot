@@ -111,3 +111,4 @@ None.
 - 16 Dec 2026: M3 done (5bc061e): the hard disk LED flickers from the fixed disk line until the prompt. `make lint` clean; 101 Core and 11 in-engine tests pass.
 - 16 Dec 2026: M4 done (7a9e7f9): power supply, fan, hard disk and blank covers in the case model. `make lint`, `make models-check`, 93 in-engine and 10 frame tests pass.
 - 16 Dec 2026: M5 done (80979ad): README, architecture doc and DocumentedPartsTests; change marked done; the one full `make check` exit 0 (802 Core, 77 analyzer, 283 in-engine, 53 frame tests; Core coverage 99.77% lines, 97.97% branches). Verifier and PR next.
+- 16 Dec 2026: repair after verifier (AC16, AC19): two in-engine HandBackTest cases added; `make lint` clean, HandBackTest 10 of 10 pass.
