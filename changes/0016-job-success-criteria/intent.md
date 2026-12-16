@@ -23,9 +23,10 @@ The next change, a visible power supply and no drives, needs this too. Its boot 
    - all five cover screws are in.
 3. **The ticket lists the job's criteria** in plain words, so the player can see what the customer expects.
 4. **Hand back checks every criterion.** When all are met, the job pays and the ticket closes, as now. Otherwise nothing is paid, the ticket stays open, and the message line names the first criterion that isn't met.
-5. **The ticket ticks the criteria that were met when Hand back was pressed.** It never ticks them live, so the player still has to test the machine to know whether the repair worked. After a refused hand back the ticks stay as they were until Hand back is pressed again.
-6. **Each criterion is checked on its own.** Showing a picture and booting without a fault are separate criteria, even though today's one fault, the dead card, fails both. A later fault may fail only one of them.
-7. **A new kind of job needs only its own criteria.** A later job can use a different list without changing how hand back works.
+5. **The ticket ticks the criteria that were met when Hand back was pressed.** It never ticks them live, so the player still has to test the machine to know whether the repair worked.
+6. **Every press of Hand back checks the whole list again.** Nothing is remembered from an earlier try: if the player takes the screws out after a refused hand back, that criterion loses its tick and the machine is refused for it. Between presses the ticket shows the result of the last check (Kieron, 16 Dec 2026).
+7. **Each criterion is checked on its own.** Showing a picture and booting without a fault are separate criteria, even though today's one fault, the dead card, fails both. A later fault may fail only one of them.
+8. **A new kind of job needs only its own criteria.** A later job can use a different list without changing how hand back works.
 
 ## Affected users and systems
 
