@@ -38,7 +38,7 @@ public class HandBackFactsTests
     [Fact]
     public void Each_check_is_judged_on_its_own_fact()
     {
-        var all = new HandBackFacts(true, true, true, CoverScrews, CoverScrews);
+        var all = new HandBackFacts(true, true, true, true, CoverScrews, CoverScrews);
         Assert.All(Enum.GetValues<CriterionCheck>(), check => Assert.True(all.Meets(check)));
         Assert.False((all with { PictureSeen = false }).Meets(CriterionCheck.ShowsPicture));
         Assert.False((all with { ChecksPassed = false }).Meets(CriterionCheck.BootsWithoutFault));
@@ -50,7 +50,7 @@ public class HandBackFactsTests
     [Fact]
     public void A_fault_may_fail_one_check_and_pass_another()
     {
-        var picture = new HandBackFacts(true, false, true, CoverScrews, CoverScrews);
+        var picture = new HandBackFacts(true, false, true, true, CoverScrews, CoverScrews);
         Assert.True(picture.Meets(CriterionCheck.ShowsPicture));
         Assert.False(picture.Meets(CriterionCheck.BootsWithoutFault));
         Assert.True(picture.Meets(CriterionCheck.CoverOn));
@@ -61,7 +61,7 @@ public class HandBackFactsTests
     public void An_unknown_check_is_a_programming_error()
     {
         const int Undefined = -1;
-        Assert.Throws<ArgumentOutOfRangeException>(() => new HandBackFacts(true, true, true, 0, 0).Meets((CriterionCheck)Undefined));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new HandBackFacts(true, true, true, true, 0, 0).Meets((CriterionCheck)Undefined));
         Assert.Throws<ArgumentNullException>(() => HandBackFacts.From(null!, Closed));
     }
 
@@ -69,7 +69,7 @@ public class HandBackFactsTests
     public void Facts_from_a_machine_and_its_case_carry_both_of_them()
     {
         var facts = HandBackFacts.From(Booted(), new CaseClosure(false, OneScrewOut, CoverScrews));
-        Assert.Equal(new HandBackFacts(true, true, false, OneScrewOut, CoverScrews), facts);
+        Assert.Equal(new HandBackFacts(true, true, true, false, OneScrewOut, CoverScrews), facts);
     }
 
     [Fact]

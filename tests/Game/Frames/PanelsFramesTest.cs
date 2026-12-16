@@ -114,6 +114,7 @@ public class PanelsFramesTest
         var ticket = HudOf(runner).Ticket;
         AssertThat(ticket.Marks.All(mark => mark.Mark == CriterionMark.NotChecked)).OverrideFailureMessage("a criterion is marked before any hand back").IsTrue();
         await CardHelpers.TakeCoverOff(runner);
+        await CardHelpers.UndoBracketScrew(runner);
         await Click(runner, ticket.HandBack);
         runner.SimulateMouseMove(BenchPoints.EmptyBench);
         var frame = await Capture(runner);

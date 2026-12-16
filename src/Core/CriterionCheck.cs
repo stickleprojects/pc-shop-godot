@@ -11,6 +11,9 @@ public enum CriterionCheck
     /// <summary>The power-on checks have passed since the card or its screw last changed.</summary>
     BootsWithoutFault,
 
+    /// <summary>A card is in the slot with its bracket screw done up, whether or not it works.</summary>
+    CardSecure,
+
     /// <summary>The cover is back on the case.</summary>
     CoverOn,
 
@@ -26,6 +29,7 @@ public static class CriterionChecks
     {
         CriterionCheck.ShowsPicture => "shows-picture",
         CriterionCheck.BootsWithoutFault => "boots-without-fault",
+        CriterionCheck.CardSecure => "card-secure",
         CriterionCheck.CoverOn => "cover-on",
         CriterionCheck.CoverScrewsIn => "cover-screws-in",
         _ => throw new ArgumentOutOfRangeException(nameof(check), check, "a check without an id"),
@@ -34,7 +38,7 @@ public static class CriterionChecks
     /// <summary>What kind of thing is wrong when <paramref name="check"/> is not met.</summary>
     public static HandBackProblem Problem(this CriterionCheck check) => check switch
     {
-        CriterionCheck.ShowsPicture or CriterionCheck.BootsWithoutFault => HandBackProblem.NotWorking,
+        CriterionCheck.ShowsPicture or CriterionCheck.BootsWithoutFault or CriterionCheck.CardSecure => HandBackProblem.NotWorking,
         CriterionCheck.CoverOn or CriterionCheck.CoverScrewsIn => HandBackProblem.LeftUndone,
         _ => throw new ArgumentOutOfRangeException(nameof(check), check, "a check without a kind of problem"),
     };
