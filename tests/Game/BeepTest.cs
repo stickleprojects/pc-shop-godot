@@ -42,6 +42,7 @@ public class BeepTest
         AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("a sound was logged before any was asked for").IsEqual(0);
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsTrue();
+        FinishStartUp(runner);
         AssertLogged(bench.Sound, cue);
         AssertTones(bench.Sound, data, BeepKind.VideoFault);
         AssertThat(HudOf(runner).Captions.Visible).IsTrue();
@@ -64,6 +65,7 @@ public class BeepTest
         var cue = data.CueFor(BeepKind.GoodBoot);
         FitWorkingCard(bench.Shop.Machine);
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertLogged(bench.Sound, cue);
         AssertTones(bench.Sound, data, BeepKind.GoodBoot);
         AssertThat(HudOf(runner).Captions.Text.Text).IsEqual(cue.Caption);
@@ -110,6 +112,7 @@ public class BeepTest
             await runner.AwaitInputProcessed();
 
             await ClickPowerSwitch(runner);
+            FinishStartUp(runner);
             AssertLogged(bench.Sound, bench.Shop.Data.CueFor(BeepKind.VideoFault));
             AssertThat(HudOf(runner).Captions.Visible).IsFalse();
             AssertThat(HudOf(runner).Captions.Text.Text).IsEqual(string.Empty);
@@ -126,6 +129,7 @@ public class BeepTest
         using var runner = SceneRunners.Load(MainScene);
         var captions = HudOf(runner).Captions;
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(captions.Visible).IsTrue();
         await Wait.Until(runner, () => !captions.Visible, TestTimings.Beyond(MessageState.ShowSeconds), "the caption to go");
     }
@@ -136,6 +140,7 @@ public class BeepTest
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsFalse();
         AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);

@@ -17,6 +17,9 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class FanSoundTest
 {
+    // Chosen, not derived: a first slide of the cover, in metres, far short of the end of its rails.
+    private const double SlideMetres = 0.001;
+
     private static async Task PressEsc(ISceneRunner runner)
     {
         runner.SimulateKeyPress(Key.Escape);
@@ -83,6 +86,7 @@ public class FanSoundTest
         using var runner = SceneRunners.Load(MainScene);
         var sound = BenchOf(runner).Sound;
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(sound.Log.Entries.Count).OverrideFailureMessage("the power-on beep").IsEqual(1);
         AssertThat(sound.Fan.Playing).OverrideFailureMessage("after the beep").IsTrue();
         sound.PlayClick();
@@ -111,6 +115,7 @@ public class FanSoundTest
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);
         AssertThat(bench.Sound.Log.Entries[0].Cue.Id).IsEqual(SoundIds.BeepVideo);
         AssertThat(HudOf(runner).Captions.Text.Text).OverrideFailureMessage("the beep's caption, not a fan's").IsEqual(bench.Sound.Log.Entries[0].Cue.Caption);
@@ -128,5 +133,50 @@ public class FanSoundTest
         sound.SetFan(false);
         sound.SetFan(false);
         AssertThat(sound.Fan.Playing).IsFalse();
+    }
+
+    [TestCase]
+    public async Task The_fan_level_follows_the_cover_the_moment_it_moves_and_the_whirr_is_never_restarted()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var sound = bench.Sound;
+        var cover = bench.CoverControl.State;
+        var data = bench.Shop.Data;
+        var closed = (float)FanLevel.Decibels(data, coverClosed: true);
+        var open = (float)FanLevel.Decibels(data, coverClosed: false);
+        AssertThat(open).OverrideFailureMessage("the data must give a cover-off level different from the cover-on one").IsNotEqual(closed);
+        await ClickPowerSwitch(runner);
+        AssertThat(cover.IsClosed).IsTrue();
+        AssertThat(sound.Fan.VolumeDb).OverrideFailureMessage("cover on").IsEqualApprox(closed, Tolerances.Computed);
+        await Wait.Until(runner, () => sound.Fan.GetPlaybackPosition() > 0, TestTimings.Slack, "the whirr to be under way");
+
+        // the first slide, however small, is cover off: the level is Core's at once
+        var before = sound.Fan.GetPlaybackPosition();
+        cover.Drag(SlideMetres, locked: false);
+        AssertThat(cover.IsClosed).IsFalse();
+        AssertThat(sound.Fan.VolumeDb).OverrideFailureMessage("cover sliding").IsEqualApprox(open, Tolerances.Computed);
+        AssertThat(sound.Fan.GetPlaybackPosition()).OverrideFailureMessage("the whirr was restarted by the slide").IsGreaterEqual(before);
+        cover.Drag(cover.Travel, locked: false);
+        AssertThat(cover.IsOff).IsTrue();
+        AssertThat(sound.Fan.VolumeDb).OverrideFailureMessage("cover off").IsEqualApprox(open, Tolerances.Computed);
+
+        // back on: still loud until it is closed, then quiet again
+        before = sound.Fan.GetPlaybackPosition();
+        cover.Drag(SlideMetres - cover.Travel, locked: false);
+        AssertThat(sound.Fan.VolumeDb).OverrideFailureMessage("cover not yet closed").IsEqualApprox(open, Tolerances.Computed);
+        cover.Drag(-cover.Travel, locked: false);
+        AssertThat(cover.IsClosed).IsTrue();
+        AssertThat(sound.Fan.VolumeDb).OverrideFailureMessage("cover on again").IsEqualApprox(closed, Tolerances.Computed);
+        AssertThat(sound.Fan.Playing).IsTrue();
+        AssertThat(sound.Fan.GetPlaybackPosition()).OverrideFailureMessage("the whirr was restarted by the cover").IsGreaterEqual(before);
+    }
+
+    [TestCase]
+    public void The_fan_level_is_set_at_the_start_from_the_data_with_the_cover_on()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        AssertThat(bench.Sound.Fan.VolumeDb).IsEqualApprox((float)FanLevel.Decibels(bench.Shop.Data, coverClosed: true), Tolerances.Computed);
     }
 }

@@ -156,6 +156,7 @@ public class GuardsTest
         AssertRefusedAsNotBooting(runner, money);
         // and after a power-on that did not boot
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsFalse();
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);

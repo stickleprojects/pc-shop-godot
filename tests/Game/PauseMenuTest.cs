@@ -149,4 +149,85 @@ public class PauseMenuTest
             tree.Paused = false;
         }
     }
+
+    private static async Task PressEsc(ISceneRunner runner)
+    {
+        runner.SimulateKeyPress(Key.Escape);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    // Lets this much game time of wall clock go by, with nothing to see happen: the paused game must not move in it.
+    private static async Task PassTime(ISceneRunner runner, double seconds, string what)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await Wait.Until(runner, () => clock.Elapsed.TotalSeconds >= seconds, TestTimings.Beyond(seconds), what);
+    }
+
+    [TestCase]
+    public async Task Esc_during_the_start_up_delay_freezes_it_with_the_power_on_and_a_second_Esc_carries_on()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var tree = runner.Scene().GetTree();
+        var bench = BenchOf(runner);
+        var machine = bench.Shop.Machine;
+        try
+        {
+            // the click is made with the time held, so the delay cannot run out before the Esc; the time is let go once the game is paused
+            bench.Power.SetProcess(false);
+            await ClickPowerSwitch(runner);
+            AssertThat(machine.IsStartingUp).IsTrue();
+            await PressEsc(runner);
+            bench.Power.SetProcess(true);
+            AssertThat(tree.Paused).IsTrue();
+            await PassTime(runner, machine.StartUpSeconds, "longer than the start-up delay, with the game paused");
+            AssertThat(machine.IsPoweredOn).OverrideFailureMessage("still switched on").IsTrue();
+            AssertThat(machine.IsStartingUp).OverrideFailureMessage("the delay is frozen").IsTrue();
+            AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan is paused").IsFalse();
+            AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("no beep while paused").IsEqual(0);
+            await PressEsc(runner);
+            AssertThat(tree.Paused).IsFalse();
+            AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan carries on").IsTrue();
+            await WaitForChecks(runner);
+            AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("the checks carry on and run").IsEqual(1);
+        }
+        finally
+        {
+            tree.Paused = false;
+        }
+    }
+
+    [TestCase]
+    public async Task Esc_during_the_memory_count_freezes_the_text_and_a_second_Esc_carries_on_from_there()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var tree = runner.Scene().GetTree();
+        var bench = BenchOf(runner);
+        var post = bench.Shop.Data.Post;
+        try
+        {
+            FitWorkingCard(bench.Shop.Machine);
+            // the screen's clock is held at its start, so the count cannot move on before the Esc; it is let go once the game is paused
+            bench.MonitorDisplay.SetProcess(false);
+            await ClickPowerSwitch(runner);
+            await WaitForChecks(runner);
+            var frozen = bench.MonitorDisplay.Text;
+            AssertThat(frozen.Length).OverrideFailureMessage("the count has started").IsGreater(0);
+            AssertThat(frozen.EndsWith(post.Prompt, System.StringComparison.Ordinal)).IsFalse();
+            await PressEsc(runner);
+            bench.MonitorDisplay.SetProcess(true);
+            AssertThat(tree.Paused).IsTrue();
+            await PassTime(runner, post.LineSeconds, "a while of the game paused during the count");
+            AssertThat(bench.MonitorDisplay.Text).OverrideFailureMessage("the text is frozen").IsEqual(frozen);
+            AssertThat(bench.Shop.Machine.IsPoweredOn).IsTrue();
+            AssertThat(bench.Sound.Fan.Playing).IsFalse();
+            await PressEsc(runner);
+            AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan carries on").IsTrue();
+            await Wait.Until(runner, () => bench.MonitorDisplay.Text != frozen, TestTimings.Beyond(post.CountSeconds), "the count to carry on");
+        }
+        finally
+        {
+            tree.Paused = false;
+        }
+    }
 }

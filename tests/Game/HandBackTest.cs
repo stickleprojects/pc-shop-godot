@@ -27,6 +27,7 @@ public class HandBackTest
         await SwapCard(runner);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
 
         var view = CameraOf(runner).View!;
@@ -67,5 +68,49 @@ public class HandBackTest
         AssertThat(hud.Message.Text.Text).IsEqual(Refusal.DoesNotBoot.Reason());
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price));
+    }
+
+    [TestCase]
+    public async Task During_the_first_start_up_delay_the_button_is_refused_and_after_the_checks_it_pays()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hud = HudOf(runner);
+        var money = bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price;
+        await SwapCard(runner);
+        bench.Power.SetProcess(false);
+        await ClickPowerSwitch(runner);
+        AssertThat(bench.Shop.Machine.IsStartingUp).IsTrue();
+        await Click(runner, hud.Ticket.HandBack);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(hud.Message.Text.Text).IsEqual(Refusal.DoesNotBoot.Reason());
+        AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(money));
+        AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
+
+        FinishStartUp(runner);
+        await Click(runner, hud.Ticket.HandBack);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(bench.Shop.Job.State).IsEqual(JobState.Closed);
+        AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(money + bench.Shop.Data.Pay));
+    }
+
+    [TestCase]
+    public async Task A_machine_that_booted_earlier_is_handed_back_during_a_later_delay()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hud = HudOf(runner);
+        await SwapCard(runner);
+        await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
+        AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
+        await ClickPowerSwitch(runner);
+        bench.Power.SetProcess(false);
+        await ClickPowerSwitch(runner);
+        AssertThat(bench.Shop.Machine.IsStartingUp).IsTrue();
+        await Click(runner, hud.Ticket.HandBack);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(bench.Shop.Job.State).IsEqual(JobState.Closed);
+        AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price + bench.Shop.Data.Pay));
     }
 }

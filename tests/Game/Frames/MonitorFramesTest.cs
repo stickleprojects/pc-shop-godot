@@ -20,6 +20,7 @@ public class MonitorFramesTest
         HideJobPanels(runner);
         FitWorkingCard(bench.Shop.Machine);
         bench.Power.Toggle();
+        FinishStartUp(bench.Shop.Machine);
         var post = bench.Shop.Data.Post;
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.EndsWith(post.Prompt, System.StringComparison.Ordinal), TestTimings.Beyond(post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds)), "the POST screen to reach its prompt");
         var frame = await Capture(runner);

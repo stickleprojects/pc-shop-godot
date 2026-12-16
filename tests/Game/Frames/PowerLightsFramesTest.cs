@@ -42,6 +42,7 @@ public class PowerLightsFramesTest
         var off = await Capture(runner);
         Save(off, $"{name}_off.png");
         BenchOf(runner).Power.Toggle();
+        FinishStartUp(runner);
         var on = await Capture(runner);
         Save(on, $"{name}_on.png");
         BenchOf(runner).Power.Toggle();
@@ -107,10 +108,12 @@ public class PowerLightsFramesTest
         HideJobPanels(runner);
         var bench = BenchOf(runner);
         bench.Power.Toggle();
+        FinishStartUp(bench.Shop.Machine);
         var amber = await Capture(runner);
         bench.Power.Toggle();
         FitWorkingCard(bench.Shop.Machine);
         bench.Power.Toggle();
+        FinishStartUp(bench.Shop.Machine);
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0, TestTimings.Slack, "the POST screen to start");
         var green = await Capture(runner);
         Save(amber, "monitor_light_amber.png");
