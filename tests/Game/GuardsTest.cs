@@ -137,7 +137,7 @@ public class GuardsTest
     private static void AssertRefusedAsNotBooting(ISceneRunner runner, int moneyBefore)
     {
         var bench = BenchOf(runner);
-        AssertThat(Said(runner)).IsEqual(Refusal.DoesNotBoot.Reason());
+        AssertThat(Said(runner)).IsEqual(ShopText.NotDoneLine(bench.Shop.Job.Criteria[0]));
         AssertThat(HudOf(runner).Money.Text.Text).IsEqual(Wallet.Pounds(moneyBefore));
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
         AssertThat(HudOf(runner).Ticket.State.Text).IsEqual(ShopText.StateLine(JobState.Accepted));

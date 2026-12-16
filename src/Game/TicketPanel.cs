@@ -1,11 +1,18 @@
+using System;
+using System.Collections.Generic;
 using Godot;
 using PcShop.Core;
 
 namespace PcShop.Game;
 
-/// <summary>The job ticket (R1): the customer, the machine, the complaint and the pay, where the job is, and the Accept and Hand back buttons.</summary>
+/// <summary>
+/// The job ticket (R1): the customer, the machine, the complaint and the pay, where the job is, the list of what counts as done
+/// (ticked as the last Hand back found it, never live), and the Accept and Hand back buttons.
+/// </summary>
 public partial class TicketPanel : PanelContainer
 {
+    private readonly List<Label> _criteria = new();
+
     /// <summary>The customer's name.</summary>
     public Label Customer => GetNode<Label>("%CustomerText");
 
@@ -21,29 +28,67 @@ public partial class TicketPanel : PanelContainer
     /// <summary>Where the job is: offered, accepted or closed.</summary>
     public Label State => GetNode<Label>("%StateText");
 
+    /// <summary>One line for each of the job's criteria, in the job's order: its words, ticked when the last Hand back found it met.</summary>
+    public IReadOnlyList<Label> Criteria => _criteria;
+
     /// <summary>The Accept button, shown while the job is on offer.</summary>
     public Button Accept => GetNode<Button>("%AcceptButton");
 
     /// <summary>The Hand back button, shown while the job is accepted.</summary>
     public Button HandBack => GetNode<Button>("%HandBackButton");
 
-    /// <summary>Fills the ticket from <paramref name="shop"/>, keeps its state in step with the job, and shows a refused hand-back on <paramref name="message"/>.</summary>
-    public void Setup(Shop shop, MessageLine message)
+    /// <summary>
+    /// Fills the ticket from <paramref name="shop"/>, keeps its state in step with the job, and shows a refused hand-back on <paramref name="message"/>.
+    /// <paramref name="closure"/> says how the case is closed up at the moment of each press.
+    /// </summary>
+    public void Setup(Shop shop, MessageLine message, Func<CaseClosure> closure)
     {
         Customer.Text = shop.Data.Customer;
         Machine.Text = ShopText.MachineLine(shop.Data.Machine);
         Complaint.Text = shop.Data.Complaint;
         Pay.Text = ShopText.PayLine(shop.Data.Pay);
         Accept.Pressed += () => shop.Job.Accept();
+        AddCriteria(shop.Job);
         HandBack.Pressed += () =>
         {
-            if (shop.Job.TryHandBack(shop.Machine, shop.Wallet) is { } refusal)
+            var result = shop.Job.TryHandBack(HandBackFacts.From(shop.Machine, closure()), shop.Wallet);
+            switch (result.Outcome)
             {
-                message.ShowRefusal(refusal);
+                case HandBackOutcome.NotDone:
+                    message.ShowText(ShopText.NotDoneLine(result.FirstUnmet!));
+                    break;
+                case HandBackOutcome.NoOpenJob:
+                    message.ShowRefusal(Refusal.NoOpenJob);
+                    break;
             }
         };
         shop.Job.Changed += () => Refresh(shop.Job);
+        shop.Job.HandBackChecked += () => ShowTicks(shop.Job);
         Refresh(shop.Job);
+    }
+
+    // The list sits between the state and the buttons.
+    private void AddCriteria(Job job)
+    {
+        var lines = State.GetParent();
+        var place = State.GetIndex() + 1;
+        for (var index = 0; index < job.Criteria.Count; index++)
+        {
+            var line = new Label { MouseFilter = MouseFilterEnum.Ignore, Name = $"Criterion{index}" };
+            lines.AddChild(line);
+            lines.MoveChild(line, place + index);
+            _criteria.Add(line);
+        }
+
+        ShowTicks(job);
+    }
+
+    private void ShowTicks(Job job)
+    {
+        for (var index = 0; index < _criteria.Count; index++)
+        {
+            _criteria[index].Text = ShopText.CriterionLine(job.Criteria[index], job.MetAtLastCheck[index]);
+        }
     }
 
     private void Refresh(Job job)

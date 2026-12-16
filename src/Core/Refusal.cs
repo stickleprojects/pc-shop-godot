@@ -14,9 +14,6 @@ public enum Refusal
     /// <summary>The cover is on, so the card and its bracket screw cannot be reached.</summary>
     CoverMustBeOff,
 
-    /// <summary>The machine has not booted since its last change, so it cannot be handed back.</summary>
-    DoesNotBoot,
-
     /// <summary>A card is already being carried: it has to be put down first.</summary>
     PutOtherCardDown,
 
@@ -51,7 +48,6 @@ public static class Refusals
         Refusal.NotEnoughMoney => "not enough money",
         Refusal.PowerMustBeOff => "the power must be off",
         Refusal.CoverMustBeOff => "the cover must be off",
-        Refusal.DoesNotBoot => "the machine doesn't boot",
         Refusal.PutOtherCardDown => "put the other card down first",
         Refusal.ToolInHand => "pick the hand to move the card",
         Refusal.BenchFull => "there is no room on the bench",

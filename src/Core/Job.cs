@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace PcShop.Core;
 
@@ -15,21 +17,43 @@ public enum JobState
     Closed,
 }
 
-/// <summary>The one job: Offered, Accepted, Closed. Handing back needs a machine that has really booted since its last change (R11 a).</summary>
+/// <summary>
+/// The one job: Offered, Accepted, Closed. It carries its own list of success criteria; every press of Hand back judges all of them
+/// afresh, and the job pays only when every one is met.
+/// </summary>
 public sealed class Job
 {
-    /// <summary>A job that pays <paramref name="pay"/> pounds.</summary>
-    public Job(int pay)
+    private bool[] _met;
+
+    /// <summary>A job that pays <paramref name="pay"/> pounds and asks <paramref name="criteria"/> of the machine (at least one).</summary>
+    public Job(int pay, IReadOnlyList<SuccessCriterion> criteria)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(pay);
+        ArgumentNullException.ThrowIfNull(criteria);
+        if (criteria.Count == 0)
+        {
+            throw new ArgumentException("a job needs at least one criterion", nameof(criteria));
+        }
+
         Pay = pay;
+        Criteria = [.. criteria];
+        _met = new bool[Criteria.Count];
     }
 
     /// <summary>Raised after <see cref="State"/> changes.</summary>
     public event Action? Changed;
 
+    /// <summary>Raised after every press of Hand back that checked the list, paid or not, once <see cref="MetAtLastCheck"/> is new.</summary>
+    public event Action? HandBackChecked;
+
     /// <summary>What the job pays in pounds, from the data.</summary>
     public int Pay { get; }
+
+    /// <summary>What the job asks of the machine, in the order of the data.</summary>
+    public IReadOnlyList<SuccessCriterion> Criteria { get; }
+
+    /// <summary>For each criterion, in list order, whether the last press of Hand back found it met. All false before any press.</summary>
+    public IReadOnlyList<bool> MetAtLastCheck => _met;
 
     /// <summary>Where the ticket is.</summary>
     public JobState State { get; private set; }
@@ -48,27 +72,35 @@ public sealed class Job
     }
 
     /// <summary>
-    /// Hands the machine back and pays into <paramref name="wallet"/>. Refuses, with the money and the ticket unchanged,
-    /// when the job is not open (<see cref="Refusal.NoOpenJob"/>, which also stops a second hand-back) or when the machine
-    /// has not booted since its last change (<see cref="Refusal.DoesNotBoot"/>).
+    /// Hands the machine back, as <paramref name="facts"/> describe it now, and pays into <paramref name="wallet"/>. Every criterion is judged afresh
+    /// from <paramref name="facts"/>; nothing from an earlier press counts. When all are met the job pays and closes. Otherwise the money and the ticket
+    /// are unchanged and the result names the first criterion, in list order, that is not met. A job that is not open
+    /// (<see cref="HandBackOutcome.NoOpenJob"/>, which also stops a second hand back) checks nothing.
     /// </summary>
-    public Refusal? TryHandBack(Machine machine, Wallet wallet)
+    public HandBackResult TryHandBack(HandBackFacts facts, Wallet wallet)
     {
-        ArgumentNullException.ThrowIfNull(machine);
+        ArgumentNullException.ThrowIfNull(facts);
         ArgumentNullException.ThrowIfNull(wallet);
         if (State != JobState.Accepted)
         {
-            return Refusal.NoOpenJob;
+            return HandBackResult.NoOpenJob;
         }
 
-        if (!machine.BootedSinceChange)
+        _met = [.. Criteria.Select(criterion => facts.Meets(criterion.Check))];
+        var firstUnmet = Criteria.Where((_, index) => !_met[index]).FirstOrDefault();
+        if (firstUnmet is null)
         {
-            return Refusal.DoesNotBoot;
+            wallet.Add(Pay);
+            State = JobState.Closed;
         }
 
-        wallet.Add(Pay);
-        State = JobState.Closed;
-        Changed?.Invoke();
-        return null;
+        HandBackChecked?.Invoke();
+        if (firstUnmet is null)
+        {
+            Changed?.Invoke();
+            return HandBackResult.Paid;
+        }
+
+        return HandBackResult.NotDone(firstUnmet);
     }
 }

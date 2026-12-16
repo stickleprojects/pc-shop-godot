@@ -51,7 +51,7 @@ public class HandBackTest
         // a second go: the button is gone, a click where it was does nothing, and Core refuses too
         await Click(runner, hud.Ticket.HandBack);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(paid));
-        AssertThat(bench.Shop.Job.TryHandBack(bench.Shop.Machine, bench.Shop.Wallet)).IsEqual(Refusal.NoOpenJob);
+        AssertThat(bench.Shop.Job.TryHandBack(HandBackFacts.From(bench.Shop.Machine, new CaseClosure(true, 0, 0)), bench.Shop.Wallet)).IsEqual(HandBackResult.NoOpenJob);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(paid));
     }
 
@@ -65,7 +65,7 @@ public class HandBackTest
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsFalse();
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        AssertThat(hud.Message.Text.Text).IsEqual(Refusal.DoesNotBoot.Reason());
+        AssertThat(hud.Message.Text.Text).IsEqual(ShopText.NotDoneLine(bench.Shop.Job.Criteria[0]));
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price));
     }
@@ -83,7 +83,7 @@ public class HandBackTest
         AssertThat(bench.Shop.Machine.IsStartingUp).IsTrue();
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        AssertThat(hud.Message.Text.Text).IsEqual(Refusal.DoesNotBoot.Reason());
+        AssertThat(hud.Message.Text.Text).IsEqual(ShopText.NotDoneLine(bench.Shop.Job.Criteria[0]));
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(money));
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
 

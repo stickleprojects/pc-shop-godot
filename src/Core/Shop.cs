@@ -16,7 +16,7 @@ public sealed class Shop
         RestPlace = new RestPlace();
         Box = new PartsBox();
         Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
-        Job = new Job(data.Pay);
+        Job = new Job(data.Pay, data.Criteria);
         Machine = new Machine(Card.DeadVga, startUpSeconds: data.Machine.StartUpSeconds);
     }
 
