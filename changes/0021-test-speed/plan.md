@@ -18,12 +18,12 @@ The work goes in five milestones, measuring first, because no per-test timings e
 - Baseline: run `make test-game` once through `heavy` to get the "before" TRX and per-test list (time recorded for AC13, with the machine). First limit entries are set generously from it.
 
 **M2: clock trial (R6, AC7, AC8, AC17)**
-- Trial in `SceneRunners.Load`: `runner.SetTimeFactor(n)` (Engine.TimeScale) for tests that only need to reach a state. Try the slowest suites at several factors, check for flakiness, record time saved and the list of tests kept at 1x (those measuring real durations: screw hold, drop, cover trip timing) in `changes/0021-test-speed/trial.md`.
+- Trial in `SceneRunners.Load`, which takes a clock factor that **defaults to 1**: only suites that name a larger factor in a shared constant (`TestClock.Fast`, in `tests/Game/Support/`) get `runner.SetTimeFactor(n)` (Engine.TimeScale). A test that measures a real duration never names it, and asserts `Engine.TimeScale == 1` at its start through the helper `TestClock.AssertNormal()`. Try the slowest suites at several factors, check for flakiness, record time saved and the list of tests kept at 1x (those measuring real durations: screw hold, drop, cover trip timing) in `changes/0021-test-speed/trial.md`.
 - A test checks the default: a fresh game scene has `Engine.TimeScale == 1`.
 - Stop and tell Kieron if the numbers show 2 min cannot be reached without dropping checks.
 
 **M3: fixed test job and start-state helpers (R5, R13, AC6, AC18)**
-- `tests/Game/Fixtures/test_job.json`: a small fixed copy of the first job. `SceneRunners.Load` points `pc_shop/shop/data_path` at it unless a test sets another (`ShopDataPath`); `ShopDataPath.Shipped()` reads the test job. Tests that really check the shipped file's content (`DataFixtureTest`) move to core where they can.
+- `tests/Game/Fixtures/test_job.json`: a small fixed copy of the first job. `SceneRunners.Load` points `pc_shop/shop/data_path` at it unless a test sets another (`ShopDataPath`); `ShopDataPath.Shipped()` reads the test job. **The FirstJob test is the one exception:** it sets `ShopDataPath` to `ShopLoader.DefaultDataPath` explicitly and plays the real first job, and it asserts at its start that `ShopLoader.DataPath` is `data/first_job.json` (so `make test-job` fails if it ran on the fixture). Tests that check the shipped file's content (`DataFixtureTest`) move to core. Any such test that cannot move stays in engine, in the FirstJob group (which may read the real file); the list in `coverage-table.md` names each, and if one fits neither place the build stops and asks Kieron, so no check is lost (R2).
 - A guard in `tools/tests` fails if any `tests/Game` file outside `FirstJob` and Frames names `first_job.json` or `ShopLoader.DefaultDataPath` (AC18); the test-game run also asserts the path in force.
 - New helpers in `tests/Game/Support/` (e.g. `StartAt.CoverOff`, `StartAt.CardSwapped`, `StartAt.PoweredOn`) that set the core state, then let the views catch up, replacing "play there" code in suites that don't check the way there. List in `changes/0021-test-speed/start-states.md` (AC6).
 
@@ -53,8 +53,9 @@ Every Agent call in the build sets `model` explicitly: `haiku` for searches, rea
 | AC3 | `make coverage` (90% lines / 80% branches) |
 | AC4 | `make test-job`; with limit lowered it exits non-zero showing time and limit; `make check` runs it, `make test` does not |
 | AC5 | filtered run: the four mouse tests (`make test-game FILTER=...`) |
-| AC6, AC9 | the lists in the change folder; suites pass |
-| AC7, AC8 | `trial.md`; duration tests run at 1x and pass |
+| AC6 | the list `start-states.md`; a guard in `tools/tests/start_states_test.sh` fails when a suite not named in that list calls a "play there" helper (`UndoCoverScrewsByHand`, `DragCoverOff`, `FitBoughtCard` and the like) outside the four AC5 tests and FirstJob; suites pass |
+| AC9 | `repeats.md`; `tools/tests/repeats_test.sh` checks that each repeat's deleted in-engine assertion is gone and its named core test exists (as `coverage_table_test.sh` does for AC2); suites pass |
+| AC7, AC8 | `trial.md`; every test on its "kept at 1x" list calls `TestClock.AssertNormal()` and fails if the factor is not 1; a guard in `tools/tests` fails when a suite on the list does not call it; the duration tests pass |
 | AC10 | grep of CLAUDE.md and docs/review-rules.md |
 | AC11 | `tools/tests/test_times_test.sh` (fabricated slow TRX) plus one real run with a sleeping test, exit non-zero, slowest listed |
 | AC13 | README numbers equal the CI logs |
@@ -64,7 +65,7 @@ Every Agent call in the build sets `model` explicitly: `haiku` for searches, rea
 | AC17 | default-clock test; full-loop, hover, fan sound, power light tests listed in the AC2 table; `make audio` in CI |
 | AC18 | the guard in tools/tests; `make test-game` passes with steps added to first_job.json |
 | AC19 | `EngineSpeedTests` (limit and delayed failure) |
-| AC20 | `tools/tests/time_limits_test.sh` |
+| AC20 | `tools/tests/time_limits_test.sh`: entries without reason or measurement fail; and a guard fails when a time limit appears outside `tests/time_limits.json` and its readers (`tools/test_times.py`, `tools/time_limits.py`, `EngineSpeedTests`): it greps the Makefile, `tools/` and `tests/` for `--limit`, `limit_seconds` and a literal seconds value beside `limit` |
 
 Definition of done kinds: code change with tests, tooling, docs (README, CLAUDE.md, review-rules).
 
