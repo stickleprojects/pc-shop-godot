@@ -71,7 +71,7 @@ Today's hard disk model includes its 5.25-inch mounting cage, so it fits `drive-
 
 ## Steps
 
-**Before step 1:** the test speed change has merged (see Risks), and this branch has main in it.
+**Before step 1:** 0021-test-speed has merged (see Risks), and this branch has main in it.
 
 1. **Baseline, before anything moves.** Save four software-rendered frames from today's main as `tests/Game/Frames/Baselines/*.png`: the start view, cover off, cover off and turned, and from behind. Add `UnchangedLookFramesTest`, which compares them within a tolerance. Keep a copy of today's `.glb` files outside the repo for steps 2 and 3.
 2. **Split the Python; change no model.** Move the shared code (`Builder`, materials, common colours, AT-standard sizes such as the C14 outline) to `tools/models/`, and each model's code, textures and own colours to its folder's `build.py`.
@@ -126,7 +126,7 @@ During the build, run only the suites named here, filtered. Run `make lint` befo
 | AC8 (R5) | `MachineAssemblyTest`: each data slot is a point in the loaded model, and the parts stand where they did (positions from today's model written out) | within 1 mm |
 | AC9 (R6) | `SlotFitTests`: all five parts against every slot kind, both drive sizes included; a case with one bay and a case with ten both load | accepted only by their own; each refusal gives its reason |
 | AC10 (R6) | `MachineAssemblyTest`: all five parts are recorded as placed by the one method, which refuses the card at all three drive bays. `CardFitTest`: a card dropped on the empty 3.5-inch bay with the mouse isn't fitted and goes where a missed drop goes today | pass |
-| AC11 (R7) | `tools/tests/part_folders_test.sh` | no `.blend` in `git ls-files`, `.gitignore` covers it, the old script is gone |
+| AC11 (R7) | `tools/tests/part_folders_test.sh` | no `.blend` in `git ls-files`, `.gitignore` covers it, the old script is gone. Every folder with a `build.py` under `assets/parts` and `assets/props` has its `.glb` files (the case's `cover.glb` included), each with its `.import` file, in `git ls-files`; the test fails on a copy where one is untracked |
 | AC12 (R7) | `heavy make blend`, then `models_check_test.sh` opens the file and lists its models; `heavy make models-check` (laptop) | every part and prop is listed; every `.glb` matches; a changed or missing one is named, with exit 1 |
 | AC13 (R8) | `part_folders_test.sh`: in a temporary clone, two branches change the Python, data and `.glb` of two different parts, then merge | no conflict; no model file outside its own part's folder |
 | AC14 (R9) | `FullLoopTest`, `HoverTest`, `InsidePartsTest`, `FanSoundTest`, `PowerLightsTest` | pass; only paths, parents and the board's new name change in them |
@@ -151,7 +151,7 @@ During the build, run only the suites named here, filtered. Run `make lint` befo
 - **Generic node names.** Hover, sound and lights must not depend on names such as `power_supply`. The test parts use different node names, so `PartSwapTest` catches it.
 - **Bug 0020 is open** on `Outlines.cs` and the outline shader, which this change doesn't touch. Whichever merges second takes main in.
 - **New hover name:** "Motherboard" is the one visible change, against R9's "as before". Decided by Kieron Wray, 17 Dec 2026, to meet AC6.
-- Architecture decision needed: should `make test` be sped up before more in-engine tests are added? (ADR 0001, trigger: "`make test` takes longer than 2 minutes on the laptop or in CI"; the in-engine part took 7 min 38 s in CI on 16 Dec 2026). Decision: yes. Test speed becomes its own change, and **this plan's build waits until that change has merged**: start tests closer to what they check, try a faster game clock in tests, and do issue #86. Kieron Wray, 17 Dec 2026.
+- Architecture decision needed: should `make test` be sped up before more in-engine tests are added? (ADR 0001, trigger: "`make test` takes longer than 2 minutes on the laptop or in CI"; the in-engine part took 7 min 38 s in CI on 16 Dec 2026). Decision: yes. Test speed becomes its own change (0021-test-speed), and **this plan's build waits until that change has merged**: start tests closer to what they check, try a faster game clock in tests, and do issue #86. Kieron Wray, 17 Dec 2026.
 - The renderer ADR stays due before the real inside of the machine, as decided for 0018. This change adds no new geometry to speak of.
 
 ## Descopes
