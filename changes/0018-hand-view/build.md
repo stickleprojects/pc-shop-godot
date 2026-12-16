@@ -33,7 +33,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 
 ### M2. The rules in Core
 
-- **Status:** todo
+- **Status:** done (80759e5, 16 Dec 2026, Core: PickUpTests, HandHoldTests, PointerClickTests, RefusalTests, ModelDataTests = 101 tests passed; `make lint` clean; frames: `HandViewFramesTest` and `OutlinesTest` 5 passed after HandView changed; coverage: not run, as the Done when says)
 - **Goal:** Core decides when a part can be picked up, how it turns and how near it comes, gives back where it came from, and reads the two new model keys.
 - **Plan steps:** 2
 - **Acceptance criteria:** AC1, AC4, AC9, AC13, AC15, AC6 (partial: the burnt patch's size is read from the card model in M5)
@@ -41,7 +41,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 - **Done when:**
   - `make lint`
   - Core: `PickUpTests`, `HandHoldTests`, `PointerClickTests`, `RefusalTests`, `ModelDataTests`
-- **Notes:**
+- **Notes:** Built in `src/Core`: `PartPlace` (Fitted, Bench, Box), `PickUp.Check(viewable, place)` giving `PickUpOutcome` (Holds, NotViewable, StillFitted) and `PickUp.RefusalFor` (null, or `Refusal.MustComeOutFirst`, "it has to come out first"); `HandHold` (turn about the screen's axes with `Turn(drag)`, `RollCounterclockwise`/`RollClockwise` for `Q`/`E`, `Zoom`, `ZoomStep`, `ZoomDrag` using `OrbitView`'s constants, `PutDown()` giving `HandBack(place, origin)`, and `HandHold.LimitsFor(size, fov)`); `PointerClick.HasWandered(hadWandered, pressAt, now)` and `IsClick(wandered, pressAt, releaseAt)`; `ModelData.ParseHandView` (a `Vector3` of degrees) and `ParseLabelClose`; both keys also in `docs/model-data.md`. For M3 and later: the Game side builds `HandHold(place, origin, size, fov, startTurnDegrees)` when `PickUp.Check` says Holds; a card pulled from the slot into the box goes through the same `PickUp.Check` with `PartPlace.Box`. `HandHold.Distance` starts at `Limits.Furthest` (the whole part fits at any turn) and `HandView.PlaceCamera` already takes that value from `HandHold.LimitsFor`, so M1's picture is the same (frames re-run: pass). `HandView` still uses its own fixed `CardTurn` for the start turn (M5 replaces it with `hand.view`), and nothing in `HandView` yet drives a `HandHold` (turning, zoom and the camera follow it in M4). `Limits.Nearest` is 1.15 times the ball round the part; AC6's "burnt patch at least 60 pixels" is checked in M5 against the card's model, and the factor may be tuned there. Spec R3 says the furthest should still show the part larger than the bench's nearest zoom: HandHold sets the furthest as the fit distance, and that comparison is for M3's `HandViewTest` (AC2).
 
 ### M3. Picking up and putting down
 
@@ -111,3 +111,4 @@ None.
 - 16 Dec 2026: build plan drafted.
 - 16 Dec 2026: build plan approved by Kieron, with the pick-up rule amended in the spec and plan.
 - 16 Dec 2026: M1 done (a79a17a, c973142, 5322e18): the card over the blurred bench, with outlines, in the palette.
+- 16 Dec 2026: M2 done (4c14000, 1000028, 943fb39, f561964, 80759e5): the pick-up rule, `HandHold`, the wandered-press question, `Refusal.MustComeOutFirst` and the two model keys, in Core.

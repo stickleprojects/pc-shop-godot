@@ -16,6 +16,8 @@ in Godot (`ModelNames`). Extras keys keep their dots.
 | `view.closed` | `case_at_desktop` | five numbers | Eye minimum, maximum and start elevation in degrees (0 <= min <= start <= max <= 90), then zoom-out and zoom-in distance in metres (0 < zoom-in < zoom-out). Today `[0, 60, 22, 1.60, 0.62]`. |
 | `label` | every hoverable part | non-empty text | The name shown while the part is hovered. |
 | `cover.travel` | `cover` | positive number | Metres the cover slides back along its rails (away from the bezel) to come off. Today `0.42`. |
+| `hand.view` | a loose part's root (0018) | three finite numbers | Marks the part viewable in the hand view (no key, not viewable); its value is the turn in degrees about X, Y and Z at which it comes up. Only `vga_card` carries it, once its model is marked. |
+| `label.close` | a named child of a viewable part (0018) | non-empty text | A name shown only in the hand view, so hovering on the bench still says "VGA card" for the whole card. |
 
 Labelled parts (a child mesh of the case unless noted): 5.25-inch drive bay (`bay_525_upper`,
 `bay_525_lower`), 3.5-inch drive bay (`bay_35`), Power LED (`power_led`), Hard disk LED (`hard_disk_led`), `key_lock`, `power_switch`, `reset_button`,
