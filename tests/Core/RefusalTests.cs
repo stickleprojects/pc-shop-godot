@@ -20,6 +20,7 @@ public class RefusalTests
     [InlineData(Refusal.CoverMustBeOff, "the cover must be off")]
     [InlineData(Refusal.ToolInHand, "pick the hand to move the card")]
     [InlineData(Refusal.HandForCover, "pick the hand to move the cover")]
+    [InlineData(Refusal.MustComeOutFirst, "it has to come out first")]
     public void The_spec_s_messages_are_said(Refusal refusal, string words)
     {
         Assert.Equal(words, refusal.Reason());
