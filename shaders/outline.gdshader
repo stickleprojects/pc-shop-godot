@@ -25,6 +25,8 @@ uniform int highlight_count = 0;
 uniform vec3 highlight_min[16];
 uniform vec3 highlight_max[16];
 uniform float highlight_margin = 0.004;
+// A part held close has small pieces side by side: the margin shrinks with the distance all the way, and a line where one piece stands on another is the upper one's.
+uniform bool highlight_close_up = false;
 uniform vec4 highlight_colour : source_color = vec4(1.0, 0.85, 0.2, 1.0);
 
 // Compatibility stores depth as 0..1 across OpenGL's -1..1 clip range.
@@ -69,7 +71,7 @@ void fragment() {
 	if (highlight_on) {
 		// An edge pixel belongs to the nearer of its neighbours when it lies outside a silhouette.
 		vec3 on = c;
-		if (silhouette) {
+		if (silhouette || highlight_close_up) {
 			on = l;
 			if (r.z > on.z) { on = r; }
 			if (u.z > on.z) { on = u; }
@@ -77,7 +79,7 @@ void fragment() {
 		}
 		vec3 local = (highlight_to_local * INV_VIEW_MATRIX * vec4(on, 1.0)).xyz;
 		// widened by the distance of the part's own pixel, not of this one: beside a silhouette this pixel can be the far wall of the world
-		float margin = highlight_margin * max(1.0, -on.z);
+		float margin = highlight_margin * (highlight_close_up ? -on.z : max(1.0, -on.z));
 		for (int i = 0; i < highlight_count; i++) {
 			if (all(greaterThan(local, highlight_min[i] - margin)) && all(lessThan(local, highlight_max[i] + margin))) {
 				colour = highlight_colour.rgb;

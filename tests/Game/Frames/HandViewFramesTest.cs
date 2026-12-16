@@ -115,6 +115,74 @@ public class HandViewFramesTest
         AssertThat(NearBlack(withEdge, card) - NearBlack(without, card)).OverrideFailureMessage("the held card has no dark edge").IsGreater(OutlinePixels);
     }
 
+    // AC8 (R4): the pixels that change when a piece is highlighted are its yellow edge; none may be on what stands beside it (the capacitors by the contacts, the board round a chip).
+    [TestCase("edge_fingers", 0)]
+    [TestCase("edge_fingers", NearerNotches)]
+    [TestCase("memory_chip_1", 0)]
+    [TestCase("memory_chip_1", NearerNotches)]
+    public async Task Highlighting_a_piece_of_the_held_card_colours_its_own_edge_and_nothing_beside_it(string piece, int notches)
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var hand = HandViewOf(runner);
+        hand.Open(CardOf(runner));
+        await Turn(runner, new Vector2(0, TiltDrag));
+        for (var i = 0; i < notches; i++)
+        {
+            runner.SimulateMouseButtonPress(MouseButton.WheelUp);
+            await runner.AwaitInputProcessed();
+        }
+
+        var outlines = Nodes.Find<Outlines>(hand.Viewport, "PartOutlines");
+        var mesh = Nodes.Find<MeshInstance3D>(hand.Held!, piece);
+        // the label would lie over the picture, so the outlines are told directly
+        outlines.SetHighlight(null);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var plain = hand.Viewport.GetTexture().GetImage();
+        outlines.SetHighlight(mesh);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var lit = hand.Viewport.GetTexture().GetImage();
+        Save(lit, $"hand_view_highlight_{piece}_{notches}.png");
+
+        var own = ScreenRect(hand.Camera, MeshBox(mesh), TestFrames.Size).Grow(EdgePixels);
+        var whole = new Rect2I(Vector2I.Zero, TestFrames.Size);
+        var inside = Differing(plain, lit, own.Intersection(whole));
+        GD.Print($"HIGHLIGHT {piece} {notches}: {inside} of its own, {Differing(plain, lit, whole) - inside} beside it, {LitBesideBlue(plain, lit)} on capacitors, rect {own}");
+        AssertThat(inside).OverrideFailureMessage($"{piece} has no yellow edge").IsGreater(OutlinePixels);
+        AssertThat(Differing(plain, lit, whole) - inside).OverrideFailureMessage($"the highlight of {piece} colours edges beside it").IsEqual(0);
+        AssertThat(LitBesideBlue(plain, lit)).OverrideFailureMessage($"the highlight of {piece} colours a capacitor's edge").IsEqual(0);
+    }
+
+    // The pixels of a highlight that touch a capacitor (the only blue on the card): the capacitors overlap the contacts' area on screen.
+    private static int LitBesideBlue(Image plain, Image lit)
+    {
+        var count = 0;
+        for (var y = 1; y < TestFrames.Height - 1; y++)
+        {
+            for (var x = 1; x < TestFrames.Width - 1; x++)
+            {
+                if (plain.GetPixel(x, y) != lit.GetPixel(x, y) && (IsBlue(plain.GetPixel(x - 1, y)) || IsBlue(plain.GetPixel(x + 1, y)) || IsBlue(plain.GetPixel(x, y - 1)) || IsBlue(plain.GetPixel(x, y + 1))))
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private static bool IsBlue(Color colour) => colour.B > colour.R + BlueLead && colour.B > colour.G + BlueLead;
+
+    // Chosen, not derived: how much stronger than red and green the blue of a capacitor is.
+    private const float BlueLead = 0.1f;
+
+    // Chosen, not derived: how far outside a piece's own box on screen its edge may be drawn.
+    private const int EdgePixels = 2;
+
+    // Chosen, not derived: a drag that tips the card so that the capacitors stand clear of the contacts in the picture, and wheel notches to a close look.
+    private const float TiltDrag = 40;
+    private const int NearerNotches = 4;
+
     [TestCase]
     public async Task The_bench_behind_a_held_card_is_blurred_and_the_card_is_not()
     {

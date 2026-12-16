@@ -150,6 +150,7 @@ public partial class HandView : Node
         var outlines = new Outlines { Name = "PartOutlines" };
         viewport.AddChild(outlines);
         outlines.Watch(_camera, null);
+        outlines.SetCloseUp();
         _outlines = outlines;
     }
 

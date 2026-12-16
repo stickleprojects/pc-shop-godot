@@ -59,6 +59,12 @@ public partial class Outlines : Node
         camera.AddChild(_quad);
     }
 
+    /// <summary>
+    /// For a part held close, whose small pieces stand side by side: the margin round a highlighted piece shrinks with the distance all the way, as a pixel
+    /// does, and the line where one piece stands on another is the upper one's, so a capacitor by the gold contacts is not coloured with them.
+    /// </summary>
+    public void SetCloseUp() => EnsureMaterial().SetShaderParameter("highlight_close_up", true);
+
     public override void _Ready() => EnsureMaterial();
 
     public override void _Process(double delta)
