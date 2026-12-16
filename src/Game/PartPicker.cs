@@ -48,6 +48,12 @@ public partial class PartPicker : Node
     /// <summary>How many meshes have their triangles read for the ray test.</summary>
     public int FacesCached => _faces.Count;
 
+    /// <summary>
+    /// True while something else has the pointer (a part held in the hand view): the bench is not looked at, nothing on it is highlighted or named,
+    /// and what was is cleared.
+    /// </summary>
+    public bool Suspended { get; set; }
+
     /// <summary>The named part under the pointer (its labelled node), or null.</summary>
     public Node3D? HoveredPart { get; private set; }
 
@@ -147,6 +153,12 @@ public partial class PartPicker : Node
 
         if (_bench is null || _camera is null || _hud is null || _outlines is null)
         {
+            return;
+        }
+
+        if (Suspended)
+        {
+            Clear();
             return;
         }
 
@@ -307,16 +319,31 @@ public partial class PartPicker : Node
         var id = mesh.GetInstanceId();
         if (!_faces.TryGetValue(id, out var faces))
         {
-            faces = (mesh.Mesh?.GetFaces() ?? System.Array.Empty<Vector3>()).Select(f => f * Scale).ToArray();
+            faces = ScaledFaces(mesh);
             _faces[id] = faces;
         }
 
         return faces;
     }
 
-    private double? RayDistance(MeshInstance3D mesh, Vector3 origin, Vector3 direction)
+    private double? RayDistance(MeshInstance3D mesh, Vector3 origin, Vector3 direction) => RayDistance(mesh, FacesOf(mesh), origin, direction);
+
+    /// <summary>True when the ray from <paramref name="origin"/> along <paramref name="direction"/> meets a mesh of <paramref name="root"/> (itself or below it) that is shown. The faces are read now, not kept, for a node that comes and goes.</summary>
+    public static bool RayMeets(Node3D root, Vector3 origin, Vector3 direction)
     {
-        var faces = FacesOf(mesh);
+        var meshes = root.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>();
+        if (root is MeshInstance3D own)
+        {
+            meshes = meshes.Prepend(own);
+        }
+
+        return meshes.Any(mesh => mesh.IsVisibleInTree() && RayDistance(mesh, ScaledFaces(mesh), origin, direction) is not null);
+    }
+
+    private static Vector3[] ScaledFaces(MeshInstance3D mesh) => (mesh.Mesh?.GetFaces() ?? System.Array.Empty<Vector3>()).Select(f => f * Scale).ToArray();
+
+    private static double? RayDistance(MeshInstance3D mesh, Vector3[] faces, Vector3 origin, Vector3 direction)
+    {
         var inverse = mesh.GlobalTransform.AffineInverse();
         // Most meshes are nowhere near the ray: the box test (a few multiplications) spares their triangles.
         var box = mesh.GetAabb().Grow(BoxMargin);
