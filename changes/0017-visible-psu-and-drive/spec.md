@@ -8,9 +8,9 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 
 ## Requirements
 
-- R1. With the cover off, a power supply with its fan is visible inside the case, recognisable at 640×480, and its name shows when hovered; it is our own generic design with no brand.
+- R1. With the cover off, a power supply is visible inside the case, with its fan on the side face that looks at the case's right wall, recognisable at 640×480 (the fan from a view turned to the right), and its name shows when hovered; the power supply's back face sits against the case's back panel and carries a plain C14 mains inlet (three male pins), seen from behind through a hole of the same outline in the panel; a mains cable (a C13 plug at one end, a UK three-pin plug at the other) lies loose on the bench, wound into a coil, with its two plugs sticking out of it, not plugged in and not turning with the case, look-only and named on hover; the hard disk is held in a 5.25-inch cage with side rails and screws, as wide as the bay covers on the front, so it reads as a frame for a smaller drive; the cover's right wall has a round opening in front of the fan, so the fan is also seen through it with the cover on; it is our own generic design with no brand.
 - R2. With the cover off, a hard disk is visible inside the case, recognisable at 640×480, and its name shows when hovered; it is the "Fixed disk 0 ... 40 MB" of the start-up text; it is our own generic design with no brand.
-- R3. The power supply and the hard disk can only be looked at: neither can be removed, picked up or opened.
+- R3. The power supply, the hard disk and the loose power cable can only be looked at: none can be removed, picked up or opened.
 - R4. The case front has blank covers on its drive bays, because the hard disk is inside and no floppy drive is fitted.
 - R5. The card, its slot and its bracket screw stay easy to see and reach with the power supply and the hard disk in the case.
 - R6. A repaired machine starts up as it does today: the start-up text lists the fixed disk, ends at `C:\>`, and gives one short beep, with no new message.
@@ -28,13 +28,13 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 
 ## Acceptance criteria
 
-- AC1 (R1): An in-engine test loads the case with the cover off and finds a power supply node with a fan node among the visible parts; the case's `.glb` contains them, and `docs/model-data.md` lists them.
+- AC1 (R1): An in-engine test loads the case with the cover off and finds the power supply's inlet (its mesh, seen through the back panel's hole) and a loose `power_cable` node on the bench that is not a child of the case and stays put when the case turns, and a power supply node with a fan node among the visible parts, and with the cover on finds the fan through the cover's wall opening (a turned view); the case's `.glb` contains them, and `docs/model-data.md` lists them.
 - AC2 (R1): An in-engine test hovers the power supply through the view and the hover label shows its name.
-- AC3 (R1): An in-engine frame check at 640×480 with the cover off shows the power supply recognisably and clear of the card, its slot and its screw; the model has no brand text or texture.
+- AC3 (R1): An in-engine frame check at 640×480 with the cover off shows the power supply recognisably and clear of the card, its slot and its screw, and so does the loose mains cable (enough area and a colour that differs from what is round it, lying outside the case's turning circle and clear of the monitor and parts box); from a view turned right round to the case's back (180 degrees) the power supply's C14 inlet shows through the hole in the back panel (its fan is checked from the right, with the cover off and through the cover's opening); the model has no brand text or texture.
 - AC4 (R2): An in-engine test loads the case with the cover off and finds a hard disk node among the visible parts, listed in `docs/model-data.md`.
 - AC5 (R2): An in-engine test hovers the hard disk and the hover label shows its name; a Core test shows the start-up text line for the disk is built from the drive list's hard disk ("Fixed disk 0 ... 40 MB").
 - AC6 (R2): An in-engine frame check at 640×480 with the cover off shows the hard disk recognisably; the hard disk model and its texture carry no brand text or logo.
-- AC7 (R3): An in-engine test tries to pick up, remove and open the power supply and the hard disk through input; neither moves, leaves the case or opens.
+- AC7 (R3): An in-engine test tries to pick up, remove and open the power supply, the hard disk and the loose power cable through input; none moves, leaves its place or opens.
 - AC8 (R4): An in-engine test finds blank covers on the front's drive bays, and an in-engine frame check at 640×480 shows the front with blank covers and no empty bay.
 - AC9 (R5): An in-engine test with the cover off finds the card, its slot and its screw each reachable by the player's pointer with the power supply and hard disk in the case, and the frame check of AC3 shows them unobstructed.
 - AC10 (R6): A Core test runs the start-up of the repaired first job's machine and gets the same text as before the change, listing the fixed disk, ending at `C:\>`, and the same single short beep.
@@ -59,6 +59,8 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 - AC29 (R16): `make lint` exits 0 (the coding-standards analyzer finds no magic numbers or Godot types in `src/Core`), and Core tests cover the decisions of R8 to R13 without the Godot layer.
 - AC30 (R17): `make check` exits 0, and the existing first-job end-to-end test finishes the job through the UI, with the existing time budget unchanged.
 - AC31 (R17): A check reads the README and `docs/model-data.md` and finds the first job's account and the models list the power supply, its fan, the hard disk and the blank covers.
+- AC32 (R1): An in-engine test finds the hard disk's node (its mesh holds the cage) and checks its bounds against the upper bay cover's: the same width and the same x centre, within 2 mm (the hard disk is held in a 5.25-inch cage, as wide as the bay covers).
+- AC33 (R1): An in-engine test hovers the loose `power_cable` with the hand and finds it named "Power cable", and clicks and drags up on it with the hand and with the screwdriver, and finds its position, parent and visibility unchanged and nothing carried.
 
 ## Policy concerns
 
@@ -66,4 +68,4 @@ None. `sdlc-security-policy` was checked: the change handles no user data, crede
 
 ## Out of scope
 
-Taken from the intent: a machine without a drive and its "No system disk" message; floppy drives; the drive controller and all cables; removing the power supply or the hard disk; a sound for the disk; power per rail, overloads and shorts; CPU and memory as parts (their checks always pass for now); any new fault, including a dead fan or disk (AC23 and AC26 use test stubs only, not game data); starting an operating system.
+Taken from the intent: a machine without a drive and its "No system disk" message; floppy drives; the drive controller and all cables except the one loose mains cable lying on the bench, not plugged in (Kieron, 16 Dec 2026); removing the power supply or the hard disk; a sound for the disk; power per rail, overloads and shorts; CPU and memory as parts (their checks always pass for now); any new fault, including a dead fan or disk (AC23 and AC26 use test stubs only, not game data); starting an operating system.

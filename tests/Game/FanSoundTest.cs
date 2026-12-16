@@ -24,6 +24,12 @@ public class FanSoundTest
     // Chosen, not derived: a pull back towards the case, in metres, more than the cover ever lies from it, so that it ends closed.
     private const double PullBackMetres = 1.0;
 
+    // Chosen, not derived: the fan level the shipped data gives with the cover off (R14), written out so the test does not compute it: the fan model adds 2.5 dB.
+    private const float CoverOffDb = 2.5f;
+
+    // Chosen, not derived: the level with the cover on (R14): the case takes 4.5 dB off the 2.5, which leaves minus 2.
+    private const float CoverOnDb = -2.0f;
+
     private static async Task PressEsc(ISceneRunner runner)
     {
         runner.SimulateKeyPress(Key.Escape);
@@ -217,5 +223,15 @@ public class FanSoundTest
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         AssertThat(bench.Sound.Fan.VolumeDb).IsEqualApprox((float)FanLevel.Decibels(bench.Shop.Data, coverClosed: true), Tolerances.Computed);
+    }
+
+    // R14: the level, written out. The data's fan adds 2.5 dB and the case takes 4.5 dB off with the cover on, so -2 dB shut and +2.5 dB open.
+    [TestCase]
+    public void The_fan_level_is_plus_2_5_db_with_the_cover_off_and_minus_2_db_with_it_on()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var data = BenchOf(runner).Shop.Data;
+        AssertThat((float)FanLevel.Decibels(data, coverClosed: false)).IsEqualApprox(CoverOffDb, Tolerances.Computed);
+        AssertThat((float)FanLevel.Decibels(data, coverClosed: true)).IsEqualApprox(CoverOnDb, Tolerances.Computed);
     }
 }

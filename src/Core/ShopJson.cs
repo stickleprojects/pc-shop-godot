@@ -94,6 +94,13 @@ internal sealed class ShopJson
 
     public IReadOnlyList<string> Texts(string key)
     {
+        var items = TextsMayBeEmpty(key);
+        return items.Count > 0 ? items : throw new ShopDataException($"'{PathOf(key)}' must hold at least one text");
+    }
+
+    /// <summary>A list of texts that may hold none, such as the faults of a card that works.</summary>
+    public IReadOnlyList<string> TextsMayBeEmpty(string key)
+    {
         var element = Find(key, JsonValueKind.Array, "a list of texts");
         var items = new List<string>();
         var index = 0;
@@ -109,7 +116,7 @@ internal sealed class ShopJson
             index++;
         }
 
-        return items.Count > 0 ? items : throw new ShopDataException($"'{PathOf(key)}' must hold at least one text");
+        return items;
     }
 
     /// <summary>The entries of a list that must hold at least one object, each read like any other object and named by its place, such as <c>criteria[1]</c>.</summary>
@@ -124,6 +131,13 @@ internal sealed class ShopJson
         }
 
         return items.Count > 0 ? items : throw new ShopDataException($"'{PathOf(key)}' must hold at least one entry");
+    }
+
+    /// <summary>True when the object has the key, whatever its value; the key counts as read, so <see cref="End"/> does not report it.</summary>
+    public bool Has(string key)
+    {
+        _read.Add(key);
+        return _object.TryGetProperty(key, out _);
     }
 
     /// <summary>A key's place in the data, such as <c>criteria[1].check</c>, for an error that names it.</summary>

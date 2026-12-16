@@ -15,7 +15,7 @@ public class HandBackFactsTests
 
     private static Machine Booted()
     {
-        var machine = new Machine(Card.WorkingVga, startUpSeconds: StartUp);
+        var machine = TestMachines.Of(Card.WorkingVga, startUpSeconds: StartUp);
         machine.PowerOn();
         machine.Advance(StartUp);
         return machine;
@@ -96,11 +96,18 @@ public class HandBackFactsTests
     }
 
     [Fact]
-    public void Changing_the_card_or_its_screw_clears_both_until_the_checks_pass_again()
+    public void Changing_the_card_clears_both_until_the_checks_pass_again_and_its_screw_does_not()
     {
         var machine = Booted();
         machine.PowerOff();
         machine.TryUnscrew(CoverOff);
+        AssertBothMet(machine);
+        machine.TryScrew(CoverOff);
+        AssertBothMet(machine);
+        machine.TryUnscrew(CoverOff);
+        machine.TryPull(CoverOff, out var card);
+        AssertNeitherMet(machine);
+        machine.TryFit(card!, CoverOff);
         AssertNeitherMet(machine);
         machine.TryScrew(CoverOff);
         AssertNeitherMet(machine);
@@ -118,7 +125,7 @@ public class HandBackFactsTests
     [Fact]
     public void The_dead_card_meets_neither_picture_nor_boot()
     {
-        var machine = new Machine(Card.DeadVga, startUpSeconds: StartUp);
+        var machine = TestMachines.Of(Card.DeadVga, startUpSeconds: StartUp);
         machine.PowerOn();
         machine.Advance(StartUp);
         AssertNeitherMet(machine);

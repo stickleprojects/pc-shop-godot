@@ -37,11 +37,97 @@ public class ShopDataTests
         Assert.Equal(StartMoney, data.StartMoney);
         Assert.Equal(Pay, data.Pay);
         Assert.Equal(CardPrice, data.Card.Price);
-        Assert.Equal(new MachineInfo("386 AT", Year, ShippedStartUpSeconds, "at-desktop", "psu-fan"), data.Machine);
+        Assert.Equal(new MachineInfo("386 AT", Year, ShippedStartUpSeconds, "at-desktop"), data.Machine);
         Assert.Equal("won't show a picture", data.Complaint);
         Assert.Equal("-..", data.Beeps.PatternFor(BeepKind.VideoFault));
         Assert.Equal(".", data.Beeps.PatternFor(BeepKind.GoodBoot));
         Assert.Equal(@"C:\>", data.Post.Prompt);
+    }
+
+    [Fact]
+    public void The_shipped_machine_has_its_power_supply_exactly_one_hard_disk_and_the_dead_card_from_the_data()
+    {
+        const int DiskMegabytes = 40;
+        var parts = Shipped().Parts;
+        Assert.Equal(new PowerSupply("psu-fan"), parts.PowerSupply);
+        Assert.Equal([new HardDisk(DiskMegabytes)], parts.Drives);
+        Assert.Equal(CardKind.Vga, parts.Card.Kind);
+        Assert.Equal(StageAnswer.Dead, parts.Card.Answer());
+        Assert.True(parts.Card.LooksBurnt);
+    }
+
+    [Fact]
+    public void The_shop_builds_its_machine_from_the_data_parts()
+    {
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value;
+        var machine = Shop.Open(alt).Machine;
+        Assert.Equal(new PowerSupply("quiet-fan"), machine.PowerSupply);
+        Assert.Equal(alt.Parts.Drives, machine.Drives);
+        Assert.True(machine.Slot.Card!.IsWorking);
+    }
+
+    [Fact]
+    public void The_repaired_first_jobs_machine_shows_todays_start_up_text_and_ends_with_the_good_beep()
+    {
+        var parts = Shipped().Parts;
+        var machine = new Machine(parts.PowerSupply, Card.WorkingVga, parts.Drives, 0);
+        var result = machine.Post();
+        Assert.True(result.Boots);
+        Assert.Equal(BeepKind.GoodBoot, result.Beep);
+        Assert.Equal(
+            [
+                "Memory test: 4096 KB",
+                "Millbrook System ROM v1.04",
+                "Keyboard ... found",
+                "Fixed disk 0 ... 40 MB",
+                "Video ... VGA found",
+                @"C:\>",
+            ],
+            new PostScreen(Shipped().Post).LinesAt(double.MaxValue));
+    }
+
+    [Fact]
+    public void The_disk_line_follows_the_drive_list_for_each_size_and_each_drive()
+    {
+        const int AltMegabytes = 120;
+        const int OtherMegabytes = 200;
+        Assert.Contains("Fixed disk 0 ... 40 MB", Shipped().Post.Lines);
+        var post = Shipped().Post;
+        Assert.Equal("Fixed disk 0 ... 40 MB", post.Lines[post.DiskLineIndex!.Value]);
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value;
+        Assert.Equal([new HardDisk(AltMegabytes)], alt.Parts.Drives);
+        Assert.Equal(["Tanner Test ROM 2.0", "Disk 0 ... 120 MB"], alt.Post.Lines);
+        var two = Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")
+            .Replace($"\"megabytes\": {AltMegabytes} }}", $"\"megabytes\": {AltMegabytes} }}, {{ \"kind\": \"hard-disk\", \"megabytes\": {OtherMegabytes} }}", StringComparison.Ordinal);
+        Assert.Equal(["Tanner Test ROM 2.0", "Disk 0 ... 120 MB", "Disk 1 ... 200 MB"], ShopData.Parse(two).Value.Post.Lines);
+    }
+
+    [Fact]
+    public void The_drive_line_helpers_refuse_nothing_but_null()
+    {
+        Assert.False(PostScreen.IsDiskLine("Disk {disk}"));
+        Assert.True(PostScreen.IsDiskLine("Disk {disk} {mb}"));
+        Assert.Throws<ArgumentNullException>(() => PostScreen.IsDiskLine(null!));
+        Assert.Throws<ArgumentNullException>(() => PostScreen.DriveLine(null!, 0, new HardDisk(1)));
+        Assert.Throws<ArgumentNullException>(() => PostScreen.DriveLine("x", 0, null!));
+    }
+
+    [Fact]
+    public void The_card_kind_ids_and_the_hard_disk_kind_are_known_to_the_game()
+    {
+        Assert.Equal(CardKind.Vga, CardKinds.FromId("vga"));
+        Assert.Null(CardKinds.FromId("sound"));
+        Assert.Throws<ArgumentNullException>(() => CardKinds.FromId(null!));
+        Assert.Equal("hard-disk", HardDisk.KindId);
+    }
+
+    [Fact]
+    public void The_docs_describe_the_power_supply_the_drive_list_and_the_card_keys()
+    {
+        var docs = Read("docs", "shop-data.md");
+        Assert.All(
+            new[] { "machine.powerSupply.fan", "machine.drives", "machine.drives[].kind", "machine.drives[].megabytes", "machine.card.kind", "machine.card.faults", "{disk}", "{mb}" },
+            key => Assert.Contains(key, docs, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -103,7 +189,7 @@ public class ShopDataTests
         Assert.NotEmpty(data.CaseModels);
         Assert.All(data.FanModels.Values, fan => Assert.True(fan.VolumeDecibels >= 0));
         Assert.All(data.CaseModels.Values, model => Assert.True(model.NoiseReductionDecibels >= 0));
-        Assert.Same(data.FanModels[data.Machine.FanId], data.FanModel);
+        Assert.Same(data.FanModels[data.Parts.PowerSupply.FanId], data.FanModel);
         Assert.Same(data.CaseModels[data.Machine.CaseId], data.CaseModel);
     }
 
@@ -214,7 +300,7 @@ public class ShopDataTests
     [InlineData("fan_volume_negative", "'fanModels.quiet-fan.volumeDb' must be a number, 0 or more")]
     [InlineData("noise_reduction_missing", "missing 'caseModels.slim-tower.noiseReductionDb'")]
     [InlineData("noise_reduction_negative", "'caseModels.slim-tower.noiseReductionDb' must be a number, 0 or more")]
-    [InlineData("unknown_fan_model", "'machine.fan' names 'jet-fan', which 'fanModels' does not have")]
+    [InlineData("unknown_fan_model", "'machine.powerSupply.fan' names 'jet-fan', which 'fanModels' does not have")]
     [InlineData("unknown_case_model", "'machine.case' names 'tower', which 'caseModels' does not have")]
     [InlineData("criteria_missing", "missing 'criteria'")]
     [InlineData("criteria_empty", "'criteria' must hold at least one entry")]
@@ -231,6 +317,18 @@ public class ShopDataTests
     [InlineData("replies_group_empty", "'notDoneReplies.leftUndone' must hold at least one text")]
     [InlineData("replies_blank", "'notDoneReplies.leftUndone[1]' must be a non-empty text")]
     [InlineData("replies_unknown_group", "unknown key 'notDoneReplies.angry'")]
+    [InlineData("power_supply_missing", "missing 'machine.powerSupply'")]
+    [InlineData("drives_missing", "missing 'machine.drives'")]
+    [InlineData("drives_empty", "'machine.drives' must hold at least one entry")]
+    [InlineData("drives_not_list", "'machine.drives' must be a list of objects")]
+    [InlineData("drive_kind_unknown", "'machine.drives[0].kind' names 'floppy', which is not a drive the game knows")]
+    [InlineData("drive_megabytes_zero", "'machine.drives[0].megabytes' must be more than 0")]
+    [InlineData("drive_megabytes_missing", "missing 'machine.drives[0].megabytes'")]
+    [InlineData("card_kind_unknown", "'machine.card.kind' names 'sound', which is not a card the game knows")]
+    [InlineData("card_fault_unknown", "'machine.card.faults' names 'melted', which is not a card fault the game knows")]
+    [InlineData("card_faults_missing", "missing 'machine.card.faults'")]
+    [InlineData("disk_line_missing", "'post.lines' must hold exactly one line with both {disk} and {mb}")]
+    [InlineData("old_shape_machine_fan", "'machine.fan' is the old format")]
     [InlineData("not_json", "not valid JSON")]
     [InlineData("not_an_object", "must be one JSON object")]
     public void Each_invalid_fixture_is_refused_with_an_error_that_names_its_key(string fixture, string expected)
@@ -301,6 +399,70 @@ public class PostScreenTests
         Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length)));
         Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length) + Margin));
         Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1], Prompt], screen.LinesAt(AfterLines(Texts.Length + 1)));
+    }
+
+    private const int DiskLine = 0; // the first of Texts is the disk line in the LED tests
+
+    private static PostScreen ScreenWithDisk() => new(new PostScript(MemoryKb, CountSeconds, LineSeconds, "Memory: {kb} KB", Texts, Prompt, DiskLine));
+
+    private static double DiskLineAppears => AfterLines(DiskLine + 1);
+
+    private static double PromptAppears => AfterLines(Texts.Length + 1);
+
+    [Fact]
+    public void The_disk_LED_is_dark_until_the_disk_line_appears()
+    {
+        var screen = ScreenWithDisk();
+        Assert.False(screen.DiskLedLitAt(0));
+        Assert.False(screen.DiskLedLitAt(CountSeconds));
+        Assert.False(screen.DiskLedLitAt(DiskLineAppears - Margin));
+        Assert.False(screen.DiskLedLitAt(-1));
+        Assert.False(screen.DiskLedLitAt(double.NaN));
+    }
+
+    [Fact]
+    public void The_disk_LED_flickers_from_the_disk_line_until_the_prompt()
+    {
+        var screen = ScreenWithDisk();
+        var lit = 0;
+        var dark = 0;
+        for (var at = DiskLineAppears; at < PromptAppears; at += PostScreen.DiskFlickerSeconds)
+        {
+            if (screen.DiskLedLitAt(at + Margin))
+            {
+                lit++;
+            }
+            else
+            {
+                dark++;
+            }
+        }
+
+        Assert.True(lit > 1);
+        Assert.True(dark > 1);
+        Assert.True(screen.DiskLedLitAt(DiskLineAppears + Margin));
+        Assert.False(screen.DiskLedLitAt(DiskLineAppears + PostScreen.DiskFlickerSeconds + Margin));
+        Assert.True(screen.DiskLedLitAt(DiskLineAppears + (PostScreen.DiskFlickerSeconds + PostScreen.DiskFlickerSeconds) + Margin));
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.05)]
+    [InlineData(1.0)]
+    [InlineData(1000.0)]
+    public void The_disk_LED_is_dark_from_the_prompt_on(double after)
+    {
+        Assert.False(ScreenWithDisk().DiskLedLitAt(PromptAppears + after));
+    }
+
+    [Fact]
+    public void A_script_without_a_disk_line_never_lights_the_LED()
+    {
+        var screen = Screen();
+        for (var at = 0.0; at < PromptAppears + 1; at += PostScreen.DiskFlickerSeconds)
+        {
+            Assert.False(screen.DiskLedLitAt(at));
+        }
     }
 
     [Fact]

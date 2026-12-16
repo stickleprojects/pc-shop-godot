@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -68,6 +69,20 @@ public class IsaSlotTests
         slot.TryScrew();
         Assert.Null(slot.TryScrew());
         Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public void Seating_and_removing_a_card_announce_a_card_change_but_the_screw_does_not()
+    {
+        var slot = new IsaSlot();
+        var order = new List<string>();
+        slot.CardChanged += () => order.Add("card");
+        slot.Changed += () => order.Add("changed");
+        slot.TrySeat(Card.WorkingVga);
+        slot.TryScrew();
+        slot.TryUnscrew();
+        slot.TryRemove(out _);
+        Assert.Equal(["card", "changed", "changed", "changed", "card", "changed"], order);
     }
 
     [Fact]

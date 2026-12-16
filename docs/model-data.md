@@ -19,12 +19,18 @@ in Godot (`ModelNames`). Extras keys keep their dots.
 | `hand.view` | a loose part's root (0018) | three finite numbers | Marks the part viewable in the hand view (no key, not viewable); its value is the turn in degrees about X, Y and Z at which it comes up. Only `vga_card` carries it, once its model is marked. |
 | `label.close` | a named child of a viewable part (0018) | non-empty text | A name shown only in the hand view, so hovering on the bench still says "VGA card" for the whole card. |
 
-Labelled parts (a child mesh of the case unless noted): 5.25-inch drive bay (`bay_525_upper`,
-`bay_525_lower`), 3.5-inch drive bay (`bay_35`), Power LED (`power_led`), Hard disk LED (`hard_disk_led`), `key_lock`, `power_switch`, `reset_button`,
+Labelled parts (a child mesh of the case unless noted): Blank 5.25-inch cover (`bay_525_upper`,
+`bay_525_lower`), Blank 3.5-inch cover (`bay_35`), Power LED (`power_led`), Hard disk LED (`hard_disk_led`), `key_lock`, `power_switch`, `reset_button`,
 `turbo_button`, `front_vents`, Power supply fan (`psu_fan_grille`), Power supply vents (`psu_vents`),
 Rating sticker (`psu_sticker`), Keyboard socket (`keyboard_socket`), Expansion slot covers
 (`slot_covers`), Card bracket connectors (`card_connectors`); and the roots `cover` ("Cover") and
 `screw_m3` ("Screw"). The case body, the bench and the backdrop carry no label.
+
+Added for 0017 (a power supply and a hard disk you can see), in `case_at_desktop.glb`, all look-only dressing, made by `build_inside()` in
+`tools/make_models_blend.py` with no new texture and no lettering: `power_supply` ("Power supply"), a steel box at the back right against the back
+panel; `power_supply_fan` ("Power supply fan"), its child, a still grille, blades and hub on the box's right side face (the one that looks at the cover's right wall; the fan sounds as before); `hard_disk` ("Hard disk"), a steel
+disk (3.5-inch, 0.100 m wide) held in a plain 5.25-inch cage (two side plates, each with a lip along its top edge and three plain screw heads on its outer face and on the lip, a rail on each side between plate and disk, and a plate under the disk, so it reads as a mounting frame for a smaller drive; 0.150 m wide, the same width and x as the bay covers on the front, so x from 0.055 to 0.205 m) at the front right, high enough to show over the bezel. Both stay right of x = 0.055 m, clear of the card and its
+bracket, and under the cover's inner top (0.156 m). The cover's right wall has a round opening (30 mm radius) in front of the fan, so the fan shows through it with the cover on (the cover is the only side wall; the base has none). The power supply's back face is against the back panel (y = 0.2025 m) and carries a C14-style mains inlet (our own simple drawing: a shroud with its two lower corners chamfered, 34 x 24 mm, and three male pins) centred at x = 0.105 m; the back panel has a hole of the same outline, 3 mm larger all round, opposite it, so the empty inlet shows from behind (the inlet is part of `power_supply`). The mains cable is its own model, `power_cable` ("Power cable", `power_cable.glb`, look-only), a loose prop on the bench: a C13 plug (the same outline), a flexible dark run and a UK three-pin plug (BS 1363 shape, three rectangular pins), lying on the bench at `place.power_cable`, front left of the case and in view at the start (the flexible run is wound into a round coil of two loops, with a straight tail at each end, so the plugs stick out of it). It is not part of the case and not plugged in, so it does not turn with the case; it lies outside the case's turning circle (0.34 m), inside the bench's front edge, and clear of the monitor and the parts box. The three drive bay covers are now flat plates without the dark slot, labelled as blank covers.
 
 Added for 0006 (the first customer), all in the same files:
 

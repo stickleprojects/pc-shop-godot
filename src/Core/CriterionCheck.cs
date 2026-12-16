@@ -5,13 +5,13 @@ namespace PcShop.Core;
 /// <summary>The checks the game knows how to make when a machine is handed back. A job's data picks from these; each has its id in the data.</summary>
 public enum CriterionCheck
 {
-    /// <summary>The monitor had a picture when the power-on checks last ran, with the card and its screw unchanged since.</summary>
+    /// <summary>The monitor had a picture when the power-on checks last ran, with the card unchanged since.</summary>
     ShowsPicture,
 
-    /// <summary>The power-on checks have passed since the card or its screw last changed.</summary>
+    /// <summary>The power-on checks have passed since a card was last pulled or fitted.</summary>
     BootsWithoutFault,
 
-    /// <summary>A card is in the slot with its bracket screw done up, whether or not it works.</summary>
+    /// <summary>A card is in the slot with its bracket screw done up, whether or not it works. A card left unscrewed counts as left undone, not as broken.</summary>
     CardSecure,
 
     /// <summary>The cover is back on the case.</summary>
@@ -38,8 +38,8 @@ public static class CriterionChecks
     /// <summary>What kind of thing is wrong when <paramref name="check"/> is not met.</summary>
     public static HandBackProblem Problem(this CriterionCheck check) => check switch
     {
-        CriterionCheck.ShowsPicture or CriterionCheck.BootsWithoutFault or CriterionCheck.CardSecure => HandBackProblem.NotWorking,
-        CriterionCheck.CoverOn or CriterionCheck.CoverScrewsIn => HandBackProblem.LeftUndone,
+        CriterionCheck.ShowsPicture or CriterionCheck.BootsWithoutFault => HandBackProblem.NotWorking,
+        CriterionCheck.CardSecure or CriterionCheck.CoverOn or CriterionCheck.CoverScrewsIn => HandBackProblem.LeftUndone,
         _ => throw new ArgumentOutOfRangeException(nameof(check), check, "a check without a kind of problem"),
     };
 

@@ -5,7 +5,7 @@ using PcShop.Core;
 namespace PcShop.Game;
 
 /// <summary>
-/// The lamps that show the machine's power state (R3, R4, R6): the case's power LED, its hard disk LED (always dark for now) and the monitor's
+/// The lamps that show the machine's power state (R3, R4, R6): the case's power LED, its hard disk LED (it flickers while the POST screen reads the disk) and the monitor's
 /// light, and it tells the sound player whether the fan whirrs. <see cref="PowerSigns"/> decides what each shows; this node only paints. Each lamp has an unshaded material of its own, set as the mesh's
 /// <see cref="GeometryInstance3D.MaterialOverride"/>, and only its colour changes, so no new shader appears at power-on and the hover tint (the
 /// overlay) still draws on top. The colours are exact palette entries, so palette mode keeps them.
@@ -32,6 +32,7 @@ public partial class PowerLights : Node
 
     private Machine? _machine;
     private SoundPlayer? _sound;
+    private MonitorView? _display;
 
     /// <summary>The power LED's mesh.</summary>
     public MeshInstance3D PowerLed { get; private set; } = null!;
@@ -46,9 +47,10 @@ public partial class PowerLights : Node
     public static Color ColourOf(MeshInstance3D lamp) =>
         lamp.MaterialOverride is StandardMaterial3D material ? material.AlbedoColor : throw new InvalidOperationException($"{lamp.Name} has no lamp material");
 
-    /// <summary>Takes the lamps from the case and the monitor models and follows <paramref name="machine"/>; <paramref name="sound"/> is told when the fan whirrs.</summary>
-    public void Setup(Node caseModel, Node monitorModel, Machine machine, SoundPlayer sound)
+    /// <summary>Takes the lamps from the case and the monitor models and follows <paramref name="machine"/>; <paramref name="sound"/> is told when the fan whirrs, and the disk LED follows <paramref name="display"/>'s clock.</summary>
+    public void Setup(Node caseModel, Node monitorModel, Machine machine, SoundPlayer sound, MonitorView display)
     {
+        _display = display ?? throw new ArgumentNullException(nameof(display));
         ArgumentNullException.ThrowIfNull(sound);
         _sound = sound;
         ArgumentNullException.ThrowIfNull(caseModel);
@@ -78,11 +80,15 @@ public partial class PowerLights : Node
 
     private static void Paint(MeshInstance3D lamp, Color colour) => ((StandardMaterial3D)lamp.MaterialOverride).AlbedoColor = colour;
 
+    public override void _Process(double delta) => PaintDisk();
+
+    private void PaintDisk() => Paint(DiskLed, _machine!.IsPoweredOn && _display!.DiskLedLit ? Green : Dark);
+
     private void Show()
     {
         var signs = PowerSigns.Of(_machine!);
         Paint(PowerLed, signs.CaseLedLit ? Green : Dark);
-        Paint(DiskLed, Dark);
+        PaintDisk();
         Paint(MonitorLamp, signs.MonitorLight == MonitorLight.Green ? Green : Amber);
         _sound!.SetFan(signs.FanWhirrs);
     }

@@ -70,9 +70,10 @@ public class CardCarryTests
     public void A_lifted_dead_card_dropped_on_the_bin_is_gone_and_the_slot_is_empty()
     {
         var (shop, carry) = Open();
+        var dead = shop.Machine.Slot.Card;
         UnscrewDead(shop);
         Assert.Null(carry.TryLift(CardOrigin.Slot, CoverOff));
-        Assert.Same(Card.DeadVga, carry.Carried);
+        Assert.Same(dead, carry.Carried);
         Assert.Equal(SlotState.Empty, shop.Machine.Slot.State);
         var result = carry.Drop(CardDropTarget.Bin, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Bin, null), result);
@@ -94,7 +95,7 @@ public class CardCarryTests
         Assert.Equal(SlotState.Seated, shop.Machine.Slot.State);
         shop.Machine.PowerOn();
         shop.Machine.Advance(shop.Machine.StartUpSeconds);
-        Assert.False(shop.Machine.BootedSinceChange);
+        Assert.True(shop.Machine.BootedSinceChange);
     }
 
     [Fact]
@@ -130,21 +131,23 @@ public class CardCarryTests
     public void A_card_dropped_on_a_taken_slot_goes_back_to_the_rest_spot()
     {
         var (shop, carry) = Open();
+        var dead = shop.Machine.Slot.Card;
         shop.Stock.TryTake();
         carry.TryLift(CardOrigin.Rest, CoverOff);
         var result = carry.Drop(CardDropTarget.Slot, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Rest, Refusal.SlotTaken), result);
-        Assert.Same(Card.DeadVga, shop.Machine.Slot.Card);
+        Assert.Same(dead, shop.Machine.Slot.Card);
     }
 
     [Fact]
     public void A_card_lifted_from_the_slot_and_dropped_elsewhere_goes_to_the_box_and_not_the_rest_place()
     {
         var (shop, carry) = Open();
+        var dead = shop.Machine.Slot.Card;
         UnscrewDead(shop);
         carry.TryLift(CardOrigin.Slot, CoverOff);
         Assert.Equal(new CardDropResult(CardPlace.Box, null), carry.Drop(CardDropTarget.Elsewhere, CoverOff));
-        Assert.Same(Card.DeadVga, shop.Box.At(0));
+        Assert.Same(dead, shop.Box.At(0));
         Assert.Null(shop.RestPlace.Card);
     }
 

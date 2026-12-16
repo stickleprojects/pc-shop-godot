@@ -10,21 +10,35 @@ namespace PcShop.Core;
 /// <param name="CountSeconds">How long the count takes.</param>
 /// <param name="LineSeconds">How long between one following line appearing and the next, and before the prompt.</param>
 /// <param name="MemoryLine">The count's line, with <see cref="PostScreen.KbPlaceholder"/> where the number goes.</param>
-/// <param name="Lines">The lines shown once the count is done, one after another.</param>
+/// <param name="Lines">The lines shown once the count is done, one after another, with a line for each drive already filled in.</param>
 /// <param name="Prompt">The last line, once everything else is up.</param>
+/// <param name="DiskLineIndex">Where the first drive's line is in <paramref name="Lines"/>, or null when the script has no drive line (the hard disk LED then never lights).</param>
 public sealed record PostScript(
     int MemoryKb,
     double CountSeconds,
     double LineSeconds,
     string MemoryLine,
     IReadOnlyList<string> Lines,
-    string Prompt);
+    string Prompt,
+    int? DiskLineIndex = null);
 
 /// <summary>What the monitor shows <c>t</c> seconds after a good boot: the memory count rising, then the lines, then the prompt.</summary>
 public sealed class PostScreen
 {
     /// <summary>Where the count's number goes in <see cref="PostScript.MemoryLine"/>.</summary>
     public const string KbPlaceholder = "{kb}";
+
+    /// <summary>Where a drive's number goes in the disk line: 0 for the first drive.</summary>
+    public const string DiskPlaceholder = "{disk}";
+
+    /// <summary>Where a drive's size goes in the disk line, in megabytes.</summary>
+    public const string MegabytesPlaceholder = "{mb}";
+
+    /// <summary>How long the hard disk LED stays lit, then dark, while the machine reads the disk, in seconds.</summary>
+    public const double DiskFlickerSeconds = 0.1;
+
+    // One lit and one dark spell make a full flicker; the LED is lit in the first of each pair.
+    private const int LitAndDark = 2;
 
     // The count's line and the prompt, which come either side of the script's own lines.
     private const int RowsBesidesLines = 2;
@@ -39,6 +53,23 @@ public sealed class PostScreen
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.CountSeconds);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.LineSeconds);
         _script = script;
+    }
+
+    /// <summary>True when <paramref name="line"/> is the data's disk line: it holds both <see cref="DiskPlaceholder"/> and <see cref="MegabytesPlaceholder"/>.</summary>
+    public static bool IsDiskLine(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.Contains(DiskPlaceholder, StringComparison.Ordinal) && line.Contains(MegabytesPlaceholder, StringComparison.Ordinal);
+    }
+
+    /// <summary>The disk line filled in for the drive at <paramref name="index"/> in the machine's drive list.</summary>
+    public static string DriveLine(string diskLine, int index, HardDisk drive)
+    {
+        ArgumentNullException.ThrowIfNull(diskLine);
+        ArgumentNullException.ThrowIfNull(drive);
+        return diskLine
+            .Replace(DiskPlaceholder, index.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace(MegabytesPlaceholder, drive.Megabytes.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     /// <summary>How many rows the whole screen needs: the count's line, each following line and the prompt.</summary>
@@ -77,6 +108,22 @@ public sealed class PostScreen
         }
 
         return lines;
+    }
+
+    /// <summary>
+    /// True when the hard disk LED is lit <paramref name="seconds"/> after a good boot: it flickers from the moment the first drive's line appears
+    /// until the prompt appears (lit first, then <see cref="DiskFlickerSeconds"/> each way), and is dark before and after.
+    /// </summary>
+    public bool DiskLedLitAt(double seconds)
+    {
+        if (_script.DiskLineIndex is not { } line || !(seconds >= 0))
+        {
+            return false;
+        }
+
+        var start = _script.CountSeconds + ((line + 1) * _script.LineSeconds);
+        var end = _script.CountSeconds + ((_script.Lines.Count + 1) * _script.LineSeconds);
+        return seconds >= start && seconds < end && (long)((seconds - start) / DiskFlickerSeconds) % LitAndDark == 0;
     }
 
     /// <summary>The text the monitor shows <paramref name="seconds"/> after a good boot: <see cref="LinesAt"/> one to a line.</summary>

@@ -8,21 +8,24 @@ public enum SlotState
     /// <summary>No card.</summary>
     Empty,
 
-    /// <summary>A card is in the slot, its bracket screw out: it does not count as fitted.</summary>
+    /// <summary>A card is in the slot, its bracket screw out: it still boots, but it counts as left undone when the machine is handed back.</summary>
     Seated,
 
-    /// <summary>A card is in the slot with its bracket screw in: it counts as fitted.</summary>
+    /// <summary>A card is in the slot with its bracket screw in: it counts as fitted and secure.</summary>
     Fitted,
 }
 
 /// <summary>
-/// The machine's one ISA slot. A card goes Empty, Seated, Fitted and back; the bracket screw is in exactly while the card is fitted.
+/// The machine's one ISA slot. A card goes Empty, Seated, Fitted and back; the bracket screw is in exactly while the card is fitted. A card in the slot answers the checks whether or not its screw is in.
 /// The slot knows nothing of power or the cover: <see cref="Machine"/> adds those guards.
 /// </summary>
 public sealed class IsaSlot
 {
     /// <summary>Raised after the card or its screw changes.</summary>
     public event Action? Changed;
+
+    /// <summary>Raised after a card is seated or removed, before <see cref="Changed"/>; not when the bracket screw moves.</summary>
+    public event Action? CardChanged;
 
     /// <summary>Where the card is.</summary>
     public SlotState State { get; private set; }
@@ -40,6 +43,9 @@ public sealed class IsaSlot
         return new IsaSlot { Card = card, State = SlotState.Fitted };
     }
 
+    /// <summary>How the slot answers the checks: its card's answer, seated or screwed in; an empty slot does not pass.</summary>
+    public StageAnswer Answer() => Card?.Answer() ?? StageAnswer.Dead;
+
     /// <summary>Seats a card, screw out; refuses with <see cref="Refusal.SlotTaken"/> when the slot is not empty.</summary>
     public Refusal? TrySeat(Card card)
     {
@@ -51,6 +57,7 @@ public sealed class IsaSlot
 
         Card = card;
         State = SlotState.Seated;
+        CardChanged?.Invoke();
         Changed?.Invoke();
         return null;
     }
@@ -109,6 +116,7 @@ public sealed class IsaSlot
         card = Card;
         Card = null;
         State = SlotState.Empty;
+        CardChanged?.Invoke();
         Changed?.Invoke();
         return null;
     }

@@ -86,7 +86,7 @@ public partial class CardView : Node
         node.Visible = card is not null;
         if (ScorchOf(node) is { } scorch)
         {
-            scorch.Visible = card is { IsWorking: false };
+            scorch.Visible = card is { LooksBurnt: true };
         }
     }
 
