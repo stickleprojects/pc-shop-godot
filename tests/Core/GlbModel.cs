@@ -109,6 +109,17 @@ internal sealed class GlbModel : IDisposable
         return union ?? throw new InvalidOperationException("the model has no mesh");
     }
 
+    /// <summary>The box of the one mesh of the node called <paramref name="name"/>, in the model's own space.</summary>
+    /// <param name="name">The node's name.</param>
+    /// <returns>The box of that node's mesh, with the node's own place and every parent's applied.</returns>
+    public Aabb NodeBounds(string name)
+    {
+        var index = IndexOf(name);
+        return _nodes[index].TryGetProperty("mesh", out var mesh)
+            ? WorldTransform(index) * LocalBox(mesh.GetInt32())
+            : throw new InvalidOperationException($"the node '{name}' has no mesh");
+    }
+
     /// <summary>The extras of the node called <paramref name="name"/>, as the game's own reader takes them: numbers in lists, text as text.</summary>
     /// <param name="name">The node's name.</param>
     /// <returns>The extras by key.</returns>

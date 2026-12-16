@@ -11,6 +11,18 @@ public class HandHoldTests
     private static readonly Vector3 SmallSize = new(0.01f, 0.01f, 0.005f);
 
     private const double Fov = 40;
+
+    // The card model and its burnt patch (AC6): the camera's field of view is the scene's own, and the picture the game's 640x480.
+    private const string CardModel = "vga_card";
+    private const string BurntPatchMesh = "scorch";
+    private const string CardScene = "scenes/main.tscn";
+    private const int FrameHeight = 480;
+
+    // The picture spans the view's field from its top edge to its bottom edge: twice the distance times the tangent of half the angle.
+    private const double BothEdges = 2;
+
+    // Chosen, not derived: how wide the burnt patch must be, in pixels of the 640x480 picture, at the nearest, to be seen clearly.
+    private const double PatchPixels = 60;
     private const double DragPixels = 50;
     private const double RollSeconds = 0.5;
     private const int SmallTurnsInARun = 1500;
@@ -294,5 +306,28 @@ public class HandHoldTests
         Assert.Throws<InvalidOperationException>(() => hold.Turn(Vector2.One));
         Assert.Throws<InvalidOperationException>(() => hold.RollClockwise(RollSeconds));
         Assert.Throws<InvalidOperationException>(() => hold.Zoom(OrbitView.ZoomPerStep));
+    }
+
+    // The vertical field of view of the bench's camera, which the hand view's camera takes, from the scene file itself.
+    private static double SceneFov()
+    {
+        var scene = System.IO.File.ReadAllText(System.IO.Path.Combine(GlbModel.RepoRoot(), CardScene));
+        var match = System.Text.RegularExpressions.Regex.Match(scene, @"name=""Camera""[^\[]*?\bfov = ([0-9.]+)", System.Text.RegularExpressions.RegexOptions.Singleline);
+        return match.Success ? double.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : throw new InvalidOperationException("the scene has no camera field of view");
+    }
+
+    [Fact]
+    public void At_the_nearest_the_cards_burnt_patch_is_at_least_sixty_pixels_wide_in_the_640x480_picture()
+    {
+        using var card = GlbModel.Open(CardModel);
+        var patch = card.NodeBounds(BurntPatchMesh).Size;
+        var width = Math.Max(Math.Max(patch.X, patch.Y), patch.Z);
+        var fov = SceneFov();
+        var nearest = HandHold.LimitsFor(card.MeshBounds(Transform3D.Identity).Size, fov).Nearest;
+
+        // the picture's height is what the field of view spans at the part's distance
+        var pixels = width / (BothEdges * nearest * Math.Tan(fov * Math.PI / HalfTurn * Half)) * FrameHeight;
+
+        Assert.True(pixels >= PatchPixels, $"the patch is {pixels:F1} pixels wide at the nearest, less than {PatchPixels}");
     }
 }
