@@ -40,7 +40,7 @@ One milestone per plan step. Commits are small, one logical step each, each buil
 
 ### M2. The data
 
-- **Status:** todo
+- **Status:** done (492834f, 16 Dec 2026, 156 Core tests in the Done when filter and 25 in engine (DataFixtureTest, FullLoopTest, TicketTest, StockTest, BeepTest), coverage: at M5)
 - **Goal:** the power supply, drive list and card faults come from `data/first_job.json`; the disk line follows the drive list; every fixture is updated; the old shape is refused.
 - **Plan steps:** 2
 - **Acceptance criteria:** AC10, AC22, AC24, AC25 (data side)
@@ -102,3 +102,4 @@ None.
 
 - 16 Dec 2026: build plan written and approved.
 - 16 Dec 2026: M1 done (a846212): parts and ordered checks in Core. `make lint` clean; 108 Core tests in the filter pass, 48 in-engine tests pass.
+- 16 Dec 2026: M2 done (492834f): shop data reads power supply, drives and card faults; fixtures and docs updated; worker resumed after a stop. `make lint` clean; 156 Core and 25 in-engine tests pass.
