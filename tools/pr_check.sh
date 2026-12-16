@@ -5,13 +5,14 @@
 # SDLC_PR_CHECK_TARGET names it. (A documents-only PR never gets here: .sdlc/scripts/pr-check-target.sh runs
 # `make validate` for it.)
 #
-# A PR that changes only workflow files, pipeline files (.sdlc/, .claude/) and documents skips the core, Godot,
-# frame and audio tests: none of them reads those files. Any other path runs the full check, so a new folder is
-# covered until someone adds it here. .github/actions/ is not light: it installs what the tests run on.
+# A PR that changes only workflow files, pipeline files (.sdlc/, .claude/) and documents skips the Godot, frame and
+# audio tests: none of them reads those files. The core tests stay (seconds): some check the README and docs/. Any
+# other path runs the full check, so a new folder is covered until someone adds it here. .github/actions/ is not light:
+# it installs what the tests run on.
 # When it can't tell what changed, it runs the full check.
 set -uo pipefail
 
-light_targets="lint test-tools validate exec-bits"
+light_targets="lint test-tools coverage validate exec-bits"
 
 full() { # reason
   echo "check-pr: $1: the full make check" >&2
@@ -37,5 +38,5 @@ while IFS= read -r path; do
   esac
 done <<<"$changed"
 
-echo "check-pr: only workflow files, pipeline files and documents changed ($count): no core, Godot, frame or audio tests" >&2
+echo "check-pr: only workflow files, pipeline files and documents changed ($count): no Godot, frame or audio tests" >&2
 echo "$light_targets"

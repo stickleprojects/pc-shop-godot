@@ -185,7 +185,7 @@ make check-pr  # what CI runs on a PR, once the repo variable SDLC_PR_CHECK_TARG
 | What changed | On a PR | On `main`, after the merge |
 |---|---|---|
 | Only documents (`docs/`, `changes/`, top-level `*.md`) | `make validate` | `make validate` |
-| Only workflow files (`.github/workflows/`), pipeline files (`.sdlc/`, `.claude/`) and documents | lint, test-tools, validate, exec-bits | `make check` |
+| Only workflow files (`.github/workflows/`), pipeline files (`.sdlc/`, `.claude/`) and documents | lint, test-tools, coverage, validate, exec-bits | `make check` |
 | Anything else | `make check` | `make check` |
 
 The middle row needs the repo variable `SDLC_PR_CHECK_TARGET=check-pr`; without it, those PRs run `make check` too. `tools/pr_check.sh` decides, says why in the log, and picks the full check when it can't tell what changed. On the laptop, `make check-pr` is always the full check.

@@ -12,6 +12,7 @@ A new script, `tools/pr_check.sh`, lists the files a PR changes and prints the m
 - **What changed:** on a `pull_request` run, CI checks out GitHub's merge of the PR, so the changes are `HEAD^1..HEAD`, as in the pipeline's own script. Renames are listed as both paths, so moving game code into `.claude/` still counts as game code.
 - **Light files:** `.github/workflows/*`, `.sdlc/*`, `.claude/*`, `docs/*`, `changes/*` and top-level `*.md`. Any other path means the full check, so a new folder is covered by the full check until someone adds it here.
 - **Not light:** `.github/actions/` (it installs Godot and the packages the tests need), `.sdlc-local/`, `Makefile` and `tools/`.
+- **The core tests stay in the light set:** they take about 9 s in CI, and some of them check the README and files in `docs/`. No Godot, frame or audio test reads a light file.
 - **In doubt, the full check:** not a `pull_request` run, `HEAD` is not a merge, git fails, or nothing changed.
 
 Build or adopt: `paths` filters in the workflow would need a workflow change, and a required check that is filtered out never reports.
@@ -30,7 +31,7 @@ Build or adopt: `paths` filters in the workflow would need a workflow change, an
 
 | Outcome | Test | Expected |
 |---|---|---|
-| O1 | A workflow file; a `.sdlc/` and a `.claude/` file; a workflow file with documents | prints `lint test-tools validate exec-bits` |
+| O1 | A workflow file; a `.sdlc/` and a `.claude/` file; a workflow file with documents | prints `lint test-tools coverage validate exec-bits` |
 | O2 | One case for each: `src/`, `tests/`, `assets/`, `data/`, `Makefile`, `tools/`, `.github/actions/`, `.sdlc-local/`, a nested `.md`, a workflow file together with game code, game code moved into `.claude/` (its old path counts) | prints `check` |
 | O3 | Not a `pull_request` run; `HEAD` not a merge; nothing changed; outside a git repo | prints `check` |
 | O4 | Every case | stderr says what runs, and names the file or the reason |

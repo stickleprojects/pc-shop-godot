@@ -7,7 +7,7 @@ Intent: [0022-check-pr](../../../changes/0022-check-pr/)
 
 ## What changes
 
-M3 (Inside the machine) takes 0022-check-pr, process tooling: a PR that changes only workflow or pipeline files skips the core, Godot, frame and audio tests. M3's goal and exit criteria don't change.
+M3 (Inside the machine) takes 0022-check-pr, process tooling: a PR that changes only workflow or pipeline files skips the Godot, frame and audio tests. M3's goal and exit criteria don't change.
 
 ## Why
 

@@ -14,7 +14,7 @@ CI has two settings for a PR: one that changes only documents runs `make validat
 
 ## Proposed outcome
 
-- **O1. A workflow or pipeline PR runs only the checks that can fail on it.** When every changed file is a workflow file, a pipeline file (`.sdlc/`, `.claude/`) or a document, `make check-pr` runs lint, the tooling tests, validate and exec-bits. It skips the core, Godot, frame and audio tests.
+- **O1. A workflow or pipeline PR runs only the checks that can fail on it.** When every changed file is a workflow file, a pipeline file (`.sdlc/`, `.claude/`) or a document, `make check-pr` runs lint, the tooling tests, the core tests, validate and exec-bits. It skips the Godot, frame and audio tests.
 - **O2. Every other PR runs the full `make check`,** as now: one with any other file, such as game code, tests, models, data, `Makefile`, `tools/` or `.github/actions/`.
 - **O3. When it can't tell what changed, it runs the full check.** That includes a run outside a PR, such as on the laptop.
 - **O4. The log says which it chose, and why.**

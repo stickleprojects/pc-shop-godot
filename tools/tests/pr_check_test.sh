@@ -6,7 +6,7 @@ set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 script="$root/tools/pr_check.sh"
-light="lint test-tools validate exec-bits"
+light="lint test-tools coverage validate exec-bits"
 tmp="$(mktemp -d)"
 failures=0
 
