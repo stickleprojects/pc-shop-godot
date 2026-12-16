@@ -25,6 +25,9 @@ public class LookTest
     // The key light and the fill light.
     private const int LightsInScene = 2;
 
+    // The bench and the hand view (0018).
+    private const int LitWorlds = 2;
+
     // The least a part's texture coordinates must spread across the texture, so it is mapped over the face and not to one texel.
     private const float MinUvSpread = 0.5f;
 
@@ -90,9 +93,15 @@ public class LookTest
     public void One_key_light_casts_shadows_and_one_fill_light_does_not()
     {
         using var runner = SceneRunners.Load(MainScene);
-        var lights = Nodes.FindAll<Light3D>(runner.Scene(), "*");
-        AssertThat(lights.Count).IsEqual(LightsInScene);
-        AssertThat(lights.Count(l => l.ShadowEnabled)).IsEqual(1);
+        // the bench, and the hand view's own small world with its copies of the bench's lights: each is lit by the same pair
+        var worlds = Nodes.FindAll<Light3D>(runner.Scene(), "*").GroupBy(light => light.GetWorld3D()).ToList();
+        AssertThat(worlds.Count).IsEqual(LitWorlds);
+        foreach (var lights in worlds)
+        {
+            AssertThat(lights.Count()).IsEqual(LightsInScene);
+            AssertThat(lights.Count(l => l.ShadowEnabled)).IsEqual(1);
+        }
+
         AssertThat(Nodes.Find<Light3D>(runner, "KeyLight").ShadowEnabled).IsTrue();
         AssertThat(Nodes.Find<Light3D>(runner, "FillLight").ShadowEnabled).IsFalse();
     }
