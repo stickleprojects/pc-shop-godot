@@ -165,7 +165,7 @@ public class JobTests
     }
 
     [Fact]
-    public void The_dead_card_after_its_checks_meets_neither_the_picture_nor_the_boot()
+    public void The_dead_card_screwed_in_is_secure_but_meets_neither_the_picture_nor_the_boot()
     {
         var machine = new Machine(Card.DeadVga, startUpSeconds: StartUp);
         machine.PowerOn();
@@ -176,6 +176,7 @@ public class JobTests
         Assert.Equal(HandBackResult.NotDone(HandBackProblem.NotWorking), result);
         Assert.False(job.MetAtLastCheck[PictureAt]);
         Assert.False(job.MetAtLastCheck[BootAt]);
+        Assert.True(job.MetAtLastCheck[CardAt]);
         Assert.True(job.MetAtLastCheck[CoverAt]);
         Assert.True(job.MetAtLastCheck[ScrewsAt]);
         Assert.Equal(Start, wallet.Money);
