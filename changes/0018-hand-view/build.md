@@ -21,7 +21,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 
 ### M1. Prove the picture
 
-- **Status:** todo
+- **Status:** done (5322e18, 16 Dec 2026, frame suites: 5 tests passed (3 new in `HandViewFramesTest`, 2 in `OutlinesTest`); `make lint` clean; coverage: not run, as the Done when says)
 - **Goal:** the card is drawn over a softly blurred view of the running bench, with its outlines, at 640×480 and in the game's palette.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC17 (partial: the picture, opened by the test and not by a click)
@@ -29,7 +29,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 - **Done when:**
   - `make lint`
   - frames: `HandViewFramesTest`, `OutlinesTest`
-- **Notes:** if the transparent viewport or its outlines don't work in this renderer, stop and report. The plan names a fallback, and using it means amending the plan.
+- **Notes:** if the transparent viewport or its outlines don't work in this renderer, stop and report. The plan names a fallback, and using it means amending the plan. Both work in Compatibility on Mesa software GL: the part's own `SubViewport` is transparent and the outline shader reads its own depth. Built: `HandView.Open(part)`/`Close()`/`Blurred`, `shaders/blur.gdshader`, `Outlines.Watch(camera, dragging)`. For M2 to move into Core: the camera's start distance (`PlaceCamera`, the ball round the part) belongs to `HandHold`'s nearness. The card's start turn (`CardTurn`, a quarter turn about the upright axis) is read from the model's own axes, and is replaced by the model's `hand.view` in M5. Frame saved: `reports/frames/hand_view.png`.
 
 ### M2. The rules in Core
 
@@ -110,3 +110,4 @@ None.
 
 - 16 Dec 2026: build plan drafted.
 - 16 Dec 2026: build plan approved by Kieron, with the pick-up rule amended in the spec and plan.
+- 16 Dec 2026: M1 done (a79a17a, c973142, 5322e18): the card over the blurred bench, with outlines, in the palette.
