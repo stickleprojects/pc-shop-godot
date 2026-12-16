@@ -42,4 +42,6 @@ The fan's level while the machine runs is `volumeDb`, less `noiseReductionDb` wh
 cover starts to slide. The beep must stay at least `ToneCheck.BeepOverWhirrDecibels` (12 dB) above the fan, so with today's sound files
 the fan cannot be more than about 2.65 dB louder than `fan.wav`; a test checks the shipped numbers.
 
+The shipped numbers are `volumeDb` 2.5 and `noiseReductionDb` 4.5: the fan is 2.5 dB louder than `fan.wav` with the cover off and 2 dB quieter with it on. Kieron chose them by ear on 16 Dec 2026, from three samples (cover on at today's volume, at -2 dB and at -4 dB, each with the beep over it).
+
 The POST text is our own fictional BIOS: no real vendor's name, text or branding (R14).
