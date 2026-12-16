@@ -11,6 +11,7 @@ Spec: ./spec.md
   - **The panels hide while a part is held** (tool bar, ticket, money, stock, bin, tray). Everything round the part is then background, and a click there puts it down. Captions, messages, the hover label and the frame rate stay.
   - **No yellow tint on the held part.** What is under the pointer is named and its edges turn yellow, as on the bench, but the tint would hide the burnt patch.
   - **The card comes up with its chip side facing the player,** not lying flat as it does on the bench. No lifting animation.
+- **Pulling a card out of its slot into the parts box opens the hand view at once** (Kieron, 16 Dec 2026, amended during the build). Other drags never open it.
 
 ## Context
 
@@ -39,7 +40,7 @@ The blur reads only what is behind it, so it can't touch the part. The part's ou
 **Game wires** (`src/Game`):
 
 - **`HandView`** is a new node, last in `main.tscn`, so it gets input first. It knows nothing about cards.
-  - Not holding: it notes a left press, and on a click with the hand asks `PickUp` about the nearest viewable part at or above the one under the pointer. Dragging stays `CardView`'s.
+  - Not holding: it notes a left press, and on a click with the hand asks `PickUp` about the nearest viewable part at or above the one under the pointer. Dragging stays `CardView`'s. When a card carried from the slot has landed in the parts box, `CardView` says so, and `HandView` is asked to pick up that part by the same `PickUp` rule; `HandView` still knows nothing about cards. A refused drop, or one over the bin or the slot, opens nothing.
   - Holding: it takes every mouse event and the keys it uses, so the case, the cover, the switch and the panels see nothing. The machine, sounds and monitor run on `_Process`, so they carry on. Esc puts the part down and is marked handled, so the menu stays shut.
 - **Where a part is** comes from the scene: under the case is fitted, under the parts box is in the box, anything else is on the bench.
 - **The original stays where it is,** taken out of the camera's and lights' layers while held. Its `Visible` flag isn't used: `CardView` sets that again whenever the machine changes, which would bring the card back mid-look.
@@ -90,13 +91,13 @@ Rules and their variants are tested in Core. Each in-engine test proves one path
 | AC9 (R5) | `HandHoldTests`: after turning and zooming, `PutDown` gives back the same place and transform; the shop's card, box and machine state are equal before and after | pass |
 | AC10 (R5) | `HandViewTest`: a click on the background, and Esc, each put it back, visible, with the same transform. The menu is shut after that Esc, and the next Esc opens it. A drag that starts on the background turns the part and doesn't put it down | pass |
 | AC11 (R6) | `HandViewTest`, with a longer start-up delay in the test's data: switch on, pick up the card, left-drag. The case's turn is unchanged. Clicks where the power switch, the cover and a hidden panel are change nothing on the bench. The fan plays on, the checks run and the beep is logged, all while held, and the original card stays hidden | pass |
-| AC12 (R7) | `HandViewTest`: a drag from the bench to the slot, from the slot to the box and from the box to the bin never opens the hand view. The existing `CardFitTest`, `CardRemovalTest` and `PartsBoxTest` | pass |
+| AC12 (R7) | `HandViewTest`: a drag from the slot that lands in the box, let go over the box or elsewhere, opens the hand view at once, and putting the card down leaves it in the box. A drag from the bench to the slot, the slot to the bin, the slot back to the slot, the box to the slot, the box to the bin and the box back to the box never opens it. The existing `CardFitTest`, `CardRemovalTest` and `PartsBoxTest` | pass |
 | AC14 (R8) | `HandViewTest`: a click on the card in its slot holds nothing and shows the message. With the screwdriver chosen, a click on a loose card shows today's message | pass |
 | AC16 (R9) | `HandViewTest`: a plain box with `hand.view`, made by the test, is held and turned through the same view. `AssetsTest`: of all the models, only `vga_card` has `hand.view` | pass |
 | AC17 (R10) | `HandViewFramesTest`, blur on against blur off: pixels inside the part are identical, and the background has less fine detail. The part's viewport is 640×480, every colour is in the palette, and the part has a dark edge | pass |
 | AC18 (R10) | `HandViewTest`: with the dead card held and each named part hovered, no label on screen, and no `label` or `label.close` on the card, contains "burnt" or "dead" | pass |
 | AC19 (R11) | `make fps`, after asking Kieron: both window sizes with a card held, at 60 fps or better on average | "meets", figures in the PR |
-| AC20 (R11) | `FullLoopTest`: the first job inside its 5-minute limit; new: the hand view never opened | pass |
+| AC20 (R11) | `FullLoopTest`: the first job inside its 5-minute limit; new: the hand view opens once, when the card is pulled out, is closed at once, and never opens otherwise | pass |
 | AC21 (all) | `make check` | exit 0, Core at 90% lines and 80% branches |
 | Data | `ModelDataTests`: both keys valid, missing, the wrong type, the wrong count and not finite; each error names its key. A model without them still loads, and its part is simply not viewable | pass |
 | Extra | `make models-check`: the `.glb` files match `models.blend`. `CardHoverTest`: the bench highlight is unchanged | pass |

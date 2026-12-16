@@ -5,29 +5,29 @@ Intent: ./intent.md
 ## Summary
 
 With the hand tool, a click (a press that doesn't move) on a loose graphics card on the bench or in the
-parts box lifts it into a close view: the card is drawn large in the middle of the 640×480 picture,
+parts box lifts it into a close view at once, and so does pulling a card out of its slot into the parts box: the card is drawn large in the middle of the 640×480 picture,
 in front of a softly blurred bench. The player turns it on all three axes, brings it nearer or
 further, and reads the names of what is under the pointer. Putting it down (a click on the blurred
 background, or Esc) returns the card to where it was, with nothing about the part or machine changed.
 While the part is held the bench waits, but power, sounds and start-up carry on. A press that moves
-still drags the card as today. A card still in its slot can't be picked up; a message says it has to
+still drags the card as today; only a pull from the slot that ends in the parts box opens the view. A card still in its slot can't be picked up; a message says it has to
 come out first. The hand view works for any part that is made viewable, not only the card. The rules
 (turn, zoom, limits, when a part can be picked up or put down) live in `src/Core`; the view, blur,
 controls and hover names live in `src/Game`.
 
 ## Requirements
 
-- R1. With the hand tool, a click (a press without a drag) on a loose card on the bench or in the parts box picks it up: the card is shown in the middle of the picture, large, in front of a softly blurred view of the bench.
+- R1. With the hand tool, a click (a press without a drag) on a loose card on the bench or in the parts box picks it up: the card is shown in the middle of the picture, large, in front of a softly blurred view of the bench. It opens at once, with no lifting animation.
 - R2. While a part is held, left-drag turns it left, right, up and down, and `Q` and `E` roll it, so that every side can be seen (chips, contacts, bracket and back).
 - R3. While a part is held, the wheel, `+`/`-` and right-drag bring it nearer or further, within limits set in Core, near enough to see the burnt patch on the dead card clearly.
 - R4. While a part is held, the name of what is under the pointer is shown, as it is on the bench.
 - R5. Putting the part down, by a click on the blurred background or by Esc, returns it to where it was (its place, position and orientation), and nothing about the part or the machine changes because it was looked at. Esc then doesn't open the menu.
 - R6. While a part is held, the bench waits: turning the part doesn't turn the case, and nothing behind the part can be clicked. The machine's power, sounds and start-up carry on.
-- R7. A press that moves still carries the card between its places as it does now; only a click without a drag picks it up for a look.
+- R7. A press that moves still carries the card between its places as it does now. When a card pulled out of its slot lands in the parts box, it is picked up for a look at once, and putting it down leaves it in the parts box. No other drag picks a card up: not one to the bin, one let go back over the slot, or one that starts from the bench or the parts box.
 - R8. A card still in its slot can't be picked up for a close look: a click on it shows a message that it has to come out first.
 - R9. The hand view works for any part that is marked viewable, with no change to the hand view itself; the card is the only part marked viewable in this change.
 - R10. The held part is drawn at 640×480 with the same palette and outlines as the bench, the blur applies only to the background, and no written label says "burnt" or "dead".
-- R11. With a part held, the game runs at 60 fps or better on the laptop's GPU, and the first job can still be finished in under 5 minutes without using the close look.
+- R11. With a part held, the game runs at 60 fps or better on the laptop's GPU, and the first job can still be finished in under 5 minutes, closing at once the close look that opens when the card is pulled out.
 
 ## Acceptance criteria
 
@@ -42,7 +42,7 @@ controls and hover names live in `src/Game`.
 - AC9 (R5): In an xUnit test, putting down restores the recorded place, position and orientation exactly, and the part's and machine's state is equal before and after.
 - AC10 (R5): In engine, a click on the blurred background and Esc each put the card back where it was, and Esc does not open the menu.
 - AC11 (R6): In engine, while a card is held, a left-drag does not turn the case, a click on a part behind the held card does nothing, and the machine's power state, sounds and start-up sequence continue.
-- AC12 (R7): In engine, a press that moves beyond the drag threshold still carries the card between the bench, slot, parts box and bin as before, and does not pick it up.
+- AC12 (R7): In engine, a press that moves beyond the drag threshold still carries the card between the bench, slot, parts box and bin as before. A card pulled from the slot into the parts box is then held at once, and putting it down leaves it in the parts box; no other drag picks it up.
 - AC13 (R8): In an xUnit test, the Core pick-up rule refuses a part that is fitted in its slot and returns a reason that it has to come out first.
 - AC14 (R8): In engine, a click on a card in its slot does not pick it up, and shows a message that it has to come out first.
 - AC15 (R9): In an xUnit test, the pick-up rule accepts any part marked viewable and refuses one not marked, using a test part other than the card.
@@ -50,7 +50,7 @@ controls and hover names live in `src/Game`.
 - AC17 (R10): In a frame test, the held part is drawn at 640×480 with the palette and outlines of the bench, and only the background pixels are blurred.
 - AC18 (R10): In engine, no text node in the hand view or in the card's hover names contains "burnt" or "dead".
 - AC19 (R11): `make fps` with a card held reports 60 fps or better.
-- AC20 (R11): An in-engine test plays the first job to completion without entering the close view, and it finishes inside the 5-minute limit.
+- AC20 (R11): An in-engine test plays the first job to completion, putting the card down as soon as the close view opens on pulling it out and not entering it otherwise, and it finishes inside the 5-minute limit.
 - AC21 (R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11): `make check` exits 0.
 
 ## Policy concerns

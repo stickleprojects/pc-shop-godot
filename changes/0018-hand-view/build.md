@@ -6,14 +6,12 @@
 - **Coverage:** `make coverage`, run once by `make check` before the PR (see Deviations); Core (`tests/Core`): 90% lines, 80% branches; analyzer (`tests/Analyzers`): the same. `src/Game` has no line coverage (0001 descope, approved).
 - **First demo:** after M1: a saved frame of the card over the blurred bench. The player can pick up the card in the game itself from M5, when its model is marked.
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 16 Dec 2026
 
 ## Questions before approval
 
-1. **May the card model step come later than the plan has it?** The plan puts it third, but it has to wait for 0017, whose own model step isn't built yet.
-   - **Recommended: move it to M5.** M3 and M4 build picking up, turning and zooming with tests that mark the card as viewable themselves. Only M5 and M6 then wait for 0017. Until M5, a click on the card does nothing in the game itself.
-   - **Alternative: keep the plan's order.** The build stops after M2 until 0017 merges.
+None.
 
 ## Milestones
 
@@ -48,14 +46,14 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 ### M3. Picking up and putting down
 
 - **Status:** todo
-- **Goal:** a click with the hand picks up a loose viewable part; a click on the background, or Esc, puts it back unchanged. The bench waits meanwhile, and the machine runs on.
+- **Goal:** a click with the hand picks up a loose viewable part; a click on the background, or Esc, puts it back unchanged. Pulling the card out of its slot into the parts box picks it up at once. The bench waits meanwhile, and the machine runs on.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC2, AC3, AC10, AC11, AC12, AC14, AC16 (partial: that only the card's model is marked comes in M5)
 - **Demo:** nothing in the game itself until M5; the tests pick up the card with real clicks
 - **Done when:**
   - `make lint`
   - in engine: `HandViewTest`, `CardFitTest`, `CardRemovalTest`, `PartsBoxTest`, `PauseMenuTest`, `ToolbarTest`
-- **Notes:** the tests put `hand.view` on the card's node themselves until M5.
+- **Notes:** the tests put `hand.view` on the card's node themselves until M5. Pick-up on pulling out: see the plan amendment in Deviations.
 
 ### M4. Turning and nearness
 
@@ -80,9 +78,9 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 - **Done when:**
   - `make lint`, `heavy make models-check` (laptop only: approved descope)
   - Core: `HandHoldTests`, `ModelDataTests`
-  - in engine: `HandViewTest`, `AssetsTest`, `ModelsTest`, `HoverTest`, `CardHoverTest`, `CardFitTest`, `PartsBoxTest`
+  - in engine: `HandViewTest`, `AssetsTest`, `ModelsTest`, `HoverTest`, `CardHoverTest`, `CardFitTest`, `PartsBoxTest`, `FullLoopTest`
   - frames: `HandViewFramesTest`, `LabelTest`
-- **Notes:** starts only when 0017 is on main; merge `origin/main` in first. Remove the tests' own `hand.view` marks on the card.
+- **Notes:** starts only when 0017 is on main; merge `origin/main` in first. Remove the tests' own `hand.view` marks on the card. From here the game's own card opens the hand view when pulled out, so tests that pull it out and carry on must put it down first (`FullLoopTest`).
 
 ### M6. Frame rate, documents, verify and PR
 
@@ -100,6 +98,8 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 
 ## Deviations from the plan
 
+- **Plan and spec amendment (R1, R7, R11, AC12, AC20): how a part is picked up.** A card pulled out of its slot that lands in the parts box opens the hand view at once; putting it down leaves it there. A click on a loose card opens it at once, with no animation, as planned. Other drags never open it. Before, no drag opened it. Decided by Kieron, 16 Dec 2026: "Need to agree how to pick up, suggest this is instant after pulling it out of the case or picking it up from the test or the desk, other than that looks good"; then, on "test": "it was meant to be tray", and, shown the rules above: "That's the parts box I meant". List it under `## Plan changes` in the PR body.
+- The card model step (plan step 3) is built in M5, after steps 4 and part of 5, so that only M5 and M6 wait for 0017. Approved with this build plan, Kieron, 16 Dec 2026. Engineer decides: no.
 - Milestones run `make lint` and the suites named above, not `make local-check` (here the whole `make check`), which runs once in M6. Why: Kieron's rule of 15 Dec 2026 (run tests deliberately, big runs once per feature), as in 0017. A break elsewhere, or coverage under its floor, shows only in M6. Engineer decides: no.
 
 ## Flaky tests
@@ -109,3 +109,4 @@ None.
 ## Session log
 
 - 16 Dec 2026: build plan drafted.
+- 16 Dec 2026: build plan approved by Kieron, with the pick-up rule amended in the spec and plan.
