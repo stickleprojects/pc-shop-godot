@@ -764,6 +764,16 @@ MEMORY_SIZE = (0.016, 0.010, 0.0025)  # along y, along z, standing off the board
 FINGERS = 18  # gold edge-connector fingers on each face, in two runs with the ISA gap between
 FINGER_REACH = 0.010  # how far up the board the fingers run from its lower edge
 STICKER_Y, STICKER_Z = -0.062, 0.076
+# The names shown while the card is held (label.close); each memory chip is named "Memory chip".
+CLOSE_LABELS = {
+    "gpu_chip": "Graphics chip",
+    "edge_fingers": "Gold contacts",
+    "card_bracket": "Bracket",
+    "video_connector": "Video connector",
+    "maker_sticker": "Maker's sticker",
+}
+# hand.view: the Godot-space turn (degrees about x, y, z) the card comes up with, a quarter turn about the upright axis.
+CARD_HAND_VIEW = [0.0, -90.0, 0.0]
 
 
 def build_vga_card() -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types.Object]]:
@@ -773,19 +783,23 @@ def build_vga_card() -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types
     a video connector (our own plain socket shape) and a flange reaching over the panel's top for the
     bracket screw. The origin is the middle of the board's lower edge, which stands in the ISA slot
     (slot.isa.1); the bracket fills the slot cover opening at the back, so it shows with the cover on.
-    Named parts, children of the card: `gpu_chip`, `edge_fingers`, `maker_sticker` and `scorch` (a burnt
-    patch on the graphics chip, which the game shows on the dead card only). Returns the card and the
+    Named parts, children of the card: `gpu_chip`, `edge_fingers`, `maker_sticker`, `video_connector`, six `memory_chip_N` and
+    `scorch` (a burnt patch, a child of `gpu_chip`, which the game shows on the dead card only). The card carries `hand.view`,
+    and its parts carry `label.close` (the names shown in the hand view). Returns the card and the
     empty `screw.bracket` (its child)."""
     b = Builder()
     length = CARD_BOARD_BACK - CARD_BOARD_FRONT
     mid = (CARD_BOARD_BACK + CARD_BOARD_FRONT) / 2
     b.box((0, mid, CARD_BOARD_HEIGHT / 2), (CARD_BOARD_THICK, length, CARD_BOARD_HEIGHT), "pcb")
     top = CARD_BOARD_THICK / 2
-    # Memory chips: black packages in two rows, each with a pin-1 dot of silkscreen white.
+    # Memory chips: black packages in two rows, each with a pin-1 dot of silkscreen white, each its own mesh (named in the hand view).
+    memory_chips = []
     for y in MEMORY_YS:
         for z in MEMORY_ZS:
-            b.box((top + MEMORY_SIZE[2] / 2, y, z), (MEMORY_SIZE[2], MEMORY_SIZE[0], MEMORY_SIZE[1]), "chip", ("-x",))
-            b.box((top + MEMORY_SIZE[2] + 0.0001, y - 0.006, z + 0.003), (0.0002, 0.0014, 0.0014), "silk", ("-x",))
+            m = Builder()
+            m.box((top + MEMORY_SIZE[2] / 2, y, z), (MEMORY_SIZE[2], MEMORY_SIZE[0], MEMORY_SIZE[1]), "chip", ("-x",))
+            m.box((top + MEMORY_SIZE[2] + 0.0001, y - 0.006, z + 0.003), (0.0002, 0.0014, 0.0014), "silk", ("-x",))
+            memory_chips.append(m.finish(f"memory_chip_{len(memory_chips) + 1}"))
     # The crystal can: a small steel box with a dark top, and four capacitors standing on the board.
     b.box((top + 0.002, 0.074, 0.070), (0.004, 0.011, 0.005), "steel", ("-x",))
     for y, z in ((-0.075, 0.020), (-0.060, 0.020), (0.020, 0.012), (0.040, 0.012)):
@@ -813,15 +827,17 @@ def build_vga_card() -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types
         (CARD_BRACKET_WIDTH, CARD_BRACKET_THICK, CARD_BRACKET_Z1 - CARD_BRACKET_Z0),
         "steel",
     )
-    # The video connector: a dark shell on the bracket's outer face, with a lighter hood round it.
-    br.box((bx, CARD_BRACKET_FACE + 0.004, 0.030), (0.028, 0.008, 0.013), "steel_dark", ("-y",))
-    br.box((bx, CARD_BRACKET_FACE + 0.0085, 0.030), (0.022, 0.001, 0.008), "case_dark", ("-y",))
+    # The video connector, its own mesh: a dark shell on the bracket's outer face, with a lighter hood round it.
+    vc = Builder()
+    vc.box((bx, CARD_BRACKET_FACE + 0.004, 0.030), (0.028, 0.008, 0.013), "steel_dark", ("-y",))
+    vc.box((bx, CARD_BRACKET_FACE + 0.0085, 0.030), (0.022, 0.001, 0.008), "case_dark", ("-y",))
     card = b.finish("vga_card", "VGA card")
 
-    parts = [br.finish("card_bracket")]
+    parts = [br.finish("card_bracket"), vc.finish("video_connector"), *memory_chips]
     g = Builder()
     g.box((top + GPU_THICK / 2, GPU_Y, GPU_Z), (GPU_THICK, GPU_SIZE, GPU_SIZE), "chip", ("-x",))
-    parts.append(g.finish("gpu_chip"))
+    gpu_chip = g.finish("gpu_chip")
+    parts.append(gpu_chip)
     f = Builder()
     pitch = 0.0042
     for run_start in (-0.080, 0.002):
@@ -838,9 +854,19 @@ def build_vga_card() -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types
     chip_top = top + GPU_THICK
     sc.box((chip_top + 0.0002, GPU_Y + 0.004, GPU_Z + 0.003), (0.0004, 0.018, 0.016), "scorch_ring", ("-x",))
     sc.box((chip_top + 0.0005, GPU_Y + 0.004, GPU_Z + 0.003), (0.0004, 0.011, 0.009), "scorch", ("-x",))
-    parts.append(sc.finish("scorch"))
+    scorch = sc.finish("scorch")
     for part in parts:
         part.parent = card
+    scorch.parent = gpu_chip
+    parts.append(scorch)
+    # What the hand view names (label.close, never "burnt" or "dead"; the scorch patch is named by the graphics chip it is on),
+    # and the card's own mark: it is viewable, and comes up with its chip side (+x here) facing the player.
+    for part in parts:
+        if part.name in CLOSE_LABELS:
+            part["label.close"] = CLOSE_LABELS[part.name]
+        elif part.name.startswith("memory_chip_"):
+            part["label.close"] = "Memory chip"
+    card["hand.view"] = CARD_HAND_VIEW
     screw = add_empty("screw.bracket", (bx, CARD_BRACKET_FACE, CARD_SCREW_Z), card)
     return card, screw, parts
 
