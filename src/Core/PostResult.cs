@@ -11,6 +11,7 @@ public enum BeepKind
 }
 
 /// <summary>What POST made of the machine.</summary>
-/// <param name="Boots">True when the machine goes on to show the POST screen.</param>
+/// <param name="Boots">True when the power-on checks pass and the machine goes on to show the POST screen.</param>
+/// <param name="ShowsPicture">True when the monitor gets a picture. Today every fault that stops the picture also stops the boot, so the two agree.</param>
 /// <param name="Beep">The code sounded: <see cref="BeepKind.GoodBoot"/> when it boots, else the fault's.</param>
-public sealed record PostResult(bool Boots, BeepKind Beep);
+public sealed record PostResult(bool Boots, bool ShowsPicture, BeepKind Beep);
