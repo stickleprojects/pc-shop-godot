@@ -101,6 +101,25 @@ public class InsidePartsTest
         AssertThat(cage.GetCenter().X).OverrideFailureMessage("the cage is not on the bay's x").IsEqualApprox(cover.GetCenter().X, WidthTolerance);
     }
 
+    // The fan sits on the power supply's right side face: wholly within the supply's height, and its centre level with the supply's centre
+    // (a loop variable once leaked into the fan's height and hung it below the case's floor).
+    [TestCase]
+    public async Task The_fan_is_level_with_the_power_supply_and_inside_its_height()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var psu = Nodes.Find<MeshInstance3D>(runner, "power_supply");
+        var fan = Nodes.Find<MeshInstance3D>(runner, "power_supply_fan");
+        var supply = psu.GlobalTransform * psu.GetAabb();
+        var blades = fan.GlobalTransform * fan.GetAabb();
+        AssertThat(blades.Position.Y).OverrideFailureMessage($"the fan reaches {blades.Position.Y}, below the supply's bottom {supply.Position.Y}").IsGreaterEqual(supply.Position.Y - HeightTolerance);
+        AssertThat(blades.End.Y).OverrideFailureMessage($"the fan reaches {blades.End.Y}, above the supply's top {supply.End.Y}").IsLessEqual(supply.End.Y + HeightTolerance);
+        AssertThat(blades.GetCenter().Y).OverrideFailureMessage("the fan is not level with the supply's centre").IsEqualApprox(supply.GetCenter().Y, HeightTolerance);
+    }
+
+    // Chosen, not derived: how far, in metres, the fan may differ in height from the supply (the models are built to the millimetre).
+    private const float HeightTolerance = 0.002f;
+
     // Chosen, not derived: how far, in metres, the cage may differ from the bay (the models are built to the millimetre).
     private const float WidthTolerance = 0.002f;
 

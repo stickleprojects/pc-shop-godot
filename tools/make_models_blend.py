@@ -957,8 +957,8 @@ def build_inside() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object
     p.box(PSU_CENTRE, PSU_SIZE, "steel", ("-z", "+y"))
     # The C14 inlet on its back, through the panel's hole: the shroud (open at its outer end) and three male pins inside it.
     p.prism_y(inlet_outline(0.0), PANEL_IN, PANEL_OUT + SHROUD_OUT, "steel_dark", inner=inlet_outline(-INLET_WALL))
-    for px, pz in PIN_POSITIONS:
-        p.box((INLET_X + px, PANEL_IN + PIN_SIZE[1] / 2, PSU_CENTRE[2] + pz), PIN_SIZE, "gold", ("-y",))
+    for pin_x, pin_z in PIN_POSITIONS:
+        p.box((INLET_X + pin_x, PANEL_IN + PIN_SIZE[1] / 2, PSU_CENTRE[2] + pin_z), PIN_SIZE, "gold", ("-y",))
     psu = p.finish("power_supply", "Power supply")
     f = Builder()
     fx = PSU_SIDE_X + 0.0015
