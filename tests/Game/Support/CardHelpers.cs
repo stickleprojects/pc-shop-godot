@@ -187,6 +187,29 @@ internal static class CardHelpers
         await DragCard(runner, from, BoxPoint(runner));
     }
 
+    /// <summary>
+    /// Drags the card in the slot into the parts box as <see cref="DragSlotCardToBox"/> does, which opens the close view on it, and puts it down at once with Esc, so that a test that
+    /// is not about the close view carries on with the bench as it was. The close view is shown to have opened, as the game's rule says.
+    /// </summary>
+    public static async Task DragSlotCardToBoxAndPutDown(ISceneRunner runner)
+    {
+        await DragSlotCardToBox(runner);
+        await PutDownHeldPart(runner);
+    }
+
+    /// <summary>Puts down the part held in the close view with Esc, and fails if none is held.</summary>
+    public static async Task PutDownHeldPart(ISceneRunner runner)
+    {
+        if (!HandViewOf(runner).IsOpen)
+        {
+            throw new InvalidOperationException("no part is held in the close view");
+        }
+
+        runner.SimulateKeyPress(Key.Escape);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
     /// <summary>With the whole bench in view, drags part number <paramref name="index"/> out of the parts box to <paramref name="to"/> and lets it go there.</summary>
     public static async Task DragBoxCardTo(ISceneRunner runner, int index, Vector2 to)
     {

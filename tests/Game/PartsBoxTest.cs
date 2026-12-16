@@ -33,7 +33,7 @@ public class PartsBoxTest
     {
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);
-        await DragSlotCardToBox(runner);
+        await DragSlotCardToBoxAndPutDown(runner);
     }
 
     private static Aabb CardBox(Node3D card) => MeshBox(card);
@@ -182,7 +182,7 @@ public class PartsBoxTest
         var bench = BenchOf(runner);
         await DeadCardIntoBox(runner);
         await FitBoughtCard(runner);
-        await DragSlotCardToBox(runner);
+        await DragSlotCardToBoxAndPutDown(runner);
         AssertThat(bench.Shop.Box.Count).IsEqual(RemovedCards);
         var cards = bench.BoxView.Cards;
         foreach (var card in cards)
@@ -236,6 +236,7 @@ public class PartsBoxTest
         await UndoBracketScrew(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BenchPoints.EmptyBench);
+        await PutDownHeldPart(runner);
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         AssertThat(bench.Shop.RestPlace.Card).IsNull();
         await Click(runner, HudOf(runner).Stock.Take);
