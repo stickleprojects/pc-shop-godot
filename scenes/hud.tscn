@@ -43,7 +43,17 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = SubResource("Theme_1")
 
-[node name="Toolbar" type="PanelContainer" parent="Root"]
+[node name="Panels" type="Control" parent="Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Toolbar" type="PanelContainer" parent="Root/Panels"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 4.0
@@ -53,10 +63,10 @@ offset_bottom = 4.0
 theme_override_styles/panel = SubResource("Panel_1")
 script = ExtResource("2")
 
-[node name="Buttons" type="HBoxContainer" parent="Root/Toolbar"]
+[node name="Buttons" type="HBoxContainer" parent="Root/Panels/Toolbar"]
 layout_mode = 2
 
-[node name="HandButton" type="Button" parent="Root/Toolbar/Buttons"]
+[node name="HandButton" type="Button" parent="Root/Panels/Toolbar/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -66,14 +76,14 @@ button_pressed = true
 text = "Hand"
 icon = ExtResource("12")
 
-[node name="ScrewdriverButton" type="Button" parent="Root/Toolbar/Buttons"]
+[node name="ScrewdriverButton" type="Button" parent="Root/Panels/Toolbar/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true
 text = "Screwdriver"
 
-[node name="Tray" type="PanelContainer" parent="Root"]
+[node name="Tray" type="PanelContainer" parent="Root/Panels"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
@@ -91,7 +101,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("Panel_1")
 script = ExtResource("4")
 
-[node name="TrayText" type="Label" parent="Root/Tray"]
+[node name="TrayText" type="Label" parent="Root/Panels/Tray"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -130,7 +140,7 @@ layout_mode = 2
 mouse_filter = 2
 text = "0 fps 0.0 ms"
 
-[node name="Ticket" type="PanelContainer" parent="Root"]
+[node name="Ticket" type="PanelContainer" parent="Root/Panels"]
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 4.0
@@ -141,50 +151,50 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("Panel_1")
 script = ExtResource("6")
 
-[node name="Lines" type="VBoxContainer" parent="Root/Ticket"]
+[node name="Lines" type="VBoxContainer" parent="Root/Panels/Ticket"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="CustomerText" type="Label" parent="Root/Ticket/Lines"]
+[node name="CustomerText" type="Label" parent="Root/Panels/Ticket/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="MachineText" type="Label" parent="Root/Ticket/Lines"]
+[node name="MachineText" type="Label" parent="Root/Panels/Ticket/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="ComplaintText" type="Label" parent="Root/Ticket/Lines"]
+[node name="ComplaintText" type="Label" parent="Root/Panels/Ticket/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="PayText" type="Label" parent="Root/Ticket/Lines"]
+[node name="PayText" type="Label" parent="Root/Panels/Ticket/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="StateText" type="Label" parent="Root/Ticket/Lines"]
+[node name="StateText" type="Label" parent="Root/Panels/Ticket/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="AcceptButton" type="Button" parent="Root/Ticket/Lines"]
+[node name="AcceptButton" type="Button" parent="Root/Panels/Ticket/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Accept"
 
-[node name="HandBackButton" type="Button" parent="Root/Ticket/Lines"]
+[node name="HandBackButton" type="Button" parent="Root/Panels/Ticket/Lines"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 focus_mode = 0
 text = "Hand back"
 
-[node name="Money" type="PanelContainer" parent="Root"]
+[node name="Money" type="PanelContainer" parent="Root/Panels"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 5
@@ -196,13 +206,13 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("Panel_1")
 script = ExtResource("7")
 
-[node name="MoneyText" type="Label" parent="Root/Money"]
+[node name="MoneyText" type="Label" parent="Root/Panels/Money"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 text = "£0"
 
-[node name="Stock" type="PanelContainer" parent="Root"]
+[node name="Stock" type="PanelContainer" parent="Root/Panels"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 2
@@ -216,22 +226,22 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("Panel_1")
 script = ExtResource("8")
 
-[node name="Row" type="HBoxContainer" parent="Root/Stock"]
+[node name="Row" type="HBoxContainer" parent="Root/Panels/Stock"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="StockText" type="Label" parent="Root/Stock/Row"]
+[node name="StockText" type="Label" parent="Root/Panels/Stock/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="TakeButton" type="Button" parent="Root/Stock/Row"]
+[node name="TakeButton" type="Button" parent="Root/Panels/Stock/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Take"
 
-[node name="Bin" type="PanelContainer" parent="Root"]
+[node name="Bin" type="PanelContainer" parent="Root/Panels"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
@@ -250,7 +260,7 @@ custom_minimum_size = Vector2(72, 40)
 theme_override_styles/panel = SubResource("Panel_1")
 script = ExtResource("9")
 
-[node name="BinText" type="Label" parent="Root/Bin"]
+[node name="BinText" type="Label" parent="Root/Panels/Bin"]
 layout_mode = 2
 mouse_filter = 2
 text = "Bin"

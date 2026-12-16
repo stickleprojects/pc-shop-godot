@@ -12,6 +12,16 @@ public partial class Hud : CanvasLayer
     private Control? _panel;
     private Label? _text;
 
+    /// <summary>The parent of the panels that are put away while a part is held: the tool bar, the ticket, the money, the stock, the bin and the tray.</summary>
+    public Control Panels => GetNode<Control>("%Panels");
+
+    /// <summary>True while those panels are shown; each keeps its own shown or hidden state under the parent.</summary>
+    public bool PanelsShown
+    {
+        get => Panels.Visible;
+        set => Panels.Visible = value;
+    }
+
     /// <summary>The tool bar.</summary>
     public Toolbar Toolbar => GetNode<Toolbar>("%Toolbar");
 
