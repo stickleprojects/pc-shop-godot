@@ -33,7 +33,7 @@ public class JobTests
 
     private static Machine BootedWithWorkingCard()
     {
-        var machine = new Machine(Card.WorkingVga, startUpSeconds: StartUp);
+        var machine = TestMachines.Of(Card.WorkingVga, startUpSeconds: StartUp);
         machine.PowerOn();
         machine.Advance(StartUp);
         return machine;
@@ -42,7 +42,7 @@ public class JobTests
     // The card swapped for the working one, with the cover off, the power off and the machine not yet switched on.
     private static Machine FixedNotBooted()
     {
-        var machine = new Machine(Card.DeadVga, startUpSeconds: StartUp);
+        var machine = TestMachines.Of(Card.DeadVga, startUpSeconds: StartUp);
         machine.TryUnscrew(CoverOff);
         machine.TryPull(CoverOff, out _);
         machine.TryFit(Card.WorkingVga, CoverOff);
@@ -167,7 +167,7 @@ public class JobTests
     [Fact]
     public void The_dead_card_screwed_in_is_secure_but_meets_neither_the_picture_nor_the_boot()
     {
-        var machine = new Machine(Card.DeadVga, startUpSeconds: StartUp);
+        var machine = TestMachines.Of(Card.DeadVga, startUpSeconds: StartUp);
         machine.PowerOn();
         machine.Advance(StartUp);
         var wallet = new Wallet(Start);
@@ -211,16 +211,19 @@ public class JobTests
 
     // Kieron, 16 Dec 2026: the card's screw was forgotten in a playtest, and nothing pointed at it.
     [Fact]
-    public void A_working_card_seated_but_not_screwed_in_is_not_secure_and_the_machine_still_does_not_work()
+    public void A_working_card_seated_but_not_screwed_in_boots_but_is_not_secure_so_it_counts_as_left_undone()
     {
-        var machine = new Machine(Card.WorkingVga, startUpSeconds: StartUp);
+        var machine = TestMachines.Of(Card.WorkingVga, startUpSeconds: StartUp);
         machine.TryUnscrew(CoverOff);
         machine.PowerOn();
         machine.Advance(StartUp);
         var job = Accepted();
-        var result = job.TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
-        Assert.Equal(HandBackProblem.NotWorking, result.Problem);
+        var wallet = new Wallet(Start);
+        var result = job.TryHandBack(FactsOf(machine, Closed), wallet);
+        Assert.Equal(HandBackResult.NotDone(HandBackProblem.LeftUndone), result);
+        Assert.Equal(Start, wallet.Money);
         Assert.Equal(CriterionMark.NotMet, job.Marks[CardAt]);
+        Assert.Equal(Enumerable.Range(0, Shipped.Count).Select(at => at != CardAt), job.MetAtLastCheck);
         machine.TryScrew(CoverOff);
         job.TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
         Assert.Equal(CriterionMark.Met, job.Marks[CardAt]);
@@ -242,7 +245,7 @@ public class JobTests
     [Theory]
     [InlineData(PictureAt, HandBackProblem.NotWorking)]
     [InlineData(BootAt, HandBackProblem.NotWorking)]
-    [InlineData(CardAt, HandBackProblem.NotWorking)]
+    [InlineData(CardAt, HandBackProblem.LeftUndone)]
     [InlineData(CoverAt, HandBackProblem.LeftUndone)]
     [InlineData(ScrewsAt, HandBackProblem.LeftUndone)]
     public void Each_criterion_failing_alone_gives_its_own_kind_of_problem(int failing, HandBackProblem expected)
@@ -338,12 +341,12 @@ public class JobTests
     }
 
     [Fact]
-    public void A_working_card_unscrewed_after_the_boot_is_refused()
+    public void A_working_card_tested_and_then_unscrewed_is_refused_as_left_undone()
     {
         var machine = BootedWithWorkingCard();
         machine.PowerOff();
         machine.TryUnscrew(CoverOff);
-        Assert.Equal(HandBackProblem.NotWorking, Accepted().TryHandBack(FactsOf(machine, Closed), new Wallet(Start)).Problem);
+        Assert.Equal(HandBackProblem.LeftUndone, Accepted().TryHandBack(FactsOf(machine, Closed), new Wallet(Start)).Problem);
     }
 
     [Fact]

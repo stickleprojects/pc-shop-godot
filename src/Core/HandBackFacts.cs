@@ -3,8 +3,8 @@ using System;
 namespace PcShop.Core;
 
 /// <summary>What a hand back looks at, taken at the moment of the press: nothing from an earlier press is kept in it.</summary>
-/// <param name="PictureSeen">The monitor has shown a picture since the card or its screw last changed.</param>
-/// <param name="ChecksPassed">The power-on checks have passed since the card or its screw last changed.</param>
+/// <param name="PictureSeen">The monitor has shown a picture since a card was last pulled or fitted.</param>
+/// <param name="ChecksPassed">The power-on checks have passed since a card was last pulled or fitted.</param>
 /// <param name="CardSecure">A card is in the slot and screwed in.</param>
 /// <param name="CoverClosed">The cover is back on.</param>
 /// <param name="ScrewsIn">How many cover screws are in.</param>

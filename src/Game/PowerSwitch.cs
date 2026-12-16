@@ -79,7 +79,11 @@ public partial class PowerSwitch : Node
 
     private void ShowChecks(PostResult result)
     {
-        _sound!.PlayBeep(result.Beep);
+        if (result.Beep is { } beep)
+        {
+            _sound!.PlayBeep(beep);
+        }
+
         if (result.Boots)
         {
             _monitor!.Boot();

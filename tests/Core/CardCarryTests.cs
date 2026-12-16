@@ -77,7 +77,7 @@ public class CardCarryTests
         Assert.Equal(SlotState.Seated, shop.Machine.Slot.State);
         shop.Machine.PowerOn();
         shop.Machine.Advance(shop.Machine.StartUpSeconds);
-        Assert.False(shop.Machine.BootedSinceChange);
+        Assert.True(shop.Machine.BootedSinceChange);
     }
 
     [Fact]

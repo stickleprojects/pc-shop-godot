@@ -11,6 +11,9 @@ namespace PcShop.Core;
 /// </summary>
 public sealed class Shop
 {
+    // The size of the disk in the shipped start-up text ("Fixed disk 0 ... 40 MB"); M2 reads it from the data's drive list instead.
+    private const int InterimDiskMegabytes = 40;
+
     private readonly Dictionary<HandBackProblem, ReplyPicker> _replies;
 
     private Shop(ShopData data)
@@ -22,7 +25,8 @@ public sealed class Shop
         Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
         Job = new Job(data.Pay, data.Criteria);
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
-        Machine = new Machine(Card.DeadVga, startUpSeconds: data.Machine.StartUpSeconds);
+        // Interim until the data names the power supply, drives and card (M2): the fan is the data's, the disk is the one the start-up text names.
+        Machine = new Machine(new PowerSupply(data.Machine.FanId), Card.DeadVga, [new HardDisk(InterimDiskMegabytes)], data.Machine.StartUpSeconds);
     }
 
     /// <summary>What the shop was built from.</summary>
