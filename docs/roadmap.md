@@ -52,6 +52,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - The power state can be seen and heard: a power LED on the case, a fan that whirrs while the power is on, and a monitor light that is amber without a picture and green with one ([adjustment 0009](roadmap/adjustments/0009-power-state-visible.md)).
 - The window opens at a size that fits the screen and the picture fills it at any size down to 640×480. The game starts zoomed out with the whole, lettered parts box in view, and zooms in when the machine lands on the bench ([adjustment 0010](roadmap/adjustments/0010-start-view-and-window.md)).
 - After switching on, the fan runs for a configurable start-up delay before the power-on checks start. The fan model sets its own volume, and the case model sets how much quieter the fan is with the cover on ([adjustment 0011](roadmap/adjustments/0011-post-delay-and-fan-volume.md)).
+- Each job lists its success criteria in the data. The ticket shows them and hand back checks them all; the first job also needs the cover back on and its screws in ([adjustment 0012](roadmap/adjustments/0012-job-success-criteria.md)).
 - Process tooling: Claude's GitHub App can't change or run a GitHub Actions workflow ([adjustment 0008](roadmap/adjustments/0008-workflow-permission-hook.md)).
 
 **Exit criteria**
@@ -71,6 +72,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0011-workflow-permission-hook](../changes/0011-workflow-permission-hook/) | Agents can't change or run a workflow | ✅ done |
 | [0014-start-view-and-window](../changes/0014-start-view-and-window/) | Fit the window to the screen, and start zoomed out on the labelled parts box | ✅ done |
 | [0015-post-delay-and-fan-volume](../changes/0015-post-delay-and-fan-volume/) | A start-up delay before the power-on checks, and a fan that is louder with the cover off | ✅ done |
+| [0016-job-success-criteria](../changes/0016-job-success-criteria/) | Each job lists what counts as done, and hand back checks the list | planned |
 
 ## M3: Inside the machine · `draft`
 
