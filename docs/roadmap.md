@@ -53,6 +53,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - The window opens at a size that fits the screen and the picture fills it at any size down to 640×480. The game starts zoomed out with the whole, lettered parts box in view, and zooms in when the machine lands on the bench ([adjustment 0010](roadmap/adjustments/0010-start-view-and-window.md)).
 - After switching on, the fan runs for a configurable start-up delay before the power-on checks start. The fan model sets its own volume, and the case model sets how much quieter the fan is with the cover on ([adjustment 0011](roadmap/adjustments/0011-post-delay-and-fan-volume.md)).
 - Each job lists its success criteria in the data. The ticket shows them and hand back checks them all; the first job also needs the card secure, the cover back on and its screws in ([adjustment 0012](roadmap/adjustments/0012-job-success-criteria.md)).
+- What the player hears and reads matches the machine: a power supply with its fan and a hard disk to look at inside the case, and blank covers on the empty drive bays. The power-on checks run in order, and a card that isn't screwed in boots ([adjustment 0013](roadmap/adjustments/0013-visible-psu-and-drive.md)).
 - Process tooling: Claude's GitHub App can't change or run a GitHub Actions workflow ([adjustment 0008](roadmap/adjustments/0008-workflow-permission-hook.md)).
 
 **Exit criteria**
@@ -73,6 +74,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0014-start-view-and-window](../changes/0014-start-view-and-window/) | Fit the window to the screen, and start zoomed out on the labelled parts box | ✅ done |
 | [0015-post-delay-and-fan-volume](../changes/0015-post-delay-and-fan-volume/) | A start-up delay before the power-on checks, and a fan that is louder with the cover off | ✅ done |
 | [0016-job-success-criteria](../changes/0016-job-success-criteria/) | Each job lists what counts as done, and hand back checks the list | ✅ done |
+| [0017-visible-psu-and-drive](../changes/0017-visible-psu-and-drive/) | A power supply and a hard disk you can see inside the case, and power-on checks in order | planned |
 
 ## M3: Inside the machine · `draft`
 
