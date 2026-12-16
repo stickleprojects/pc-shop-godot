@@ -55,7 +55,7 @@ The blur reads only what is behind it, so it can't touch the part. The part's ou
 | `hand.view` | three numbers (degrees) | Its presence marks the part viewable; its value is how the part is turned when it comes up. Only on `vga_card` |
 | `label.close` | non-empty text | A name shown only in the hand view, so hovering on the bench still says "VGA card" for the whole card |
 
-**The card model:** `label.close` goes on the graphics chip, memory chips, gold contacts, bracket, video connector and maker's sticker. The memory chips and the connector become meshes of their own. `scorch` becomes a child of `gpu_chip`, so the burnt patch is named "Graphics chip". The shapes don't change.
+**The card model:** `label.close` goes on the graphics chip, memory chips, gold contacts, bracket, video connector and maker's sticker. The memory chips and the connector become meshes of their own. `scorch` becomes a child of `gpu_chip`, so the burnt patch is named "Graphics chip". The shapes don't change, except the burnt patch (Kieron, 16 Dec 2026, "yes, build the one with cracks and soot"): `scorch` is a ragged, off-centre ring with a darker ring and a black crater and dark cracks across the chip, and its child `scorch_soot` is soot in three flat steps on the board round the chip; the soot has no name of its own, so it too is named by the graphics chip.
 
 **Build or adopt:** Godot's camera blur (depth of field) isn't available in the Compatibility renderer, so the blur is a small shader of ours. Turning the part uses Godot's `Basis`.
 
