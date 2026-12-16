@@ -57,7 +57,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 
 ### M4. Turning and nearness
 
-- **Status:** in progress
+- **Status:** done (e27fd29, 16 Dec 2026, in engine: HandViewTest and CameraTest = 33 tests passed (10 new in HandViewTest); Core: HandHoldTests 30 passed; frames: HandViewFramesTest and OutlinesTest 6 passed; `make lint` clean; coverage: not run, as the Done when says)
 - **Goal:** drags, `Q` and `E` turn the held part to show every side; the wheel, `+`/`-` and right-drag bring it nearer or further.
 - **Plan steps:** 5 (turning and nearness)
 - **Acceptance criteria:** AC5, AC7 (partial: the burnt patch frame comes in M5), AC17
@@ -66,7 +66,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
   - `make lint`
   - in engine: `HandViewTest`, `CameraTest`
   - frames: `HandViewFramesTest`, `OutlinesTest`
-- **Notes:**
+- **Notes:** Built: `HandView` passes input to `HandHold` and shows the result (`Apply`: the pivot's basis and the camera's distance): left-drag turns (from the part or the background; a press that wandered never puts it down), `Q`/`E` roll while held down (tracked from key events, rolled in `_Process`), wheel and `+`/`-` step the zoom, right-drag zooms. `HandHold` now has `Limits.Start` (the fit distance, where the part comes up, the one place to change it) and `Limits.Furthest` (1.5 times beyond it): see the settled AC2 deviation. Tests: GdUnit's `SimulateKeyPressed` presses and lets go at once, so the roll test pushes held key events into the viewport itself (`HoldKey`). Frames saved in `reports/frames/`: `hand_view_chip_side.png`, `hand_view_contact_edge.png`, `hand_view_bracket.png`, `hand_view_back.png`, `hand_view_nearest.png`. At the nearest the card is cut by the frame's edges (not by the camera's near plane), as it is larger than the picture. For M5: names on the held part, the card's own `hand.view` and the burnt patch frame.
 
 ### M5. The card model and its names
 
@@ -114,3 +114,4 @@ None.
 - 16 Dec 2026: M1 done (a79a17a, c973142, 5322e18): the card over the blurred bench, with outlines, in the palette.
 - 16 Dec 2026: M2 done (4c14000, 1000028, 943fb39, f561964, 80759e5): the pick-up rule, `HandHold`, the wandered-press question, `Refusal.MustComeOutFirst` and the two model keys, in Core.
 - 16 Dec 2026: M3 built (picking up and putting down); see its Notes and Deviations.
+- 16 Dec 2026: M4 done: turning, rolling and nearness; the AC2 deviation settled by Kieron.
