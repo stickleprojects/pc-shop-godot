@@ -94,7 +94,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
 - [ ] Each of them can be taken out, turned on X, Y and Z in the hand view, and refitted, by hand. Whatever holds a part in place has to come off first, and a refusal shows its reason.
 - [ ] Cables plug in only one way round, except P8/P9 and the floppy cable. Plugged in wrongly, those give a symptom, and putting them right clears it.
-- [ ] Screws can be loose, tight or stripped, and the player can tell which. A heat sink can be unclipped and clipped back on.
+- [ ] Screws can be loose, tight or already stripped when the machine arrives, and the player can tell which. A heat sink can be unclipped and clipped back on.
 - [ ] The flat and Phillips screwdrivers and the IC puller each have a use in the machine, and the wrong tool is refused with a reason.
 - [ ] A job that needs one of the new parts can be played from accepting the ticket to being paid, and the first job still can.
 - [ ] Runs at 60 fps or better on a desktop GPU with the cover off and every part in, and with a part in the hand view.

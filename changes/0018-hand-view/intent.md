@@ -41,8 +41,8 @@ The rest of M3 (Inside the machine) depends on this. Fixings, connectors and chi
 
 ## Open questions
 
-Each has a suggested answer, for Kieron to confirm or change.
+None. Kieron settled these on 16 Dec 2026:
 
-1. **How does the player turn the part on three axes with a mouse?** Suggested: left-drag turns it left, right, up and down; `Q` and `E` roll it. The wheel, `+`/`-` and right-drag bring it nearer or further, as they zoom the bench now.
-2. **How is it put down?** Suggested: a click on the blurred background, or Esc, which then doesn't open the menu.
-3. **Can a card still in its slot be picked up this way?** Suggested: no. A click on it shows a message that it has to come out first.
+- **Turning the part:** left-drag turns it left, right, up and down; `Q` and `E` roll it. The wheel, `+`/`-` and right-drag bring it nearer or further, as they zoom the bench now.
+- **Putting it down:** a click on the blurred background, or Esc, which then doesn't open the menu.
+- **A card still in its slot** can't be picked up for a close look. A click on it shows a message that it has to come out first.
