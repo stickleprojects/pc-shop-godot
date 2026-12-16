@@ -87,12 +87,12 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 
 ### M6. Frame rate, documents, verify and PR
 
-- **Status:** todo
+- **Status:** done (5719de3, 17 Dec 2026, `make check` exit 0: 876 Core, 77 analyzer, 329 in-engine and 62 frame tests; coverage: Core 99.78% lines and 97.96% branches, analyzer 98.92% and 93.02%)
 - **Goal:** `make fps` also measures a held card and meets 60 fps; the README describes the hand view; the change is marked done and the whole check is green.
 - **Plan steps:** 6, 7
 - **Acceptance criteria:** AC19, AC20, AC21
 - **Demo:** the frame-rate figures with a card held
-- **Notes (verification):** `make check` first failed on three rule breaks and one light count; they were fixed in aec3277 and 1092442. The verifier's first round then found gaps, filled in tests: AC3 for a card from the parts box (centred, larger than in the start view, original out of view, panels hidden: one shared check with the bench test); AC9/R5 (the shop's money, cards, box, slot and machine equal before and after a hold, in Core `HandHoldTests` and in engine); AC11/R6 (clicks where a hidden panel's Take button is, and a drag where the cover is, change nothing while a card is held, and do act when nothing is held); AC12/R7 (six drags that must not open the hand view, one parameterised test).
+- **Notes (verification):** `make check` first failed on three rule breaks and one light count; they were fixed in aec3277 and 1092442. The verifier's first round then found gaps, filled in tests: AC3 for a card from the parts box (centred, larger than in the start view, original out of view, panels hidden: one shared check with the bench test); AC9/R5 (the shop's money, cards, box, slot and machine equal before and after a hold, in Core `HandHoldTests` and in engine); AC11/R6 (clicks where a hidden panel's Take button is, and a drag where the cover is, change nothing while a card is held, and do act when nothing is held); AC12/R7 (six drags that must not open the hand view, one parameterised test). Its second round passed every criterion. The test for the hidden Take button then turned out to click beside the button, whose place it read before the panels were laid out; it is corrected (5719de3), and the check above ran after that.
 - **Done when:**
   - Core: `FpsScriptTests`; in engine: `FpsBenchTest`, `FullLoopTest`
   - `make fps`, after asking Kieron (it opens a game window)
@@ -127,3 +127,4 @@ None.
 - 16 Dec 2026: M4 done: turning, rolling and nearness; the AC2 deviation settled by Kieron.
 - 16 Dec 2026: M5 part 1 built: the card in `make_models_blend.py` and the names on the held part; part 2 waits for 0017.
 - 16 Dec 2026: M5 part 2 done (77749ff to fd7cfc4): 0017 merged, the card's model regenerated, names, AC6, AC7 and AC18 tested, the loop test puts the card down once.
+- 17 Dec 2026: M6 done (5719de3): the verifier passed every criterion, the full check is green, and the PR is opened.
