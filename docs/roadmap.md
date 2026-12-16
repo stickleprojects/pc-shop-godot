@@ -104,7 +104,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | Change | Summary | Status |
 |---|---|---|
 | [0018-hand-view](../changes/0018-hand-view/) | Pick up a part, turn it any way round and look at it closely | planned |
-| [0019-part-folders](../changes/0019-part-folders/) | A folder for each part, with the Python for its model and its facts | planned |
+| [0019-part-folders](../changes/0019-part-folders/) | A folder for each part, with the Python for its model, its facts and the slots it has | planned |
 
 ## M4: Power and diagnosis · `draft`
 
