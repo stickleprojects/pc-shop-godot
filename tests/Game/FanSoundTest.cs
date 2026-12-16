@@ -154,6 +154,13 @@ public class FanSoundTest
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
+    // The whirr is under way: its playback position moves on from where it is (to a higher one, or round the loop to a lower one).
+    private static async Task WhirrMovesOn(ISceneRunner runner, SoundPlayer sound)
+    {
+        var position = sound.Fan.GetPlaybackPosition();
+        await Wait.Until(runner, () => sound.Fan.GetPlaybackPosition() != position, TestTimings.Slack, "the whirr's playback position to move on");
+    }
+
     [TestCase]
     public async Task The_fan_level_follows_the_cover_the_moment_it_moves_and_the_whirr_is_never_restarted()
     {
@@ -181,12 +188,14 @@ public class FanSoundTest
         AssertThat(cover.State.IsOff).IsFalse();
         AssertThat(sound.Fan.VolumeDb).OverrideFailureMessage("cover part way").IsEqualApprox(open, Tolerances.Computed);
         AssertThat(PlaybackOf(sound)).OverrideFailureMessage("restarted by the first slide").IsEqual(playback);
+        await WhirrMovesOn(runner, sound);
 
         // all the way off, and to the background
         await DragCoverOff(runner);
         AssertThat(cover.State.IsOff).IsTrue();
         AssertThat(sound.Fan.VolumeDb).OverrideFailureMessage("cover off").IsEqualApprox(open, Tolerances.Computed);
         AssertThat(PlaybackOf(sound)).OverrideFailureMessage("restarted by taking the cover off").IsEqual(playback);
+        await WhirrMovesOn(runner, sound);
 
         // back beside the case and still not closed: loud; dragged on until it closes: quiet again
         await FetchCoverBack(runner);
@@ -199,6 +208,7 @@ public class FanSoundTest
         AssertThat(sound.Fan.VolumeDb).OverrideFailureMessage("cover on again").IsEqualApprox(closed, Tolerances.Computed);
         AssertThat(sound.Fan.Playing).IsTrue();
         AssertThat(PlaybackOf(sound)).OverrideFailureMessage("restarted by putting the cover back").IsEqual(playback);
+        await WhirrMovesOn(runner, sound);
     }
 
     [TestCase]
