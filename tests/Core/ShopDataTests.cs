@@ -90,6 +90,31 @@ public class ShopDataTests
     }
 
     [Fact]
+    public void A_shop_opened_from_data_with_another_delay_has_a_machine_that_checks_after_that_delay()
+    {
+        const double DelayInFile = 2.5; // valid_alt.json's machine.startUpSeconds
+        const double JustUnder = 2.4;
+        var machine = Shop.Open(ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value).Machine;
+        var checks = 0;
+        machine.Checked += _ => checks++;
+        machine.PowerOn();
+        machine.Advance(JustUnder);
+        Assert.Equal(0, checks);
+        machine.Advance(DelayInFile - JustUnder);
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void The_screen_shows_the_same_text_for_the_same_time()
+    {
+        var post = Shipped().Post;
+        var screen = new PostScreen(post);
+        var text = screen.TextAt(post.LineSeconds);
+        Assert.NotEqual(screen.TextAt(0), text);
+        Assert.Equal(text, screen.TextAt(post.LineSeconds));
+    }
+
+    [Fact]
     public void Every_sound_id_has_a_caption_in_the_data()
     {
         var data = Shipped();
