@@ -19,6 +19,8 @@ public static class BenchProps
     private const string BracketScrewPoint = "screw.bracket";
     private const string MonitorPlace = "place.monitor";
     private const string LooseCardPlace = "place.loose_card";
+    private const string PowerCablePlace = "place.power_cable";
+    private const string PowerCablePath = "res://assets/models/power_cable.glb";
     private const string PartsBoxPlace = "place.parts_box";
     private const string PartsBoxPath = "res://assets/models/parts_box.glb";
 
@@ -58,6 +60,16 @@ public static class BenchProps
         stage.AddChild(monitor);
         monitor.GlobalTransform = Point(benchModel, MonitorPlace).GlobalTransform;
         return monitor;
+    }
+
+    /// <summary>Puts the mains cable model on <paramref name="stage"/> at the bench's cable place: a loose, look-only prop, hidden until the job is accepted.</summary>
+    public static Node3D PlacePowerCable(Node3D benchModel, Node3D stage)
+    {
+        var cable = GD.Load<PackedScene>(PowerCablePath).Instantiate<Node3D>();
+        cable.Name = "PowerCable";
+        stage.AddChild(cable);
+        cable.GlobalTransform = Point(benchModel, PowerCablePlace).GlobalTransform;
+        return cable;
     }
 
     /// <summary>Puts a card model on <paramref name="stage"/> at the bench's rest place, hidden until a card rests there.</summary>

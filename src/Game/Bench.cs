@@ -29,6 +29,7 @@ public partial class Bench : Node3D
     private Node3D? _caseModel;
     private CameraRig? _camera;
     private Node3D? _monitor;
+    private Node3D? _powerCable;
     private Node3D? _slotCard;
     private Node3D? _restCard;
     private Node3D? _partsBox;
@@ -63,6 +64,9 @@ public partial class Bench : Node3D
 
     /// <summary>The monitor on the bench, hidden until the job is accepted.</summary>
     public Node3D Monitor => _monitor!;
+
+    /// <summary>The loose mains cable lying on the bench (0017), hidden until the job is accepted. It is on the stage, not the turntable, so it stays put when the case turns.</summary>
+    public Node3D PowerCable => _powerCable!;
 
     /// <summary>What the monitor's screen shows.</summary>
     public MonitorView MonitorDisplay => GetNode<MonitorView>("MonitorView");
@@ -191,6 +195,7 @@ public partial class Bench : Node3D
         bracket.State.Removed += () => ShowRefusal(hud, Shop.Machine.TryUnscrew(CoverControl.State.IsOff));
         bracket.State.Refitted += () => ShowRefusal(hud, Shop.Machine.TryScrew(CoverControl.State.IsOff));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
+        _powerCable = BenchProps.PlacePowerCable(benchModel, _stage!);
         _restCard = BenchProps.PlaceRestCard(benchModel, _stage!);
         _partsBox = BenchProps.PlacePartsBox(benchModel, _stage!);
         Sound.Setup(Shop.Data, hud.Captions);
@@ -212,6 +217,7 @@ public partial class Bench : Node3D
         var accepted = Shop.Job.State != JobState.Offered;
         _turntable!.Visible = accepted;
         _monitor!.Visible = accepted;
+        _powerCable!.Visible = accepted;
         if (accepted)
         {
             _picker?.Reprime();
