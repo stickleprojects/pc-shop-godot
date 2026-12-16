@@ -5,7 +5,7 @@ the pipeline reads it and never reorders it. Sections that aren't `## M<n>:` are
 
 The plan for the first release: the 1986–95 career (README, *Eras*), built so that a thin version of the shop loop can be played straight after the bench, and each later milestone adds depth to that loop.
 
-## M1: The bench and the cover · `agreed`
+## M1: The bench and the cover · ✅ `done`
 
 **Goal:** the case sits on the bench in the game's retro look, and the player can turn it, zoom in and take the cover off by hand. It comes first because everything after it builds on the bench, the look and the tool interaction, and because the old version showed that parts must be recognisable before anything else works (README, *History: why Godot*).
 
@@ -19,13 +19,13 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Coding standards, enforced by analyzers and the Claude review, with the existing code brought up to them, as finishing work ([adjustment 0004](roadmap/adjustments/0004-coding-standards.md)).
 
 **Exit criteria**
-- [ ] The scene renders at 640×480 and scales to fill the window with nearest-neighbour filtering ([adjustment 0010](roadmap/adjustments/0010-start-view-and-window.md)).
-- [ ] Left-drag turns the case and raises or lowers the eye within the limits set on the case's model. The wheel, `+`/`-` and right-drag zoom.
-- [ ] The part under the pointer is highlighted and named.
-- [ ] With the screwdriver, holding on a screw for about 1 s undoes it into the tray, and progress is kept if the button is let go early.
-- [ ] The cover won't move while any screw is in. With all five out it slides off, and it goes back on and screws up the same way.
-- [ ] Screw positions come from the model's named points, not from code.
-- [ ] Runs at 60 fps or better on a desktop GPU at the supported window sizes.
+- [x] The scene renders at 640×480 and scales to fill the window with nearest-neighbour filtering ([adjustment 0010](roadmap/adjustments/0010-start-view-and-window.md)). Met: `ScalingTest`.
+- [x] Left-drag turns the case and raises or lowers the eye within the limits set on the case's model. The wheel, `+`/`-` and right-drag zoom. Met: `CameraTest`.
+- [x] The part under the pointer is highlighted and named. Met: `HoverTest` and `LabelTest`.
+- [x] With the screwdriver, holding on a screw for about 1 s undoes it into the tray, and progress is kept if the button is let go early. Met: `ScrewsTest`.
+- [x] The cover won't move while any screw is in. With all five out it slides off, and it goes back on and screws up the same way. Met: `CoverTest`.
+- [x] Screw positions come from the model's named points, not from code. Met: `ScrewsTest` and `NoLiteralsTests`.
+- [x] Runs at 60 fps or better on a desktop GPU at the supported window sizes. Met: `make fps` on 16 Dec 2026 (Intel UHD Graphics 620) averaged 119.9 fps at 1280×960 and 104.5 fps at 1920×1024, the largest window that screen allows. One frame at 1280×960 took 26.7 ms, over the benchmark's own 25 ms limit, which this criterion doesn't include.
 
 ### Changes
 
@@ -76,7 +76,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0016-job-success-criteria](../changes/0016-job-success-criteria/) | Each job lists what counts as done, and hand back checks the list | ✅ done |
 | [0017-visible-psu-and-drive](../changes/0017-visible-psu-and-drive/) | A power supply and a hard disk you can see inside the case, and power-on checks in order | ✅ done |
 
-## M3: Inside the machine · `draft`
+## M3: Inside the machine · `agreed`
 
 **Goal:** the open machine is fully hands-on: every major part can be seen, named, picked up, turned and refitted.
 
@@ -85,15 +85,25 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Pick up a part into the hand view in front of a blurred background, turn it on X, Y and Z, look closely (README, *Hands-on 3D*).
 - Cards screwed to their brackets, screw thread state (loose, tight, stripped), heat sinks clipped on.
 - Cables and connectors that fit only one way round, except where the real ones didn't (AT P8/P9, floppy cables).
-- More tools: flat and Phillips screwdrivers, pliers, the IC puller, the anti-static strap.
+- More tools: flat and Phillips screwdrivers, the IC puller.
+- One small job that needs the new parts, such as a loose drive cable ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
+- Mistakes can be made (P8/P9 swapped, a floppy cable the wrong way round), but nothing breaks for good: permanent damage is M6 ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
+- Built in this order: the hand view, the real inside, taking parts out and refitting them, cables, fixings and tools ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
 
 **Exit criteria**
-<!-- To be agreed before the milestone is. -->
+- [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
+- [ ] Each of them can be taken out, turned on X, Y and Z in the hand view, and refitted, by hand. Whatever holds a part in place has to come off first, and a refusal shows its reason.
+- [ ] Cables plug in only one way round, except P8/P9 and the floppy cable. Plugged in wrongly, those give a symptom, and putting them right clears it.
+- [ ] Screws can be loose, tight or already stripped when the machine arrives, and the player can tell which. A heat sink can be unclipped and clipped back on.
+- [ ] The flat and Phillips screwdrivers and the IC puller each have a use in the machine, and the wrong tool is refused with a reason.
+- [ ] A job that needs one of the new parts can be played from accepting the ticket to being paid, and the first job still can.
+- [ ] Runs at 60 fps or better on a desktop GPU with the cover off and every part in, and with a part in the hand view.
 
 ### Changes
 
 | Change | Summary | Status |
 |---|---|---|
+| [0018-hand-view](../changes/0018-hand-view/) | Pick up a part, turn it any way round and look at it closely | planned |
 
 ## M4: Power and diagnosis · `draft`
 
@@ -120,7 +130,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 **Goal:** the jobs of the AT and 486 years that come from setting a machine up, not just from broken parts.
 
 **Scope**
-- Jumpers and DIP switches, IRQ and DMA conflicts, SIMMs and memory settings.
+- Jumpers (with the pliers to move them, [adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)) and DIP switches, IRQ and DMA conflicts, SIMMs and memory settings.
 - Loopback plugs and the diagnostic floppy.
 - Upgrade and build-to-order jobs ("too slow for this new game", "build me a 486"): choosing parts from stock and ordering them in.
 
@@ -139,6 +149,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 **Scope**
 - Deadlines and budgets, reputation, complaints when a fix fails.
 - Unlocks: better tools, more bench space, moving from the 286/386 years into the 486 years.
+- The anti-static strap, which prevents static damage ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
 - Damage on by default (static, stripped screws, forced cards, P8/P9 the wrong way round), and the forgiving setting (README, *Damage*).
 - The machines and parts of 1986–95 (README, *Eras*).
 
