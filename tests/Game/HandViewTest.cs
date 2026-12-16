@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
@@ -178,12 +179,18 @@ public class HandViewTest
 
         AssertThat(hand.IsOpen).OverrideFailureMessage("the click did not pick the card up").IsTrue();
         AssertThat(hand.HeldFrom).IsEqual(PartPlace.Bench);
+        AssertHeldCloseUp(runner, hand, Nodes.Find<Node3D>(bench.RestCard, BodyName), atStartView);
+    }
+
+    // What a held card shows, wherever it came from (AC3): blurred bench, the card in the middle and larger than it was in the bench's start view, its original out of the picture, the panels hidden.
+    private static void AssertHeldCloseUp(ISceneRunner runner, HandView hand, Node3D original, float atStartView)
+    {
         AssertThat(hand.Blurred).IsTrue();
         var held = ProjectedRect(hand.Camera, MeshBox(hand.Held!));
         var middle = held.GetCenter().DistanceTo(new Rect2(Vector2.Zero, TestFrames.Size).GetCenter());
         AssertThat(middle).OverrideFailureMessage($"the held card is {middle} pixels off the middle of the picture").IsLess(CentreTolerance);
         AssertThat(Area(held)).OverrideFailureMessage($"the held card ({Area(held)} px, {held}) is not larger than the card in the bench's start view ({atStartView} px)").IsGreater(atStartView);
-        AssertThat(IsOutOfView(Nodes.Find<Node3D>(bench.RestCard, BodyName))).OverrideFailureMessage("the card on the bench is still in the picture").IsTrue();
+        AssertThat(IsOutOfView(original)).OverrideFailureMessage("the card on the bench is still in the picture").IsTrue();
         AssertThat(HudOf(runner).PanelsShown).IsFalse();
     }
 
@@ -194,14 +201,16 @@ public class HandViewTest
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         bench.Shop.Box.Put(Card.DeadVga);
+        var boxCard = Nodes.Find<Node3D>(bench.BoxView.Cards[0], BodyName);
+        var atStartView = Area(ProjectedRect(CameraOf(runner), MeshBox(boxCard)));
         var at = await BoxCardPoint(runner, 0);
 
         await ClickAt(runner, at);
 
         AssertThat(hand.IsOpen).OverrideFailureMessage("the click did not pick the card up").IsTrue();
         AssertThat(hand.HeldFrom).IsEqual(PartPlace.Box);
-        AssertThat(hand.Blurred).IsTrue();
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
+        AssertHeldCloseUp(runner, hand, boxCard, atStartView);
     }
 
     [TestCase]
@@ -758,5 +767,185 @@ public class HandViewTest
             hand.Close();
             await runner.SimulateFrames(TestFrames.SettleFrames);
         }
+    }
+
+    // Everything of the shop a held part must leave alone, read from the real shop: the money, both cards, the box's cards in order, the slot, the machine and the cover.
+    private static (int Money, Card? Resting, Card?[] Box, SlotState Slot, Card? Fitted, bool PoweredOn, bool Picture, int Screws, double Cover) ShopState(ISceneRunner runner)
+    {
+        var bench = BenchOf(runner);
+        var shop = bench.Shop;
+        return (shop.Wallet.Money, shop.RestPlace.Card, Enumerable.Range(0, shop.Box.Count).Select(index => shop.Box.At(index) as Card).ToArray(), shop.Machine.Slot.State, shop.Machine.Slot.Card,
+            shop.Machine.IsPoweredOn, shop.Machine.HasPicture, HudOf(runner).Tray.Tray.Count, bench.CoverControl.State.Position);
+    }
+
+    private static void AssertSameShop(ISceneRunner runner, (int Money, Card? Resting, Card?[] Box, SlotState Slot, Card? Fitted, bool PoweredOn, bool Picture, int Screws, double Cover) before, string when)
+    {
+        var after = ShopState(runner);
+        AssertThat(after.Money).OverrideFailureMessage($"the money changed {when}").IsEqual(before.Money);
+        AssertThat(ReferenceEquals(after.Resting, before.Resting)).OverrideFailureMessage($"the rest place's card changed {when}").IsTrue();
+        AssertThat(after.Box.Length).OverrideFailureMessage($"the box's card count changed {when}").IsEqual(before.Box.Length);
+        AssertThat(after.Box.Zip(before.Box).All(pair => ReferenceEquals(pair.First, pair.Second))).OverrideFailureMessage($"the box's cards changed {when}").IsTrue();
+        AssertThat(after.Slot).OverrideFailureMessage($"the slot changed {when}").IsEqual(before.Slot);
+        AssertThat(ReferenceEquals(after.Fitted, before.Fitted)).OverrideFailureMessage($"the slot's card changed {when}").IsTrue();
+        AssertThat(after.PoweredOn).OverrideFailureMessage($"the machine's power changed {when}").IsEqual(before.PoweredOn);
+        AssertThat(after.Picture).OverrideFailureMessage($"the monitor's picture changed {when}").IsEqual(before.Picture);
+        AssertThat(after.Screws).OverrideFailureMessage($"the screws in the tray changed {when}").IsEqual(before.Screws);
+        AssertThat(after.Cover).OverrideFailureMessage($"the cover moved {when}").IsEqual(before.Cover);
+    }
+
+    [TestCase(PartPlace.Bench)]
+    [TestCase(PartPlace.Box)]
+    public async Task Picking_a_card_up_turning_zooming_and_putting_it_down_leaves_the_shop_s_money_cards_box_slot_and_machine_as_they_were(PartPlace from)
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hand = HandViewOf(runner);
+        Node3D body;
+        if (from == PartPlace.Bench)
+        {
+            body = await HoldBoughtCard(runner);
+            bench.Shop.Box.Put(Card.DeadVga);
+        }
+        else
+        {
+            await Click(runner, HudOf(runner).Stock.Take);
+            body = await HoldDeadCard(runner);
+        }
+
+        AssertThat(hand.HeldFrom).IsEqual(from);
+        // the state with the card held and untouched, taken as the thing to compare with once it has been turned, zoomed and put down
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var before = ShopState(runner);
+        AssertThat(before.Resting).IsNotNull();
+        AssertThat(before.Box.Length).IsEqual(1);
+        await TurnBy(runner, new Vector2(QuarterTurnDrag, -QuarterTurnDrag));
+        runner.SimulateMouseButtonPress(MouseButton.WheelUp);
+        await runner.AwaitInputProcessed();
+        await Drag(runner, MouseButton.Right, BenchPoints.EmptyBench, BenchPoints.EmptyBench + (Vector2.Up * ZoomDrag));
+        AssertSameShop(runner, before, "while the card was held, turned and zoomed");
+
+        await PressEscape(runner);
+
+        AssertThat(hand.IsOpen).IsFalse();
+        AssertSameShop(runner, before, "once the card was put down");
+        AssertThat(IsOutOfView(body)).OverrideFailureMessage("the card is not back in the picture").IsFalse();
+    }
+
+    // The same click twice, as the power switch's test does: with a card held it is the background's (it puts the card down and nothing behind it acts), and with nothing held it is the
+    // part's, which shows that the point is on the part.
+    private static async Task AssertBehindTheHeldCard(ISceneRunner runner, Vector2 at, Func<object> read, string what, Func<Task>? control = null)
+    {
+        var hand = HandViewOf(runner);
+        AssertThat(hand.IsOpen).IsTrue();
+        AssertThat(PartPicker.RayMeets(hand.Held!, hand.Camera.ProjectRayOrigin(at), hand.Camera.ProjectRayNormal(at))).OverrideFailureMessage($"the point for {what} is on the held card").IsFalse();
+        var before = read();
+
+        await ClickAt(runner, at);
+        AssertThat(read()).OverrideFailureMessage($"the click reached {what} behind the held card").IsEqual(before);
+
+        AssertThat(hand.IsOpen).OverrideFailureMessage("the click on the background did not put the card down").IsFalse();
+        // the pointer leaves and comes back, so that the button under it is hovered afresh
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        await (control?.Invoke() ?? ClickAt(runner, at));
+        AssertThat(read()).OverrideFailureMessage($"the point was not {what}: the same click with nothing held changed nothing").IsNotEqual(before);
+    }
+
+    [TestCase]
+    public async Task While_a_card_is_held_a_click_where_a_hidden_panel_s_button_is_does_not_press_it_and_does_once_it_is_put_down()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var take = HudOf(runner).Stock.Take.GetGlobalRect().GetCenter();
+        await HoldDeadCard(runner);
+        AssertThat(HudOf(runner).PanelsShown).IsFalse();
+
+        await AssertBehindTheHeldCard(runner, take, () => (bench.Shop.Wallet.Money, bench.Shop.RestPlace.Card), "the stock panel's Take button", () => Click(runner, HudOf(runner).Stock.Take));
+    }
+
+    [TestCase]
+    public async Task While_a_card_is_held_a_drag_that_starts_where_the_cover_is_does_not_move_or_shake_it_and_does_once_it_is_put_down()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var cover = bench.CoverControl;
+        await Click(runner, HudOf(runner).Stock.Take);
+        await ShowPart(runner, cover.Cover);
+        var camera = CameraOf(runner);
+        var clear = HudOf(runner).Toolbar.GetGlobalRect().Grow(BenchHelpers.ToolbarClearance);
+        var candidates = TriangleCentres(cover.Cover).Where(centre => !camera.IsPositionBehind(centre)).Select(camera.UnprojectPosition)
+            .Where(point => new Rect2(Vector2.Zero, TestFrames.Size).HasPoint(point) && !clear.HasPoint(point) && !HudOf(runner).Ticket.GetGlobalRect().Grow(BenchHelpers.ToolbarClearance).HasPoint(point)
+                && PickerOf(runner).PickAt(point, out _) is { } found && (found == cover.Cover || cover.Cover.IsAncestorOf(found))).ToList();
+        var hand = HandViewOf(runner);
+        hand.TakeUp(Nodes.Find<Node3D>(bench.RestCard, BodyName), PartPlace.Bench);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        // a point where the cover is and the held card is not: the case cannot be turned while the card is held, so it is chosen from those the cover has now
+        var at = candidates.FirstOrDefault(point => !PartPicker.RayMeets(hand.Held!, hand.Camera.ProjectRayOrigin(point), hand.Camera.ProjectRayNormal(point)));
+        AssertThat(candidates.Count).OverrideFailureMessage("the cover cannot be seen").IsGreater(0);
+        AssertThat(at).OverrideFailureMessage("every point of the cover is behind the held card").IsNotEqual(default(Vector2));
+        var home = cover.State.Position;
+
+        // a click, and a press and drag along the rails: the cover's own gesture, which with its screws in shakes it
+        await ClickAt(runner, at);
+        AssertThat(hand.IsOpen).IsFalse();
+        hand.TakeUp(Nodes.Find<Node3D>(bench.RestCard, BodyName), PartPlace.Bench);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        await Drag(runner, MouseButton.Left, at, at + (CoverHelpers.RailsOnScreen(runner).Direction * BackgroundDrag));
+        AssertThat(cover.ShakeCount).OverrideFailureMessage("the drag reached the cover behind the held card").IsEqual(0);
+        AssertThat(cover.State.Position).IsEqual(home);
+        AssertThat(hand.IsOpen).OverrideFailureMessage("the drag put the card down").IsTrue();
+
+        hand.Close();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        await Drag(runner, MouseButton.Left, at, at + (CoverHelpers.RailsOnScreen(runner).Direction * BackgroundDrag));
+        AssertThat(cover.ShakeCount).OverrideFailureMessage("the point was not the cover: the same drag with nothing held did not shake it").IsGreater(0);
+    }
+
+    // Each of these real drags is one the pick-up rule must not take for a pick-up (R7): the hand view stays shut, and the part has gone where the drag took it.
+    [TestCase("a card from the bench to the slot")]
+    [TestCase("the card in the slot to the bin")]
+    [TestCase("the card in the slot back to the slot")]
+    [TestCase("a card from the box to the slot")]
+    [TestCase("a card from the box to the bin")]
+    [TestCase("a card from the box back to the box")]
+    public async Task No_other_drag_than_one_that_pulls_the_card_into_the_box_opens_the_hand_view(string drag)
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var slot = bench.Shop.Machine.Slot;
+        await TakeCoverOff(runner);
+        await UndoBracketScrew(runner);
+        switch (drag)
+        {
+            case "a card from the bench to the slot":
+                await BinTheSlotCard(runner);
+                await FitBoughtCard(runner);
+                AssertThat(slot.State).OverrideFailureMessage("the card did not reach the slot").IsEqual(SlotState.Seated);
+                break;
+            case "the card in the slot to the bin":
+                await BinTheSlotCard(runner);
+                AssertThat(slot.Card).OverrideFailureMessage("the card was not binned").IsNull();
+                break;
+            case "the card in the slot back to the slot":
+                var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("no view of the case shows the card in the slot");
+                await DragCard(runner, from, SlotPoint(runner));
+                AssertThat(slot.State).IsEqual(SlotState.Seated);
+                AssertThat(slot.Card).IsNotNull();
+                break;
+            default:
+                await DragSlotCardToBoxAndPutDown(runner);
+                AssertThat(bench.Shop.Box.Count).IsEqual(1);
+                await DragBoxCardTo(runner, 0, drag switch
+                {
+                    "a card from the box to the slot" => SlotPoint(runner),
+                    "a card from the box to the bin" => BinPoint(runner),
+                    _ => BoxPoint(runner),
+                });
+                AssertThat(bench.Shop.Box.Count).OverrideFailureMessage("the card did not go where the drag took it").IsEqual(drag.EndsWith("box", System.StringComparison.Ordinal) ? 1 : 0);
+                break;
+        }
+
+        AssertThat(HandViewOf(runner).IsOpen).OverrideFailureMessage($"the drag of {drag} opened the hand view").IsFalse();
     }
 }
