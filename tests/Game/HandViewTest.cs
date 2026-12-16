@@ -13,8 +13,7 @@ namespace PcShop.Tests;
 /// <summary>
 /// 0018 M3, picking up and putting down (AC2, AC3, AC10, AC11, AC12, AC14, AC16), and M4, turning and nearness (AC5, AC7, AC10): a click with the hand on a loose card holds it up in the hand view, a click on the
 /// background or Esc puts it back unchanged, the bench waits while it is held and the machine runs on, a card pulled from its slot into the parts box is
-/// held at once, and a card still in its slot says it has to come out first; a left-drag and Q/E turn the held card so that each of its sides faces the camera, and the wheel, + and - and a right-drag bring it nearer and further. The card's model carries no <c>hand.view</c> until M5, so the tests put it on the
-/// card's body themselves. Each case of the pick-up rules is in the Core tests (PickUpTests, CardCarryTests); each test here is one path from the mouse or keys to the screen.
+/// held at once, and a card still in its slot says it has to come out first; a left-drag and Q/E turn the held card so that each of its sides faces the camera, and the wheel, + and - and a right-drag bring it nearer and further. The card's model carries its own <c>hand.view</c> and close names (M5). Each case of the pick-up rules is in the Core tests (PickUpTests, CardCarryTests); each test here is one path from the mouse or keys to the screen.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
@@ -35,12 +34,19 @@ public class HandViewTest
     // A box has eight corners, which Aabb.GetEndpoint numbers from 0.
     private const int BoxCorners = 8;
 
-    // The card model's parts that carry a close name (until its model carries them: the tests put them on), and the names.
+    // The card model's parts that carry a close name, and the names.
     private const string GpuChipName = "gpu_chip";
     private const string GpuChipLabel = "Graphics chip";
     private const string ContactsName = "edge_fingers";
     private const string ContactsLabel = "Gold contacts";
     private const string BenchCardLabel = "VGA card";
+    private const string MemoryChipPattern = "memory_chip_*";
+    private const string MemoryChipLabel = "Memory chip";
+    private const string ScorchName = "scorch";
+    private const int MemoryChips = 6;
+
+    // The words no written label may use (R10): the burnt patch is for the player to find by looking.
+    private static readonly string[] ForbiddenWords = ["burnt", "dead"];
 
     // A mesh's face list gives each triangle's corners one after the other.
     private const int TriangleCorners = 3;
@@ -69,7 +75,7 @@ public class HandViewTest
     // Chosen, not derived: the least the part's upright axis may swing sideways, as a share of its length, for a roll to count as seen.
     private const float RolledShare = 0.1f;
 
-    // Puts hand.view on a part's extras, as its model will carry from M5: it is then viewable.
+    // Puts hand.view and a label on a plain test part's extras, as a model carries them: it is then viewable. (The card's model carries its own.)
     private static void MakeViewable(Node3D part)
     {
         var extras = part.HasMeta(ModelExtras.MetaKey) ? part.GetMeta(ModelExtras.MetaKey).AsGodotDictionary().Duplicate() : new Godot.Collections.Dictionary();
@@ -77,19 +83,11 @@ public class HandViewTest
         part.SetMeta(ModelExtras.MetaKey, extras);
     }
 
-    private static void MakeCardViewable(Node3D card) => MakeViewable(Nodes.Find<Node3D>(card, BodyName));
-
-    // Puts label.close on a node's extras, as the card's model will carry from M5 (the committed model has none yet).
-    private static void NameClose(Node3D card, string part, string name)
-    {
-        var node = Nodes.Find<Node3D>(card, part);
-        var extras = node.HasMeta(ModelExtras.MetaKey) ? node.GetMeta(ModelExtras.MetaKey).AsGodotDictionary().Duplicate() : new Godot.Collections.Dictionary();
-        extras[ModelData.LabelCloseKey] = name;
-        node.SetMeta(ModelExtras.MetaKey, extras);
-    }
-
     // The frame position of the first face of a mesh that turns towards the camera (a part with several faces shows one of them), so a pointer put there is on the mesh.
-    private static Vector2 FacingPoint(Camera3D camera, MeshInstance3D mesh)
+    private static Vector2 FacingPoint(Camera3D camera, MeshInstance3D mesh) =>
+        FacingPointOrNull(camera, mesh) ?? throw new System.InvalidOperationException($"no face of {mesh.Name} turns towards the camera");
+
+    private static Vector2? FacingPointOrNull(Camera3D camera, MeshInstance3D mesh)
     {
         var faces = mesh.Mesh.GetFaces();
         for (var i = 0; i + TriangleCorners <= faces.Length; i += TriangleCorners)
@@ -102,18 +100,7 @@ public class HandViewTest
             }
         }
 
-        throw new System.InvalidOperationException($"no face of {mesh.Name} turns towards the camera");
-    }
-
-    // The models that lie in the parts box are made when a card is first put in: one put in and taken out makes them, and they are marked for the cards that come.
-    private static void MakeBoxViewable(Bench bench)
-    {
-        bench.Shop.Box.Put(Card.WorkingVga);
-        bench.Shop.Box.TakeAt(0);
-        foreach (var model in Nodes.FindAll<Node3D>(bench.PartsBox, "BoxCard*"))
-        {
-            MakeCardViewable(model);
-        }
+        return null;
     }
 
     // The bought card on the rest place, viewable, and a frame position where the whole bench in view shows it.
@@ -122,7 +109,6 @@ public class HandViewTest
         var bench = BenchOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        MakeCardViewable(bench.RestCard);
         await ShowWholeBench(runner);
         return await ShowCard(runner, bench.RestCard) ?? throw new System.InvalidOperationException("the resting card cannot be seen");
     }
@@ -140,9 +126,6 @@ public class HandViewTest
         var bench = BenchOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        MakeCardViewable(bench.RestCard);
-        NameClose(bench.RestCard, GpuChipName, GpuChipLabel);
-        NameClose(bench.RestCard, ContactsName, ContactsLabel);
         var body = Nodes.Find<Node3D>(bench.RestCard, BodyName);
         HandViewOf(runner).TakeUp(body, PartPlace.Bench);
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -177,7 +160,6 @@ public class HandViewTest
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
-        MakeCardViewable(bench.RestCard);
         // the card's size on the bench as the player first sees it: the start view (the plan's table says the nearest zoom, which the whole part cannot beat and still fit the picture: see build.md, Deviations)
         var atStartView = Area(ProjectedRect(CameraOf(runner), MeshBox(bench.RestCard)));
         await ShowWholeBench(runner);
@@ -203,7 +185,6 @@ public class HandViewTest
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         bench.Shop.Box.Put(Card.DeadVga);
-        MakeCardViewable(bench.BoxView.Cards[0]);
         var at = await BoxCardPoint(runner, 0);
 
         await ClickAt(runner, at);
@@ -297,7 +278,6 @@ public class HandViewTest
         var machine = bench.Shop.Machine;
         var rocker = Nodes.Find<Node3D>(bench.CaseBody, PowerSwitch.PartName);
         await Click(runner, HudOf(runner).Stock.Take);
-        MakeCardViewable(bench.RestCard);
         var at = await ShowPart(runner, rocker) ?? throw new System.InvalidOperationException("no view of the case shows the power switch");
         HandViewOf(runner).TakeUp(Nodes.Find<Node3D>(bench.RestCard, BodyName), PartPlace.Bench);
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -337,7 +317,6 @@ public class HandViewTest
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
-        MakeBoxViewable(bench);
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);
 
@@ -358,7 +337,6 @@ public class HandViewTest
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
-        MakeBoxViewable(bench);
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);
         await ShowWholeBench(runner);
@@ -376,7 +354,6 @@ public class HandViewTest
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
-        MakeBoxViewable(bench);
         bench.Shop.Box.Put(Card.DeadVga);
 
         await DragBoxCardTo(runner, 0, BinPoint(runner));
@@ -392,7 +369,6 @@ public class HandViewTest
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         await TakeCoverOff(runner);
-        MakeCardViewable(bench.SlotCard);
         var at = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("no view of the case shows the card in the slot");
 
         await ClickAt(runner, at);
@@ -567,7 +543,6 @@ public class HandViewTest
         await Click(runner, HudOf(runner).Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         var atStartView = Area(ProjectedRect(CameraOf(runner), MeshBox(bench.RestCard)));
-        MakeCardViewable(bench.RestCard);
         hand.TakeUp(Nodes.Find<Node3D>(bench.RestCard, BodyName), PartPlace.Bench);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         var start = hand.Camera.Position.Z;
@@ -648,7 +623,6 @@ public class HandViewTest
         var bench = BenchOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        NameClose(bench.RestCard, GpuChipName, GpuChipLabel);
         await ShowWholeBench(runner);
         var at = await ShowCard(runner, bench.RestCard) ?? throw new System.InvalidOperationException("the resting card cannot be seen");
 
@@ -657,5 +631,94 @@ public class HandViewTest
         await runner.SimulateFrames(TestFrames.SettleFrames);
 
         AssertThat(HudOf(runner).LabelText.Text).IsEqual(BenchCardLabel);
+    }
+
+    // The dead card held up from the parts box, as the click on a card in the box does.
+    private static async Task<Node3D> HoldDeadCard(ISceneRunner runner)
+    {
+        var bench = BenchOf(runner);
+        bench.Shop.Box.Put(Card.DeadVga);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var body = Nodes.Find<Node3D>(bench.BoxView.Cards[0], BodyName);
+        HandViewOf(runner).TakeUp(body, PartPlace.Box);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        return body;
+    }
+
+    // Moves the pointer onto <mesh> of the held card and returns the name the HUD's label then shows (null when it shows none).
+    private static async Task<string?> NameUnderPointer(ISceneRunner runner, MeshInstance3D mesh)
+    {
+        runner.SimulateMouseMove(FacingPoint(HandViewOf(runner).Camera, mesh));
+        return await NameAtPointer(runner);
+    }
+
+    private static async Task<string?> NameAtPointer(ISceneRunner runner)
+    {
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        return HudOf(runner).LabelVisible ? HudOf(runner).LabelText.Text : null;
+    }
+
+    [TestCase]
+    public async Task Hovering_each_memory_chip_of_the_held_card_names_it_a_memory_chip()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await HoldBoughtCard(runner);
+        var chips = Nodes.FindAll<MeshInstance3D>(HandViewOf(runner).Held!, MemoryChipPattern);
+        AssertThat(chips.Count).OverrideFailureMessage("the card has not got its six memory chips as meshes of their own").IsEqual(MemoryChips);
+
+        foreach (var chip in chips)
+        {
+            AssertThat(await NameUnderPointer(runner, chip)).OverrideFailureMessage($"{chip.Name} is not named").IsEqual(MemoryChipLabel);
+        }
+    }
+
+    [TestCase]
+    public async Task Hovering_the_burnt_patch_of_the_held_dead_card_names_the_graphics_chip_under_it_and_nothing_says_burnt()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await HoldDeadCard(runner);
+        var scorch = Nodes.Find<MeshInstance3D>(HandViewOf(runner).Held!, ScorchName);
+        AssertThat(scorch.Visible).OverrideFailureMessage("the dead card's patch is not drawn").IsTrue();
+
+        var name = await NameUnderPointer(runner, scorch);
+
+        AssertThat(name).IsEqual(GpuChipLabel);
+    }
+
+    [TestCase]
+    public async Task No_label_on_screen_in_the_hand_view_says_burnt_or_dead_over_every_part_of_the_dead_and_the_working_card()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var hand = HandViewOf(runner);
+        foreach (var hold in new System.Func<ISceneRunner, Task<Node3D>>[] { HoldDeadCard, HoldBoughtCard })
+        {
+            await hold(runner);
+            var seen = new System.Collections.Generic.List<string>();
+            foreach (var mesh in Nodes.FindAll<MeshInstance3D>(hand.Held!, "*"))
+            {
+                if (FacingPointOrNull(hand.Camera, mesh) is { } at)
+                {
+                    runner.SimulateMouseMove(at);
+                    seen.Add(await NameAtPointer(runner) ?? string.Empty);
+                }
+
+                seen.AddRange(ModelExtras.Of(mesh).Where(pair => pair.Key.StartsWith("label", System.StringComparison.Ordinal)).Select(pair => pair.Value?.ToString() ?? string.Empty));
+            }
+
+            seen.AddRange(Nodes.FindAll<Label>(hand, "*", atLeast: 0).Select(text => text.Text));
+            seen.AddRange(Nodes.FindAll<Label>(HudOf(runner), "*", atLeast: 0).Where(text => text.IsVisibleInTree()).Select(text => text.Text));
+            AssertThat(seen.Count(text => text.Length > 0)).OverrideFailureMessage("no label was read").IsGreater(0);
+            foreach (var text in seen)
+            {
+                foreach (var word in ForbiddenWords)
+                {
+                    AssertThat(text.Contains(word, System.StringComparison.OrdinalIgnoreCase)).OverrideFailureMessage($"a label on screen says \"{text}\"").IsFalse();
+                }
+            }
+
+            hand.Close();
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+        }
     }
 }

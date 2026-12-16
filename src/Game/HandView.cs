@@ -24,10 +24,6 @@ public partial class HandView : Node
     // The middle of a range: half a size is from the middle to a side, and half a field of view is from the view's axis to its edge.
     private const float Half = 0.5f;
 
-    // How a part with no hand.view of its own comes up (the card, until its model carries one): a quarter turn about the upright axis, so its chip side (the card model's +X) faces the player, where on the bench it lies flat.
-    private const float QuarterTurnDegrees = 90f;
-    private static readonly Vector3 DefaultTurnDegrees = new(0, -QuarterTurnDegrees, 0);
-
     // The nearest the held part's camera may be to it, as a share of the part's size, so a part is never cut by the near plane.
     private const float NearShare = 0.02f;
 
@@ -445,6 +441,7 @@ public partial class HandView : Node
     public void TakeUp(Node3D part, PartPlace place)
     {
         Open(part, place);
+        TakeUps++;
         _original = part;
         foreach (var visual in VisualsOf(part))
         {
@@ -464,6 +461,9 @@ public partial class HandView : Node
         }
     }
 
+    /// <summary>How many times a part has been picked up since the game started (a count the first-job test reads).</summary>
+    public int TakeUps { get; private set; }
+
     /// <summary>Where the part held was picked up from, or null when none is held.</summary>
     public PartPlace? HeldFrom => _hold?.Place;
 
@@ -476,9 +476,9 @@ public partial class HandView : Node
         return part is VisualInstance3D own ? visuals.Prepend(own) : visuals;
     }
 
-    // How the part is turned when it comes up: its hand.view, or the default for a part that has none.
+    // How the part is turned when it comes up: the hand.view of the viewable part (the node itself, above it or below it); a part with none comes up as it is.
     private static Vector3 StartTurnOf(Node part) =>
-        ModelData.ParseHandView(ModelExtras.Of(part)) is { IsValid: true } turn ? turn.Value : DefaultTurnDegrees;
+        ViewableAt(part) is { } viewable && ModelData.ParseHandView(ModelExtras.Of(viewable)) is { IsValid: true } turn ? turn.Value : Vector3.Zero;
 
     // The part marked viewable (it carries hand.view): the node itself or the nearest one above it (a click lands on a part inside a model), or else the first
     // one below it (a model that is handed over whole, as the card view hands over the card it has put in the box); null when there is none.
