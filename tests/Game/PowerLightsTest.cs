@@ -174,12 +174,13 @@ public class PowerLightsTest
         Check("on, dead card");
         bench.Power.Toggle();
 
-        // a working card seated but not screwed: POST fails, so amber and a blank screen
+        // a working card seated but not screwed: it still boots, so green and the POST screen
         AssertThat(machine.TryUnscrew(coverOff: true)).IsNull();
         AssertThat(machine.TryPull(coverOff: true, out _)).IsNull();
         AssertThat(machine.TryFit(Card.WorkingVga, coverOff: true)).IsNull();
         bench.Power.Toggle();
         FinishStartUp(runner);
+        await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0, TestTimings.Slack, "the POST screen to start with the card seated and not screwed");
         Check("on, seated and not screwed");
         bench.Power.Toggle();
 

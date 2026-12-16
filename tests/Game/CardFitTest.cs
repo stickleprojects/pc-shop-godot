@@ -22,7 +22,7 @@ public class CardFitTest
     }
 
     [TestCase]
-    public async Task Dragging_the_bought_card_into_the_empty_slot_seats_it_without_counting_it_as_fitted()
+    public async Task Dragging_the_bought_card_into_the_empty_slot_seats_it_without_counting_it_as_fitted_though_it_boots()
     {
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
@@ -34,7 +34,7 @@ public class CardFitTest
         AssertThat(bench.Shop.RestPlace.Card).IsNull();
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(bench.RestCard.Visible).IsFalse();
-        AssertThat(bench.Shop.Machine.Post().Boots).IsFalse();
+        AssertThat(bench.Shop.Machine.Post().Boots).OverrideFailureMessage("a working card that is seated but not screwed in boots").IsTrue();
     }
 
     [TestCase]
@@ -64,7 +64,7 @@ public class CardFitTest
     }
 
     [TestCase]
-    public async Task A_seated_but_unscrewed_card_does_not_boot_and_a_screwed_one_does()
+    public async Task A_seated_but_unscrewed_card_boots_with_a_picture_and_screwing_it_in_keeps_the_result()
     {
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
@@ -73,10 +73,11 @@ public class CardFitTest
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsTrue();
-        AssertThat(bench.Shop.Machine.BootedSinceChange).IsFalse();
-        AssertThat(bench.MonitorDisplay.Text).IsEqual(string.Empty);
+        AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
+        AssertThat(bench.Shop.Machine.HasPicture).IsTrue();
         await ClickPowerSwitch(runner);
         await DoUpBracketScrew(runner);
+        AssertThat(bench.Shop.Machine.BootedSinceChange).OverrideFailureMessage("doing up the bracket screw keeps the last result").IsTrue();
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
