@@ -9,7 +9,7 @@ namespace PcShop.Game;
 /// <summary>
 /// The parts box on the bench (R6 to R9): shows one card model for each part the box holds, lying in it at the place
 /// <see cref="PartsBoxLayout"/> works out, and says whether the pointer's ray meets the box (a card let go over it is dropped in). The models are
-/// made on demand, under the box, and kept for the next part; the picker is asked to prime them when one is made.
+/// made on demand, under the box, and kept for the next part; the picker reads their triangles when one is made.
 /// </summary>
 public partial class PartsBoxView : Node
 {
@@ -41,7 +41,7 @@ public partial class PartsBoxView : Node
     /// <param name="contents">The box's contents, which the view shows.</param>
     /// <param name="box">The box's model on the stage.</param>
     /// <param name="cardBasis">How a card lies on the bench (the rest place's turn), in the world: parts lie in the box the same way.</param>
-    /// <param name="picker">The picker, asked to prime a model made on demand.</param>
+    /// <param name="picker">The picker, asked to read a model made on demand.</param>
     public void Setup(PartsBox contents, Node3D box, Basis cardBasis, PartPicker picker)
     {
         _contents = contents;
@@ -79,11 +79,11 @@ public partial class PartsBoxView : Node
     public void Refresh()
     {
         var count = _contents!.Count;
-        var made = false;
         while (_models.Count < count)
         {
-            _models.Add(NewModel());
-            made = true;
+            var model = NewModel();
+            _models.Add(model);
+            _picker?.Learn(model);
         }
 
         var cardBox = count > 0 ? CardBox() : default;
@@ -101,11 +101,6 @@ public partial class PartsBoxView : Node
             {
                 scorch.Visible = _contents.At(i) is Card { LooksBurnt: true };
             }
-        }
-
-        if (made)
-        {
-            _picker?.Reprime();
         }
     }
 

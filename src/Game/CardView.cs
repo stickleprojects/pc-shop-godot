@@ -181,6 +181,7 @@ public partial class CardView : Node
             }
 
             _state = PressState.Carrying;
+            _picker!.Carried = _carriedCard;
         }
 
         if (_state == PressState.Carrying)
@@ -206,6 +207,7 @@ public partial class CardView : Node
     {
         var carrying = _state == PressState.Carrying;
         _state = PressState.Idle;
+        _picker!.Carried = null;
         if (!carrying)
         {
             return;

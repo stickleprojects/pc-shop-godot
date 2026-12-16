@@ -92,6 +92,12 @@ public partial class PartPicker : Node
     /// </summary>
     public Node3D? Pinned { get; set; }
 
+    /// <summary>
+    /// The card being dragged, or null. It stays highlighted and named whatever the pointer passes over, so the highlight does not jump between it
+    /// and what is behind it; only the bin, which shows that the card can be dropped there, takes the highlight from it.
+    /// </summary>
+    public Node3D? Carried { get; set; }
+
     /// <summary>Gives the picker what it works with (the main scene does this when it is ready).</summary>
     public void Setup(Bench bench, CameraRig camera, Hud hud, Outlines outlines)
     {
@@ -125,6 +131,15 @@ public partial class PartPicker : Node
 
         PickAt(new Vector2(1, 1), out _);
         _prime.Begin();
+    }
+
+    /// <summary>Reads the triangles of a model made while playing, so that the first look at it costs nothing. It is like one already primed, so nothing on the bench is tinted for it.</summary>
+    public void Learn(Node3D model)
+    {
+        foreach (var mesh in MeshesOf(model))
+        {
+            FacesOf(mesh);
+        }
     }
 
     private void EndPrime()
@@ -220,7 +235,7 @@ public partial class PartPicker : Node
                     return;
                 }
 
-                part = PickAt(pointer, out label);
+                (part, label) = Carried is { } carried ? CarriedName(carried) : (PickAt(pointer, out var seen), seen);
                 if (part is not null && !Hovers(part))
                 {
                     part = null;
@@ -314,7 +329,8 @@ public partial class PartPicker : Node
         return faces;
     }
 
-    private static IEnumerable<MeshInstance3D> MeshesOf(Node3D root)
+    /// <summary>Every mesh of <paramref name="root"/>: itself when it is one, and all below it.</summary>
+    public static IEnumerable<MeshInstance3D> MeshesOf(Node3D root)
     {
         var meshes = root.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>();
         return root is MeshInstance3D own ? meshes.Prepend(own) : meshes;
@@ -333,6 +349,10 @@ public partial class PartPicker : Node
 
         return (null, null);
     }
+
+    // The labelled node of the card being dragged, and its name.
+    private (Node3D? Part, string? Label) CarriedName(Node3D carried) =>
+        MeshesOf(carried).Select(NamedOf).FirstOrDefault(named => named.Part is not null && ScrewView.Containing(named.Part) is null);
 
     // The tool in hand decides what is outlined and named: only what it works on, and is ready for (an empty hole only when a screw can go in).
     private bool Hovers(Node3D part)

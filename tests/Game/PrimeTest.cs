@@ -97,22 +97,17 @@ public class PrimeTest
         AssertThat(at is not null).OverrideFailureMessage("the carried card cannot be picked").IsTrue();
     }
 
-    // A card in the parts box is a model made when the part arrives: its meshes are read and its shaders primed before the first hover.
+    // A card in the parts box is a model made when the part arrives: its meshes are read before the first hover, and nothing is tinted for it (the bench flashed yellow when it was; the card in the slot has compiled the same shaders).
     [TestCase]
-    public async Task A_card_put_in_the_box_is_cached_and_primed_then_left_unhighlighted()
+    public async Task A_card_put_in_the_box_is_cached_and_nothing_on_the_bench_is_tinted_for_it()
     {
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var picker = PickerOf(runner);
         await Wait.Until(runner, () => picker.Primed, TestTimings.Slack, "the picker's load frames to end");
         bench.Shop.Box.Put(PcShop.Core.Card.DeadVga);
-        AssertThat(picker.Primed).OverrideFailureMessage("a model made for the box did not start the priming again").IsFalse();
-        var meshes = Nodes.FindAll<MeshInstance3D>(bench.BoxView.Cards[0], "*");
-        AssertThat(meshes.Any(m => m.MaterialOverlay is not null)).IsTrue();
-        await Wait.Until(runner, () => picker.Primed, TestTimings.Slack, "the priming after the part arrived to end");
-        runner.SimulateMouseMove(BenchPoints.EmptyBench);
-        await Wait.Until(runner, () => picker.HoveredPart is null, TestTimings.Slack, "the hover to clear");
-        AssertThat(meshes.Any(m => m.MaterialOverlay is not null)).IsFalse();
+        AssertThat(picker.Primed).OverrideFailureMessage("a model made for the box started the priming again").IsTrue();
+        AssertThat(PickableMeshes(runner).Any(m => m.MaterialOverlay is not null)).OverrideFailureMessage("the bench is tinted for a card put in the box").IsFalse();
         AssertThat(picker.FacesCached).IsEqual(PickableMeshes(runner).Count);
     }
 }
