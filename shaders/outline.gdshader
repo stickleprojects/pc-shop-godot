@@ -22,8 +22,8 @@ uniform vec4 outline_colour : source_color = vec4(0.02, 0.02, 0.03, 1.0);
 uniform bool highlight_on = false;
 uniform mat4 highlight_to_local = mat4(1.0);
 uniform int highlight_count = 0;
-uniform vec3 highlight_min[8];
-uniform vec3 highlight_max[8];
+uniform vec3 highlight_min[16];
+uniform vec3 highlight_max[16];
 uniform float highlight_margin = 0.004;
 uniform vec4 highlight_colour : source_color = vec4(1.0, 0.85, 0.2, 1.0);
 

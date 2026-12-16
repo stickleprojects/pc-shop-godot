@@ -25,8 +25,8 @@ public partial class Outlines : Node
     /// <summary>The colour of a hovered part's edges; the bin's border takes it when it is hovered.</summary>
     public static readonly Color HighlightColour = new(1f, 0.85f, 0.2f);
 
-    /// <summary>The most boxes a hovered part is outlined by; the shader's arrays are this long.</summary>
-    public const int MaxBoxes = 8;
+    /// <summary>The most boxes a hovered part is outlined by (the card has a mesh for each of its chips and its connector); the shader's arrays are this long.</summary>
+    public const int MaxBoxes = 16;
 
     private ShaderMaterial? _material;
     private MeshInstance3D? _quad;
