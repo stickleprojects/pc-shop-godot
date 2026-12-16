@@ -382,6 +382,9 @@ report release_files_test "$(python3 "$root/tools/tests/release_files_test.py" >
 # The PR watch (stdlib unittest, a fake gh).
 report watch_pr_test "$(python3 "$root/tools/tests/watch_pr_test.py" >"$tmp/watch_pr.out" 2>&1; echo $?)" "$(cat "$tmp/watch_pr.out")"
 
+# 0022: what a PR's check runs, from the files it changes.
+report pr_check_test "$(TMPDIR="$tmp" "$root/tools/tests/pr_check_test.sh" >"$tmp/pr_check.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/pr_check.out")"
+
 report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
 
 report orphan_check "$("$root/tools/tests/orphan_check_test.sh" >"$tmp/orphan.out" 2>&1; echo $?)" "$(cat "$tmp/orphan.out")"

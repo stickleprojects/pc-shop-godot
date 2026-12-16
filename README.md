@@ -176,8 +176,19 @@ make test-tools # the shell tooling's own tests, and tools/tests/scope_test.sh, 
 make audio     # plays the game's sounds through a private PulseAudio null sink and checks the recording's tones (needs pulseaudio; CI runs it)
 make audio-repeat RUNS=20 # make audio RUNS times in a row, failing if any run fails: the check for a flaky audio test
 make fmt       # dotnet format
-make check     # everything CI runs (lint, test-tools, test, frames, audio, validate)
+make check     # the full check (lint, test-tools, test, frames, audio, validate, exec-bits)
+make check-pr  # what CI runs on a PR, once the repo variable SDLC_PR_CHECK_TARGET is check-pr (see below)
 ```
+
+### What CI runs
+
+| What changed | On a PR | On `main`, after the merge |
+|---|---|---|
+| Only documents (`docs/`, `changes/`, top-level `*.md`) | `make validate` | `make validate` |
+| Only workflow files (`.github/workflows/`), pipeline files (`.sdlc/`, `.claude/`) and documents | lint, test-tools, validate, exec-bits | `make check` |
+| Anything else | `make check` | `make check` |
+
+The middle row needs the repo variable `SDLC_PR_CHECK_TARGET=check-pr`; without it, those PRs run `make check` too. `tools/pr_check.sh` decides, says why in the log, and picks the full check when it can't tell what changed. On the laptop, `make check-pr` is always the full check.
 
 ### Frame rate (`make fps`)
 

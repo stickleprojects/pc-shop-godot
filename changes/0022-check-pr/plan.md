@@ -37,7 +37,7 @@ Build or adopt: `paths` filters in the workflow would need a workflow change, an
 | O5 | `make check-pr` with a stub script and a target that fails, and with a script that fails | non-zero exit |
 | Real targets | Every target the script prints is in the `Makefile` | pass |
 
-Before the PR: `make lint`, `make test-tools` and `make validate`. The Godot tests are not run on the laptop, because nothing they read changes. This PR changes the `Makefile` and `tools/`, so CI runs the full check on it once.
+Before the PR: `tools/tests/pr_check_test.sh`, shellcheck, `make validate` and `make exec-bits`. The rest of `make check` is not run on the laptop, because nothing it reads changes. This PR changes the `Makefile` and `tools/`, so CI runs the full check on it once.
 
 ## Risks
 
