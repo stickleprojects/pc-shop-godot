@@ -227,6 +227,34 @@ public class JobTests
     }
 
     [Fact]
+    public void An_empty_slot_is_not_a_secure_card()
+    {
+        var machine = BootedWithWorkingCard();
+        machine.PowerOff();
+        machine.TryUnscrew(CoverOff);
+        machine.TryPull(CoverOff, out _);
+        Assert.Equal(SlotState.Empty, machine.Slot.State);
+        var job = Accepted();
+        job.TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
+        Assert.Equal(CriterionMark.NotMet, job.Marks[CardAt]);
+    }
+
+    [Theory]
+    [InlineData(PictureAt, HandBackProblem.NotWorking)]
+    [InlineData(BootAt, HandBackProblem.NotWorking)]
+    [InlineData(CardAt, HandBackProblem.NotWorking)]
+    [InlineData(CoverAt, HandBackProblem.LeftUndone)]
+    [InlineData(ScrewsAt, HandBackProblem.LeftUndone)]
+    public void Each_criterion_failing_alone_gives_its_own_kind_of_problem(int failing, HandBackProblem expected)
+    {
+        var facts = new HandBackFacts(failing != PictureAt, failing != BootAt, failing != CardAt, failing != CoverAt, failing == ScrewsAt ? 0 : CoverScrews, CoverScrews);
+        var job = Accepted();
+        var result = job.TryHandBack(facts, new Wallet(Start));
+        Assert.Equal(HandBackResult.NotDone(expected), result);
+        Assert.Equal(Enumerable.Range(0, Shipped.Count).Select(at => at != failing), job.MetAtLastCheck);
+    }
+
+    [Fact]
     public void With_both_kinds_unmet_it_still_does_not_work_whatever_the_list_s_order_and_the_money_does_not_move()
     {
         var wallet = new Wallet(Start);
