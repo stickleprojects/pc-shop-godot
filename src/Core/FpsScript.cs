@@ -58,6 +58,27 @@ public static class FpsScript
     /// <summary>Where the pointer is while the script plays, in a window of <paramref name="windowSize"/> pixels.</summary>
     public static Vector2 PressAt(Vector2I windowSize) => new(CornerInsetPixels, windowSize.Y - CornerInsetPixels);
 
+    /// <summary>
+    /// Where the pointer is as <paramref name="step"/> begins, in a window of <paramref name="windowSize"/> pixels: it goes along with the drag, as a real
+    /// mouse does, until the button is let go, and is back where it was pressed for the wheel. A drag that stayed on the spot would
+    /// end as a click, and a click on the background puts a held part down (0018).
+    /// </summary>
+    public static Vector2 PointerAt(Vector2I windowSize, int step)
+    {
+        var at = PressAt(windowSize);
+        if (step > OrbitFrames)
+        {
+            return at;
+        }
+
+        for (var moved = 0; moved < step; moved++)
+        {
+            at += Step(moved).Motion ?? Vector2.Zero;
+        }
+
+        return at;
+    }
+
     /// <summary>What the script does at <paramref name="step"/> (counting from 0).</summary>
     public static FpsInput Step(int step)
     {

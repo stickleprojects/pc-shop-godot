@@ -153,7 +153,7 @@ public partial class FpsBench : Node
 
     private void FinishSize()
     {
-        Button(MouseButton.Left, false);
+        Button(MouseButton.Left, false, FpsScript.PressAt(GetWindow().Size));
         var stats = FrameStats.Of(_frames);
         var actual = GetWindow().Size;
         var wanted = Sizes[_run / RunsPerSize];
@@ -205,34 +205,33 @@ public partial class FpsBench : Node
         GetTree().Quit(0);
     }
 
-    private Vector2 PressAt() => FpsScript.PressAt(GetWindow().Size);
-
     private void Drive(int step)
     {
         var input = FpsScript.Step(step);
+        var pointer = FpsScript.PointerAt(GetWindow().Size, step);
         if (input.Press)
         {
-            Button(MouseButton.Left, true);
+            Button(MouseButton.Left, true, pointer);
         }
 
         if (input.Motion is { } motion)
         {
-            Input.ParseInputEvent(new InputEventMouseMotion { Position = PressAt(), Relative = motion, ButtonMask = MouseButtonMask.Left });
+            Input.ParseInputEvent(new InputEventMouseMotion { Position = pointer, Relative = motion, ButtonMask = MouseButtonMask.Left });
         }
 
         if (input.Release)
         {
-            Button(MouseButton.Left, false);
+            Button(MouseButton.Left, false, pointer);
         }
 
         if (input.Wheel != WheelStep.None)
         {
             var wheel = input.Wheel == WheelStep.In ? MouseButton.WheelUp : MouseButton.WheelDown;
-            Button(wheel, true);
-            Button(wheel, false);
+            Button(wheel, true, pointer);
+            Button(wheel, false, pointer);
         }
     }
 
-    private void Button(MouseButton button, bool pressed) =>
-        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = pressed, Position = PressAt() });
+    private static void Button(MouseButton button, bool pressed, Vector2 at) =>
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = button, Pressed = pressed, Position = at });
 }

@@ -12,6 +12,9 @@ public class FpsScriptTests
 
     private const float Epsilon = 1e-5f;
 
+    // Pixel positions are hundreds of times larger than a step, so their difference is less exact.
+    private const float DragEpsilon = 1e-2f;
+
     [Fact]
     public void The_script_is_the_orbit_then_the_zoom_in_then_the_zoom_out()
     {
@@ -71,5 +74,27 @@ public class FpsScriptTests
     public void The_pointer_is_pressed_in_the_windows_bottom_left_corner()
     {
         Assert.Equal(new Vector2(FpsScript.CornerInsetPixels, Window.Y - FpsScript.CornerInsetPixels), FpsScript.PressAt(Window));
+    }
+
+    [Fact]
+    public void The_drag_is_never_a_click_so_it_does_not_put_a_held_part_down()
+    {
+        var pressedAt = FpsScript.PointerAt(Window, 0);
+        var wandered = false;
+        for (var step = 0; step <= FpsScript.OrbitFrames; step++)
+        {
+            wandered = PointerClick.HasWandered(wandered, pressedAt, FpsScript.PointerAt(Window, step));
+        }
+
+        Assert.Equal(FpsScript.PressAt(Window), pressedAt);
+        Assert.False(PointerClick.IsClick(wandered, pressedAt, FpsScript.PointerAt(Window, FpsScript.OrbitFrames)));
+    }
+
+    [Fact]
+    public void The_pointer_moves_as_the_drag_does_and_is_back_where_it_was_pressed_for_the_wheel()
+    {
+        var moved = FpsScript.PointerAt(Window, MidOrbit + 1) - FpsScript.PointerAt(Window, MidOrbit);
+        Assert.True(moved.DistanceTo(FpsScript.Step(MidOrbit).Motion!.Value) < DragEpsilon);
+        Assert.Equal(FpsScript.PressAt(Window), FpsScript.PointerAt(Window, FpsScript.OrbitFrames + 1));
     }
 }
