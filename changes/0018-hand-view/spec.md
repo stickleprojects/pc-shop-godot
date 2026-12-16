@@ -52,6 +52,7 @@ controls and hover names live in `src/Game`.
 - AC19 (R11): `make fps` with a card held reports 60 fps or better.
 - AC20 (R11): An in-engine test plays the first job to completion, putting the card down as soon as the close view opens on pulling it out and not entering it otherwise, and it finishes inside the 5-minute limit.
 - AC21 (R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11): `make check` exits 0.
+- AC22 (R1, R7): In engine, from the first frame after the click, or after the card pulled out of its slot lands in the parts box, the held card is at its full held size and place, and stays there: no lift is drawn.
 
 ## Policy concerns
 

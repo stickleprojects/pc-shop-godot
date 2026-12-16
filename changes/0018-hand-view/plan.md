@@ -99,6 +99,7 @@ Rules and their variants are tested in Core. Each in-engine test proves one path
 | AC19 (R11) | `make fps`, after asking Kieron: both window sizes with a card held, at 60 fps or better on average | "meets", figures in the PR |
 | AC20 (R11) | `FullLoopTest`: the first job inside its 5-minute limit; new: the hand view opens once, when the card is pulled out, is closed at once, and never opens otherwise | pass |
 | AC21 (all) | `make check` | exit 0, Core at 90% lines and 80% branches |
+| AC22 (R1, R7) | `HandViewTest`: on every frame from the first with the card up, the card and the eye are where they stay, after a click on the bench, a click in the parts box and a pull out of the slot | pass |
 | Data | `ModelDataTests`: both keys valid, missing, the wrong type, the wrong count and not finite; each error names its key. A model without them still loads, and its part is simply not viewable | pass |
 | Extra | `make models-check`: the `.glb` files match `models.blend`. `CardHoverTest`: the bench highlight is unchanged | pass |
 

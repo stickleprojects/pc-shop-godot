@@ -349,6 +349,76 @@ public class HandViewTest
         AssertThat(bench.BoxView.Cards.Count).IsEqual(1);
     }
 
+    // AC22: no lift. The held card and the eye are read on every frame from the first one that has the card up, and are where they stay.
+    [TestCase("a click on the card on the bench")]
+    [TestCase("a click on a card in the parts box")]
+    [TestCase("a pull out of the slot")]
+    public async Task The_card_is_at_its_full_held_size_and_place_from_the_first_frame_with_no_lift(string how)
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hand = HandViewOf(runner);
+        var poses = new System.Collections.Generic.List<(Transform3D Card, Transform3D Eye)>();
+        var framesInTheBoxUnheld = 0;
+        var pulled = false;
+        Vector2? clicked = null;
+        switch (how)
+        {
+            case "a click on the card on the bench":
+                clicked = await BoughtCardPoint(runner);
+                break;
+            case "a click on a card in the parts box":
+                bench.Shop.Box.Put(Card.DeadVga);
+                clicked = await BoxCardPoint(runner, 0);
+                break;
+            default:
+                await TakeCoverOff(runner);
+                await UndoBracketScrew(runner);
+                pulled = true;
+                break;
+        }
+
+        var tree = runner.Scene().GetTree();
+        tree.ProcessFrame += Read;
+        try
+        {
+            if (clicked is { } at)
+            {
+                await PressAt(runner, at);
+                AssertThat(hand.IsOpen).IsFalse();
+                runner.SimulateMouseButtonRelease(MouseButton.Left);
+                await runner.AwaitInputProcessed();
+            }
+            else
+            {
+                await DragSlotCardToBox(runner);
+            }
+
+            AssertThat(hand.IsOpen).OverrideFailureMessage($"{how} did not hold the card at once").IsTrue();
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+        }
+        finally
+        {
+            tree.ProcessFrame -= Read;
+        }
+
+        AssertThat(framesInTheBoxUnheld).OverrideFailureMessage("the card lay in the box before it was held").IsEqual(0);
+        AssertThat(poses.Count).IsGreater(1);
+        AssertThat(poses.Distinct().Count()).OverrideFailureMessage($"the held card or the eye moved after {how}: {string.Join("; ", poses.Distinct())}").IsEqual(1);
+
+        void Read()
+        {
+            if (hand.IsOpen)
+            {
+                poses.Add((hand.Held!.GlobalTransform, hand.Camera.GlobalTransform));
+            }
+            else if (pulled && bench.Shop.Box.Count > 0)
+            {
+                framesInTheBoxUnheld++;
+            }
+        }
+    }
+
     [TestCase]
     public async Task A_card_pulled_from_the_slot_and_let_go_elsewhere_goes_to_the_box_and_is_held_at_once()
     {
