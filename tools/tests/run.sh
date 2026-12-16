@@ -292,11 +292,11 @@ audio_fails_without_its_tools() {
 scope_test_catches_each_fault() {
   local t="$tmp/scope"
   rm -rf "$t"
-  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game" "$t/data"
+  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game/FirstJob" "$t/data"
   cp "$root/data/first_job.json" "$t/data/"
   printf 'namespace X;\npublic class Border { void OrderedWork() { var b = Borderless; var s = list.OrderBy(x => x); } }\n' >"$t/src/Core/Clean.cs"
   printf 'namespace X;\n// the deadline, 50 and 120 are in a comment only\npublic class Diag : DiagnosticAnalyzer {}\n' >"$t/src/Analyzers/Roslyn.cs"
-  printf 'class T {}\n' >"$t/tests/Game/FullLoopTest.cs"
+  printf 'class T {}\n' >"$t/tests/Game/FirstJob/FullLoopTest.cs"
   # the clean tool code: a lookup in the part's own set, and a tool bar that only compares nothing and reads no key
   local clean_use='static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.AcceptedTools.Contains(t); }'
   local clean_bar='class Toolbar { bool X(Tool t) => State.Selected == Tool.Screwdriver; }'
@@ -321,7 +321,7 @@ scope_test_catches_each_fault() {
     "src/Core/G.cs|class G { void ApplyDamage() {} }"
     "src/Core/H.cs|class H { void PlaceOrder() {} }"
     "src/Game/I.cs|class I { void Diagnose() {} }"
-    "tests/Game/FullLoopTest.cs|class T { InputEventKey k; }"
+    "tests/Game/FirstJob/FullLoopTest.cs|class T { InputEventKey k; }"
     "src/Game/K.cs|class K { bool X(Hud h) => h.Toolbar.State.Selected == Tool.Screwdriver; }"
     "src/Game/L.cs|class L { bool X(Tool t) => t != Tool.Hand; }"
     "src/Game/Toolbar.cs|class Toolbar { bool X(InputEvent e) => e is InputEventKey; }"
@@ -340,7 +340,7 @@ scope_test_catches_each_fault() {
     printf '%s\n' "$body" >"$t/$file"
     if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "the fault in $file was not caught"; return 1; fi
     case "$file" in
-      tests/Game/FullLoopTest.cs) printf 'class T {}\n' >"$t/$file" ;;
+      tests/Game/FirstJob/FullLoopTest.cs) printf 'class T {}\n' >"$t/$file" ;;
       src/Core/ToolUse.cs) printf '%s\n' "$clean_use" >"$t/$file" ;;
       src/Game/Toolbar.cs) printf '%s\n' "$clean_bar" >"$t/$file" ;;
       *) rm -f "$t/$file" ;;
@@ -388,6 +388,13 @@ report pr_check_test "$(TMPDIR="$tmp" "$root/tools/tests/pr_check_test.sh" >"$tm
 report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
 
 report orphan_check "$("$root/tools/tests/orphan_check_test.sh" >"$tmp/orphan.out" 2>&1; echo $?)" "$(cat "$tmp/orphan.out")"
+
+# 0021 M1: the test times and limits, and the group banners.
+report test_times "$("$root/tools/tests/test_times_test.sh" >"$tmp/test_times.out" 2>&1; echo $?)" "$(cat "$tmp/test_times.out")"
+
+report time_limits "$("$root/tools/tests/time_limits_test.sh" >"$tmp/time_limits.out" 2>&1; echo $?)" "$(cat "$tmp/time_limits.out")"
+
+report group_banners "$("$root/tools/tests/group_test.sh" >"$tmp/group.out" 2>&1; echo $?)" "$(cat "$tmp/group.out")"
 
 report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
 

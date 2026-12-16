@@ -10,7 +10,7 @@ using static PcShop.Tests.BenchHelpers;
 using static PcShop.Tests.CardHelpers;
 using static PcShop.Tests.CoverHelpers;
 
-namespace PcShop.Tests;
+namespace PcShop.Tests.FirstJob;
 
 /// <summary>
 /// R11 (AC22): the whole loop through injected mouse events only, from the game's own start: accept; the power switch by the hand
