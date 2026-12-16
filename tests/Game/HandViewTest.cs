@@ -800,24 +800,19 @@ public class HandViewTest
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
-        Node3D body;
-        if (from == PartPlace.Bench)
-        {
-            body = await HoldBoughtCard(runner);
-            bench.Shop.Box.Put(Card.DeadVga);
-        }
-        else
-        {
-            await Click(runner, HudOf(runner).Stock.Take);
-            body = await HoldDeadCard(runner);
-        }
-
-        AssertThat(hand.HeldFrom).IsEqual(from);
-        // the state with the card held and untouched, taken as the thing to compare with once it has been turned, zoomed and put down
+        // one card on the bench and one in the box, read before either is picked up
+        await Click(runner, HudOf(runner).Stock.Take);
+        bench.Shop.Box.Put(Card.DeadVga);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         var before = ShopState(runner);
         AssertThat(before.Resting).IsNotNull();
         AssertThat(before.Box.Length).IsEqual(1);
+
+        var body = Nodes.Find<Node3D>(from == PartPlace.Bench ? bench.RestCard : bench.BoxView.Cards[0], BodyName);
+        hand.TakeUp(body, from);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(hand.HeldFrom).IsEqual(from);
+        AssertSameShop(runner, before, "when the card was picked up");
         await TurnBy(runner, new Vector2(QuarterTurnDrag, -QuarterTurnDrag));
         runner.SimulateMouseButtonPress(MouseButton.WheelUp);
         await runner.AwaitInputProcessed();
@@ -833,7 +828,7 @@ public class HandViewTest
 
     // The same click twice, as the power switch's test does: with a card held it is the background's (it puts the card down and nothing behind it acts), and with nothing held it is the
     // part's, which shows that the point is on the part.
-    private static async Task AssertBehindTheHeldCard(ISceneRunner runner, Vector2 at, Func<object> read, string what, Func<Task>? control = null)
+    private static async Task AssertBehindTheHeldCard(ISceneRunner runner, Vector2 at, Func<object> read, string what)
     {
         var hand = HandViewOf(runner);
         AssertThat(hand.IsOpen).IsTrue();
@@ -844,11 +839,8 @@ public class HandViewTest
         AssertThat(read()).OverrideFailureMessage($"the click reached {what} behind the held card").IsEqual(before);
 
         AssertThat(hand.IsOpen).OverrideFailureMessage("the click on the background did not put the card down").IsFalse();
-        // the pointer leaves and comes back, so that the button under it is hovered afresh
-        runner.SimulateMouseMove(BenchPoints.EmptyBench);
-        await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(TestFrames.SettleFrames);
-        await (control?.Invoke() ?? ClickAt(runner, at));
+        // the pointer has not moved: the second click must work from where the first one was
+        await ClickAt(runner, at);
         AssertThat(read()).OverrideFailureMessage($"the point was not {what}: the same click with nothing held changed nothing").IsNotEqual(before);
     }
 
@@ -857,11 +849,13 @@ public class HandViewTest
     {
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
+        // read once the panels have been laid out: before that the button is not yet where the player sees it
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         var take = HudOf(runner).Stock.Take.GetGlobalRect().GetCenter();
         await HoldDeadCard(runner);
         AssertThat(HudOf(runner).PanelsShown).IsFalse();
 
-        await AssertBehindTheHeldCard(runner, take, () => (bench.Shop.Wallet.Money, bench.Shop.RestPlace.Card), "the stock panel's Take button", () => Click(runner, HudOf(runner).Stock.Take));
+        await AssertBehindTheHeldCard(runner, take, () => (bench.Shop.Wallet.Money, bench.Shop.RestPlace.Card), "the stock panel's Take button");
     }
 
     [TestCase]
