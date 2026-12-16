@@ -464,6 +464,32 @@ class Builder:
         self._paint(verts, ramp)
         self._drop_hidden(verts, hidden)
 
+    def cylinder_between(
+        self,
+        start: tuple[float, float, float],
+        end: tuple[float, float, float],
+        radius: float,
+        segments: int,
+        ramp: str,
+    ) -> None:
+        """A cylinder from `start` to `end`, at any angle (a run of a curved cable)."""
+        a, b = Vector(start), Vector(end)
+        geom = bmesh.ops.create_cone(
+            self.bm,
+            cap_ends=True,
+            calc_uvs=True,
+            segments=segments,
+            radius1=radius,
+            radius2=radius,
+            depth=(b - a).length * CABLE_JOINT_OVERLAP,
+        )
+        verts = geom["verts"]
+        turn = Vector((0.0, 0.0, 1.0)).rotation_difference(b - a)
+        middle = (a + b) / 2
+        for v in verts:
+            v.co = middle + turn @ v.co
+        self._paint(verts, ramp)
+
     def cylinder_z(
         self,
         centre: tuple[float, float, float],
@@ -697,7 +723,16 @@ C13_BODY_GROW = 0.001  # the plug's moulded body is this much bigger than the sh
 C13_INSERT_LENGTH = 0.017
 C13_BODY_LENGTH = 0.030
 CABLE_RADIUS = 0.0065
-CABLE_PATH = ((0.0, 0.06), (0.03, 0.06), (0.03, 0.14))  # the cable's corners on the bench, from the C13 body's end (x, y), relaxed: out, across, out
+# The flexible run is a coil lying on the bench (0017, Kieron, 16 Dec 2026: "cable needs to be coiled"): a straight tail out of the C13 plug,
+# a flat helix of COIL_TURNS loops of radius COIL_RADIUS that climbs COIL_PITCH a turn, and a straight tail on to the mains plug.
+COIL_RADIUS = 0.05
+COIL_TURNS = 2
+COIL_PITCH = 0.011
+COIL_STEPS = 24  # straight pieces to a turn
+TAIL_IN = 0.05  # from the C13 plug's body to where the coil starts (the coil's lowest point is level with the plug's end)
+TAIL_OUT = 0.075  # from where the coil ends to the mains plug's body, so the plug stands clear of the loops
+CABLE_SIDES = 10  # sides of the cable's cross-section
+CABLE_JOINT_OVERLAP = 1.12  # each straight piece of the helix is this much longer than its span, so the bends show no gap
 MAINS_PLUG_SIZE = (0.050, 0.036, 0.050)  # the three-pin plug's body (x, y, z); it stands on the bench, pins towards +y, cable entering at -y
 MAINS_PIN_LENGTH = 0.017
 MAINS_PINS = (  # a pin's centre (x, z from the body's centre) and size (x, z): the earth pin above, line and neutral below
@@ -705,12 +740,15 @@ MAINS_PINS = (  # a pin's centre (x, z from the body's centre) and size (x, z): 
     ((-0.0095, -0.008), (0.006, 0.004)),
     ((0.0095, -0.008), (0.006, 0.004)),
 )
-CABLE_PLACE = (-0.02, -0.375)  # place.power_cable: the C13 plug's end, in the strip of bench in front of the case, outside the case's turning circle (0.34 m) and inside the bench's front edge (y = -0.40); the cable runs left from there (the place is turned a quarter turn)
+CABLE_PLACE = (-0.42, -0.26)  # place.power_cable: the C13 plug's end, on the bench to the left of the case, outside the case's turning circle (0.34 m) and inside the bench's front edge (y = -0.40), and in view at the start; the cable runs back from it along +y, its coil to the right of it
 CAGE_X, CAGE_WIDTH = 0.13, 0.150  # the disk's cage is a 5.25-inch one: as wide as the bay covers on the front (0017, Kieron, 16 Dec 2026), on the same x
 DISK_CENTRE = (CAGE_X, -0.10, 0.125)  # a 3.5-inch disk held in the cage, front right behind the bays, high so it shows over the bezel
 DISK_SIZE = (0.100, 0.146, 0.034)
 DISK_BOTTOM = DISK_CENTRE[2] - DISK_SIZE[2] / 2
 BRACKET_RAIL = 0.008  # the cage's two side plates, at the bay's left and right edges, from the motherboard up to the disk's underside
+CAGE_LIP, CAGE_LIP_THICK = 0.014, 0.003  # the lip folded in along each side plate's top edge
+CAGE_RAIL_FRACTION, CAGE_RAIL_HEIGHT = 0.8, 0.012  # the side rail between plate and disk: its length as a fraction of the disk's, and its height
+CAGE_SCREWS, CAGE_SCREW_PITCH, CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT = 3, 0.040, 0.0045, 0.003  # screw heads on each plate's outer face: how many, their spacing, size
 CAGE_SHELF = 0.003  # the plate across the cage under the disk that carries it
 
 
@@ -938,13 +976,21 @@ def build_inside() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object
     d.box((dx, dy + DISK_SIZE[1] / 2 + 0.003, dz), (0.060, 0.006, 0.014), "gold", ("-y",))
     rail_h = DISK_BOTTOM - MOTHERBOARD_TOP
     d.box((CAGE_X, dy, DISK_BOTTOM - CAGE_SHELF / 2), (CAGE_WIDTH, DISK_SIZE[1], CAGE_SHELF), "steel_dark", ("-z",))
+    plate_out = CAGE_WIDTH / 2 - CAGE_SCREW_HEIGHT  # the plates' outer face: the screw heads on it reach the cage's full width
+    plate_x = plate_out - BRACKET_RAIL / 2
     for sx in (-1, 1):
-        d.box(
-            (CAGE_X + sx * (CAGE_WIDTH / 2 - BRACKET_RAIL / 2), dy, MOTHERBOARD_TOP + rail_h / 2),
-            (BRACKET_RAIL, DISK_SIZE[1], rail_h),
-            "steel_dark",
-            ("-z",),
-        )
+        # a side plate from the motherboard to the top of the disk, with an inward lip along its top edge
+        plate_h = rail_h + DISK_SIZE[2]
+        d.box((CAGE_X + sx * plate_x, dy, MOTHERBOARD_TOP + plate_h / 2), (BRACKET_RAIL, DISK_SIZE[1], plate_h), "steel_dark", ("-z",))
+        d.box((CAGE_X + sx * (plate_out - BRACKET_RAIL - CAGE_LIP / 2), dy, DISK_BOTTOM + DISK_SIZE[2] - CAGE_LIP_THICK / 2), (CAGE_LIP, DISK_SIZE[1], CAGE_LIP_THICK), "steel_dark")
+        # the side rail: the strip that carries the smaller disk, between the plate and the disk's side
+        rail_w = plate_out - BRACKET_RAIL - DISK_SIZE[0] / 2
+        d.box((CAGE_X + sx * (DISK_SIZE[0] / 2 + rail_w / 2), dy, dz), (rail_w, DISK_SIZE[1] * CAGE_RAIL_FRACTION, CAGE_RAIL_HEIGHT), "steel")
+        # screw heads: on the plate's outer face, and on the lip's top
+        for k in range(CAGE_SCREWS):
+            sy = dy + (k - (CAGE_SCREWS - 1) / 2) * CAGE_SCREW_PITCH
+            d.cylinder_x((CAGE_X + sx * (plate_out + CAGE_SCREW_HEIGHT / 2), sy, dz), CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT, 8, "steel")
+            d.cylinder_z((CAGE_X + sx * (plate_out - BRACKET_RAIL - CAGE_LIP / 2), sy, DISK_BOTTOM + DISK_SIZE[2] + CAGE_SCREW_HEIGHT / 2), CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT, 8, "steel")
     disk = d.finish("hard_disk", "Hard disk")
     return psu, fan, disk
 
@@ -959,23 +1005,24 @@ def build_power_cable() -> bpy.types.Object:
     body = c14_outline(0.0, zc, INLET_SIZE[0] + 2 * C13_BODY_GROW, INLET_SIZE[1] + 2 * C13_BODY_GROW, INLET_CHAMFER)
     p.prism_y(body, 0.0, C13_BODY_LENGTH, "steel_dark")
     r = CABLE_RADIUS
-    width = 2 * r
-    at = (0.0, C13_BODY_LENGTH)
-    for corner in CABLE_PATH:
-        end = (corner[0], corner[1] + C13_BODY_LENGTH)
-        dx, dy = end[0] - at[0], end[1] - at[1]
-        mid = ((at[0] + end[0]) / 2, (at[1] + end[1]) / 2, r)
-        if abs(dx) > abs(dy):
-            p.cylinder_x(mid, r, abs(dx), 10, "steel_dark")
-        else:
-            p.cylinder_y(mid, r, abs(dy), 10, "steel_dark")
-        p.box((end[0], end[1], r), (width, width, width), "steel_dark")
-        at = end
+    start = (0.0, C13_BODY_LENGTH)
+    cy = start[1] + TAIL_IN
+    p.cylinder_between((start[0], start[1], r), (0.0, cy, r), r, CABLE_SIDES, "steel_dark")
+    # the helix: round a centre COIL_RADIUS to the right of the tail, starting at its left-most point and heading +y
+    steps = COIL_TURNS * COIL_STEPS
+    last = (0.0, cy, r)
+    for k in range(1, steps + 1):
+        t = 2 * math.pi * k / COIL_STEPS
+        point = (COIL_RADIUS - COIL_RADIUS * math.cos(t), cy + COIL_RADIUS * math.sin(t), r + COIL_PITCH * k / COIL_STEPS)
+        p.cylinder_between(last, point, r, CABLE_SIDES, "steel_dark")
+        last = point
+    end = (0.0, cy + TAIL_OUT, last[2])
+    p.cylinder_between(last, end, r, CABLE_SIDES, "steel_dark")
     sx, sy, sz = MAINS_PLUG_SIZE
-    py = at[1] + sy / 2
-    p.box((at[0], py, sz / 2), MAINS_PLUG_SIZE, "case", ("-z",))
+    py = end[1] + sy / 2
+    p.box((end[0], py, sz / 2), MAINS_PLUG_SIZE, "case", ("-z",))
     for (px, pz), (w, h) in MAINS_PINS:
-        p.box((at[0] + px, py + sy / 2 + MAINS_PIN_LENGTH / 2, sz / 2 + pz), (w, MAINS_PIN_LENGTH, h), "steel")
+        p.box((end[0] + px, py + sy / 2 + MAINS_PIN_LENGTH / 2, sz / 2 + pz), (w, MAINS_PIN_LENGTH, h), "steel")
     return p.finish("power_cable", "Power cable")
 
 
@@ -1283,7 +1330,7 @@ def main(out: str) -> None:
         add_empty("place.loose_card", (LOOSE_CARD_X, LOOSE_CARD_Y, CARD_BOARD_THICK / 2), bench, (0.0, -math.pi / 2, 0.0))
     )
     # The parts box stands on the bench to the right of the rest card, its long side front to back.
-    models.objects.link(add_empty("place.power_cable", (CABLE_PLACE[0], CABLE_PLACE[1], 0.0), bench, (0.0, 0.0, math.pi / 2)))
+    models.objects.link(add_empty("place.power_cable", (CABLE_PLACE[0], CABLE_PLACE[1], 0.0), bench))
     models.objects.link(add_empty("place.parts_box", (PARTS_BOX_X, PARTS_BOX_Y, 0.0), bench))
     bpy.ops.wm.save_as_mainfile(filepath=out, compress=False)
     tris = {
