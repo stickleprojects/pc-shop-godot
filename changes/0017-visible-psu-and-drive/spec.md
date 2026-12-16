@@ -33,7 +33,7 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 - AC3 (R1): An in-engine frame check at 640×480 with the cover off shows the power supply recognisably and clear of the card, its slot and its screw; the model has no brand text or texture.
 - AC4 (R2): An in-engine test loads the case with the cover off and finds a hard disk node among the visible parts, listed in `docs/model-data.md`.
 - AC5 (R2): An in-engine test hovers the hard disk and the hover label shows its name; a Core test shows the start-up text line for the disk is built from the drive list's hard disk ("Fixed disk 0 ... 40 MB").
-- AC6 (R2): An in-engine frame check at 640×480 with the cover off shows the hard disk recognisably.
+- AC6 (R2): An in-engine frame check at 640×480 with the cover off shows the hard disk recognisably; the hard disk model and its texture carry no brand text or logo.
 - AC7 (R3): An in-engine test tries to pick up, remove and open the power supply and the hard disk through input; neither moves, leaves the case or opens.
 - AC8 (R4): An in-engine test finds blank covers on the front's drive bays, and an in-engine frame check at 640×480 shows the front with blank covers and no empty bay.
 - AC9 (R5): An in-engine test with the cover off finds the card, its slot and its screw each reachable by the player's pointer with the power supply and hard disk in the case, and the frame check of AC3 shows them unobstructed.
@@ -51,7 +51,7 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 - AC21 (R11): A Core test with the dead card shows the checks stop at video, the drives stage does not run, and the screen and beeps equal today's; a test with no card gives the same.
 - AC22 (R11): A Core test shows the drives stage finds the first job's hard disk and starts from it.
 - AC23 (R11): A Core test gives a fatal fault at an earlier stage (a stub part, as no such fault exists yet) and finds the later stages not run.
-- AC24 (R12): A Core test loads `data/first_job.json` and finds a power supply and a drive list holding exactly one working hard disk; a data-format test shows a malformed drive list fails to load with an error naming the key.
+- AC24 (R12): A Core test loads `data/first_job.json` and finds a power supply and a drive list holding exactly one working hard disk; a data-format test shows a malformed drive list fails to load with an error naming the key; a check reads `docs/shop-data.md` and finds the power supply and drive list keys described.
 - AC25 (R13): A Core test loads the dead card from data naming its fault and shows the card's answer to the video stage is the dead result, with no reference to that fault in the machine, checks or job code.
 - AC26 (R13): A Core test adds a second, new card fault as a class belonging to the card, with no change to the machine, the checks or the job, and the checks show its effect.
 - AC27 (R14): An in-engine test reads the fan's volume with the cover on and off, and finds the same values as before the change.
