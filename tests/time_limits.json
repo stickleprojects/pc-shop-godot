@@ -1,0 +1,18 @@
+{
+  "make_test": [
+    {
+      "date": "2026-12-17",
+      "limit_seconds": 600,
+      "measured_seconds": 458,
+      "reason": "First entry, before the speed-up: the CI run of 16 Dec took 7 min 38 s. M4 and M5 replace it with at least 1.5 times the CI time measured after the change."
+    }
+  ],
+  "make_test_job": [
+    {
+      "date": "2026-12-17",
+      "limit_seconds": 300,
+      "measured_seconds": 300,
+      "reason": "First entry: the five minutes FullLoopTest already asserts for the first job (R11, AC24). Replaced below with the measured time once make test-job has run."
+    }
+  ]
+}
