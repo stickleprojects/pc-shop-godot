@@ -11,9 +11,9 @@ using static PcShop.Tests.CardHelpers;
 namespace PcShop.Tests;
 
 /// <summary>
-/// 0018 M3, picking up and putting down (AC2, AC3, AC10, AC11, AC12, AC14, AC16): a click with the hand on a loose card holds it up in the hand view, a click on the
+/// 0018 M3, picking up and putting down (AC2, AC3, AC10, AC11, AC12, AC14, AC16), and M4, turning and nearness (AC5, AC7, AC10): a click with the hand on a loose card holds it up in the hand view, a click on the
 /// background or Esc puts it back unchanged, the bench waits while it is held and the machine runs on, a card pulled from its slot into the parts box is
-/// held at once, and a card still in its slot says it has to come out first. The card's model carries no <c>hand.view</c> until M5, so the tests put it on the
+/// held at once, and a card still in its slot says it has to come out first; a left-drag and Q/E turn the held card so that each of its sides faces the camera, and the wheel, + and - and a right-drag bring it nearer and further. The card's model carries no <c>hand.view</c> until M5, so the tests put it on the
 /// card's body themselves. Each case of the pick-up rules is in the Core tests (PickUpTests, CardCarryTests); each test here is one path from the mouse or keys to the screen.
 /// </summary>
 [TestSuite]
@@ -39,6 +39,25 @@ public class HandViewTest
     private static readonly Vector3 PlainPartSize = new(0.12f, 0.05f, 0.08f);
 
     private const string PlainPartLabel = "Test part";
+
+    // The card model's own axes (assets/models/vga_card.glb): the chips are on its +X face, the gold contacts run along its lower edge (-Y) and the bracket is at its -Z end; the back is -X.
+    private static readonly Vector3 ChipSide = Vector3.Right;
+    private static readonly Vector3 ContactEdge = Vector3.Down;
+    private static readonly Vector3 BracketEnd = Vector3.Forward;
+    private static readonly Vector3 BackSide = Vector3.Left;
+
+    // Chosen, not derived: how far a drag goes to turn the part a quarter turn (90 degrees at HandHold's degrees a pixel), and a half turn.
+    private static readonly float QuarterTurnDrag = (float)(QuarterTurnDegrees / HandHold.DegreesPerPixel);
+    private static readonly float HalfTurnDrag = 2 * QuarterTurnDrag;
+
+    // Chosen, not derived: how far a right-drag goes to bring the part clearly nearer or further, in pixels.
+    private const float ZoomDrag = 40;
+
+    // Chosen, not derived: how many frames Q or E is held down, long enough to roll the part visibly at HandHold's steady speed.
+    private const int RollFrames = 40;
+
+    // Chosen, not derived: the least the part's upright axis may swing sideways, as a share of its length, for a roll to count as seen.
+    private const float RolledShare = 0.1f;
 
     // Puts hand.view on a part's extras, as its model will carry from M5: it is then viewable.
     private static void MakeViewable(Node3D part)
@@ -381,5 +400,179 @@ public class HandViewTest
         AssertThat(hand.Original).IsEqual(part);
         AssertThat(hand.Held is MeshInstance3D).IsTrue();
         AssertThat(hand.HeldFrom).IsEqual(PartPlace.Bench);
+    }
+
+    // A left-drag of <delta> pixels that starts on the background corner the drag can run from within the frame; the part is turned about the screen's own axes.
+    private static async Task TurnBy(ISceneRunner runner, Vector2 delta)
+    {
+        var edge = TestFrames.Size - new Vector2I(1, 1);
+        var from = new Vector2(delta.X >= 0 ? EdgeInset : edge.X - EdgeInset, delta.Y >= 0 ? EdgeInset : edge.Y - EdgeInset);
+        await Drag(runner, MouseButton.Left, from, from + delta);
+    }
+
+    // Chosen, not derived: how far in from the frame's edge a drag on the background starts, so that it is clear of the part and inside the frame.
+    private const float EdgeInset = 5;
+
+    // A key held down, or let go: the scene runner's own key simulation presses and lets go at once, which would not roll anything.
+    private static void HoldKey(ISceneRunner runner, Key key, bool down) => runner.Scene().GetViewport().PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = down });
+
+    private static double AngleToCamera(HandView hand, Vector3 side) => Mathf.RadToDeg((hand.Pivot.Basis * side).AngleTo(Vector3.Back));
+
+    private static void AssertFaces(HandView hand, Vector3 side, string what) =>
+        AssertThat(AngleToCamera(hand, side)).OverrideFailureMessage($"the {what} does not face the camera: it is {AngleToCamera(hand, side)} degrees off").IsLess(Tolerances.FacingDegrees);
+
+    [TestCase]
+    public async Task Left_drags_on_the_background_turn_the_held_card_so_that_its_chip_side_contacts_bracket_and_back_each_face_the_camera()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var hand = HandViewOf(runner);
+        await HoldBoughtCard(runner);
+        AssertFaces(hand, ChipSide, "chip side, as it comes up,");
+
+        await TurnBy(runner, Vector2.Up * QuarterTurnDrag);
+        AssertFaces(hand, ContactEdge, "contact edge");
+        await TurnBy(runner, Vector2.Down * QuarterTurnDrag);
+        AssertFaces(hand, ChipSide, "chip side, turned back,");
+
+        await TurnBy(runner, Vector2.Left * QuarterTurnDrag);
+        AssertFaces(hand, BracketEnd, "bracket");
+        await TurnBy(runner, Vector2.Right * QuarterTurnDrag);
+        AssertFaces(hand, ChipSide, "chip side, turned back again,");
+
+        await TurnBy(runner, Vector2.Right * HalfTurnDrag);
+        AssertFaces(hand, BackSide, "back");
+        AssertThat(hand.IsOpen).OverrideFailureMessage("a drag that began on the background put the card down").IsTrue();
+    }
+
+    [TestCase]
+    public async Task A_left_drag_that_starts_on_the_card_turns_it_and_does_not_put_it_down()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var hand = HandViewOf(runner);
+        await HoldBoughtCard(runner);
+        var middle = new Rect2(Vector2.Zero, TestFrames.Size).GetCenter();
+        AssertThat(PartPicker.RayMeets(hand.Held!, hand.Camera.ProjectRayOrigin(middle), hand.Camera.ProjectRayNormal(middle))).OverrideFailureMessage("the middle of the frame is not on the card").IsTrue();
+
+        await Drag(runner, MouseButton.Left, middle, middle + (Vector2.Left * QuarterTurnDrag));
+
+        AssertThat(hand.IsOpen).OverrideFailureMessage("a drag that began on the card put it down").IsTrue();
+        AssertFaces(hand, BracketEnd, "bracket");
+    }
+
+    [TestCase]
+    public async Task Q_rolls_the_held_card_counterclockwise_and_E_clockwise_for_as_long_as_they_are_held_and_the_bench_does_not_move()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var hand = HandViewOf(runner);
+        var camera = CameraOf(runner);
+        await HoldBoughtCard(runner);
+        var benchBefore = camera.GlobalTransform;
+
+        // counterclockwise, as seen: the card's top swings to the left of the picture
+        HoldKey(runner, Key.Q, true);
+        await runner.SimulateFrames(RollFrames);
+        HoldKey(runner, Key.Q, false);
+        await runner.SimulateFrames(1);
+        var afterQ = (hand.Pivot.Basis * Vector3.Up).X;
+        AssertThat(afterQ).OverrideFailureMessage($"Q did not roll the card counterclockwise: its top is at {afterQ}").IsLess(-RolledShare);
+        AssertFaces(hand, ChipSide, "chip side, rolled,");
+
+        var stopped = hand.Pivot.Basis;
+        await runner.SimulateFrames(RollFrames);
+        AssertThat(hand.Pivot.Basis).OverrideFailureMessage("the card went on rolling after Q was let go").IsEqual(stopped);
+
+        HoldKey(runner, Key.E, true);
+        await runner.SimulateFrames(RollFrames + RollFrames);
+        HoldKey(runner, Key.E, false);
+        await runner.SimulateFrames(1);
+        AssertThat((hand.Pivot.Basis * Vector3.Up).X).OverrideFailureMessage("E did not roll the card clockwise").IsGreater(RolledShare);
+        AssertThat(camera.GlobalTransform).OverrideFailureMessage("the bench's camera moved while the card was held").IsEqual(benchBefore);
+    }
+
+    [TestCase]
+    public async Task The_wheel_plus_and_minus_and_a_right_drag_each_bring_the_held_card_nearer_and_further_and_the_bench_stays_as_it_was()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var hand = HandViewOf(runner);
+        var view = CameraOf(runner).View!;
+        await HoldBoughtCard(runner);
+        var benchDistance = view.Distance;
+        runner.SetMousePosition(BenchPoints.EmptyBench);
+        foreach (var (nearer, further, what) in new (System.Func<Task>, System.Func<Task>, string)[]
+        {
+            (async () => { runner.SimulateMouseButtonPress(MouseButton.WheelUp); await runner.AwaitInputProcessed(); },
+                async () => { runner.SimulateMouseButtonPress(MouseButton.WheelDown); await runner.AwaitInputProcessed(); }, "the wheel"),
+            (async () => { runner.SimulateKeyPress(Key.Plus); await runner.AwaitInputProcessed(); },
+                async () => { runner.SimulateKeyPress(Key.Minus); await runner.AwaitInputProcessed(); }, "+ and -"),
+            (() => Drag(runner, MouseButton.Right, BenchPoints.EmptyBench, BenchPoints.EmptyBench + (Vector2.Up * ZoomDrag)),
+                () => Drag(runner, MouseButton.Right, BenchPoints.EmptyBench, BenchPoints.EmptyBench + (Vector2.Down * ZoomDrag)), "the right drag"),
+        })
+        {
+            var start = hand.Camera.Position.Z;
+            await nearer();
+            var closer = hand.Camera.Position.Z;
+            AssertThat(closer).OverrideFailureMessage($"{what} did not bring the card nearer").IsLess(start);
+            await further();
+            AssertThat(hand.Camera.Position.Z).OverrideFailureMessage($"{what} did not take the card further").IsGreater(closer);
+        }
+
+        AssertThat(view.Distance).OverrideFailureMessage("the bench's zoom changed while the card was held").IsEqual(benchDistance);
+        AssertThat(hand.IsOpen).IsTrue();
+    }
+
+    [TestCase]
+    public async Task From_where_it_comes_up_the_wheel_takes_the_card_further_and_at_the_furthest_it_is_still_larger_than_in_the_bench_s_start_view()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hand = HandViewOf(runner);
+        await Click(runner, HudOf(runner).Stock.Take);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var atStartView = Area(ProjectedRect(CameraOf(runner), MeshBox(bench.RestCard)));
+        MakeCardViewable(bench.RestCard);
+        hand.TakeUp(Nodes.Find<Node3D>(bench.RestCard, BodyName), PartPlace.Bench);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var start = hand.Camera.Position.Z;
+        var startArea = Area(ProjectedRect(hand.Camera, MeshBox(hand.Held!)));
+
+        runner.SimulateMouseButtonPress(MouseButton.WheelDown);
+        await runner.AwaitInputProcessed();
+        AssertThat(hand.Camera.Position.Z).OverrideFailureMessage("the wheel did not take the card further than where it came up").IsGreater(start);
+
+        for (var i = 0; i < ManyNotches; i++)
+        {
+            runner.SimulateMouseButtonPress(MouseButton.WheelDown);
+        }
+
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var furthestArea = Area(ProjectedRect(hand.Camera, MeshBox(hand.Held!)));
+        AssertThat(furthestArea).OverrideFailureMessage($"at the furthest the card ({furthestArea} px) is not larger than in the bench's start view ({atStartView} px)").IsGreater(atStartView);
+        AssertThat(furthestArea).IsLess(startArea);
+    }
+
+    // Chosen, not derived: more wheel notches than carry the card from its start to the furthest.
+    private const int ManyNotches = 40;
+
+    [TestCase]
+    public async Task Putting_the_card_down_after_turning_and_zooming_leaves_the_original_exactly_as_it_was()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var hand = HandViewOf(runner);
+        var body = await HoldBoughtCard(runner);
+        var before = bench.RestCard.GlobalTransform;
+        var bodyBefore = body.GlobalTransform;
+        await TurnBy(runner, new Vector2(QuarterTurnDrag, -QuarterTurnDrag));
+        runner.SimulateMouseButtonPress(MouseButton.WheelUp);
+        await runner.AwaitInputProcessed();
+
+        await PressEscape(runner);
+
+        AssertThat(hand.IsOpen).IsFalse();
+        AssertThat(bench.RestCard.GlobalTransform).IsEqual(before);
+        AssertThat(body.GlobalTransform).IsEqual(bodyBefore);
+        AssertThat(IsOutOfView(body)).OverrideFailureMessage("the card is not back in the picture").IsFalse();
+        AssertThat(bench.Shop.RestPlace.Card).IsNotNull();
     }
 }
