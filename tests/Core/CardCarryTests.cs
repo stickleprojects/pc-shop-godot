@@ -28,6 +28,23 @@ public class CardCarryTests
         Assert.Equal(CardDropTarget.Elsewhere, CardDrop.Choose(overBin: false, overBox: false, metresFromSlot: FarFromSlot));
     }
 
+    [Theory]
+    [InlineData(CardOrigin.Slot, CardPlace.Box, false, true)]
+    [InlineData(CardOrigin.Slot, CardPlace.Box, true, false)]
+    [InlineData(CardOrigin.Slot, CardPlace.Slot, false, false)]
+    [InlineData(CardOrigin.Slot, CardPlace.Bin, false, false)]
+    [InlineData(CardOrigin.Slot, CardPlace.Rest, false, false)]
+    [InlineData(CardOrigin.Rest, CardPlace.Box, false, false)]
+    [InlineData(CardOrigin.Rest, CardPlace.Slot, false, false)]
+    [InlineData(CardOrigin.Box, CardPlace.Box, false, false)]
+    [InlineData(CardOrigin.Box, CardPlace.Slot, false, false)]
+    [InlineData(CardOrigin.Box, CardPlace.Bin, false, false)]
+    public void Only_a_card_pulled_from_the_slot_and_landed_unrefused_in_the_box_opens_the_look(CardOrigin origin, CardPlace now, bool refused, bool opens)
+    {
+        var result = new CardDropResult(now, refused ? Refusal.BracketScrewIn : null);
+        Assert.Equal(opens, CardDrop.OpensLook(origin, result));
+    }
+
     [Fact]
     public void A_card_in_a_slot_with_its_screw_in_is_not_lifted_and_stays_fitted()
     {
