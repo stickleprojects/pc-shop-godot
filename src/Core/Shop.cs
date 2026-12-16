@@ -6,14 +6,11 @@ namespace PcShop.Core;
 
 /// <summary>
 /// The first job's whole state in one place (R1, R7, R10): the data it came from, the player's money, the one stock item,
-/// the rest place, the parts box, the job and the machine, which starts with the dead card fitted. The game layer builds one
+/// the rest place, the parts box, the job and the machine, built from the data's power supply, drives and fitted card. The game layer builds one
 /// from <see cref="ShopData"/> and hands the parts to the views that show them.
 /// </summary>
 public sealed class Shop
 {
-    // The size of the disk in the shipped start-up text ("Fixed disk 0 ... 40 MB"); M2 reads it from the data's drive list instead.
-    private const int InterimDiskMegabytes = 40;
-
     private readonly Dictionary<HandBackProblem, ReplyPicker> _replies;
 
     private Shop(ShopData data)
@@ -25,8 +22,7 @@ public sealed class Shop
         Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
         Job = new Job(data.Pay, data.Criteria);
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
-        // Interim until the data names the power supply, drives and card (M2): the fan is the data's, the disk is the one the start-up text names.
-        Machine = new Machine(new PowerSupply(data.Machine.FanId), Card.DeadVga, [new HardDisk(InterimDiskMegabytes)], data.Machine.StartUpSeconds);
+        Machine = new Machine(data.Parts.PowerSupply, data.Parts.Card, data.Parts.Drives, data.Machine.StartUpSeconds);
     }
 
     /// <summary>What the shop was built from.</summary>
@@ -50,7 +46,7 @@ public sealed class Shop
     /// <summary>What the customer says now about a machine handed back with <paramref name="problem"/>.</summary>
     public string ReplyTo(HandBackProblem problem) => _replies[problem].Next();
 
-    /// <summary>The machine the job brings, with its dead video card fitted.</summary>
+    /// <summary>The machine the job brings, with the card the data fits.</summary>
     public Machine Machine { get; }
 
     /// <summary>A shop in its starting state: the job on offer, the money at its start, the machine as it comes in.</summary>

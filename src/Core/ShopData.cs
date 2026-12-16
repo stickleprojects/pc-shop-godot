@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 
 namespace PcShop.Core;
@@ -9,8 +11,13 @@ namespace PcShop.Core;
 /// <param name="Year">The year the machine is from.</param>
 /// <param name="StartUpSeconds">How long the machine takes from switch-on to its power-on checks (0 or more).</param>
 /// <param name="CaseId">The key of the machine's case in the data's <c>caseModels</c>.</param>
-/// <param name="FanId">The key of the machine's fan in the data's <c>fanModels</c>.</param>
-public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, string FanId);
+public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId);
+
+/// <summary>The parts inside the machine the data lists: its power supply, its drives (at least one) and the card fitted in the slot.</summary>
+/// <param name="PowerSupply">The power supply, which names its fan.</param>
+/// <param name="Drives">The drives, in the order the start-up text lists them.</param>
+/// <param name="Card">The card fitted when the job starts, with its faults.</param>
+public sealed record MachineParts(PowerSupply PowerSupply, IReadOnlyList<HardDisk> Drives, Card Card);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -44,6 +51,7 @@ public sealed class ShopData
     private ShopData(
         string customer,
         MachineInfo machine,
+        MachineParts parts,
         string complaint,
         int startMoney,
         int pay,
@@ -60,6 +68,7 @@ public sealed class ShopData
         NotDoneReplies = notDoneReplies;
         Customer = customer;
         Machine = machine;
+        Parts = parts;
         Complaint = complaint;
         StartMoney = startMoney;
         Pay = pay;
@@ -70,7 +79,7 @@ public sealed class ShopData
         CaseModels = caseModels;
         FanModels = fanModels;
         CaseModel = caseModels[machine.CaseId];
-        FanModel = fanModels[machine.FanId];
+        FanModel = fanModels[parts.PowerSupply.FanId];
     }
 
     /// <summary>The customer's name.</summary>
@@ -78,6 +87,9 @@ public sealed class ShopData
 
     /// <summary>The machine on the ticket.</summary>
     public MachineInfo Machine { get; }
+
+    /// <summary>The power supply, drives and fitted card the machine is built from.</summary>
+    public MachineParts Parts { get; }
 
     /// <summary>What the customer says is wrong.</summary>
     public string Complaint { get; }
@@ -154,8 +166,8 @@ public sealed class ShopData
             machineJson.Text("name"),
             machineJson.PositiveWholeNumber("year"),
             machineJson.NonNegativeNumber("startUpSeconds"),
-            machineJson.Text("case"),
-            machineJson.Text("fan"));
+            machineJson.Text("case"));
+        var parts = ReadParts(machineJson);
         machineJson.End();
         var complaint = root.Text("complaint");
         var moneyJson = root.Object("money");
@@ -168,14 +180,52 @@ public sealed class ShopData
         var criteria = ReadCriteria(root);
         var notDoneReplies = ReadReplies(root.Object("notDoneReplies"));
         var beeps = ReadBeeps(root.Object("beeps"));
-        var post = ReadPost(root.Object("post"));
+        var post = ReadPost(root.Object("post"), parts.Drives);
         var captions = ReadCaptions(root.Object("sounds"));
         var caseModels = ReadModels(root.Object("caseModels"), model => new CaseModel(model.NonNegativeNumber("noiseReductionDb")));
         var fanModels = ReadModels(root.Object("fanModels"), model => new FanModel(model.NonNegativeNumber("volumeDb")));
         root.End();
         RequireModel(caseModels, machine.CaseId, "machine.case", "caseModels");
-        RequireModel(fanModels, machine.FanId, "machine.fan", "fanModels");
-        return new ShopData(customer, machine, complaint, start, pay, card, beeps, post, captions, caseModels, fanModels, criteria, notDoneReplies);
+        RequireModel(fanModels, parts.PowerSupply.FanId, "machine.powerSupply.fan", "fanModels");
+        return new ShopData(customer, machine, parts, complaint, start, pay, card, beeps, post, captions, caseModels, fanModels, criteria, notDoneReplies);
+    }
+
+    private static MachineParts ReadParts(ShopJson machine)
+    {
+        if (machine.Has("fan"))
+        {
+            throw new ShopDataException("'machine.fan' is the old format: the fan belongs to the power supply, as 'machine.powerSupply.fan'");
+        }
+
+        var supplyJson = machine.Object("powerSupply");
+        var supply = new PowerSupply(supplyJson.Text("fan"));
+        supplyJson.End();
+        var drives = new List<HardDisk>();
+        foreach (var entry in machine.Objects("drives"))
+        {
+            var kind = entry.Text("kind");
+            if (kind != HardDisk.KindId)
+            {
+                throw new ShopDataException($"'{entry.Where("kind")}' names '{kind}', which is not a drive the game knows");
+            }
+
+            drives.Add(new HardDisk(entry.PositiveWholeNumber("megabytes")));
+            entry.End();
+        }
+
+        var cardJson = machine.Object("card");
+        var kindId = cardJson.Text("kind");
+        var cardKind = CardKinds.FromId(kindId)
+            ?? throw new ShopDataException($"'{cardJson.Where("kind")}' names '{kindId}', which is not a card the game knows");
+        var faults = new List<CardFault>();
+        foreach (var id in cardJson.TextsMayBeEmpty("faults"))
+        {
+            faults.Add(CardFaults.FromId(id)
+                ?? throw new ShopDataException($"'{cardJson.Where("faults")}' names '{id}', which is not a card fault the game knows"));
+        }
+
+        cardJson.End();
+        return new MachineParts(supply, drives, new Card(cardKind, faults));
     }
 
     private static Dictionary<HandBackProblem, IReadOnlyList<string>> ReadReplies(ShopJson replies)
@@ -251,7 +301,7 @@ public sealed class ShopData
             : throw new ShopDataException($"'beeps.patterns.{key}' must be made of '{BeepCode.LongSymbol}' (long) and '{BeepCode.ShortSymbol}' (short)");
     }
 
-    private static PostScript ReadPost(ShopJson post)
+    private static PostScript ReadPost(ShopJson post, IReadOnlyList<HardDisk> drives)
     {
         var memoryKb = post.PositiveWholeNumber("memoryKb");
         var countSeconds = post.PositiveNumber("countSeconds");
@@ -262,10 +312,36 @@ public sealed class ShopData
             throw new ShopDataException($"'post.memoryLine' must contain {PostScreen.KbPlaceholder}, where the count goes");
         }
 
-        var lines = post.Texts("lines");
+        var lines = WithDriveLines(post.Texts("lines"), drives);
         var prompt = post.Text("prompt");
         post.End();
         return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt);
+    }
+
+    // The one line that holds both placeholders is the disk line; it is written once for every drive in the list, in the list's order.
+    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives)
+    {
+        var diskLines = lines.Count(PostScreen.IsDiskLine);
+        if (diskLines != 1)
+        {
+            throw new ShopDataException(
+                $"'post.lines' must hold exactly one line with both {PostScreen.DiskPlaceholder} and {PostScreen.MegabytesPlaceholder}, where each drive goes (found {diskLines.ToString(CultureInfo.InvariantCulture)})");
+        }
+
+        var result = new List<string>();
+        foreach (var line in lines)
+        {
+            if (PostScreen.IsDiskLine(line))
+            {
+                result.AddRange(drives.Select((drive, index) => PostScreen.DriveLine(line, index, drive)));
+            }
+            else
+            {
+                result.Add(line);
+            }
+        }
+
+        return result;
     }
 
     private static Dictionary<string, string> ReadCaptions(ShopJson sounds)

@@ -10,7 +10,7 @@ namespace PcShop.Core;
 /// <param name="CountSeconds">How long the count takes.</param>
 /// <param name="LineSeconds">How long between one following line appearing and the next, and before the prompt.</param>
 /// <param name="MemoryLine">The count's line, with <see cref="PostScreen.KbPlaceholder"/> where the number goes.</param>
-/// <param name="Lines">The lines shown once the count is done, one after another.</param>
+/// <param name="Lines">The lines shown once the count is done, one after another, with a line for each drive already filled in.</param>
 /// <param name="Prompt">The last line, once everything else is up.</param>
 public sealed record PostScript(
     int MemoryKb,
@@ -26,6 +26,12 @@ public sealed class PostScreen
     /// <summary>Where the count's number goes in <see cref="PostScript.MemoryLine"/>.</summary>
     public const string KbPlaceholder = "{kb}";
 
+    /// <summary>Where a drive's number goes in the disk line: 0 for the first drive.</summary>
+    public const string DiskPlaceholder = "{disk}";
+
+    /// <summary>Where a drive's size goes in the disk line, in megabytes.</summary>
+    public const string MegabytesPlaceholder = "{mb}";
+
     // The count's line and the prompt, which come either side of the script's own lines.
     private const int RowsBesidesLines = 2;
 
@@ -39,6 +45,23 @@ public sealed class PostScreen
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.CountSeconds);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.LineSeconds);
         _script = script;
+    }
+
+    /// <summary>True when <paramref name="line"/> is the data's disk line: it holds both <see cref="DiskPlaceholder"/> and <see cref="MegabytesPlaceholder"/>.</summary>
+    public static bool IsDiskLine(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.Contains(DiskPlaceholder, StringComparison.Ordinal) && line.Contains(MegabytesPlaceholder, StringComparison.Ordinal);
+    }
+
+    /// <summary>The disk line filled in for the drive at <paramref name="index"/> in the machine's drive list.</summary>
+    public static string DriveLine(string diskLine, int index, HardDisk drive)
+    {
+        ArgumentNullException.ThrowIfNull(diskLine);
+        ArgumentNullException.ThrowIfNull(drive);
+        return diskLine
+            .Replace(DiskPlaceholder, index.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace(MegabytesPlaceholder, drive.Megabytes.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     /// <summary>How many rows the whole screen needs: the count's line, each following line and the prompt.</summary>
