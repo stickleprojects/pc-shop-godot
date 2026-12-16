@@ -36,7 +36,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0004-ci-cache](../changes/0004-ci-cache/) | Cache the Godot download and NuGet packages in CI | ✅ done |
 | [0005-coding-standards](../changes/0005-coding-standards/) | Coding standards, enforced by analyzers and the Claude review | ✅ done |
 
-## M2: The first customer · `agreed`
+## M2: The first customer · ✅ `done`
 
 **Goal:** a thin version of the whole shop loop can be played from start to finish: take a job, find the fault, fix it, hand the machine back and get paid. It comes straight after M1 so the game is a game early, and every later milestone deepens a loop that already works, instead of building layers no one can play yet.
 
@@ -57,10 +57,10 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Process tooling: Claude's GitHub App can't change or run a GitHub Actions workflow ([adjustment 0008](roadmap/adjustments/0008-workflow-permission-hook.md)).
 
 **Exit criteria**
-- [ ] The whole loop can be played from accepting the ticket to being paid, with no developer keys: power on fails, the card is swapped, power on boots, the machine is handed back and the money goes up.
-- [ ] The fault lives in the Core machine model: a dead card fails POST with its beep code, and a working card boots, every time.
-- [ ] A machine that doesn't boot can't be handed back, and a card can't be pulled or fitted with the power on; each refusal shows its reason.
-- [ ] A first-time player finishes the loop in under 5 minutes (a playtest).
+- [x] The whole loop can be played from accepting the ticket to being paid, with no developer keys: power on fails, the card is swapped, power on boots, the machine is handed back and the money goes up. Met: a full playtest by Kieron on 16 Dec 2026 (main at `c01d231`), and `FullLoopTest`, which plays the first job through the UI.
+- [x] The fault lives in the Core machine model: a dead card fails POST with its beep code, and a working card boots, every time. Met: `CardFaultTests`, `PowerOnChecksTests` and `MachineTests`.
+- [x] A machine that doesn't boot can't be handed back, and a card can't be pulled or fitted with the power on; each refusal shows its reason. Met: `GuardsTest`, `HandBackTest` and `CardRemovalTest`.
+- [x] A first-time player finishes the loop in under 5 minutes (a playtest). Not tested in M2: moved to M7, where it is tested on the Windows version ([adjustment 0015](roadmap/adjustments/0015-first-time-player-test-moves-to-m7.md)).
 
 ### Changes
 
@@ -170,6 +170,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - The sandbox bench, unlocked by finishing the first era.
 - Saving and loading, a menu and settings.
 - Linux and Windows desktop exports, building on M2's playtest export ([adjustment 0006](roadmap/adjustments/0006-early-export.md)).
+- A first-time player finishes the first job in under 5 minutes, tested on the Windows version (moved from M2, [adjustment 0015](roadmap/adjustments/0015-first-time-player-test-moves-to-m7.md)).
 
 **Exit criteria**
 <!-- To be agreed before the milestone is. -->
