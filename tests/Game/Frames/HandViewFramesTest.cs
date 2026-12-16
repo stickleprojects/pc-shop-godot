@@ -193,4 +193,85 @@ public class HandViewFramesTest
         AssertDrawn(nearest, nearRect, "nearest");
         AssertThat(nearRect.Size.X * nearRect.Size.Y).OverrideFailureMessage("the card is not larger at the nearest than at the start").IsGreater(chipRect.Size.X * chipRect.Size.Y);
     }
+
+    // Chosen, not derived: the burnt patch must be at least this wide, in pixels of the 640x480 picture, at the nearest (AC6).
+    private const int PatchPixels = 60;
+
+    // Chosen, not derived: the share of the patch's pixels that must differ between the dead card and the working one, so that the patch's colours are drawn on the dead card only (AC7).
+    private const double PatchDiffShare = 0.3;
+
+    // The card's parts the frames look at.
+    private const string BurntPatchName = "scorch";
+    private const string MemoryChipName = "memory_chip_1";
+
+    // The card held up as the player has it: the dead card from the parts box, or the working one bought; the panels are put away, as they are for the player.
+    private static async Task<Node3D> HoldFor(ISceneRunner runner, bool dead)
+    {
+        var bench = BenchOf(runner);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        Node3D body;
+        if (dead)
+        {
+            bench.Shop.Box.Put(PcShop.Core.Card.DeadVga);
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+            body = Nodes.Find<Node3D>(bench.BoxView.Cards[0], "vga_card");
+        }
+        else
+        {
+            await Click(runner, HudOf(runner).Stock.Take);
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+            body = Nodes.Find<Node3D>(bench.RestCard, "vga_card");
+        }
+
+        HandViewOf(runner).TakeUp(body, dead ? PcShop.Core.PartPlace.Box : PcShop.Core.PartPlace.Bench);
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        await runner.AwaitInputProcessed();
+        return body;
+    }
+
+    private static async Task BringNearest(ISceneRunner runner)
+    {
+        for (var i = 0; i < NotchesToTheNearest; i++)
+        {
+            runner.SimulateMouseButtonPress(MouseButton.WheelUp);
+        }
+
+        await runner.AwaitInputProcessed();
+    }
+
+    private static Rect2I PatchRect(HandView hand) => ScreenRect(hand.Camera, MeshBox(Nodes.Find<MeshInstance3D>(hand.Held!, BurntPatchName)), TestFrames.Size);
+
+    [TestCase]
+    public async Task At_the_nearest_the_dead_cards_burnt_patch_is_at_least_sixty_pixels_wide_and_the_working_card_has_none_of_its_colours()
+    {
+        Image dead;
+        Rect2I patch;
+        using (var runner = SceneRunners.Load(MainScene))
+        {
+            await HoldFor(runner, dead: true);
+            var hand = HandViewOf(runner);
+            Save(await Capture(runner), "hand_view_dead_start.png");
+            // a chip's name on hover, as the player sees it (the panels are put away by the hand view itself)
+            var chip = Nodes.Find<MeshInstance3D>(hand.Held!, MemoryChipName);
+            runner.SimulateMouseMove(hand.Camera.UnprojectPosition(MeshBox(chip).GetCenter()));
+            await runner.AwaitInputProcessed();
+            Save(await Capture(runner), "hand_view_dead_start_chip_name.png");
+            runner.SimulateMouseMove(BenchPoints.EmptyBench);
+            await BringNearest(runner);
+            dead = await Capture(runner);
+            Save(dead, "hand_view_dead_nearest.png");
+            patch = PatchRect(hand);
+            AssertThat(HudOf(runner).PanelsShown).IsFalse();
+        }
+
+        AssertThat(patch.Size.X).OverrideFailureMessage($"the burnt patch is {patch.Size.X} pixels wide at the nearest ({patch})").IsGreaterEqual(PatchPixels);
+        using var working = SceneRunners.Load(MainScene);
+        await HoldFor(working, dead: false);
+        await BringNearest(working);
+        var clean = await Capture(working);
+        Save(clean, "hand_view_working_nearest.png");
+
+        var differing = Differing(dead, clean, patch);
+        AssertThat(differing).OverrideFailureMessage($"only {differing} of the patch's {patch.Size.X * patch.Size.Y} pixels differ between the dead card and the working one").IsGreater((int)(patch.Size.X * patch.Size.Y * PatchDiffShare));
+    }
 }
