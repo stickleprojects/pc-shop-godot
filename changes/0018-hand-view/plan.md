@@ -34,7 +34,7 @@ The blur reads only what is behind it, so it can't touch the part. The part's ou
 - `PickUp.Check(viewable, place)`: `Holds`, `NotViewable` (the click does nothing) or `StillFitted`. The last shows a new `Refusal.MustComeOutFirst`, "it has to come out first". `PartPlace` is `Fitted`, `Bench` or `Box`.
 - `HandHold`: the part being held. It records the place and transform it came from, and gives them back on `PutDown`.
   - **Turning** is about the screen's own axes, so a drag left always turns the part left. `Q` and `E` roll it at a steady speed while held down. Nothing limits any axis.
-  - **Nearness** has limits worked out from the part's size, so any part fits. It starts where the whole part fits the picture at any turn, the furthest is still larger than on the bench, and the nearest stops just short of the part reaching the eye. Wheel, `+`/`-` and right-drag reuse `OrbitView.ZoomPerStep` and `ZoomPerPixel`.
+  - **Nearness** has limits worked out from the part's size, so any part fits. It starts where the whole part fits the picture at any turn, whatever the part's size (Kieron, 16 Dec 2026); the furthest is a set multiple (1.5) beyond that, so the player can zoom out from the start, and is still larger than the card in the bench's start view; and the nearest stops just short of the part reaching the eye. Wheel, `+`/`-` and right-drag reuse `OrbitView.ZoomPerStep` and `ZoomPerPixel`.
 - `PointerClick` gains the "has it wandered" question, so a press that moves away and comes back is a drag, not a click.
 
 **Game wires** (`src/Game`):
@@ -82,10 +82,10 @@ Rules and their variants are tested in Core. Each in-engine test proves one path
 | Criterion | Test | Expected |
 |---|---|---|
 | AC1, AC13, AC15 (R1, R8, R9) | `PickUpTests`: a viewable test part that isn't a card is held from the bench and the box, refused while fitted with "it has to come out first", and ignored when not marked. `PointerClickTests`: at the threshold, past it, and away and back | pass |
-| AC2, AC3 (R1) | `HandViewTest`: a real click on the card on the bench, and on one in the parts box. It is held, centred, and covers more of the picture than it did at the bench's nearest zoom. `HandViewFramesTest`: the background is blurred | pass |
+| AC2, AC3 (R1) | `HandViewTest`: a real click on the card on the bench, and on one in the parts box. It is held, centred, and covers more of the picture than it did in the bench's start view, also at the furthest the wheel takes it. `HandViewFramesTest`: the background is blurred | pass |
 | AC4 (R2) | `HandHoldTests`: each drag direction and `Q`/`E` turn it by the set amount the matching way, also after it has been turned over; more than a full turn works on every axis | pass |
 | AC5 (R2) | `HandViewTest`: from mouse and key input alone, the chip side, contact edge, bracket and back each come to face the camera | pass |
-| AC6 (R3) | `HandHoldTests`: each input moves it the right way and stops at both limits, for a large and a small part. At the nearest, the burnt patch's size, read from the card's `.glb`, is at least 60 pixels wide | pass |
+| AC6 (R3) | `HandHoldTests`: it starts at the fit distance; each input moves it the right way, also out from the start, and stops at both limits, for a large and a small part. At the nearest, the burnt patch's size, read from the card's `.glb`, is at least 60 pixels wide | pass |
 | AC7 (R3) | `HandViewTest`: wheel, `+`, `-` and right-drag each change the distance. `HandViewFramesTest`: at the nearest, the dead card shows the burnt patch's colours over a set area, and the working card doesn't | pass, and the human check |
 | AC8 (R4) | `HandViewTest`: hovering the graphics chip, a memory chip and the contacts shows each name in the HUD's own hover label. The burnt patch says "Graphics chip", and the bench still says "VGA card" | pass |
 | AC9 (R5) | `HandHoldTests`: after turning and zooming, `PutDown` gives back the same place and transform; the shop's card, box and machine state are equal before and after | pass |
