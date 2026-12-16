@@ -55,8 +55,8 @@ The tests are split into four groups, so that a slow run shows its cause (Kieron
 - AC16 (R12): The diff of the change touches no file under `.github/workflows/`.
 - AC17 (R10): The game's clock runs at normal speed unless a test changes it, and an in-engine test checks that default. The existing full-loop, hover, fan sound and power light tests still make the same checks, in the engine or in the core (listed in AC2's table). No audio file changes, and the audio check passes in CI.
 - AC18 (R13): No test run by `make test-game` loads the first job's data file (`data/first_job.json`); they use the fixed test job. With steps added to the first job, `make test-game` still passes with the same tests.
-- AC19 (R14): A core test runs a fixed piece of work (load the fixed test job, play it through to the end, many times over) and passes within its limit. With a deliberate delay added to that work, it fails and gives the time and the limit.
-- AC20 (R15): One file holds the limits for `make test`, `make test-job` and the engine speed test, each with the measured time it was set from and the reason for its last change.
+- AC19 (R14): A core test runs a fixed piece of work (load the fixed test job, play it through to the end, many times over) and passes within its limit. With a deliberate delay added to that work, it fails and gives the time and the limit. The limit is at least 1.5 times the time measured in CI.
+- AC20 (R15): One file holds the limits for `make test`, `make test-job` and the engine speed test, and they are read from it and written nowhere else. For each limit the file keeps a list of entries, each with a date, the limit, the measured time it was set from and the reason; the last entry is the limit in force, so a change adds an entry and the earlier reasons stay. A check fails when an entry has no reason or no measured time.
 
 ## Policy concerns
 
