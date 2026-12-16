@@ -18,6 +18,8 @@ Kieron played the first build on 16 Dec 2026, before the in-engine tests were wr
 
 Their tests are AC25 to AC29, and the changed AC3, AC11 to AC16, in the spec. They are in `JobTests`, `ShopDataTests`, `ReplyPickerTests`, `HandBackTest`, `FullLoopTest` and `PanelsFramesTest`.
 
+**Game logic is tested in Core only** (Kieron, 16 Dec 2026): Godot tests cover what is shown and the mouse, unless an exception is named. So AC16 and AC26 are tested in `JobTests`, not in the engine, and so is the check that a refused press doesn't raise `Job.Changed`. In the engine, `HandBackTest` keeps the button, the reply, the marks and what the bench tells Core, and `FullLoopTest` plays the whole job with the mouse, including the screws line going from a cross to a tick (AC27). `PanelsFramesTest` checks that the ticks and crosses are really drawn.
+
 Left for a change of its own: packing the PC in a box and sending it off for a report (Kieron's idea, the same day).
 
 ## Context

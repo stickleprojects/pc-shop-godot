@@ -122,6 +122,34 @@ public class PanelsFramesTest
         AssertThat(ticket.Marks.Count).IsEqual(BenchOf(runner).Shop.Data.Criteria.Count);
         AssertThat(ticket.Marks.All(mark => mark.Mark == CriterionMark.NotMet)).OverrideFailureMessage("a criterion is not crossed").IsTrue();
         AssertTicketClear(runner, frame, "the crossed ticket");
+        AssertMarksDrawn(frame, ticket, CriterionMark.NotMet);
+    }
+
+    // Chosen, not derived: how many times stronger a mark's own colour channel must be than the other one to count as red or as green.
+    private const float ChannelLead = 1.5f;
+
+    // Chosen, not derived: the fewest pixels of its colour that make a mark a drawn tick or cross and not a stray dot.
+    private const int FewestMarkPixels = 8;
+
+    // Every mark on the ticket is really drawn in its colour: a tick in green, a cross in red.
+    private static void AssertMarksDrawn(Image frame, TicketPanel ticket, CriterionMark drawn)
+    {
+        foreach (var mark in ticket.Marks)
+        {
+            var rect = mark.GetGlobalRect();
+            var pixels = 0;
+            for (var y = (int)rect.Position.Y; y < (int)rect.End.Y; y++)
+            {
+                for (var x = (int)rect.Position.X; x < (int)rect.End.X; x++)
+                {
+                    var colour = frame.GetPixel(x, y);
+                    var (own, other) = drawn == CriterionMark.Met ? (colour.G, colour.R) : (colour.R, colour.G);
+                    pixels += own > other * ChannelLead ? 1 : 0;
+                }
+            }
+
+            AssertThat(pixels).OverrideFailureMessage($"a {drawn} mark has only {pixels} pixels of its colour").IsGreaterEqual(FewestMarkPixels);
+        }
     }
 
     // The ticket's list at the start view (640x480), in one state of its marks: the ticket overlaps neither the tool bar nor the monitor's glass, and every line
@@ -187,6 +215,7 @@ public class PanelsFramesTest
         Save(frame, "panels_ticket_ticked.png");
         AssertThat(ticket.Marks.All(mark => mark.Mark == CriterionMark.Met)).OverrideFailureMessage("a criterion is not ticked").IsTrue();
         AssertTicketClear(runner, frame, "the ticked ticket");
+        AssertMarksDrawn(frame, ticket, CriterionMark.Met);
     }
 
     [TestCase]
