@@ -6,7 +6,7 @@ Spec: ./spec.md (checked against b360b5d)
 
 - Human check: Kieron picks the fan's two volumes by ear before the code merges.
 - Descope: the core test for the Esc freeze checks that nothing moves while no time is passed in. The in-game test proves that Esc really stops the time.
-- The fan can only go 2.6 dB louder than today before the beep is less than 12 dB above it. The intent said "about 3 dB".
+- The fan can only go 2.65 dB louder than today before the beep is less than 12 dB above it. The intent said "about 3 dB".
 - `make test` is already over ADR 0001's 2-minute mark (4 min 23 s in game). Kieron, 16 Dec 2026: keep going.
 
 ## Context
@@ -15,7 +15,7 @@ Today `Machine.PowerOn` decides the result of the checks at once, so the beep an
 
 ## Approach
 
-**The machine gets a starting-up state, in Core.** `Machine.PowerOn` only switches on. `Machine.Advance(seconds)` counts the start-up delay, and when it is over runs the checks once and raises `Checked` with the result. The card is judged at that moment, so undoing its screw during the delay gives the video fault. `BootedSinceChange` is set only by the checks, so the delay never counts as a boot, and an earlier boot still counts (R11). Switching off drops the delay, and switching on starts a new one.
+**The machine gets a starting-up state, in Core.** `Machine.PowerOn` only switches on. `Machine.Advance(seconds)` counts the start-up delay, and when it is over runs the checks once and raises `Checked` with the result. The card is judged at that moment, so undoing its screw during the delay gives the video fault. `BootedSinceChange` is set only by the checks, so the delay never counts as a boot, and an earlier boot still counts (R11). Switching off drops the delay and stops the fan at once, as it does today in a running machine. Switching on starts a new delay.
 
 **The game layer only passes time in.** `PowerSwitch._Process` calls `Advance`. It is a pausable node, like `MonitorView` and the fan's player, so the Esc menu stops all three where they are. `PowerSwitch` plays the beep and starts the monitor on `Checked` instead of on the click.
 
@@ -70,8 +70,8 @@ While building, run only the suites named here, with `--filter`. Run lint before
 | AC13 (R6) | `PauseMenuTest`: Esc during the delay, and again during the memory count. Still switched on, fan paused, text frozen, then all carry on from there | pass |
 | AC14 (R7) | `FanLevelTests`, on the shipped data and the real `fan.wav` and `beep_tone.wav`: cover on no louder than 0 dB, cover off at most 3 dB above it or the beep margin, beep at least `ToneCheck.BeepOverWhirrDecibels` above both | pass |
 | AC15 (R7) | `FanLevelTests`: the difference is at least the smallest we accept | pass |
-| AC16, AC17 (R8) | `MachineTests`: off during the delay, then a long time passes: no checks. On again: a full new delay | pass |
-| AC18 (R8) | `PowerTest`, through the switch: off during the delay, no beep or text afterwards. On again: a full delay | pass |
+| AC16, AC17 (R8) | `MachineTests`: off during the delay: the fan and LED signs go off at once, and no checks come however long passes. On again: a full new delay | pass |
+| AC18 (R8) | `PowerTest`, through the switch: off during the delay, the fan's player is stopped, and no beep or text comes afterwards. On again: a full delay | pass |
 | AC19, AC20 (R9) | `PowerSignsTests`, and `PowerLightsTest` for the lamp's colour: amber in the delay, green with the picture | pass |
 | AC21 | `make test` | exit 0 |
 | AC22 (R10) | `make validate`, and a read of `docs/shop-data.md` and the README against the data | exit 0, all three values described |
