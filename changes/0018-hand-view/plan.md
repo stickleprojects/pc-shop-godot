@@ -33,7 +33,7 @@ The blur reads only what is behind it, so it can't touch the part. The part's ou
 
 - `PickUp.Check(viewable, place)`: `Holds`, `NotViewable` (the click does nothing) or `StillFitted`. The last shows a new `Refusal.MustComeOutFirst`, "it has to come out first". `PartPlace` is `Fitted`, `Bench` or `Box`.
 - `HandHold`: the part being held. It records the place and transform it came from, and gives them back on `PutDown`.
-  - **Turning** is about the screen's own axes, so a drag left always turns the part left. `Q` and `E` roll it at a steady speed while held down. Nothing limits any axis.
+  - **Turning** is about the screen's own axes, so a drag left always turns the part left. `Q` and `E` roll it at a steady speed while held down. A right-drag to the side rolls it too, and `Z` brings back the turn and distance it came up with (Kieron, 17 Dec 2026). Nothing limits any axis.
   - **Nearness** has limits worked out from the part's size, so any part fits. It starts where the whole part fits the picture at any turn, whatever the part's size (Kieron, 16 Dec 2026); the furthest is a set multiple (1.5) beyond that, so the player can zoom out from the start, and is still larger than the card in the bench's start view; and the nearest stops just short of the part reaching the eye. Wheel, `+`/`-` and right-drag reuse `OrbitView.ZoomPerStep` and `ZoomPerPixel`.
 - `PointerClick` gains the "has it wandered" question, so a press that moves away and comes back is a drag, not a click.
 
@@ -100,6 +100,8 @@ Rules and their variants are tested in Core. Each in-engine test proves one path
 | AC20 (R11) | `FullLoopTest`: the first job inside its 5-minute limit; new: the hand view opens once, when the card is pulled out, is closed at once, and never opens otherwise | pass |
 | AC21 (all) | `make check` | exit 0, Core at 90% lines and 80% branches |
 | AC22 (R1, R7) | `HandViewTest`: on every frame from the first with the card up, the card and the eye are where they stay, after a click on the bench, a click in the parts box and a pull out of the slot | pass |
+| AC23 (R2, R3) | `HandHoldTests`: a right-drag rolls each way by the set amount without zooming, and up and down zooms without rolling; `Reset` brings back the first turn and distance. `HandViewTest`: the same from the mouse and `Z` | pass |
+| AC24 (R7, R10) | `HandViewTest`: at every step of a drag from the slot to the box the dragged card is the part highlighted; a card held after a real click on the bench, in the box and after a pull has no tint. `PrimeTest`: a card put in the box tints nothing | pass |
 | Data | `ModelDataTests`: both keys valid, missing, the wrong type, the wrong count and not finite; each error names its key. A model without them still loads, and its part is simply not viewable | pass |
 | Extra | `make models-check`: the `.glb` files match `models.blend`. `CardHoverTest`: the bench highlight is unchanged | pass |
 

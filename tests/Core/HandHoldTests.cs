@@ -260,6 +260,42 @@ public class HandHoldTests
     }
 
     [Fact]
+    public void A_right_drag_to_the_right_rolls_it_clockwise_and_to_the_left_counterclockwise_by_the_set_amount_without_zooming()
+    {
+        var angle = Mathf.DegToRad((float)(DragPixels * HandHold.DegreesPerPixel));
+        var right = Hold();
+        right.RightDrag(new Vector2((float)DragPixels, 0));
+        Assert.Equal(-Mathf.Sin(angle), (right.Orientation * Vector3.Right).Y, Tolerance);
+        Assert.Equal(right.Limits.Start, right.Distance, TestValues.Precision);
+        var left = Hold();
+        left.RightDrag(new Vector2(-(float)DragPixels, 0));
+        Assert.Equal(Mathf.Sin(angle), (left.Orientation * Vector3.Right).Y, Tolerance);
+    }
+
+    [Fact]
+    public void A_right_drag_up_and_down_zooms_without_rolling()
+    {
+        var hold = Hold();
+        var before = hold.Orientation;
+        hold.RightDrag(new Vector2(0, -(float)DragPixels));
+        Assert.True(hold.Distance < hold.Limits.Start);
+        Assert.True(hold.Orientation.IsEqualApprox(before));
+    }
+
+    [Fact]
+    public void Reset_brings_back_the_turn_and_the_distance_it_came_up_with()
+    {
+        var hold = Hold(startTurn: new Vector3(QuarterTurn, 0, 0));
+        var before = hold.Orientation;
+        hold.Turn(new Vector2((float)DragPixels, (float)DragPixels));
+        hold.RightDrag(new Vector2((float)DragPixels, -(float)DragPixels));
+        Assert.False(hold.Orientation.IsEqualApprox(before));
+        hold.Reset();
+        Assert.True(hold.Orientation.IsEqualApprox(before));
+        Assert.Equal(hold.Limits.Start, hold.Distance, TestValues.Precision);
+    }
+
+    [Fact]
     public void A_right_drag_up_brings_it_nearer_and_down_further()
     {
         var hold = Hold();
@@ -318,6 +354,7 @@ public class HandHoldTests
         hold.PutDown();
         Assert.Throws<InvalidOperationException>(hold.PutDown);
         Assert.Throws<InvalidOperationException>(() => hold.Turn(Vector2.One));
+        Assert.Throws<InvalidOperationException>(hold.Reset);
         Assert.Throws<InvalidOperationException>(() => hold.RollClockwise(RollSeconds));
         Assert.Throws<InvalidOperationException>(() => hold.Zoom(OrbitView.ZoomPerStep));
     }

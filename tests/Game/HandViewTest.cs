@@ -192,7 +192,12 @@ public class HandViewTest
         AssertThat(Area(held)).OverrideFailureMessage($"the held card ({Area(held)} px, {held}) is not larger than the card in the bench's start view ({atStartView} px)").IsGreater(atStartView);
         AssertThat(IsOutOfView(original)).OverrideFailureMessage("the card on the bench is still in the picture").IsTrue();
         AssertThat(HudOf(runner).PanelsShown).IsFalse();
+        AssertNotTinted(hand);
     }
+
+    // The card under the pointer is tinted yellow on the bench when it is picked up; the held copy must not keep that.
+    private static void AssertNotTinted(HandView hand) =>
+        AssertThat(PartPicker.MeshesOf(hand.Held!).Any(mesh => mesh.MaterialOverlay is not null)).OverrideFailureMessage("the held card kept the bench's yellow tint").IsFalse();
 
     [TestCase]
     public async Task A_click_with_the_hand_on_a_card_in_the_parts_box_holds_it()
@@ -341,6 +346,7 @@ public class HandViewTest
         await DragSlotCardToBox(runner);
 
         AssertThat(hand.IsOpen).OverrideFailureMessage("the card pulled into the box was not picked up").IsTrue();
+        AssertNotTinted(hand);
         AssertThat(hand.HeldFrom).IsEqual(PartPlace.Box);
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         await PressEscape(runner);
@@ -590,6 +596,59 @@ public class HandViewTest
         AssertThat((hand.Pivot.Basis * Vector3.Up).X).OverrideFailureMessage("E did not roll the card clockwise").IsGreater(RolledShare);
         AssertThat(camera.GlobalTransform).OverrideFailureMessage("the bench's camera moved while the card was held").IsEqual(benchBefore);
     }
+
+    [TestCase]
+    public async Task A_right_drag_to_the_side_rolls_the_held_card_and_Z_brings_back_how_it_came_up()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var hand = HandViewOf(runner);
+        await HoldBoughtCard(runner);
+        var turn = hand.Pivot.Basis;
+        var eye = hand.Camera.Position;
+
+        await Drag(runner, MouseButton.Right, BenchPoints.EmptyBench, BenchPoints.EmptyBench + (Vector2.Left * ZoomDrag));
+        AssertThat((hand.Pivot.Basis * turn.Inverse() * Vector3.Up).X).OverrideFailureMessage("a right-drag to the left did not roll the card counterclockwise").IsLess(-RolledShare);
+        AssertThat(hand.Camera.Position).OverrideFailureMessage("a right-drag to the side zoomed").IsEqual(eye);
+
+        await Drag(runner, MouseButton.Right, BenchPoints.EmptyBench, BenchPoints.EmptyBench + (Vector2.Up * ZoomDrag));
+        await TurnBy(runner, new Vector2(QuarterTurnDrag, 0));
+        AssertThat(hand.Camera.Position).IsNotEqual(eye);
+
+        runner.SimulateKeyPress(Key.Z);
+        await runner.AwaitInputProcessed();
+        AssertThat(hand.Pivot.Basis.IsEqualApprox(turn)).OverrideFailureMessage("Z did not bring back the turn the card came up with").IsTrue();
+        AssertThat(hand.Camera.Position).OverrideFailureMessage("Z did not bring back the distance the card came up at").IsEqual(eye);
+        AssertThat(hand.IsOpen).IsTrue();
+    }
+
+    [TestCase]
+    public async Task While_a_card_is_dragged_out_of_its_slot_only_that_card_is_highlighted_whatever_the_pointer_passes_over()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        var picker = PickerOf(runner);
+        await TakeCoverOff(runner);
+        await UndoBracketScrew(runner);
+        await ShowWholeBench(runner);
+        var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card in the slot cannot be seen");
+        var to = BoxPoint(runner);
+        await LiftCard(runner, from);
+
+        for (var step = 1; step <= DragSteps; step++)
+        {
+            runner.SimulateMouseMove(from.Lerp(to, (float)step / DragSteps));
+            await runner.AwaitInputProcessed();
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+            var hovered = picker.HoveredPart;
+            AssertThat(hovered is not null && bench.CarriedCard.IsAncestorOf(hovered)).OverrideFailureMessage($"step {step}: {hovered?.Name ?? "nothing"} is highlighted, not the card being dragged").IsTrue();
+        }
+
+        await Release(runner);
+        AssertThat(picker.Carried).IsNull();
+    }
+
+    // Chosen, not derived: stops along the drag from the slot to the box, enough to pass over the case, the bench and the box.
+    private const int DragSteps = 12;
 
     [TestCase]
     public async Task The_wheel_plus_and_minus_and_a_right_drag_each_bring_the_held_card_nearer_and_further_and_the_bench_stays_as_it_was()

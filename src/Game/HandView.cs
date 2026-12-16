@@ -260,7 +260,7 @@ public partial class HandView : Node
         }
     }
 
-    // The keys while a part is held: Esc puts it down, + and - zoom, Q and E roll it for as long as they are held down; the rest are left alone.
+    // The keys while a part is held: Esc puts it down, + and - zoom, Z brings it back to how it came up, Q and E roll it for as long as they are held down; the rest are left alone.
     private bool HeldKey(InputEventKey key)
     {
         var code = key.Keycode != Key.None ? key.Keycode : key.PhysicalKeycode;
@@ -278,6 +278,14 @@ public partial class HandView : Node
                 return true;
             case Key.E:
                 _rollClockwise = key.Pressed;
+                return true;
+            case Key.Z:
+                if (key.Pressed && !key.Echo)
+                {
+                    _hold!.Reset();
+                    Apply();
+                }
+
                 return true;
             case Key.Plus or Key.Equal or Key.KpAdd:
                 if (key.Pressed)
@@ -308,7 +316,7 @@ public partial class HandView : Node
 
         if (_zooming)
         {
-            _hold!.ZoomDrag(relative);
+            _hold!.RightDrag(relative);
         }
 
         Apply();
@@ -376,6 +384,12 @@ public partial class HandView : Node
         var copy = (Node3D)part.Duplicate();
         copy.Visible = true;
         copy.Transform = Transform3D.Identity;
+        // the original is often highlighted when it is picked up, and the copy would keep that yellow tint for as long as it is held
+        foreach (var mesh in PartPicker.MeshesOf(copy))
+        {
+            mesh.MaterialOverlay = null;
+        }
+
         _pivot!.Basis = Basis.Identity;
         _pivot.AddChild(copy);
 

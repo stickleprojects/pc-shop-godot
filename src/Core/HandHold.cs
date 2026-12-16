@@ -29,6 +29,8 @@ public sealed class HandHold
     // How long Q or E is held down to roll the part all the way round (a feel setting).
     private const double FullRollSeconds = 3;
 
+    private readonly Vector3 _startTurnDegrees;
+
     // How much further than the start the furthest is, as a multiple of the start distance (a feel setting): the part then covers
     // a little under half the area it does at the start, and still more than the card does in the bench's start view. The start
     // distance is set in one place, HandLimits.Start, which LimitsFor works out.
@@ -59,6 +61,7 @@ public sealed class HandHold
         Place = place;
         Origin = origin;
         Limits = LimitsFor(size, fovDegrees);
+        _startTurnDegrees = startTurnDegrees;
         Orientation = TurnedBy(startTurnDegrees);
         Distance = Limits.Start;
     }
@@ -122,6 +125,24 @@ public sealed class HandHold
     /// <summary>Rolls the part clockwise, as seen, for <paramref name="seconds"/> (<c>E</c> held down).</summary>
     public void RollClockwise(double seconds) => Roll(-seconds);
 
+    /// <summary>
+    /// Follows a right-drag of <paramref name="relative"/> pixels: to the right rolls the part clockwise, as seen, and to the left counterclockwise,
+    /// and up and down bring it nearer and further (<see cref="ZoomDrag"/>).
+    /// </summary>
+    public void RightDrag(Vector2 relative)
+    {
+        RollBy(-relative.X * DegreesPerPixel);
+        ZoomDrag(relative);
+    }
+
+    /// <summary>Brings the part back to how it came up: its first turn and its first distance.</summary>
+    public void Reset()
+    {
+        Require();
+        Orientation = TurnedBy(_startTurnDegrees);
+        Distance = Limits.Start;
+    }
+
     /// <summary>Brings the part nearer (positive) or further (negative) by a fraction of the distance, stopping at the limits.</summary>
     public void Zoom(double fraction)
     {
@@ -148,10 +169,13 @@ public sealed class HandHold
     private static Basis TurnedBy(Vector3 degrees) =>
         new Basis(Vector3.Up, Mathf.DegToRad(degrees.Y)) * new Basis(Vector3.Right, Mathf.DegToRad(degrees.X)) * new Basis(Vector3.Back, Mathf.DegToRad(degrees.Z));
 
-    private void Roll(double seconds)
+    private void Roll(double seconds) => RollBy(seconds * RollDegreesPerSecond);
+
+    // Counterclockwise, as seen, for positive degrees.
+    private void RollBy(double degrees)
     {
         Require();
-        var roll = new Basis(Vector3.Back, Mathf.DegToRad((float)(seconds * RollDegreesPerSecond)));
+        var roll = new Basis(Vector3.Back, Mathf.DegToRad((float)degrees));
         Orientation = (roll * Orientation).Orthonormalized();
     }
 

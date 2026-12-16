@@ -82,7 +82,7 @@ Play moves through the eras, and stock and customer demands change with them. **
 
 - **Turn the machine:** drag with the mouse. A horizontal drag turns only the case, like a turntable about its vertical axis; the camera, bench, backdrop and lights stay still (so the shading changes as it turns). A vertical drag raises or lowers the eye on its arc. Everything on the case (screws, screw holes, the cover while on its rails) turns with it.
 - **Pick up a part:** with the hand chosen, click a loose card, on the bench or in the parts box, and it comes up large in the middle of the picture, in front of a softly blurred bench. A card pulled out of its slot into the parts box comes up by itself, with no click. A card still in its slot cannot be picked up: the message line says "it has to come out first".
-- **Look at it closely:** drag to turn it any way round, hold `Q` or `E` to roll it, and use the wheel, `+` and `-` or a right-drag to bring it nearer or further, close enough to see a chip's burn. Point at a detail (a chip, the gold contacts, the bracket, the video connector, the maker's sticker) and its name shows, outlined in yellow. The names never say what is wrong: spotting the fault is yours.
+- **Look at it closely:** drag to turn it any way round, right-drag left or right (or hold `Q` or `E`) to roll it, and use the wheel, `+` and `-` or a right-drag up or down to bring it nearer or further (`Z` brings it back to how it came up), close enough to see a chip's burn. Point at a detail (a chip, the gold contacts, the bracket, the video connector, the maker's sticker) and its name shows, outlined in yellow. The names never say what is wrong: spotting the fault is yours.
 - **Put it down:** click on the background, or press Esc, and the card goes back where it was, as it was. While you hold it the buttons and panels are hidden, the bench waits and the machine runs on (a fan keeps whirring).
 - **Tools:** choose a tool from the tool bar, then use it on a target: screwdriver (Phillips, flat; Torx for some branded machines), pliers for jumpers, IC puller, anti-static strap (forget it and parts can die).
 - **Fixings:** screws have a thread state: loose, tight, or over-tightened (stripped). Cards must be screwed to the bracket, and heat sinks clipped on.
@@ -110,7 +110,9 @@ Play moves through the eras, and stock and customer demands change with them. **
 | Left-click on a loose card, with the hand | Picks it up for a close look (see *Hands-on 3D*). A card still in its slot says it has to come out first |
 | Left-drag on a card, with the hand | Past a few pixels up, lifts it (from the slot, the rest place or the parts box); it follows the pointer and lets go over the slot, the bin or the parts box; anywhere else a card from the slot or the box goes to the box and a card from the rest place goes back to it |
 | While a card is held: left-drag, `Q` / `E` | The drag turns it every way round; `Q` and `E` roll it for as long as they are held |
+| While a card is held: right-drag left and right | Rolls it |
 | While a card is held: the mouse wheel, `+` / `-`, right-drag up and down | Bring it nearer or further |
+| While a card is held: `Z` | Brings it back to how it came up |
 | While a card is held: click on the background, or Esc | Put it down where it was. The Esc that puts it down does not open the menu; the next one does |
 | The Hand button, the Screwdriver button | Choose the empty hand or the screwdriver. The pointer is a screwdriver while it is in hand; the Hand button puts it away |
 | Left-drag on the cover, with the hand | Shakes it and clicks while any screw is in; with every screw out, slides it along its rails, and past the end sends it to the background. It does not turn the view |

@@ -18,8 +18,8 @@ controls and hover names live in `src/Game`.
 ## Requirements
 
 - R1. With the hand tool, a click (a press without a drag) on a loose card on the bench or in the parts box picks it up: the card is shown in the middle of the picture, large, in front of a softly blurred view of the bench. It opens at once, with no lifting animation.
-- R2. While a part is held, left-drag turns it left, right, up and down, and `Q` and `E` roll it, so that every side can be seen (chips, contacts, bracket and back).
-- R3. While a part is held, the wheel, `+`/`-` and right-drag bring it nearer or further, within limits set in Core, near enough to see the burnt patch on the dead card clearly.
+- R2. While a part is held, left-drag turns it left, right, up and down, and `Q` and `E` or a right-drag to the side roll it, so that every side can be seen (chips, contacts, bracket and back).
+- R3. While a part is held, the wheel, `+`/`-` and right-drag bring it nearer or further, within limits set in Core, near enough to see the burnt patch on the dead card clearly. `Z` brings the part back to how it came up, its turn and its distance.
 - R4. While a part is held, the name of what is under the pointer is shown, as it is on the bench.
 - R5. Putting the part down, by a click on the blurred background or by Esc, returns it to where it was (its place, position and orientation), and nothing about the part or the machine changes because it was looked at. Esc then doesn't open the menu.
 - R6. While a part is held, the bench waits: turning the part doesn't turn the case, and nothing behind the part can be clicked. The machine's power, sounds and start-up carry on.
@@ -34,7 +34,7 @@ controls and hover names live in `src/Game`.
 - AC1 (R1): In an xUnit test, the Core pick-up rule accepts a loose viewable part on the bench and one in the parts box, and a press released without moving beyond the drag threshold counts as a click.
 - AC2 (R1): In engine, a click with the hand on the card on the bench puts it in the held state: it is centred in the picture, scaled up beyond its bench size, and the background is rendered blurred.
 - AC3 (R1): In engine, the same click on a card in the parts box picks it up in the same way.
-- AC4 (R2): In an xUnit test, a drag delta turns the held orientation by the matching amount left, right, up and down, and `Q` and `E` roll it on Z, with no limit that hides any side.
+- AC4 (R2): In an xUnit test, a drag delta turns the held orientation by the matching amount left, right, up and down, and `Q` and `E` and a right-drag left and right roll it on Z, with no limit that hides any side.
 - AC5 (R2): In engine, simulated left-drag and `Q`/`E` input rotate the held card, and each of its sides (chip side, contact edge, bracket, back) can be brought to face the camera.
 - AC6 (R3): In an xUnit test, zoom steps from wheel, `+`/`-` and right-drag move the held distance nearer and further and are clamped at the nearest and furthest limits; the nearest limit puts the burnt patch larger than a set size on screen.
 - AC7 (R3): In engine, the wheel, `+`/`-` and right-drag each change how near the held card is, and the nearest distance shows the burnt patch of the dead card in a frame test.
@@ -53,6 +53,8 @@ controls and hover names live in `src/Game`.
 - AC20 (R11): An in-engine test plays the first job to completion, putting the card down as soon as the close view opens on pulling it out and not entering it otherwise, and it finishes inside the 5-minute limit.
 - AC21 (R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11): `make check` exits 0.
 - AC22 (R1, R7): In engine, from the first frame after the click, or after the card pulled out of its slot lands in the parts box, the held card is at its full held size and place, and stays there: no lift is drawn.
+- AC23 (R2, R3): In engine, with a card held, a right-drag to the side rolls it without zooming, and `Z` after turning, rolling and zooming brings back the turn and the distance it came up with.
+- AC24 (R7, R10): In engine, while a card is dragged only that card is highlighted, whatever the pointer passes over, and a card picked up by a real click or pull has none of the bench's yellow tint.
 
 ## Policy concerns
 
