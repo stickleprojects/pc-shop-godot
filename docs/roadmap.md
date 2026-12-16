@@ -89,6 +89,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - One small job that needs the new parts, such as a loose drive cable ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
 - Mistakes can be made (P8/P9 swapped, a floppy cable the wrong way round), but nothing breaks for good: permanent damage is M6 ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
 - Built in this order: the hand view, a folder for each part, the real inside, taking parts out and refitting them, cables, fixings and tools ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md), [adjustment 0015](roadmap/adjustments/0015-part-folders.md)).
+- Process tooling: the in-engine tests made fast again and kept fast, before the parts' folders are built ([adjustment 0017](roadmap/adjustments/0017-test-speed.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -105,6 +106,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 |---|---|---|
 | [0018-hand-view](../changes/0018-hand-view/) | Pick up a part, turn it any way round and look at it closely | ✅ done |
 | [0019-part-folders](../changes/0019-part-folders/) | A folder for each part, with the Python for its model, its facts and the slots it has | planned |
+| [0021-test-speed](../changes/0021-test-speed/) | `make test` back under 2 minutes in CI, and kept there | planned |
 
 ## M4: Power and diagnosis · `draft`
 
