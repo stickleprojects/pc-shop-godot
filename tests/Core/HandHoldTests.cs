@@ -147,13 +147,14 @@ public class HandHoldTests
     }
 
     [Fact]
-    public void It_starts_at_the_furthest_where_the_whole_part_fits_at_any_turn()
+    public void It_starts_where_the_whole_part_fits_at_any_turn_with_room_to_zoom_out()
     {
         var hold = Hold();
         var radius = LargeSize.Length() * Half;
         var fits = radius / Math.Sin(Fov * Math.PI / HalfTurn * Half);
         Assert.Equal(fits, hold.Distance, TestValues.Precision);
-        Assert.Equal(hold.Limits.Furthest, hold.Distance);
+        Assert.Equal(hold.Limits.Start, hold.Distance);
+        Assert.True(hold.Limits.Furthest > hold.Distance);
     }
 
     [Fact]
@@ -161,7 +162,7 @@ public class HandHoldTests
     {
         var radius = LargeSize.Length() * Half;
         Assert.True(Hold().Limits.Nearest > radius);
-        Assert.True(Hold().Limits.Nearest < Hold().Limits.Furthest);
+        Assert.True(Hold().Limits.Nearest < Hold().Limits.Start);
     }
 
     [Theory]
@@ -172,8 +173,9 @@ public class HandHoldTests
         var size = large ? LargeSize : SmallSize;
         var limits = HandHold.LimitsFor(size, Fov);
         var radius = size.Length() * Half;
-        Assert.InRange(limits.Nearest, radius, limits.Furthest);
+        Assert.InRange(limits.Start, limits.Nearest, limits.Furthest);
         Assert.True(limits.Nearest > radius);
+        Assert.True(limits.Furthest > limits.Start);
     }
 
     [Fact]
@@ -209,12 +211,26 @@ public class HandHoldTests
     public void Zooming_in_by_a_step_brings_it_nearer_by_the_shared_fraction_and_out_again()
     {
         var hold = Hold();
-        hold.ZoomStep(nearer: false);
-        Assert.Equal(hold.Limits.Furthest, hold.Distance);
+        var start = hold.Distance;
         hold.ZoomStep(nearer: true);
-        Assert.Equal(hold.Limits.Furthest * (1 - OrbitView.ZoomPerStep), hold.Distance, TestValues.TightPrecision);
+        Assert.Equal(start * (1 - OrbitView.ZoomPerStep), hold.Distance, TestValues.TightPrecision);
         hold.ZoomStep(nearer: false);
-        Assert.Equal(Math.Min(hold.Limits.Furthest, hold.Limits.Furthest * (1 - OrbitView.ZoomPerStep) * (1 + OrbitView.ZoomPerStep)), hold.Distance, TestValues.TightPrecision);
+        Assert.Equal(start * (1 - OrbitView.ZoomPerStep) * (1 + OrbitView.ZoomPerStep), hold.Distance, TestValues.TightPrecision);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void It_zooms_out_from_where_it_starts_by_wheel_and_right_drag_for_a_large_and_a_small_part(bool large)
+    {
+        var hold = Hold(large ? LargeSize : SmallSize);
+        var start = hold.Distance;
+        hold.ZoomStep(nearer: false);
+        Assert.True(hold.Distance > start);
+        var stepped = hold.Distance;
+        hold.ZoomDrag(new Vector2(0, (float)DragPixels));
+        Assert.True(hold.Distance > stepped);
+        Assert.True(hold.Distance <= hold.Limits.Furthest);
     }
 
     [Fact]
@@ -223,7 +239,7 @@ public class HandHoldTests
         var hold = Hold();
         hold.ZoomDrag(new Vector2(0, -(float)DragPixels));
         var nearer = hold.Distance;
-        Assert.Equal(hold.Limits.Furthest * (1 - (DragPixels * OrbitView.ZoomPerPixel)), nearer, TestValues.Precision);
+        Assert.Equal(hold.Limits.Start * (1 - (DragPixels * OrbitView.ZoomPerPixel)), nearer, TestValues.Precision);
         hold.ZoomDrag(new Vector2(0, (float)DragPixels));
         Assert.True(hold.Distance > nearer);
     }

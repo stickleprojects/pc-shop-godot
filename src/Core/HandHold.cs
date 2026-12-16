@@ -5,8 +5,9 @@ namespace PcShop.Core;
 
 /// <summary>How near the held part's camera may come, in metres from the middle of the part.</summary>
 /// <param name="Nearest">The nearest: just short of the part reaching the eye.</param>
-/// <param name="Furthest">The furthest: where the whole part fits the picture at any turn. The part starts here.</param>
-public sealed record HandLimits(double Nearest, double Furthest);
+/// <param name="Start">Where the part starts: where the whole part fits the picture at any turn, for a part of any size.</param>
+/// <param name="Furthest">The furthest: a set multiple beyond the start, so the player can zoom out from where the part comes up.</param>
+public sealed record HandLimits(double Nearest, double Start, double Furthest);
 
 /// <summary>Where a held part goes back to when it is put down (R5).</summary>
 /// <param name="Place">The place it was picked up from.</param>
@@ -24,6 +25,11 @@ public sealed class HandHold
 
     /// <summary>Degrees a second that <c>Q</c> or <c>E</c> is held down rolls the part (a feel setting).</summary>
     public const double RollDegreesPerSecond = 120;
+
+    // How much further than the start the furthest is, as a multiple of the start distance (a feel setting): the part then covers
+    // a little under half the area it does at the start, and still more than the card does in the bench's start view. The start
+    // distance is set in one place, HandLimits.Start, which LimitsFor works out.
+    private const double FurthestMultiple = 1.5;
 
     // How far from the middle of the part the nearest camera is, as a multiple of the ball round the part:
     // a little outside it, so the part never reaches the eye whatever its turn.
@@ -49,7 +55,7 @@ public sealed class HandHold
         Origin = origin;
         Limits = LimitsFor(size, fovDegrees);
         Orientation = Basis.FromEuler(startTurnDegrees * Mathf.DegToRad(1f));
-        Distance = Limits.Furthest;
+        Distance = Limits.Start;
     }
 
     /// <summary>Where the part was picked up from.</summary>
@@ -72,7 +78,8 @@ public sealed class HandHold
 
     /// <summary>
     /// The limits for a part of <paramref name="size"/> seen by a camera with <paramref name="fovDegrees"/>: it fits the picture
-    /// at the furthest, whatever its turn, since a ball round it fits; and the nearest stops short of the part reaching the eye.
+    /// at the start, whatever its turn, since a ball round it fits; the furthest is a set multiple beyond that; and the nearest stops
+    /// short of the part reaching the eye.
     /// </summary>
     public static HandLimits LimitsFor(Vector3 size, double fovDegrees)
     {
@@ -88,7 +95,8 @@ public sealed class HandHold
         }
 
         var fits = radius / Math.Sin(fovDegrees * Math.PI / StraightAngle * Half);
-        return new HandLimits(radius * NearestMargin, Math.Max(fits, radius * NearestMargin));
+        var start = Math.Max(fits, radius * NearestMargin);
+        return new HandLimits(radius * NearestMargin, start, start * FurthestMultiple);
     }
 
     /// <summary>
