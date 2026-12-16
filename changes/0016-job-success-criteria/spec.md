@@ -54,6 +54,8 @@ Amended during the build, after Kieron played it on 16 Dec 2026: crosses as well
 - AC28 (R6): Core tests show that every reply of a kind can come up, that the same one never comes up twice running while there is another, and that data with a missing, empty or unknown group of replies, or a blank reply, fails to load with an error naming the key.
 - AC29 (R6): An in-engine frame check at 640×480 shows the longest reply inside the frame, not overlapping the stock or bin panels.
 - AC30 (R2): A Core test hands back a machine with the dead card fitted and its screw done up; the card criterion is ticked, while the picture and boot criteria are crossed.
+- AC31 (R2): A Core test hands back a machine with an empty card slot; the card criterion is crossed.
+- AC32 (R6): A Core test fails each of the five criteria on its own; the picture, the boot and the card each give "still doesn't work", and the cover and the screws each give "forgotten or broken".
 
 ## Policy concerns
 
