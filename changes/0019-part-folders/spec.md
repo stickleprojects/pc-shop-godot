@@ -28,7 +28,7 @@ Each part of the machine gets its own folder under a kind (for example a fan, or
 - AC3 (R2): In an xUnit test, the values read from the part files for the first job's parts equal the values `data/first_job.json` held before this change (fan loudness, case noise reduction, disk size, prices).
 - AC4 (R3): In an xUnit test, the first job's data file contains part names only, with no price, loudness, size or other part fact, and a second test job naming the same parts loads with no repeated facts.
 - AC5 (R4): In engine, the motherboard, the power supply, its fan and the hard disk are each loaded from their own `.glb`, as separate nodes, and are not part of the case's model.
-- AC6 (R4): In an engine test, a test job that names a different fan model, from a new test part folder, builds a machine with that fan, with no change to code under `src/`.
+- AC6 (R4): In an engine test, a test job that names a different model of each of the motherboard, the power supply, its fan and the hard disk, each from a new test part folder, builds a machine with those parts in their slots, with no change to code under `src/`. Their names on hover, the fan's sound and the disk light work for the new parts too.
 - AC7 (R5): In an xUnit test, every shipped part's data file lists its slots, each with a name and the kind of part it takes; the case lists motherboard, power supply and drive slots, the power supply a fan slot and the motherboard an ISA slot; and each part's data names the kind of slot it fits.
 - AC8 (R5): In engine, each slot named in a part's data file is a named point in that part's loaded model, in its real place.
 - AC9 (R6): In an xUnit test, the Core slot rule accepts a part into a slot of its kind and refuses it, with a reason, from a slot of another kind, for each of the motherboard, power supply, fan, hard disk and graphics card.
@@ -41,7 +41,7 @@ Each part of the machine gets its own folder under a kind (for example a fan, or
 - AC16 (R10): In an xUnit test, a part data file with a missing fact, and one with a wrong fact (wrong type or out of range), each fail with an error naming the part and the fact.
 - AC17 (R10): In an xUnit test, a slot in the model but not in the data file, and a slot in the data file but not in the model, each fail with an error naming the part and the slot.
 - AC18 (R10): In an xUnit test, a job that places a part in a slot it doesn't fit, and a job that names a part that doesn't exist, each fail with an error naming the part (and the slot).
-- AC19 (R11): In an xUnit test, every part with power figures has a draw or supply on each rail it uses, and a source recorded for each; no code in `src/` reads the figures to change play (checked by a search in a test).
+- AC19 (R11): In an xUnit test, every part with power figures has a draw or supply on each rail it uses, and a source recorded for each. Each figure lies within the range that the test records for that kind of part and rail as typical for the period, with the source of the range beside it. No code in `src/` reads the figures to change play (checked by a search in a test).
 - AC20 (R11): In an xUnit test, no part's name is on a list of real brands or model numbers kept in the test.
 - AC21 (R12): In an exported Linux and Windows game (export presets checked by a test, and a headless run of the Linux export), the parts' data files and `.glb` models are present and the first job loads.
 
@@ -55,3 +55,10 @@ None. The security policy was checked: no user data, credentials or network acce
 - Dragging parts other than the graphics card, lighting up the slots a part fits, showing the player why a part is refused, and checking that a part has room (taking parts out and refitting them).
 - Second versions of a part, and new faults.
 - Working out the power in a machine (M4).
+
+## Product owner decisions
+
+Kieron Wray, 16 Dec 2026, on the review of this spec:
+
+- **R4, AC6:** the swap to a different model is tested for all four parts (motherboard, power supply, fan and hard disk), not only the fan.
+- **R11, AC19:** "typical for the period" is checked by a test, against a range with a source for each kind of part and rail, and not left as untestable.
