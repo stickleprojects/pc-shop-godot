@@ -16,7 +16,7 @@ in Godot (`ModelNames`). Extras keys keep their dots.
 | `view.closed` | `case_at_desktop` | five numbers | Eye minimum, maximum and start elevation in degrees (0 <= min <= start <= max <= 90), then zoom-out and zoom-in distance in metres (0 < zoom-in < zoom-out). Today `[0, 60, 22, 1.60, 0.62]`. |
 | `label` | every hoverable part | non-empty text | The name shown while the part is hovered. |
 | `cover.travel` | `cover` | positive number | Metres the cover slides back along its rails (away from the bezel) to come off. Today `0.42`. |
-| `hand.view` | a loose part's root (0018) | three finite numbers | Marks the part viewable in the hand view (no key, not viewable); its value is the turn in degrees about X, Y and Z at which it comes up. Only `vga_card` carries it, once its model is marked. |
+| `hand.view` | a loose part's root (0018) | three finite numbers | Marks the part viewable in the hand view (no key, not viewable); its value is the turn in degrees about X, Y and Z at which it comes up. Only `vga_card` carries it (`[0, -90, 0]`, the chip side to the player). |
 | `label.close` | a named child of a viewable part (0018) | non-empty text | A name shown only in the hand view, so hovering on the bench still says "VGA card" for the whole card. |
 
 Labelled parts (a child mesh of the case unless noted): Blank 5.25-inch cover (`bay_525_upper`,
@@ -41,8 +41,9 @@ Added for 0006 (the first customer), all in the same files:
   chips, a crystal can, four capacitors, silkscreen lines, gold edge-connector fingers and a maker sticker (the invented
   maker name ZELTRA, no real brand), and a bracket plate at the back with a video connector and a flange. Named child
   meshes: `gpu_chip`, `edge_fingers`, `maker_sticker`, and `scorch`, a burnt patch on the graphics chip that the game
-  shows on the dead card only (Kieron, 15 Dec 2026: "keep it burnt for now"); the working card is clean; and `card_bracket`, the bracket plate with its connector, a mesh of its own so the hover outline can box it apart from the board. The bracket fills the third slot cover's opening and sits 2 mm proud of it, so it shows with the
+  shows on the dead card only (Kieron, 15 Dec 2026: "keep it burnt for now"), a child of `gpu_chip`; the working card is clean; `memory_chip_1` to `memory_chip_6`, one mesh for each memory chip; `video_connector`; and `card_bracket`, the bracket plate with its connector, a mesh of its own so the hover outline can box it apart from the board. The bracket fills the third slot cover's opening and sits 2 mm proud of it, so it shows with the
   cover on. Its origin is the middle of the board's lower edge, which stands in the slot.
+  For the hand view (0018) the card carries `hand.view` and, on its details, `label.close`: `gpu_chip` "Graphics chip", `memory_chip_1` to `memory_chip_6` "Memory chip", `edge_fingers` "Gold contacts", `card_bracket` "Bracket", `video_connector` "Video connector" and `maker_sticker` "Maker's sticker". The burnt patch has no name of its own, so pointing at it names the graphics chip it is on, and no name says "burnt" or "dead".
 - `monitor` ("Monitor", its own model and `.glb`): a small colour monitor facing -Y whose origin is the middle of its foot.
   Its child mesh `screen` ("Screen") is a flat one-quad face with a UV map over the whole face, for a live texture.
   Its other child mesh `monitor_light` ("Monitor light") is the lamp below the screen, its own mesh so the game can light it (0012).
