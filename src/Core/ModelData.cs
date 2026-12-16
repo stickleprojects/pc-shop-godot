@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using Godot;
 
 namespace PcShop.Core;
 
@@ -58,6 +59,10 @@ public static class ModelData
     private const int ZoomOutIndex = 3;
     private const int ZoomInIndex = 4;
 
+    // hand.view holds three numbers: the turn about X, Y and Z.
+    private const int HandViewNumberCount = 3;
+    private const int HandViewTurnZIndex = 2;
+
     // An eye elevation runs from level with the bench to straight above it: this is the straight-above end, in degrees.
     private const double HorizontalToStraightUpDegrees = 90;
 
@@ -66,6 +71,12 @@ public static class ModelData
 
     /// <summary>Extras key: the name shown while the part is hovered.</summary>
     public const string LabelKey = "label";
+
+    /// <summary>Extras key: marks a part viewable in the hand view; the three numbers are how it is turned when it comes up, in degrees.</summary>
+    public const string HandViewKey = "hand.view";
+
+    /// <summary>Extras key: a name shown only in the hand view.</summary>
+    public const string LabelCloseKey = "label.close";
 
     /// <summary>Extras key: how far the cover slides off its rails, in metres.</summary>
     public const string CoverTravelKey = "cover.travel";
@@ -124,17 +135,55 @@ public static class ModelData
     }
 
     /// <summary>Reads <c>label</c>: a non-empty text, trimmed.</summary>
-    public static ModelDataResult<string> ParseLabel(IReadOnlyDictionary<string, object?> extras)
+    public static ModelDataResult<string> ParseLabel(IReadOnlyDictionary<string, object?> extras) => ParseName(extras, LabelKey);
+
+    /// <summary>Reads <c>label.close</c>: a non-empty text, trimmed, shown only in the hand view.</summary>
+    public static ModelDataResult<string> ParseLabelClose(IReadOnlyDictionary<string, object?> extras) => ParseName(extras, LabelCloseKey);
+
+    /// <summary>Reads <c>hand.view</c>: three finite numbers, the degrees the part is turned about X, Y and Z when it comes up. Its presence marks the part viewable.</summary>
+    public static ModelDataResult<Vector3> ParseHandView(IReadOnlyDictionary<string, object?> extras)
     {
         ArgumentNullException.ThrowIfNull(extras);
-        if (!extras.TryGetValue(LabelKey, out var raw) || raw is null)
+        if (!extras.TryGetValue(HandViewKey, out var raw) || raw is null)
         {
-            return ModelDataResult<string>.Fail($"missing '{LabelKey}'");
+            return ModelDataResult<Vector3>.Fail($"missing '{HandViewKey}'");
+        }
+
+        if (raw is string || raw is not IEnumerable items)
+        {
+            return ModelDataResult<Vector3>.Fail($"'{HandViewKey}' must be a list of 3 numbers");
+        }
+
+        var numbers = new List<double>();
+        foreach (var item in items)
+        {
+            if (!TryNumber(item, out var n))
+            {
+                return ModelDataResult<Vector3>.Fail($"'{HandViewKey}' holds a value that is not a finite number");
+            }
+
+            numbers.Add(n);
+        }
+
+        if (numbers.Count != HandViewNumberCount)
+        {
+            return ModelDataResult<Vector3>.Fail($"'{HandViewKey}' must hold 3 numbers, not {numbers.Count}");
+        }
+
+        return ModelDataResult<Vector3>.Ok(new Vector3((float)numbers[0], (float)numbers[1], (float)numbers[HandViewTurnZIndex]));
+    }
+
+    private static ModelDataResult<string> ParseName(IReadOnlyDictionary<string, object?> extras, string key)
+    {
+        ArgumentNullException.ThrowIfNull(extras);
+        if (!extras.TryGetValue(key, out var raw) || raw is null)
+        {
+            return ModelDataResult<string>.Fail($"missing '{key}'");
         }
 
         if (raw is not string text || string.IsNullOrWhiteSpace(text))
         {
-            return ModelDataResult<string>.Fail($"'{LabelKey}' must be a non-empty text");
+            return ModelDataResult<string>.Fail($"'{key}' must be a non-empty text");
         }
 
         return ModelDataResult<string>.Ok(text.Trim());
