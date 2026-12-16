@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Xunit;
 
@@ -356,5 +358,65 @@ public class HandHoldTests
         Assert.True(card.NodeBounds("gpu_chip").Grow(LayerReach).Encloses(burn), "the measured patch reaches beyond the graphics chip, so it is more than the burn on it");
         Assert.True(card.NodeBounds("vga_card").Grow(LayerReach).Encloses(soot), "the soot reaches beyond the board, into the air beside it");
         Assert.True(Math.Max(soot.Size.Y, soot.Size.Z) > Math.Max(burn.Size.Y, burn.Size.Z), "the soot is not wider than the burn");
+    }
+
+    // Everything the player can see of the shop that a held part must leave alone: the cards by identity, the box in order, the slot, the machine and the money.
+    private sealed record ShopState(int Money, Card? Resting, IReadOnlyList<IPart> Box, SlotState Slot, Card? Fitted, bool PoweredOn, bool Picture, bool Booted, bool Showed);
+
+    private static ShopState StateOf(Shop shop) => new(
+        shop.Wallet.Money,
+        shop.RestPlace.Card,
+        Enumerable.Range(0, shop.Box.Count).Select(shop.Box.At).ToList(),
+        shop.Machine.Slot.State,
+        shop.Machine.Slot.Card,
+        shop.Machine.IsPoweredOn,
+        shop.Machine.HasPicture,
+        shop.Machine.BootedSinceChange,
+        shop.Machine.ShowedPictureSinceChange);
+
+    private static void AssertSameState(ShopState before, ShopState after)
+    {
+        Assert.Equal(before.Money, after.Money);
+        Assert.Same(before.Resting, after.Resting);
+        Assert.Equal(before.Box.Count, after.Box.Count);
+        for (var i = 0; i < before.Box.Count; i++)
+        {
+            Assert.Same(before.Box[i], after.Box[i]);
+        }
+
+        Assert.Equal(before.Slot, after.Slot);
+        Assert.Same(before.Fitted, after.Fitted);
+        Assert.Equal(before.PoweredOn, after.PoweredOn);
+        Assert.Equal(before.Picture, after.Picture);
+        Assert.Equal(before.Booted, after.Booted);
+        Assert.Equal(before.Showed, after.Showed);
+    }
+
+    [Theory]
+    [InlineData(PartPlace.Bench)]
+    [InlineData(PartPlace.Box)]
+    public void Holding_turning_zooming_and_putting_down_a_part_leaves_the_shop_s_cards_box_slot_machine_and_money_as_they_were(PartPlace place)
+    {
+        var shop = Shop.Open(ShopTests.Shipped());
+        Assert.Null(shop.Stock.TryTake());
+        shop.Box.Put(Card.DeadVga);
+        Assert.Null(shop.Machine.TryUnscrew(true));
+        shop.Machine.PowerOn();
+        var before = StateOf(shop);
+        Assert.NotNull(before.Resting);
+        Assert.Single(before.Box);
+        Assert.True(before.PoweredOn);
+        var hold = Hold(place: place);
+
+        hold.Turn(new Vector2((float)DragPixels, -(float)DragPixels));
+        hold.RollCounterclockwise(RollSeconds);
+        hold.Zoom(Half);
+        hold.ZoomStep(true);
+        hold.ZoomDrag(new Vector2(0, (float)DragPixels));
+        var during = StateOf(shop);
+        hold.PutDown();
+
+        AssertSameState(before, during);
+        AssertSameState(before, StateOf(shop));
     }
 }
