@@ -128,7 +128,7 @@ public partial class Bench : Node3D
         SetUpShop(benchModel, hud);
 
         var outlines = GetNode<Outlines>("Outlines");
-        outlines.Watch(_camera);
+        outlines.Watch(_camera, () => _camera.Dragging);
         var picker = GetNode<PartPicker>("PartPicker");
         picker.Setup(this, _camera, hud, outlines);
         _picker = picker;

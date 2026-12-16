@@ -31,7 +31,7 @@ public partial class Outlines : Node
     private ShaderMaterial? _material;
     private MeshInstance3D? _quad;
     private IReadOnlyList<Aabb> _boxes = System.Array.Empty<Aabb>();
-    private CameraRig? _camera;
+    private System.Func<bool>? _dragging;
 
     /// <summary>True while the edges are drawn.</summary>
     public bool Visible { get; private set; } = true;
@@ -39,10 +39,10 @@ public partial class Outlines : Node
     /// <summary>The quad that draws the edges (a child of the camera); null before the camera is given.</summary>
     public MeshInstance3D? Quad => _quad;
 
-    /// <summary>Gives the camera the edges are drawn for, and whose drags switch them off.</summary>
-    public void Watch(CameraRig camera)
+    /// <summary>Gives the camera the edges are drawn for, and the question that says when its view is being dragged (the edges are off while it is); null for a view that is never dragged.</summary>
+    public void Watch(Camera3D camera, System.Func<bool>? dragging)
     {
-        _camera = camera;
+        _dragging = dragging;
         if (_quad is not null)
         {
             return;
@@ -63,9 +63,9 @@ public partial class Outlines : Node
 
     public override void _Process(double delta)
     {
-        if (_camera is not null)
+        if (_dragging is not null)
         {
-            SetVisible(!_camera.Dragging);
+            SetVisible(!_dragging());
         }
 
         if (Highlighted is not null && IsInstanceValid(Highlighted))
