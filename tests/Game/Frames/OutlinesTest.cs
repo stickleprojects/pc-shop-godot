@@ -32,6 +32,14 @@ public class OutlinesTest
     // A box's silhouette has at least its top, bottom, left and right edges.
     private const int FewestSilhouetteEdges = 4;
 
+    // The panels of the HUD are drawn over the case and are near-black themselves, so a sample under one says nothing about the outline: it is left out.
+    // Plenty of samples must still be looked at: at least this share (one in this many) of all the samples of the silhouette.
+    private const int ShareOfSamplesKept = 2;
+
+    // The panels of the HUD that are shown now, as frame rectangles, grown by the band within which an outline is looked for.
+    private static List<Rect2> HudPanels(ISceneRunner runner) =>
+        Nodes.FindAll<PanelContainer>(HudOf(runner), "*", atLeast: 0).Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect().Grow(Band)).ToList();
+
     // The case's silhouette: the edges of the convex hull of its projected vertices (the case, its cover and screws).
     private static List<(Vector2 From, Vector2 To)> SilhouetteEdges(ISceneRunner runner)
     {
@@ -66,14 +74,22 @@ public class OutlinesTest
         return edges;
     }
 
-    // How many of the samples along one silhouette edge have a near-black pixel within a few pixels of the edge.
-    private static int SamplesWithOutline(Image frame, (Vector2 From, Vector2 To) edge)
+    // How many of the samples along one silhouette edge have a near-black pixel within a few pixels of the edge, and how many samples were looked at
+    // (those not under a panel of the HUD).
+    private static (int Found, int Considered) SamplesWithOutline(Image frame, (Vector2 From, Vector2 To) edge, IReadOnlyList<Rect2> panels)
     {
         var sampled = 1 - EdgeEndMargin - EdgeEndMargin;
         var found = 0;
+        var considered = 0;
         for (var n = 0; n < Samples; n++)
         {
             var at = edge.From.Lerp(edge.To, EdgeEndMargin + (sampled * n / (Samples - 1)));
+            if (panels.Any(panel => panel.HasPoint(at)))
+            {
+                continue;
+            }
+
+            considered++;
             var x0 = (int)Mathf.Round(at.X);
             var y0 = (int)Mathf.Round(at.Y);
             var hit = false;
@@ -91,33 +107,37 @@ public class OutlinesTest
             }
         }
 
-        return found;
+        return (found, considered);
     }
 
-    // The fewest samples, over all of the case's silhouette edges, that have an outline; and which edge it was.
-    private static (int Fewest, string Edge) WeakestEdge(Image frame, ISceneRunner runner)
+    // The most samples, over all of the case's silhouette edges, that were looked at and have no outline; which edge it was; and how many samples were looked at in all.
+    private static (int Missing, string Edge, int Considered) WeakestEdge(Image frame, ISceneRunner runner)
     {
-        var fewest = int.MaxValue;
+        var panels = HudPanels(runner);
+        var most = 0;
         var which = string.Empty;
+        var all = 0;
         foreach (var edge in SilhouetteEdges(runner))
         {
-            var count = SamplesWithOutline(frame, edge);
-            if (count < fewest)
+            var (found, considered) = SamplesWithOutline(frame, edge, panels);
+            all += considered;
+            if (considered - found > most)
             {
-                fewest = count;
+                most = considered - found;
                 which = $"{edge.From} to {edge.To}";
             }
         }
 
-        return (fewest, which);
+        return (most, which, all);
     }
 
     // There are at least the edges a box shows, and every one has an outline along all but at most one of its samples.
     private static void AssertOutlinedAllRound(Image frame, ISceneRunner runner)
     {
         AssertThat(SilhouetteEdges(runner).Count).IsGreaterEqual(FewestSilhouetteEdges);
-        var (fewest, edge) = WeakestEdge(frame, runner);
-        AssertThat(fewest).OverrideFailureMessage($"the silhouette edge {edge} has an outline on only {fewest} of {Samples} samples").IsGreaterEqual(Samples - 1);
+        var (missing, edge, considered) = WeakestEdge(frame, runner);
+        AssertThat(considered).OverrideFailureMessage($"only {considered} samples are clear of the HUD's panels").IsGreaterEqual(SilhouetteEdges(runner).Count * Samples / ShareOfSamplesKept);
+        AssertThat(missing).OverrideFailureMessage($"the silhouette edge {edge} has no outline on {missing} of {Samples} samples").IsLessEqual(1);
     }
 
     [TestCase]
@@ -139,7 +159,10 @@ public class OutlinesTest
         await runner.AwaitInputProcessed();
         var during = await Capture(runner);
         Save(during, "outlines_during_drag.png");
-        AssertThat(SilhouetteEdges(runner).Sum(edge => SamplesWithOutline(during, edge))).IsEqual(0);
+        var panels = HudPanels(runner);
+        var drawn = SilhouetteEdges(runner).Select(edge => SamplesWithOutline(during, edge, panels)).ToList();
+        AssertThat(drawn.Sum(edge => edge.Found)).OverrideFailureMessage("an edge is drawn during a drag").IsEqual(0);
+        AssertThat(drawn.Sum(edge => edge.Considered)).OverrideFailureMessage("too few samples are clear of the HUD's panels").IsGreaterEqual(drawn.Count * Samples / ShareOfSamplesKept);
 
         runner.SimulateMouseButtonRelease(MouseButton.Left);
         await runner.AwaitInputProcessed();

@@ -121,10 +121,91 @@ public class PanelsFramesTest
         Save(frame, "panels_all_crossed.png");
         AssertThat(ticket.Marks.Count).IsEqual(BenchOf(runner).Shop.Data.Criteria.Count);
         AssertThat(ticket.Marks.All(mark => mark.Mark == CriterionMark.NotMet)).OverrideFailureMessage("a criterion is not crossed").IsTrue();
-        foreach (var words in ticket.Criteria)
+        AssertTicketClear(runner, frame, "the crossed ticket");
+    }
+
+    // The ticket's list at the start view (640x480), in one state of its marks: the ticket overlaps neither the tool bar nor the monitor's glass, and every line
+    // and its mark is inside the ticket and the frame; the words have the contrast and glyph height the other panels' text has.
+    private static void AssertTicketClear(ISceneRunner runner, Image frame, string what)
+    {
+        var bench = BenchOf(runner);
+        var hud = HudOf(runner);
+        var ticket = hud.Ticket.GetGlobalRect();
+        var bounds = new Rect2(Vector2.Zero, TestFrames.Size);
+        // the glass is a slanted quad in the frame: its outline is the hull of its box's corners, not the box that holds them
+        var box = OwnBox(bench.MonitorDisplay.Screen!);
+        var glass = Geometry2D.ConvexHull(Enumerable.Range(0, BoxCorners).Select(corner => ToScreen(CameraOf(runner), box.GetEndpoint(corner))).ToArray());
+        var glassBounds = new Rect2(glass[0], Vector2.Zero);
+        foreach (var point in glass)
         {
-            CheckText(frame, words, $"the criterion '{words.Text}'");
+            glassBounds = glassBounds.Expand(point);
         }
+
+        GD.Print($"[layout] {what}: ticket {ticket}, monitor glass {glassBounds}, toolbar {hud.Toolbar.GetGlobalRect()}");
+        AssertThat(bounds.Encloses(ticket)).OverrideFailureMessage($"{what} is not inside the frame: {ticket}").IsTrue();
+        AssertThat(ticket.Intersects(hud.Toolbar.GetGlobalRect())).OverrideFailureMessage($"{what} overlaps the tool bar").IsFalse();
+        var ticketOutline = new[] { ticket.Position, new Vector2(ticket.End.X, ticket.Position.Y), ticket.End, new Vector2(ticket.Position.X, ticket.End.Y) };
+        AssertThat(glassBounds.Size.X).OverrideFailureMessage("the monitor's glass cannot be seen").IsGreater(0);
+        AssertThat(Geometry2D.IntersectPolygons(ticketOutline, glass).Count).OverrideFailureMessage($"{what} overlaps the monitor's glass {glassBounds}: {ticket}").IsEqual(0);
+        AssertThat(hud.Ticket.Criteria.Count).IsEqual(bench.Shop.Data.Criteria.Count);
+        for (var index = 0; index < hud.Ticket.Criteria.Count; index++)
+        {
+            var words = hud.Ticket.Criteria[index];
+            var mark = hud.Ticket.Marks[index];
+            AssertThat(ticket.Encloses(words.GetGlobalRect())).OverrideFailureMessage($"{what}: the line '{words.Text}' is not inside the ticket").IsTrue();
+            AssertThat(ticket.Encloses(mark.GetGlobalRect())).OverrideFailureMessage($"{what}: the mark of '{words.Text}' is not inside the ticket").IsTrue();
+            AssertThat(words.GetGlobalRect().Intersects(mark.GetGlobalRect())).OverrideFailureMessage($"{what}: the mark of '{words.Text}' lies on its words").IsFalse();
+            AssertThat(words.GetMinimumSize().X <= words.Size.X).OverrideFailureMessage($"{what}: the line '{words.Text}' is clipped").IsTrue();
+            CheckText(frame, words, $"{what}: the line '{words.Text}'");
+        }
+    }
+
+    [TestCase]
+    public async Task The_ticket_with_empty_boxes_keeps_clear_of_the_toolbar_and_the_monitor_s_glass_at_the_start_view()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        var frame = await Capture(runner);
+        Save(frame, "panels_ticket_empty.png");
+        AssertThat(HudOf(runner).Ticket.Marks.All(mark => mark.Mark == CriterionMark.NotChecked)).IsTrue();
+        AssertTicketClear(runner, frame, "the ticket with empty boxes");
+    }
+
+    [TestCase]
+    public async Task The_ticket_with_every_line_ticked_keeps_clear_of_the_toolbar_and_the_monitor_s_glass_at_the_start_view()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var ticket = HudOf(runner).Ticket;
+        // set up through Core, with the case left shut, so that the view stays at the start view the layout is judged at
+        var machine = BenchOf(runner).Shop.Machine;
+        FitWorkingCard(machine);
+        machine.PowerOn();
+        FinishStartUp(machine);
+        await Click(runner, ticket.HandBack);
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        var frame = await Capture(runner);
+        Save(frame, "panels_ticket_ticked.png");
+        AssertThat(ticket.Marks.All(mark => mark.Mark == CriterionMark.Met)).OverrideFailureMessage("a criterion is not ticked").IsTrue();
+        AssertTicketClear(runner, frame, "the ticked ticket");
+    }
+
+    [TestCase]
+    public async Task The_longest_customer_reply_fits_the_message_line_inside_the_frame_and_clear_of_the_stock_and_bin()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        var hud = HudOf(runner);
+        var longest = BenchOf(runner).Shop.Data.NotDoneReplies.Values.SelectMany(replies => replies).OrderByDescending(reply => reply.Length).First();
+        hud.Message.ShowText(longest);
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        var frame = await Capture(runner);
+        Save(frame, "panels_longest_reply.png");
+        var rect = hud.Message.GetGlobalRect();
+        GD.Print($"[layout] longest reply '{longest}': message {rect}, stock {hud.Stock.GetGlobalRect()}, bin {hud.Bin.GetGlobalRect()}");
+        AssertThat(hud.Message.Text.Text).IsEqual(longest);
+        AssertThat(new Rect2(Vector2.Zero, TestFrames.Size).Encloses(rect)).OverrideFailureMessage($"the longest reply is not inside the frame: {rect}").IsTrue();
+        AssertThat(rect.Intersects(hud.Stock.GetGlobalRect())).OverrideFailureMessage("the longest reply overlaps the stock panel").IsFalse();
+        AssertThat(rect.Intersects(hud.Bin.GetGlobalRect())).OverrideFailureMessage("the longest reply overlaps the bin").IsFalse();
+        CheckText(frame, hud.Message.Text, "the longest reply");
     }
 
     [TestCase]
