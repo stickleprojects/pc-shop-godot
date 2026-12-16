@@ -31,6 +31,9 @@ public class HandHoldTests
     private const int TurnsOnEveryAxis = 4;
     private const float QuarterTurn = 90;
     private const float HalfTurn = 180;
+
+    // Chosen, not derived: a different turn on each axis (degrees), so that taking them in another order gives another result.
+    private static readonly Vector3 LopsidedTurn = new(40, -75, 20);
     private const double FullTurn = 360;
     private const double Half = 0.5;
     private const double VeryLongDrag = 100000;
@@ -116,6 +119,14 @@ public class HandHoldTests
         // a quarter turn to the left about the upright axis: the part's front now faces to the left
         Assert.Equal(-1, hold.Orientation.Z.X, Tolerance);
         Assert.Equal(0, hold.Orientation.Z.Z, Tolerance);
+    }
+
+    [Fact]
+    public void A_start_turn_on_all_three_axes_is_taken_in_the_order_godot_turns_a_node()
+    {
+        var degrees = LopsidedTurn;
+        var radians = new Vector3(Mathf.DegToRad(degrees.X), Mathf.DegToRad(degrees.Y), Mathf.DegToRad(degrees.Z));
+        Assert.True(Hold(startTurn: degrees).Orientation.IsEqualApprox(Basis.FromEuler(radians)));
     }
 
     [Fact]

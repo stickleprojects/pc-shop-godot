@@ -196,13 +196,19 @@ public partial class HandView : Node
 
     private void ClickWithHand(Vector2 at)
     {
-        if (GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null || _hud!.Toolbar.State.Selected != Tool.Hand)
+        if (GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
         {
             return;
         }
 
         // a screw or its hole is the screwdriver's, never a part to pick up
         if (_picker!.PickAt(at, out _) is not { } part || ScrewView.Containing(part) is not null || ScrewView.OfHole(part) is not null)
+        {
+            return;
+        }
+
+        // only the tool that works on the thing picks it up (the hand, for a card)
+        if (!ToolUse.Acts(_hud!.Toolbar.State.Selected, Things.KindOf(part)))
         {
             return;
         }

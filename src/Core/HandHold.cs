@@ -24,7 +24,10 @@ public sealed class HandHold
     public const double DegreesPerPixel = OrbitView.DegreesPerPixelTurn;
 
     /// <summary>Degrees a second that <c>Q</c> or <c>E</c> is held down rolls the part (a feel setting).</summary>
-    public const double RollDegreesPerSecond = 120;
+    public const double RollDegreesPerSecond = FullTurnDegrees / FullRollSeconds;
+
+    // How long Q or E is held down to roll the part all the way round (a feel setting).
+    private const double FullRollSeconds = 3;
 
     // How much further than the start the furthest is, as a multiple of the start distance (a feel setting): the part then covers
     // a little under half the area it does at the start, and still more than the card does in the bench's start view. The start
@@ -41,6 +44,8 @@ public sealed class HandHold
     // The field of view must lie strictly between nothing and a straight line (degrees).
     private const double StraightAngle = 180;
 
+    private const double FullTurnDegrees = 2 * StraightAngle;
+
     private bool _isHeld = true;
 
     /// <summary>Picks a part up from <paramref name="place"/> where it has <paramref name="origin"/>; it is <paramref name="size"/> big, and <paramref name="fovDegrees"/> is the camera's field of view.</summary>
@@ -54,7 +59,7 @@ public sealed class HandHold
         Place = place;
         Origin = origin;
         Limits = LimitsFor(size, fovDegrees);
-        Orientation = Basis.FromEuler(startTurnDegrees * Mathf.DegToRad(1f));
+        Orientation = TurnedBy(startTurnDegrees);
         Distance = Limits.Start;
     }
 
@@ -137,6 +142,11 @@ public sealed class HandHold
         _isHeld = false;
         return new HandBack(Place, Origin);
     }
+
+    // A basis turned by Euler angles in degrees, in the order Godot turns a node (Z first, then X, then Y). Written out because
+    // Basis.FromEuler brings in a Godot type (EulerOrder) that the core may not use (ADR 0001, Amendment 1).
+    private static Basis TurnedBy(Vector3 degrees) =>
+        new Basis(Vector3.Up, Mathf.DegToRad(degrees.Y)) * new Basis(Vector3.Right, Mathf.DegToRad(degrees.X)) * new Basis(Vector3.Back, Mathf.DegToRad(degrees.Z));
 
     private void Roll(double seconds)
     {
