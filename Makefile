@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio audio-repeat fps coverage validate check check-pr
+.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio audio-repeat fps coverage validate check check-pr check-docs
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -119,3 +119,7 @@ check: lint test-tools test frames audio validate exec-bits
 PR_CHECK := tools/pr_check.sh
 check-pr:
 	+@targets="$$($(PR_CHECK))" && [ -n "$$targets" ] && $(MAKE) $$targets
+
+# What CI runs on a documents-only PR while the repo variable SDLC_PR_DOCS_TARGET is check-docs. Some core tests
+# check the README and files in docs/ (DocumentedPartsTests, ShopDataTests), so a document can break them.
+check-docs: validate test-core

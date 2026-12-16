@@ -1,4 +1,4 @@
 number = "0023"
 slug = "0023-check-docs"
 title = "Run the core tests on PRs that change only documents"
-status = "open"
+status = "done"

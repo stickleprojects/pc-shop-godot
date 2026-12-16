@@ -139,7 +139,16 @@ targets_exist() {
   done
 }
 
-for c in runs_the_targets fails_with_a_failing_target fails_with_a_failing_script targets_exist; do
+# 0023: a documents-only PR runs validate and the core tests (some of them check documents), and nothing slower.
+check_docs_runs_validate_and_the_core_tests() {
+  local would_run
+  would_run="$(make -n -C "$root" check-docs 2>&1)" || { echo "non-zero exit: $would_run"; return 1; }
+  grep -q 'sdlc.cli check' <<<"$would_run" || { echo "validate would not run: $would_run"; return 1; }
+  grep -q 'dotnet test tests/Core/' <<<"$would_run" || { echo "the core tests would not run: $would_run"; return 1; }
+  if grep -q 'dotnet test PcShop.csproj' <<<"$would_run"; then echo "the Godot tests would run: $would_run"; return 1; fi
+}
+
+for c in runs_the_targets fails_with_a_failing_target fails_with_a_failing_script targets_exist check_docs_runs_validate_and_the_core_tests; do
   out="$("$c" 2>&1)"
   report "$c" $? "$out"
 done
