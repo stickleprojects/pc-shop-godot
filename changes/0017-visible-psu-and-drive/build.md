@@ -84,7 +84,7 @@ One milestone per plan step. Commits are small, one logical step each, each buil
 
 ### M5. Documents, verify and PR
 
-- **Status:** todo
+- **Status:** done (80979ad, 16 Dec 2026; docs c8b384d docs and DocumentedPartsTests, 405505b change done, then the CardCarryTests fix; make check exit 0 with 802 Core, 77 analyzer, 283 in-engine and 53 frame tests; Core coverage 99.77% lines, 97.97% branches (thresholds 90/80); verifier and PR left to the orchestrator)
 - **Goal:** README and `docs/pc-architecture.md` updated; the change marked done; the whole check green; the PR open.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC29, AC30, AC31
@@ -110,3 +110,4 @@ None.
 - 16 Dec 2026: M2 done (492834f): shop data reads power supply, drives and card faults; fixtures and docs updated; worker resumed after a stop. `make lint` clean; 156 Core and 25 in-engine tests pass.
 - 16 Dec 2026: M3 done (5bc061e): the hard disk LED flickers from the fixed disk line until the prompt. `make lint` clean; 101 Core and 11 in-engine tests pass.
 - 16 Dec 2026: M4 done (7a9e7f9): power supply, fan, hard disk and blank covers in the case model. `make lint`, `make models-check`, 93 in-engine and 10 frame tests pass.
+- 16 Dec 2026: M5 done (80979ad): README, architecture doc and DocumentedPartsTests; change marked done; the one full `make check` exit 0 (802 Core, 77 analyzer, 283 in-engine, 53 frame tests; Core coverage 99.77% lines, 97.97% branches). Verifier and PR next.
