@@ -63,4 +63,17 @@ public class ShopTests
     {
         Assert.Throws<ArgumentNullException>(() => Shop.Open(null!));
     }
+
+    [Theory]
+    [InlineData(HandBackProblem.NotWorking)]
+    [InlineData(HandBackProblem.LeftUndone)]
+    public void The_customer_s_reply_to_a_problem_is_one_of_the_data_s_for_that_kind(HandBackProblem problem)
+    {
+        const int Replies = 50; // enough that a reply of the other kind would show up
+        var shop = Shop.Open(Shipped());
+        for (var reply = 0; reply < Replies; reply++)
+        {
+            Assert.Contains(shop.ReplyTo(problem), shop.Data.NotDoneReplies[problem]);
+        }
+    }
 }

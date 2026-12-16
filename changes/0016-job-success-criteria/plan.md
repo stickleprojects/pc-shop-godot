@@ -10,7 +10,7 @@ Spec: ./spec.md (checked against ecfea40)
 
 ## Amended during the build
 
-Kieron played the first build on 16 Dec 2026, before the in-engine tests were written, and changed three things. Where the rest of this plan differs, this section and the amended spec are right.
+Kieron played the first build on 16 Dec 2026, before the in-engine tests were written, and changed three things. Where the rest of this plan differs, this section and the amended spec are right: that covers the four-entry list, the `[x]` marks, the `not done yet:` message and `HandBackResult`'s first unmet criterion in the Approach, and the rows for AC3, AC11 to AC13 and AC16.
 
 - **Crosses as well as ticks.** Each line has a drawn mark (`CriterionMarkView`): an empty box before any press, then a green tick or a red cross. One press with nothing right shows that every check works. The marks replace `[x]` and `[ ]`, because `[x]` read as a cross.
 - **The customer replies.** The message line no longer names the first criterion not met, because the crosses show what is missing. It shows a random reply from `notDoneReplies` in the data, which has two groups: `notWorking` and `leftUndone`. Each check has its kind (`HandBackProblem`), and "still doesn't work" wins when both apply. `ReplyPicker` never gives the same one twice running.

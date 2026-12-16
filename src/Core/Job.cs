@@ -79,7 +79,7 @@ public sealed class Job
     /// <summary>
     /// Hands the machine back, as <paramref name="facts"/> describe it now, and pays into <paramref name="wallet"/>. Every criterion is judged afresh
     /// from <paramref name="facts"/>; nothing from an earlier press counts. When all are met the job pays and closes. Otherwise the money and the ticket
-    /// are unchanged and the result names the first criterion, in list order, that is not met. A job that is not open
+    /// are unchanged and the result says what kind of thing is wrong (<see cref="HandBackProblem"/>). A job that is not open
     /// (<see cref="HandBackOutcome.NoOpenJob"/>, which also stops a second hand back) checks nothing.
     /// </summary>
     public HandBackResult TryHandBack(HandBackFacts facts, Wallet wallet)

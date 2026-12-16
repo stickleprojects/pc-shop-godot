@@ -45,7 +45,7 @@ public class ShopDataTests
     }
 
     [Fact]
-    public void The_shipped_job_lists_the_four_checks_in_order_with_their_words()
+    public void The_shipped_job_lists_the_five_checks_in_order_with_their_words()
     {
         Assert.Equal(
             [
