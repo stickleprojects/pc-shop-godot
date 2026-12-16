@@ -360,6 +360,31 @@ class Builder:
         self._paint(verts, ramp)
         self._drop_hidden(verts, hidden)
 
+    def cylinder_z(
+        self,
+        centre: tuple[float, float, float],
+        radius: float,
+        depth: float,
+        segments: int,
+        ramp: str,
+        hidden: tuple[str, ...] = (),
+    ) -> None:
+        """A cylinder whose axis runs along Z (a disc lying on a top face, facing up)."""
+        geom = bmesh.ops.create_cone(
+            self.bm,
+            cap_ends=True,
+            calc_uvs=True,
+            segments=segments,
+            radius1=radius,
+            radius2=radius,
+            depth=depth,
+        )
+        verts = geom["verts"]
+        for v in verts:
+            v.co = Vector((centre[0] + v.co.x, centre[1] + v.co.y, centre[2] + v.co.z))
+        self._paint(verts, ramp)
+        self._drop_hidden(verts, hidden)
+
     def thread_y(
         self,
         y_top: float,
@@ -539,6 +564,18 @@ CARD_BRACKET_THICK = 0.006
 CARD_SCREW_Z = 0.080  # the bracket screw's height above the card origin, near the bracket's top
 
 
+# The power supply and the hard disk (0017), seen with the cover off. Both stand right of x = 0.06, clear of the card and
+# its bracket (x up to 0.02), and under the cover's inner top (0.156); both are look-only dressing.
+PSU_CENTRE = (0.165, 0.132, MOTHERBOARD_TOP + 0.0425)  # a metal box at the back right, its back face against the panel
+PSU_SIZE = (0.180, PANEL_IN - 0.062, 0.085)
+PSU_TOP = PSU_CENTRE[2] + PSU_SIZE[2] / 2
+PSU_FAN_RADIUS = 0.034
+DISK_CENTRE = (0.17, -0.10, 0.125)  # a 3.5-inch disk, front right behind the bays, held high so it shows over the bezel
+DISK_SIZE = (0.100, 0.146, 0.034)
+DISK_BOTTOM = DISK_CENTRE[2] - DISK_SIZE[2] / 2
+BRACKET_RAIL = 0.008  # the plain bracket: two rails along the disk's long sides, from the motherboard up to the disk
+
+
 COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
 # Where the cover rests once it is out of the way (Kieron, playtest 14 Dec): in the background, standing on
 # its back edge and leaning against the wall behind the bench with its ribbed top towards the eye, to the
@@ -606,17 +643,17 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
 
     parts: list[bpy.types.Object] = []
 
-    # Two 5.25 inch drive bays on the right of the front, and a 3.5 inch floppy slot.
+    # Two blank 5.25 inch bay covers on the right of the front, and a blank 3.5 inch one: flat plates in a dark
+    # surround, with no slot, because nothing is behind them to take a disk (0017).
     for name, z in (("bay_525_upper", zc + 0.03), ("bay_525_lower", zc - 0.03)):
         p = Builder()
         p.box((0.13, -0.2225, z), (0.150, 0.006, 0.048), "case_dark", ("+y",))
         p.box((0.13, -0.2255, z), (0.138, 0.006, 0.036), "case", ("+y",))
-        p.box((0.13, -0.2290, z), (0.100, 0.003, 0.004), "case_dark", ("+y",))
-        parts.append(p.finish(name, "5.25-inch drive bay"))
+        parts.append(p.finish(name, "Blank 5.25-inch cover"))
     p = Builder()
     p.box((-0.02, -0.2225, zc + 0.03), (0.095, 0.006, 0.030), "case_dark", ("+y",))
-    p.box((-0.02, -0.2260, zc + 0.03), (0.003, 0.003, 0.020), "case_dark", ("+y",))
-    parts.append(p.finish("bay_35", "3.5-inch drive bay"))
+    p.box((-0.02, -0.2255, zc + 0.03), (0.085, 0.006, 0.022), "case", ("+y",))
+    parts.append(p.finish("bay_35", "Blank 3.5-inch cover"))
 
     # The front panel's controls, on the lower front: LEDs, key lock, power switch, reset, turbo.
     zl = zc - 0.045
@@ -702,6 +739,40 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     p.box((BADGE_X, -0.2225, BADGE_Z), (0.070, 0.003, 0.022), "tex_badge", ("+y",))
     parts.append(p.finish("badge_386", "386 AT badge"))
     return obj, parts
+
+
+def build_inside() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object]:
+    """The power supply (a steel box at the back right), its fan (a child: grille, blades and hub on the top
+    face, still) and the hard disk on its plain bracket. They are drawn in the case's frame, so their origins
+    sit at the case's origin and the parts are parented to the case by main()."""
+    px, py, _ = PSU_CENTRE
+    p = Builder()
+    p.box(PSU_CENTRE, PSU_SIZE, "steel", ("-z", "+y"))
+    psu = p.finish("power_supply", "Power supply")
+    f = Builder()
+    fz = PSU_TOP + 0.0015
+    f.cylinder_z((px, py, fz), PSU_FAN_RADIUS, 0.003, 24, "steel_dark", ("-z",))
+    # two crossed blade bars and a hub, flat on the grille
+    f.box((px, py, fz + 0.002), (0.056, 0.012, 0.002), "case_dark")
+    f.box((px, py, fz + 0.002), (0.012, 0.056, 0.002), "case_dark")
+    f.cylinder_z((px, py, fz + 0.0035), 0.009, 0.004, 12, "steel")
+    fan = f.finish("power_supply_fan", "Power supply fan")
+    d = Builder()
+    dx, dy, dz = DISK_CENTRE
+    d.box(DISK_CENTRE, DISK_SIZE, "steel", ("-z",))
+    # the disk's label strip and its connector end, so the top reads as a drive and not a block
+    d.box((dx, dy, dz + DISK_SIZE[2] / 2 + 0.0005), (0.070, 0.090, 0.001), "case_dark")
+    d.box((dx, dy + DISK_SIZE[1] / 2 + 0.003, dz), (0.060, 0.006, 0.014), "gold", ("-y",))
+    rail_h = DISK_BOTTOM - MOTHERBOARD_TOP
+    for sx in (-1, 1):
+        d.box(
+            (dx + sx * (DISK_SIZE[0] / 2 - BRACKET_RAIL / 2), dy, MOTHERBOARD_TOP + rail_h / 2),
+            (BRACKET_RAIL, DISK_SIZE[1], rail_h),
+            "steel_dark",
+            ("-z",),
+        )
+    disk = d.finish("hard_disk", "Hard disk")
+    return psu, fan, disk
 
 
 def build_cover() -> bpy.types.Object:
@@ -956,6 +1027,12 @@ def main(out: str) -> None:
     for part in parts:
         part.parent = case
         models.objects.link(part)
+    psu, psu_fan, disk = build_inside()
+    for part in (psu, disk):
+        part.parent = case
+        models.objects.link(part)
+    psu_fan.parent = psu
+    models.objects.link(psu_fan)
     backdrop.parent = bench
     models.objects.link(backdrop)
     models.objects.link(parts_box)

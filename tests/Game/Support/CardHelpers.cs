@@ -17,8 +17,8 @@ internal static class CardHelpers
     // The name of the card model's body mesh, which carries its label.
     private const string BodyName = "vga_card";
 
-    // The name of the empty hole a removed screw leaves.
-    private const string HoleName = "ScrewHole";
+    /// <summary>The name of the empty hole a removed screw leaves on a card; the card model names it so, and tests find the hole by it.</summary>
+    public const string HoleName = "ScrewHole";
 
     /// <summary>The screws taken out, then the cover pulled right off its rails and put in the background, as a test's setup (the cover's own drag is CoverTest's).</summary>
     public static async Task TakeCoverOff(ISceneRunner runner)

@@ -116,9 +116,9 @@ public class ModelsTest
         caseScene.Free();
         var expected = new Dictionary<string, string>
         {
-            ["bay_525_upper"] = "5.25-inch drive bay",
-            ["bay_525_lower"] = "5.25-inch drive bay",
-            ["bay_35"] = "3.5-inch drive bay",
+            ["bay_525_upper"] = "Blank 5.25-inch cover",
+            ["bay_525_lower"] = "Blank 5.25-inch cover",
+            ["bay_35"] = "Blank 3.5-inch cover",
             ["power_led"] = "Power LED",
             ["hard_disk_led"] = "Hard disk LED",
             ["key_lock"] = "Key lock",
@@ -134,6 +134,9 @@ public class ModelsTest
             ["card_connectors"] = "Card bracket connectors",
             ["isa_slot"] = "ISA slot",
             ["badge_386"] = "386 AT badge",
+            ["power_supply"] = "Power supply",
+            ["power_supply_fan"] = "Power supply fan",
+            ["hard_disk"] = "Hard disk",
         };
         AssertThat(labels.Count).IsEqual(expected.Count);
         foreach (var pair in expected)

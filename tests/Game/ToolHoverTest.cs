@@ -282,7 +282,7 @@ public class ToolHoverTest
     {
         using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
-        foreach (var (name, label) in new[] { ("bay_525_upper", "5.25-inch drive bay"), ("front_vents", "Front vents"), ("psu_sticker", "Rating sticker") })
+        foreach (var (name, label) in new[] { ("bay_525_upper", "Blank 5.25-inch cover"), ("front_vents", "Front vents"), ("psu_sticker", "Rating sticker") })
         {
             var part = Named(runner, name);
             await HoverOn(runner, part);

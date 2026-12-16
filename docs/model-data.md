@@ -17,12 +17,18 @@ in Godot (`ModelNames`). Extras keys keep their dots.
 | `label` | every hoverable part | non-empty text | The name shown while the part is hovered. |
 | `cover.travel` | `cover` | positive number | Metres the cover slides back along its rails (away from the bezel) to come off. Today `0.42`. |
 
-Labelled parts (a child mesh of the case unless noted): 5.25-inch drive bay (`bay_525_upper`,
-`bay_525_lower`), 3.5-inch drive bay (`bay_35`), Power LED (`power_led`), Hard disk LED (`hard_disk_led`), `key_lock`, `power_switch`, `reset_button`,
+Labelled parts (a child mesh of the case unless noted): Blank 5.25-inch cover (`bay_525_upper`,
+`bay_525_lower`), Blank 3.5-inch cover (`bay_35`), Power LED (`power_led`), Hard disk LED (`hard_disk_led`), `key_lock`, `power_switch`, `reset_button`,
 `turbo_button`, `front_vents`, Power supply fan (`psu_fan_grille`), Power supply vents (`psu_vents`),
 Rating sticker (`psu_sticker`), Keyboard socket (`keyboard_socket`), Expansion slot covers
 (`slot_covers`), Card bracket connectors (`card_connectors`); and the roots `cover` ("Cover") and
 `screw_m3` ("Screw"). The case body, the bench and the backdrop carry no label.
+
+Added for 0017 (a power supply and a hard disk you can see), in `case_at_desktop.glb`, all look-only dressing, made by `build_inside()` in
+`tools/make_models_blend.py` with no new texture and no lettering: `power_supply` ("Power supply"), a steel box at the back right against the back
+panel; `power_supply_fan` ("Power supply fan"), its child, a still grille, blades and hub on the box's top face; `hard_disk` ("Hard disk"), a steel
+disk on a plain bracket (two rails) at the front right, high enough to show over the bezel. Both stay right of x = 0.06 m, clear of the card and its
+bracket, and under the cover's inner top (0.156 m). The three drive bay covers are now flat plates without the dark slot, labelled as blank covers.
 
 Added for 0006 (the first customer), all in the same files:
 

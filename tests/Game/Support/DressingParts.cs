@@ -17,9 +17,9 @@ internal static class DressingParts
     /// <summary>The dressing parts, every one.</summary>
     public static readonly IReadOnlyList<Part> All = new[]
     {
-        new Part("bay_525_upper", "5.25-inch drive bay"),
-        new Part("bay_525_lower", "5.25-inch drive bay"),
-        new Part("bay_35", "3.5-inch drive bay"),
+        new Part("bay_525_upper", "Blank 5.25-inch cover"),
+        new Part("bay_525_lower", "Blank 5.25-inch cover"),
+        new Part("bay_35", "Blank 3.5-inch cover"),
         new Part("power_led", "Power LED"),
         new Part("hard_disk_led", "Hard disk LED"),
         new Part("key_lock", "Key lock"),
@@ -34,6 +34,9 @@ internal static class DressingParts
         new Part("card_connectors", "Card bracket connectors"),
         new Part("badge_386", "386 AT badge"),
         new Part("isa_slot", "ISA slot"),
+        new Part("power_supply", "Power supply"),
+        new Part("power_supply_fan", "Power supply fan"),
+        new Part("hard_disk", "Hard disk"),
         new Part("monitor", "Monitor"),
         new Part("screen", "Screen"),
         new Part("monitor_light", "Monitor light"),
