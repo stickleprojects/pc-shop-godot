@@ -29,6 +29,9 @@ public class InsidePartsTest
         ("hard_disk", "Hard disk"),
     };
 
+    // The parts that are the case's own, and the loose prop on the bench: hover and look-only cover both (AC32).
+    private static readonly (string Node, string Label)[] AllLookOnly = Inside.Append(("power_cable", "Power cable")).ToArray();
+
     // Chosen, not derived: how far up, in pixels, a part is dragged: well past the lift threshold.
     private const float DragUp = 80;
 
@@ -127,7 +130,7 @@ public class InsidePartsTest
         using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeCoverOff(runner);
-        foreach (var (node, label) in Inside)
+        foreach (var (node, label) in AllLookOnly)
         {
             var part = Named(runner, node);
             var at = await ShowPart(runner, part) ?? throw new InvalidOperationException($"no view shows {node}");
@@ -154,7 +157,7 @@ public class InsidePartsTest
                 await ToggleScrewdriver(runner);
             }
 
-            foreach (var (node, _) in Inside)
+            foreach (var (node, _) in AllLookOnly)
             {
                 var part = Named(runner, node);
                 var at = await ShowPart(runner, part) ?? throw new InvalidOperationException($"no view shows {node}");

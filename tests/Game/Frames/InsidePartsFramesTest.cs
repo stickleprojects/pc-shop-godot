@@ -29,8 +29,8 @@ public class InsidePartsFramesTest
     private const int MinArea = 120;
 
     // Chosen, not derived: the fewest pixels of the start view the loose mains cable (with its two plugs) may cover, set from the frame
-    // (0017, Kieron, 16 Dec 2026): longer than a stub, so both plugs and the run between them can be seen.
-    private const int MinCableArea = 400;
+    // (0017, Kieron, 16 Dec 2026): the coil seen at 4768 px, so half of that: the coil and both plugs are seen, not a stub.
+    private const int MinCableArea = 2400;
 
     // Chosen, not derived: the fewest pixels of the view from behind the power supply's C14 inlet (seen through the hole in the back panel) may cover.
     private const int MinInletArea = 100;
