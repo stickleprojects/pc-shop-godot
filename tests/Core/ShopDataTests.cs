@@ -92,6 +92,8 @@ public class ShopDataTests
         const int AltMegabytes = 120;
         const int OtherMegabytes = 200;
         Assert.Contains("Fixed disk 0 ... 40 MB", Shipped().Post.Lines);
+        var post = Shipped().Post;
+        Assert.Equal("Fixed disk 0 ... 40 MB", post.Lines[post.DiskLineIndex!.Value]);
         var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value;
         Assert.Equal([new HardDisk(AltMegabytes)], alt.Parts.Drives);
         Assert.Equal(["Tanner Test ROM 2.0", "Disk 0 ... 120 MB"], alt.Post.Lines);
@@ -397,6 +399,70 @@ public class PostScreenTests
         Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length)));
         Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1]], screen.LinesAt(AfterLines(Texts.Length) + Margin));
         Assert.Equal([Counted(MemoryKb), Texts[0], Texts[1], Prompt], screen.LinesAt(AfterLines(Texts.Length + 1)));
+    }
+
+    private const int DiskLine = 0; // the first of Texts is the disk line in the LED tests
+
+    private static PostScreen ScreenWithDisk() => new(new PostScript(MemoryKb, CountSeconds, LineSeconds, "Memory: {kb} KB", Texts, Prompt, DiskLine));
+
+    private static double DiskLineAppears => AfterLines(DiskLine + 1);
+
+    private static double PromptAppears => AfterLines(Texts.Length + 1);
+
+    [Fact]
+    public void The_disk_LED_is_dark_until_the_disk_line_appears()
+    {
+        var screen = ScreenWithDisk();
+        Assert.False(screen.DiskLedLitAt(0));
+        Assert.False(screen.DiskLedLitAt(CountSeconds));
+        Assert.False(screen.DiskLedLitAt(DiskLineAppears - Margin));
+        Assert.False(screen.DiskLedLitAt(-1));
+        Assert.False(screen.DiskLedLitAt(double.NaN));
+    }
+
+    [Fact]
+    public void The_disk_LED_flickers_from_the_disk_line_until_the_prompt()
+    {
+        var screen = ScreenWithDisk();
+        var lit = 0;
+        var dark = 0;
+        for (var at = DiskLineAppears; at < PromptAppears; at += PostScreen.DiskFlickerSeconds)
+        {
+            if (screen.DiskLedLitAt(at + Margin))
+            {
+                lit++;
+            }
+            else
+            {
+                dark++;
+            }
+        }
+
+        Assert.True(lit > 1);
+        Assert.True(dark > 1);
+        Assert.True(screen.DiskLedLitAt(DiskLineAppears + Margin));
+        Assert.False(screen.DiskLedLitAt(DiskLineAppears + PostScreen.DiskFlickerSeconds + Margin));
+        Assert.True(screen.DiskLedLitAt(DiskLineAppears + (PostScreen.DiskFlickerSeconds + PostScreen.DiskFlickerSeconds) + Margin));
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.05)]
+    [InlineData(1.0)]
+    [InlineData(1000.0)]
+    public void The_disk_LED_is_dark_from_the_prompt_on(double after)
+    {
+        Assert.False(ScreenWithDisk().DiskLedLitAt(PromptAppears + after));
+    }
+
+    [Fact]
+    public void A_script_without_a_disk_line_never_lights_the_LED()
+    {
+        var screen = Screen();
+        for (var at = 0.0; at < PromptAppears + 1; at += PostScreen.DiskFlickerSeconds)
+        {
+            Assert.False(screen.DiskLedLitAt(at));
+        }
     }
 
     [Fact]

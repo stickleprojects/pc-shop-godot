@@ -312,14 +312,15 @@ public sealed class ShopData
             throw new ShopDataException($"'post.memoryLine' must contain {PostScreen.KbPlaceholder}, where the count goes");
         }
 
-        var lines = WithDriveLines(post.Texts("lines"), drives);
+        var lines = WithDriveLines(post.Texts("lines"), drives, out var diskLine);
         var prompt = post.Text("prompt");
         post.End();
-        return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt);
+        return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt, diskLine);
     }
 
     // The one line that holds both placeholders is the disk line; it is written once for every drive in the list, in the list's order.
-    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives)
+    // diskLine is where the first drive's line lands in the result, or null when there is no drive.
+    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives, out int? diskLine)
     {
         var diskLines = lines.Count(PostScreen.IsDiskLine);
         if (diskLines != 1)
@@ -328,11 +329,13 @@ public sealed class ShopData
                 $"'post.lines' must hold exactly one line with both {PostScreen.DiskPlaceholder} and {PostScreen.MegabytesPlaceholder}, where each drive goes (found {diskLines.ToString(CultureInfo.InvariantCulture)})");
         }
 
+        diskLine = null;
         var result = new List<string>();
         foreach (var line in lines)
         {
             if (PostScreen.IsDiskLine(line))
             {
+                diskLine = drives.Count > 0 ? result.Count : null;
                 result.AddRange(drives.Select((drive, index) => PostScreen.DriveLine(line, index, drive)));
             }
             else
