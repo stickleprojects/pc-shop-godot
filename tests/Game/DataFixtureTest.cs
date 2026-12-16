@@ -57,13 +57,18 @@ public class DataFixtureTest
         AssertThat(hud.Ticket.Pay.Text).IsEqual(ShopText.PayLine(data.Pay));
         AssertThat(hud.Stock.Item.Text).IsEqual(ShopText.StockLine(data.Card.Name, data.Card.Price));
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney));
+        // the fixture's own list: shorter than the shipped one, with its own words
+        AssertThat(hud.Ticket.Criteria.Select(line => line.Text).ToArray()).IsEqual(data.Criteria.Select(criterion => criterion.Words).ToArray());
+        AssertThat(data.Criteria.Count).IsLess(ShopDataPath.Shipped().Criteria.Count);
         await SwapCard(runner);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
+        // the fixture asks only for the picture and the boot, so the cover is still off and the job pays
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price + data.Pay));
+        AssertThat(hud.Ticket.Marks.All(mark => mark.Mark == CriterionMark.Met)).IsTrue();
     }
 
     [TestCase]

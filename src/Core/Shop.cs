@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace PcShop.Core;
 
@@ -9,6 +11,8 @@ namespace PcShop.Core;
 /// </summary>
 public sealed class Shop
 {
+    private readonly Dictionary<HandBackProblem, ReplyPicker> _replies;
+
     private Shop(ShopData data)
     {
         Data = data;
@@ -16,7 +20,8 @@ public sealed class Shop
         RestPlace = new RestPlace();
         Box = new PartsBox();
         Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
-        Job = new Job(data.Pay);
+        Job = new Job(data.Pay, data.Criteria);
+        _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
         Machine = new Machine(Card.DeadVga, startUpSeconds: data.Machine.StartUpSeconds);
     }
 
@@ -37,6 +42,9 @@ public sealed class Shop
 
     /// <summary>The one job on the ticket.</summary>
     public Job Job { get; }
+
+    /// <summary>What the customer says now about a machine handed back with <paramref name="problem"/>.</summary>
+    public string ReplyTo(HandBackProblem problem) => _replies[problem].Next();
 
     /// <summary>The machine the job brings, with its dead video card fitted.</summary>
     public Machine Machine { get; }

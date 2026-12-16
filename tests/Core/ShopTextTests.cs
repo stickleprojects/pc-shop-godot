@@ -37,6 +37,13 @@ public class ShopTextTests
     }
 
     [Fact]
+    public void Every_shipped_criterion_fits_beside_the_monitor_s_glass()
+    {
+        const int WidestWords = 18; // the font is 8 px wide: the ticket's lines, with their marks, end before the monitor's glass at the start view
+        Assert.All(ShopTests.Shipped().Criteria, criterion => Assert.True(criterion.Words.Length <= WidestWords, criterion.Words));
+    }
+
+    [Fact]
     public void Bad_arguments_are_programming_errors()
     {
         Assert.Throws<ArgumentNullException>(() => ShopText.MachineLine(null!));

@@ -86,11 +86,17 @@ public sealed class Machine
     /// </summary>
     public bool BootedSinceChange { get; private set; }
 
+    /// <summary>
+    /// True once the monitor has had a picture with the slot as it is now; any change to the card or its screw clears it. Like
+    /// <see cref="BootedSinceChange"/> it is set only by the power-on checks and kept when the power goes off, so it is not <see cref="HasPicture"/>.
+    /// </summary>
+    public bool ShowedPictureSinceChange { get; private set; }
+
     /// <summary>What POST makes of the machine as it is now: it boots only with a working VGA card fitted (screwed in); otherwise the video fault.</summary>
     public PostResult Post() =>
         Slot is { State: SlotState.Fitted, Card: { Kind: CardKind.Vga, IsWorking: true } }
-            ? new PostResult(true, BeepKind.GoodBoot)
-            : new PostResult(false, BeepKind.VideoFault);
+            ? new PostResult(true, true, BeepKind.GoodBoot)
+            : new PostResult(false, false, BeepKind.VideoFault);
 
     /// <summary>Switches on (cover on or off, R4): the machine starts up, and its checks run when <see cref="Advance"/> has counted the start-up delay. Already on: nothing changes.</summary>
     public void PowerOn()
@@ -133,7 +139,7 @@ public sealed class Machine
 
     /// <summary>
     /// Lets <paramref name="seconds"/> of play time pass. While the machine is starting up they count towards the start-up delay, and when it is
-    /// reached the power-on checks run once: the monitor gets its picture or not, <see cref="BootedSinceChange"/> is set by a boot, and
+    /// reached the power-on checks run once: the monitor gets its picture or not, <see cref="BootedSinceChange"/> and <see cref="ShowedPictureSinceChange"/> are set by what the checks found, and
     /// <see cref="Checked"/> is raised with the result. Otherwise nothing happens. The card is judged at that moment. A negative or non-finite time is a programming error.
     /// </summary>
     public void Advance(double seconds)
@@ -156,7 +162,8 @@ public sealed class Machine
 
         var result = Post();
         _checksDone = true;
-        HasPicture = result.Boots;
+        HasPicture = result.ShowsPicture;
+        ShowedPictureSinceChange = result.ShowsPicture;
         BootedSinceChange = result.Boots;
         Changed?.Invoke();
         Checked?.Invoke(result);
@@ -219,6 +226,7 @@ public sealed class Machine
     private void OnSlotChanged()
     {
         BootedSinceChange = false;
+        ShowedPictureSinceChange = false;
         Changed?.Invoke();
     }
 }

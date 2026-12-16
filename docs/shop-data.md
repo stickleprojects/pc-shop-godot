@@ -20,6 +20,9 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 | `caseModels.<id>.noiseReductionDb` | number, 0 or more | How many decibels quieter the fan is with the cover on than with it off. Each case model has its own, so another machine can use the same case. |
 | `fanModels.<id>.volumeDb` | number, 0 or more | How loud the fan is with the cover off, in decibels relative to `assets/sounds/fan.wav` as it is (`0` plays the file unchanged, `2.5` is 2.5 dB louder). With the cover on, the machine's case's noise reduction is taken off it (`PcShop.Core.FanLevel`). |
 | `complaint` | text | What the customer says is wrong. |
+| `criteria` | list of at least one entry | What counts as done: what the ticket lists and what Hand back checks, in this order (see below). |
+| `criteria[].check` | text, one of the ids below | What the game checks. A check named twice, or one the game does not know, is an error. |
+| `criteria[].words` | text | What the ticket says for it, as written. Keep it to 18 characters or fewer: the ticket stops before the monitor's glass at the start view. |
 | `money.start` | whole number, not negative | The money the player starts with. |
 | `money.pay` | whole number, more than 0 | What handing the machine back pays. |
 | `card.name` | text | What the stock panel calls the working VGA card. |
@@ -37,6 +40,36 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 
 `sounds` must hold exactly the ids of `PcShop.Core.SoundIds`: `click`, `beep.video` and `beep.ok`. A sound added to `SoundIds`
 without a caption here makes parsing fail, and a caption for an id the code does not know is an unknown key.
+
+Each entry of `criteria` is an object with exactly `check` and `words`; a bare word is an error, and so is any other field (a later change adds
+its own, such as optional criteria or points, and jobs already written need no change). Every criterion is required. The checks the game knows:
+
+| `check` | Met when |
+|---|---|
+| `shows-picture` | The monitor had a picture when the power-on checks last ran, with the card and its screw unchanged since. Switching off does not undo it. |
+| `boots-without-fault` | The power-on checks have passed since the card or its screw last changed. A boot that ends at "No system disk" still counts. |
+| `card-secure` | A card is in the slot and its bracket screw is done up, working or not. |
+| `cover-on` | The cover is back on the case. |
+| `cover-screws-in` | Every cover screw is in (the case has five). The card's bracket screw is not a cover screw. |
+
+The shipped list is these five, in this order, with the words `Shows a picture`, `Boots, no faults`, `Card secure`, `Cover back on` and
+`5 cover screws in`. Every press of Hand back judges the whole list afresh. The job pays only when every criterion is met.
+
+**The marks.** Beside each criterion the ticket draws a mark: an empty box before any press of Hand back, and after a press a green tick for
+every criterion met and a red cross for every one not met. The marks change only at a press, never live. After a paid hand back every line is ticked.
+
+**What the customer says.** Each check has a kind of problem: `shows-picture`, `boots-without-fault` and `card-secure` are *not working* (the machine
+still doesn't work), and `cover-on` and `cover-screws-in` are *left undone* (it works, but it is not finished). When a press finds criteria not met,
+the message line shows one reply of the matching kind from `notDoneReplies`, picked at random and never the same one twice running while the kind has
+another. When both kinds apply, *not working* wins. The reply says only what kind of thing is wrong; the crosses on the ticket say exactly what is missing.
+
+| Key | Value | Meaning |
+|---|---|---|
+| `notDoneReplies.notWorking` | list of at least one text | What the customer says when a picture, a boot or the card is missing. |
+| `notDoneReplies.leftUndone` | list of at least one text | What the customer says when only the cover or its screws are missing. |
+
+Both keys are required, and no other key is allowed. A reply must fit the message line inside the 640-wide frame without overlapping the stock
+or bin panels (a frame test measures the longest shipped one).
 
 The fan's level while the machine runs is `volumeDb`, less `noiseReductionDb` while the cover is fully on, and it changes as soon as the
 cover starts to slide. The beep must stay at least `ToneCheck.BeepOverWhirrDecibels` (12 dB) above the fan, so with today's sound files

@@ -161,6 +161,41 @@ public class MachineTests
     }
 
     [Fact]
+    public void Showed_picture_since_change_is_set_by_the_checks_kept_at_power_off_and_cleared_by_any_change_to_the_card_or_screw()
+    {
+        var machine = WithWorkingCard();
+        Assert.False(machine.ShowedPictureSinceChange);
+        machine.PowerOn();
+        Assert.False(machine.ShowedPictureSinceChange);
+        machine.Advance(StartUp);
+        Assert.True(machine.ShowedPictureSinceChange);
+        machine.PowerOff();
+        Assert.True(machine.ShowedPictureSinceChange);
+        Assert.False(machine.HasPicture);
+        machine.PowerOn();
+        Assert.True(machine.ShowedPictureSinceChange);
+        machine.PowerOff();
+        machine.TryUnscrew(CoverOff);
+        Assert.False(machine.ShowedPictureSinceChange);
+        machine.TryScrew(CoverOff);
+        SwitchOnAndCheck(machine);
+        Assert.True(machine.ShowedPictureSinceChange);
+    }
+
+    [Fact]
+    public void A_failed_POST_does_not_count_as_a_picture_and_the_cover_does_not_matter()
+    {
+        var dead = WithDeadCard();
+        SwitchOnAndCheck(dead);
+        Assert.False(dead.ShowedPictureSinceChange);
+        var machine = WithWorkingCard();
+        SwitchOnAndCheck(machine);
+        machine.TryUnscrew(CoverOn);
+        Assert.True(machine.ShowedPictureSinceChange);
+        Assert.True(machine.BootedSinceChange);
+    }
+
+    [Fact]
     public void A_failed_POST_does_not_count_as_a_boot()
     {
         var machine = WithDeadCard();
@@ -276,7 +311,7 @@ public class MachineTests
     public void A_dead_card_gives_the_video_code_at_the_checks_and_does_not_boot()
     {
         var machine = WithDeadCard();
-        Assert.Equal(new PostResult(false, BeepKind.VideoFault), SwitchOnAndCheck(machine));
+        Assert.Equal(new PostResult(false, false, BeepKind.VideoFault), SwitchOnAndCheck(machine));
         Assert.False(machine.BootedSinceChange);
     }
 
@@ -449,7 +484,7 @@ public class MachineTests
         machine.Advance(EarlyPart);
         machine.TryUnscrew(CoverOff);
         machine.Advance(LaterPart);
-        Assert.Equal(new PostResult(false, BeepKind.VideoFault), result);
+        Assert.Equal(new PostResult(false, false, BeepKind.VideoFault), result);
         Assert.False(machine.HasPicture);
         Assert.False(machine.BootedSinceChange);
     }

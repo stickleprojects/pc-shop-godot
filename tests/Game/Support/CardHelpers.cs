@@ -36,6 +36,30 @@ internal static class CardHelpers
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
+    /// <summary>
+    /// The cover fetched back from the background and slid back on, and every screw done up, set up through state as <see cref="TakeCoverOff"/> sets the case up:
+    /// the reverse of it. The same through the mouse is <see cref="CoverHelpers.CloseCaseByHand"/>.
+    /// </summary>
+    public static async Task CloseCase(ISceneRunner runner)
+    {
+        var view = BenchOf(runner).CoverControl;
+        if (view.Trip.CanFetch)
+        {
+            view.Trip.FetchBack();
+            await CoverHelpers.AwaitTrip(runner);
+        }
+
+        view.State.Drag(-view.State.Travel, locked: false);
+        foreach (var screw in Screws(runner))
+        {
+            var screwView = Nodes.ScrewViewOf(screw);
+            screwView.State.Refit(ScrewState.MaxHoldSeconds);
+            screwView.Apply();
+        }
+
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
     /// <summary>Takes the screwdriver or puts it back by clicking its button, the pointer having arrived there first, as a hand does.</summary>
     public static async Task ToggleScrewdriver(ISceneRunner runner)
     {

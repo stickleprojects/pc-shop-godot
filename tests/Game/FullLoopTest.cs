@@ -1,3 +1,5 @@
+using System;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -13,13 +15,18 @@ namespace PcShop.Tests;
 /// <summary>
 /// R11 (AC22): the whole loop through injected mouse events only, from the game's own start: accept; the power switch by the hand
 /// and by the screwdriver; the screwdriver put down by a right-click; the cover's screws, the cover and the bracket screw; the dead card
-/// into the parts box; a working card taken, fitted and screwed; power on; the box's card to the bin; hand back and be paid. Along the way the
+/// into the parts box; a working card taken, fitted and screwed; power on; the box's card to the bin; a first hand back with the case still open (refused, the
+/// cover and the screws crossed); the cover fetched and slid on and every screw done up with the screwdriver; hand back and be paid, every line ticked. Along the way the
 /// three power signs (R11, AC18) are read from the lamps and the fan as the game draws and plays them.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class FullLoopTest
 {
+    // R11 (AC24): a first-time player finishes the first job in under five minutes; the scripted player stands in for one.
+    private const int FirstJobMinutes = 5;
+    private static readonly TimeSpan FirstJobTime = TimeSpan.FromMinutes(FirstJobMinutes);
+
     // What the player can see and hear of the power: the case LED, the fan's whirr and the monitor's light.
     private static void AssertSigns(ISceneRunner runner, bool ledLit, bool fanWhirrs, Color monitorLight, string when)
     {
@@ -41,6 +48,7 @@ public class FullLoopTest
         AssertThat(data.StartMoney).IsEqual(shipped.StartMoney);
 
         await AcceptJob(runner);
+        var playTime = Stopwatch.StartNew();
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
 
         AssertSigns(runner, ledLit: false, fanWhirrs: false, PowerLights.Amber, "before the first power-on");
@@ -89,10 +97,28 @@ public class FullLoopTest
 
         // the machine is left running: the signs still follow it after the card in the box is binned
         AssertSigns(runner, ledLit: true, fanWhirrs: true, PowerLights.Green, "still running before hand-back");
+        // a first hand back with the cover off and the screws in the tray: the machine works, so the customer says something was left undone
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
+        AssertThat(data.NotDoneReplies[HandBackProblem.LeftUndone]).Contains(hud.Message.Text.Text);
+        AssertThat(MarkOf(runner, CriterionCheck.ShowsPicture)).IsEqual(CriterionMark.Met);
+        AssertThat(MarkOf(runner, CriterionCheck.CardSecure)).IsEqual(CriterionMark.Met);
+        AssertThat(MarkOf(runner, CriterionCheck.CoverOn)).IsEqual(CriterionMark.NotMet);
+        AssertThat(MarkOf(runner, CriterionCheck.CoverScrewsIn)).IsEqual(CriterionMark.NotMet);
+
+        // the cover back on and the screws back in, through the mouse
+        await CloseCaseByHand(runner);
+        AssertThat(CoverOf(runner).State.IsClosed).IsTrue();
+        AssertThat(hud.Tray.Tray.Count).IsEqual(0);
+        AssertThat(MarkOf(runner, CriterionCheck.CoverScrewsIn)).OverrideFailureMessage("the mark changed without a press").IsEqual(CriterionMark.NotMet);
+        await Click(runner, hud.Ticket.HandBack);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(MarkOf(runner, CriterionCheck.CoverScrewsIn)).IsEqual(CriterionMark.Met);
+        AssertThat(MarkOf(runner, CriterionCheck.CoverOn)).IsEqual(CriterionMark.Met);
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Closed);
         AssertThat(hud.Ticket.State.Text).IsEqual(ShopText.StateLine(JobState.Closed));
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(shipped.StartMoney - shipped.Card.Price + shipped.Pay));
+        AssertThat(playTime.Elapsed.TotalSeconds).OverrideFailureMessage($"the first job took {playTime.Elapsed}").IsLess(FirstJobTime.TotalSeconds);
     }
 }

@@ -112,6 +112,23 @@ internal sealed class ShopJson
         return items.Count > 0 ? items : throw new ShopDataException($"'{PathOf(key)}' must hold at least one text");
     }
 
+    /// <summary>The entries of a list that must hold at least one object, each read like any other object and named by its place, such as <c>criteria[1]</c>.</summary>
+    public IReadOnlyList<ShopJson> Objects(string key)
+    {
+        var element = Find(key, JsonValueKind.Array, "a list of objects");
+        var items = new List<ShopJson>();
+        foreach (var item in element.EnumerateArray())
+        {
+            var path = $"{PathOf(key)}[{items.Count.ToString(CultureInfo.InvariantCulture)}]";
+            items.Add(item.ValueKind == JsonValueKind.Object ? new ShopJson(item, path) : throw new ShopDataException($"'{path}' must be an object"));
+        }
+
+        return items.Count > 0 ? items : throw new ShopDataException($"'{PathOf(key)}' must hold at least one entry");
+    }
+
+    /// <summary>A key's place in the data, such as <c>criteria[1].check</c>, for an error that names it.</summary>
+    public string Where(string key) => PathOf(key);
+
     public ShopJson Object(string key) => new(Find(key, JsonValueKind.Object, "an object"), PathOf(key));
 
     /// <summary>Fails on any key of this object that no reader asked for.</summary>

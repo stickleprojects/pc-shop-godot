@@ -144,6 +144,7 @@ script = ExtResource("6")
 [node name="Lines" type="VBoxContainer" parent="Root/Ticket"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 0
 
 [node name="CustomerText" type="Label" parent="Root/Ticket/Lines"]
 unique_name_in_owner = true

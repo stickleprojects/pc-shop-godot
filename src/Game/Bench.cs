@@ -175,11 +175,15 @@ public partial class Bench : Node3D
         }
     }
 
+    // How the case is closed up at this moment, for a hand back: asked at the press, because the cover is set up after the ticket.
+    internal CaseClosure CaseClosureNow() =>
+        new(CoverControl.State is { IsClosed: true }, CoverControl.ScrewsIn(), _screws.Count);
+
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
     private void SetUpShop(Node3D benchModel, Hud hud)
     {
         Shop = Shop.Open(ShopLoader.Load());
-        hud.Setup(Shop);
+        hud.Setup(Shop, CaseClosureNow);
         (_slotCard, _bracketScrew) = BenchProps.FitCard(CaseBody);
         _carriedCard = BenchProps.PlaceCarriedCard(_stage!);
         // made here, before the picker reads every mesh's triangles: the screw's hole is a mesh too
@@ -235,7 +239,7 @@ public partial class Bench : Node3D
         }
 
         var place = (Node3D)benchModel.FindChild(ModelNames.ToGodotName(CoverBackgroundName), true, false);
-        view.ScrewsIn = () => _screws.Count(s => !s.State.IsOut);
+        view.ScrewsIn = () => _screws.Count(s => !s.State.IsOut); // the one count of cover screws that are in: the lock and the hand back both use it
         view.Setup(CaseBody, cover, travel.Value, place, _stage!, picker, _camera!, hud, Sound);
         foreach (var screw in _screws)
         {

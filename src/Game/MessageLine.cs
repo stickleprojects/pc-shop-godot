@@ -22,6 +22,9 @@ public partial class MessageLine : PanelContainer
     /// <summary>Shows why <paramref name="refusal"/> happened.</summary>
     public void ShowRefusal(Refusal refusal) => _state.Show(refusal);
 
+    /// <summary>Shows <paramref name="text"/>, a message that is not one of the refusals.</summary>
+    public void ShowText(string text) => _state.Show(text);
+
     private void Refresh()
     {
         Text.Text = _state.Text;

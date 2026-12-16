@@ -38,6 +38,37 @@ public class TicketTest
         AssertThat(ticket.Accept.Visible).IsTrue();
     }
 
+    private static void AssertListed(ISceneRunner runner, ShopData data)
+    {
+        var lines = HudOf(runner).Ticket.Criteria;
+        AssertThat(lines.Count).IsEqual(data.Criteria.Count);
+        AssertThat(HudOf(runner).Ticket.Marks.Count).IsEqual(data.Criteria.Count);
+        AssertThat(lines.Select(line => line.Text).ToArray()).IsEqual(data.Criteria.Select(criterion => criterion.Words).ToArray());
+        AssertThat(lines.All(line => line.IsVisibleInTree())).OverrideFailureMessage("a criterion line is hidden").IsTrue();
+    }
+
+    [TestCase]
+    public async Task The_ticket_lists_a_line_for_each_criterion_with_the_data_s_words_before_and_after_accepting()
+    {
+        using var runner = SceneRunners.Load(GameScene);
+        var data = ShopLoader.Load();
+        AssertListed(runner, data);
+        await AcceptJob(runner);
+        AssertListed(runner, data);
+    }
+
+    [TestCase]
+    public async Task The_ticket_lists_the_shorter_list_of_another_job()
+    {
+        using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
+        using var runner = SceneRunners.Load(GameScene);
+        var data = ShopLoader.Load();
+        AssertThat(data.Criteria.Count).IsLess(ShopDataPath.Shipped().Criteria.Count);
+        AssertListed(runner, data);
+        await AcceptJob(runner);
+        AssertListed(runner, data);
+    }
+
     [TestCase]
     public async Task Before_accepting_no_machine_is_on_the_bench_and_nothing_of_it_can_be_picked()
     {

@@ -10,6 +10,13 @@
   "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
   "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "won't show a picture",
+  "notDoneReplies": { "notWorking": ["No good."], "leftUndone": ["Not finished."] },
+  "criteria": [
+    { "check": "shows-picture", "words": "Shows a picture" },
+    { "check": "boots-without-fault", "words": "Boots, no faults" },
+    { "check": "cover-on", "words": "Cover back on" },
+    { "check": "cover-screws-in", "words": "5 cover screws in" }
+  ],
   "money": {
     "start": 40,
     "pay": 120

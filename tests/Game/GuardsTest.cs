@@ -133,11 +133,13 @@ public class GuardsTest
         AssertThat(bench.CarriedCard.Visible).IsFalse();
     }
 
-    // AC12: money and ticket are as they were, and the line says the machine does not boot.
+    // money and ticket are as they were, the customer says it still does not work, and the ticket crosses the picture and the boot.
     private static void AssertRefusedAsNotBooting(ISceneRunner runner, int moneyBefore)
     {
         var bench = BenchOf(runner);
-        AssertThat(Said(runner)).IsEqual(Refusal.DoesNotBoot.Reason());
+        AssertThat(bench.Shop.Data.NotDoneReplies[HandBackProblem.NotWorking]).Contains(Said(runner));
+        AssertThat(MarkOf(runner, CriterionCheck.ShowsPicture)).OverrideFailureMessage("the picture is not crossed").IsEqual(CriterionMark.NotMet);
+        AssertThat(MarkOf(runner, CriterionCheck.BootsWithoutFault)).OverrideFailureMessage("the boot is not crossed").IsEqual(CriterionMark.NotMet);
         AssertThat(HudOf(runner).Money.Text.Text).IsEqual(Wallet.Pounds(moneyBefore));
         AssertThat(bench.Shop.Job.State).IsEqual(JobState.Accepted);
         AssertThat(HudOf(runner).Ticket.State.Text).IsEqual(ShopText.StateLine(JobState.Accepted));
