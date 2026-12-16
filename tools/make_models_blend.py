@@ -639,10 +639,10 @@ COVER_INNER_X = 0.265 - COVER_WALL  # the right wall's inner face, 8 mm outside 
 FAN_HOLE_RADIUS = 0.030  # the round opening in that wall, a little smaller than the fan so the wall's edge frames it
 FAN_HOLE_SEGMENTS = 16
 # The mains lead (0017): an inlet socket through the back panel, left of the power supply, and a plain cable from it to the power supply's front face. Everything stays right of the card's bracket (x up to 0.02) and the slot, and clear of the hard disk (y of -0.17 to -0.03).
-SOCKET_X, SOCKET_Z = 0.05, 0.07
-CABLE_RADIUS = 0.004
+SOCKET_X, SOCKET_Z = 0.05, 0.105  # high, so the cable shows over the front panel at the start view
+CABLE_RADIUS = 0.0065
 CABLE_RUN_Y = 0.03  # where the cable crosses in front of the power supply (its front face is at y = 0.062)
-CABLE_PLUG_X = 0.105  # where it turns back to plug into the power supply's front face
+CABLE_PLUG_X = 0.098  # left of the hard disk (x from 0.12), which would hide a plug further right  # where it turns back to plug into the power supply's front face
 DISK_CENTRE = (0.17, -0.10, 0.125)  # a 3.5-inch disk, front right behind the bays, held high so it shows over the bezel
 DISK_SIZE = (0.100, 0.146, 0.034)
 DISK_BOTTOM = DISK_CENTRE[2] - DISK_SIZE[2] / 2
@@ -759,20 +759,20 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     # The mains inlet: a plain box on the panel's outer face and a connector block on its inner face (0017, look-only).
     p = Builder()
     p.box((SOCKET_X, yb + 0.003, SOCKET_Z), (0.04, 0.006, 0.026), "case_dark", ("-y",))
-    p.box((SOCKET_X, PANEL_IN - 0.006, SOCKET_Z), (0.030, 0.012, 0.022), "case_dark", ("+y",))
+    p.box((SOCKET_X, PANEL_IN - 0.008, SOCKET_Z), (0.036, 0.016, 0.030), "case_dark", ("+y",))
     parts.append(p.finish("power_socket", "Power socket"))
     # The cable from the inner connector, forward past the power supply's front face, then right, then back to a plug on that face.
     p = Builder()
     psu_front = PSU_CENTRE[1] - PSU_SIZE[1] / 2
     run_y = CABLE_RUN_Y
     plug_x = CABLE_PLUG_X
-    start_y = PANEL_IN - 0.012
+    start_y = PANEL_IN - 0.016
     p.cylinder_y((SOCKET_X, (start_y + run_y) / 2, SOCKET_Z), CABLE_RADIUS, start_y - run_y, 10, "case_dark")
     p.box((SOCKET_X, run_y, SOCKET_Z), (2 * CABLE_RADIUS,) * 3, "case_dark")
     p.cylinder_x(((SOCKET_X + plug_x) / 2, run_y, SOCKET_Z), CABLE_RADIUS, plug_x - SOCKET_X, 10, "case_dark")
     p.box((plug_x, run_y, SOCKET_Z), (2 * CABLE_RADIUS,) * 3, "case_dark")
     p.cylinder_y((plug_x, (run_y + psu_front) / 2, SOCKET_Z), CABLE_RADIUS, psu_front - run_y, 10, "case_dark")
-    p.box((plug_x, psu_front - 0.004, SOCKET_Z), (0.016, 0.008, 0.016), "case_dark", ("+y",))
+    p.box((plug_x, psu_front - 0.006, SOCKET_Z), (0.026, 0.012, 0.024), "case_dark", ("+y",))
     parts.append(p.finish("power_cable", "Power cable"))
 
     # Vents: a textured plate of slots on the front, left side.

@@ -28,6 +28,15 @@ public class InsidePartsFramesTest
     // Chosen, not derived: the fewest pixels of the frame a part may cover (its fan is the smallest), so it reads as a shape.
     private const int MinArea = 120;
 
+    // Chosen, not derived: the fewest pixels of the start view the mains lead's three parts may each cover, set from the frame (0017, Kieron, 16 Dec:
+    // a lead he could not see): the socket and the cable are bigger than a stub, the plug is the cable's end on the power supply.
+    private const int MinSocketArea = 160;
+    private const int MinCableArea = 400;
+    private const int MinPlugArea = 150;
+
+    // Chosen, not derived: the share of the cable's width, from its right-hand end, that counts as the plug on the power supply.
+    private const double PlugShare = 0.4;
+
     // Chosen, not derived: the fewest total channel steps (of 765) the part's mean colour must differ from the ring of pixels round it.
     private const int MinColourDifference = 30;
 
@@ -100,28 +109,32 @@ public class InsidePartsFramesTest
         Save(frame, $"inside_parts_{view}.png");
         foreach (var name in names)
         {
-            var part = Nodes.Find<Node3D>(runner, name);
-            var seen = Visible(runner, part);
-            AssertThat(seen.Count * Step * Step).OverrideFailureMessage($"{name}, {view}: covers only {seen.Count * Step * Step} px").IsGreaterEqual(MinArea);
-            var inside = seen.ToHashSet();
-            var ring = new List<Vector2I>();
-            var area = Bounds(seen).Grow(Ring).Intersection(new Rect2I(Vector2I.Zero, TestFrames.Size));
-            for (var y = area.Position.Y - (area.Position.Y % Step); y < area.End.Y; y += Step)
+            CheckPart(frame, view, name, Visible(runner, Nodes.Find<Node3D>(runner, name)), MinArea);
+        }
+    }
+
+    // One part's visible points: enough pixels, and a colour that differs from the ring of pixels round it.
+    private static void CheckPart(Image frame, string view, string name, List<Vector2I> seen, int minArea)
+    {
+        AssertThat(seen.Count * Step * Step).OverrideFailureMessage($"{name}, {view}: covers only {seen.Count * Step * Step} px").IsGreaterEqual(minArea);
+        var inside = seen.ToHashSet();
+        var ring = new List<Vector2I>();
+        var area = Bounds(seen).Grow(Ring).Intersection(new Rect2I(Vector2I.Zero, TestFrames.Size));
+        for (var y = area.Position.Y - (area.Position.Y % Step); y < area.End.Y; y += Step)
+        {
+            for (var x = area.Position.X - (area.Position.X % Step); x < area.End.X; x += Step)
             {
-                for (var x = area.Position.X - (area.Position.X % Step); x < area.End.X; x += Step)
+                if (!inside.Contains(new Vector2I(x, y)))
                 {
-                    if (!inside.Contains(new Vector2I(x, y)))
-                    {
-                        ring.Add(new Vector2I(x, y));
-                    }
+                    ring.Add(new Vector2I(x, y));
                 }
             }
-
-            var a = Mean(frame, seen);
-            var b = Mean(frame, ring);
-            var difference = (int)(Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z));
-            AssertThat(difference).OverrideFailureMessage($"{name}, {view}: its colour differs by only {difference} from what is round it").IsGreaterEqual(MinColourDifference);
         }
+
+        var a = Mean(frame, seen);
+        var b = Mean(frame, ring);
+        var difference = (int)(Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.Z - b.Z));
+        AssertThat(difference).OverrideFailureMessage($"{name}, {view}: its colour differs by only {difference} from what is round it").IsGreaterEqual(MinColourDifference);
     }
 
     [TestCase]
@@ -130,6 +143,7 @@ public class InsidePartsFramesTest
         using var runner = SceneRunners.Load(MainScene);
         await Prepare(runner);
         await CheckParts(runner, "start", "power_supply", "hard_disk");
+        await CheckMainsLead(runner);
         var bench = BenchOf(runner);
         var clear = new List<(string, Node3D)>
         {
@@ -139,7 +153,7 @@ public class InsidePartsFramesTest
         var slotted = Nodes.Find<Node3D>(runner, "isa_slot");
         clear.Add(("slot", slotted));
         var others = clear.Select(c => (c.Item1, Visible(runner, c.Item2))).ToList();
-        foreach (var name in new[] { "power_supply", "power_supply_fan", "hard_disk", "power_cable" })
+        foreach (var name in new[] { "power_supply", "power_supply_fan", "hard_disk", "power_cable", "power_socket" })
         {
             var bounds = Bounds(Visible(runner, Nodes.Find<Node3D>(runner, name)));
             foreach (var (what, hits) in others)
@@ -148,6 +162,20 @@ public class InsidePartsFramesTest
                 AssertThat(inside).OverrideFailureMessage($"{name} overlaps the {what} in the frame ({inside} samples)").IsEqual(0);
             }
         }
+    }
+
+    // The mains lead at the start view: the socket on the back panel, the cable, and the cable's plug end on the power supply are each
+    // clearly visible (area and colour against what is round them). The plug is the cable's right-hand part on screen.
+    private static async Task CheckMainsLead(ISceneRunner runner)
+    {
+        var frame = await Capture(runner);
+        var socket = Visible(runner, Nodes.Find<Node3D>(runner, "power_socket"));
+        CheckPart(frame, "start", "power_socket", socket, MinSocketArea);
+        var cable = Visible(runner, Nodes.Find<Node3D>(runner, "power_cable"));
+        CheckPart(frame, "start", "power_cable", cable, MinCableArea);
+        var bounds = Bounds(cable);
+        var plugLeft = bounds.End.X - (int)(bounds.Size.X * PlugShare);
+        CheckPart(frame, "start", "power_plug", cable.Where(p => p.X >= plugLeft).ToList(), MinPlugArea);
     }
 
     [TestCase]
