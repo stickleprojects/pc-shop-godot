@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage`, run once by `make check` before the PR (see Deviations); Core (`tests/Core`): 90% lines, 80% branches; analyzer: unchanged. `src/Game` has no line coverage (0001 descope, approved).
 - **First demo:** after M4: the open case shows the power supply with its fan, the hard disk and the blank bay covers, each named on hover. After M3 the hard disk LED flickers during start-up.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#96)
 - **Approved:** Kieron, 16 Dec 2026 ("approved, carry on")
 
 ## Questions before approval

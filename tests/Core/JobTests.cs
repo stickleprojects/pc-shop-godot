@@ -222,6 +222,7 @@ public class JobTests
         var result = job.TryHandBack(FactsOf(machine, Closed), wallet);
         Assert.Equal(HandBackResult.NotDone(HandBackProblem.LeftUndone), result);
         Assert.Equal(Start, wallet.Money);
+        Assert.Equal(JobState.Accepted, job.State);
         Assert.Equal(CriterionMark.NotMet, job.Marks[CardAt]);
         Assert.Equal(Enumerable.Range(0, Shipped.Count).Select(at => at != CardAt), job.MetAtLastCheck);
         machine.TryScrew(CoverOff);

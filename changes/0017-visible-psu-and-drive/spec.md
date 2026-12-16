@@ -10,7 +10,7 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 
 - R1. With the cover off, a power supply is visible inside the case, with its fan on the side face that looks at the case's right wall, recognisable at 640×480 (the fan from a view turned to the right), and its name shows when hovered; the power supply's back face sits against the case's back panel and carries a plain C14 mains inlet (three male pins), seen from behind through a hole of the same outline in the panel; a mains cable (a C13 plug at one end, a UK three-pin plug at the other) lies loose on the bench, wound into a coil, with its two plugs sticking out of it, not plugged in and not turning with the case, look-only and named on hover; the hard disk is held in a 5.25-inch cage with side rails and screws, as wide as the bay covers on the front, so it reads as a frame for a smaller drive; the cover's right wall has a round opening in front of the fan, so the fan is also seen through it with the cover on; it is our own generic design with no brand.
 - R2. With the cover off, a hard disk is visible inside the case, recognisable at 640×480, and its name shows when hovered; it is the "Fixed disk 0 ... 40 MB" of the start-up text; it is our own generic design with no brand.
-- R3. The power supply and the hard disk can only be looked at: neither can be removed, picked up or opened.
+- R3. The power supply, the hard disk and the loose power cable can only be looked at: none can be removed, picked up or opened.
 - R4. The case front has blank covers on its drive bays, because the hard disk is inside and no floppy drive is fitted.
 - R5. The card, its slot and its bracket screw stay easy to see and reach with the power supply and the hard disk in the case.
 - R6. A repaired machine starts up as it does today: the start-up text lists the fixed disk, ends at `C:\>`, and gives one short beep, with no new message.
@@ -34,7 +34,7 @@ The open case shows a power supply with its fan and a hard disk, both named on h
 - AC4 (R2): An in-engine test loads the case with the cover off and finds a hard disk node among the visible parts, listed in `docs/model-data.md`.
 - AC5 (R2): An in-engine test hovers the hard disk and the hover label shows its name; a Core test shows the start-up text line for the disk is built from the drive list's hard disk ("Fixed disk 0 ... 40 MB").
 - AC6 (R2): An in-engine frame check at 640×480 with the cover off shows the hard disk recognisably; the hard disk model and its texture carry no brand text or logo.
-- AC7 (R3): An in-engine test tries to pick up, remove and open the power supply and the hard disk through input; neither moves, leaves the case or opens.
+- AC7 (R3): An in-engine test tries to pick up, remove and open the power supply, the hard disk and the loose power cable through input; none moves, leaves its place or opens.
 - AC8 (R4): An in-engine test finds blank covers on the front's drive bays, and an in-engine frame check at 640×480 shows the front with blank covers and no empty bay.
 - AC9 (R5): An in-engine test with the cover off finds the card, its slot and its screw each reachable by the player's pointer with the power supply and hard disk in the case, and the frame check of AC3 shows them unobstructed.
 - AC10 (R6): A Core test runs the start-up of the repaired first job's machine and gets the same text as before the change, listing the fixed disk, ending at `C:\>`, and the same single short beep.
