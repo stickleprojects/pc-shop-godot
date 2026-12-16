@@ -1,4 +1,4 @@
-# Adjustment 0015: The first-time player test moves from M2 to M7
+# Adjustment 0016: The first-time player test moves from M2 to M7
 
 Status: accepted
 Milestones: M2, M7
