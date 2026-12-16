@@ -36,6 +36,7 @@ public partial class HandView : Node
 
     private SubViewport? _viewport;
     private Camera3D? _camera;
+    private Outlines? _outlines;
     private Node3D? _pivot;
     private CanvasLayer? _blurLayer;
     private CanvasLayer? _partLayer;
@@ -153,6 +154,7 @@ public partial class HandView : Node
         var outlines = new Outlines { Name = "PartOutlines" };
         viewport.AddChild(outlines);
         outlines.Watch(_camera, null);
+        _outlines = outlines;
     }
 
     // Input comes here first (this is the last node of the main scene). Nothing is taken while no part is held, so the bench, the cards and the camera see it all.
@@ -214,6 +216,12 @@ public partial class HandView : Node
 
     private bool WhileHeld(InputEvent @event)
     {
+        // the picker sees no input while a part is held: it is told where the pointer is, to name what is under it
+        if (_picker is not null && @event is InputEventMouse mouse)
+        {
+            _picker.HeldPointer = mouse.Position;
+        }
+
         switch (@event)
         {
             case InputEventKey key:
@@ -410,6 +418,7 @@ public partial class HandView : Node
         _original = null;
         if (_picker is not null)
         {
+            _picker.Held = null;
             _picker.Suspended = false;
         }
 
@@ -446,6 +455,7 @@ public partial class HandView : Node
         if (_picker is not null)
         {
             _picker.Suspended = true;
+            _picker.Held = new HeldLook(_held!, _camera!, _outlines!);
         }
 
         if (_hud is not null)

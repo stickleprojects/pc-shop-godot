@@ -35,6 +35,16 @@ public class HandViewTest
     // A box has eight corners, which Aabb.GetEndpoint numbers from 0.
     private const int BoxCorners = 8;
 
+    // The card model's parts that carry a close name (until its model carries them: the tests put them on), and the names.
+    private const string GpuChipName = "gpu_chip";
+    private const string GpuChipLabel = "Graphics chip";
+    private const string ContactsName = "edge_fingers";
+    private const string ContactsLabel = "Gold contacts";
+    private const string BenchCardLabel = "VGA card";
+
+    // A mesh's face list gives each triangle's corners one after the other.
+    private const int TriangleCorners = 3;
+
     // The size of the plain part that is not a card, in metres.
     private static readonly Vector3 PlainPartSize = new(0.12f, 0.05f, 0.08f);
 
@@ -68,6 +78,32 @@ public class HandViewTest
     }
 
     private static void MakeCardViewable(Node3D card) => MakeViewable(Nodes.Find<Node3D>(card, BodyName));
+
+    // Puts label.close on a node's extras, as the card's model will carry from M5 (the committed model has none yet).
+    private static void NameClose(Node3D card, string part, string name)
+    {
+        var node = Nodes.Find<Node3D>(card, part);
+        var extras = node.HasMeta(ModelExtras.MetaKey) ? node.GetMeta(ModelExtras.MetaKey).AsGodotDictionary().Duplicate() : new Godot.Collections.Dictionary();
+        extras[ModelData.LabelCloseKey] = name;
+        node.SetMeta(ModelExtras.MetaKey, extras);
+    }
+
+    // The frame position of the first face of a mesh that turns towards the camera (a part with several faces shows one of them), so a pointer put there is on the mesh.
+    private static Vector2 FacingPoint(Camera3D camera, MeshInstance3D mesh)
+    {
+        var faces = mesh.Mesh.GetFaces();
+        for (var i = 0; i + TriangleCorners <= faces.Length; i += TriangleCorners)
+        {
+            var (a, b, c) = (mesh.GlobalTransform * faces[i], mesh.GlobalTransform * faces[i + 1], mesh.GlobalTransform * faces[i + TriangleCorners - 1]);
+            var centre = (a + b + c) / TriangleCorners;
+            if ((b - a).Cross(c - a).Dot(camera.GlobalPosition - centre) > 0)
+            {
+                return camera.UnprojectPosition(centre);
+            }
+        }
+
+        throw new System.InvalidOperationException($"no face of {mesh.Name} turns towards the camera");
+    }
 
     // The models that lie in the parts box are made when a card is first put in: one put in and taken out makes them, and they are marked for the cards that come.
     private static void MakeBoxViewable(Bench bench)
@@ -105,6 +141,8 @@ public class HandViewTest
         await Click(runner, HudOf(runner).Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         MakeCardViewable(bench.RestCard);
+        NameClose(bench.RestCard, GpuChipName, GpuChipLabel);
+        NameClose(bench.RestCard, ContactsName, ContactsLabel);
         var body = Nodes.Find<Node3D>(bench.RestCard, BodyName);
         HandViewOf(runner).TakeUp(body, PartPlace.Bench);
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -574,5 +612,50 @@ public class HandViewTest
         AssertThat(body.GlobalTransform).IsEqual(bodyBefore);
         AssertThat(IsOutOfView(body)).OverrideFailureMessage("the card is not back in the picture").IsFalse();
         AssertThat(bench.Shop.RestPlace.Card).IsNotNull();
+    }
+
+    [TestCase]
+    public async Task Hovering_the_held_cards_chip_and_contacts_names_them_in_the_hud_label_and_outlines_them_without_a_tint()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var hand = HandViewOf(runner);
+        await HoldBoughtCard(runner);
+        var held = hand.Held!;
+        var outlines = Nodes.Find<Outlines>(hand.Viewport, "PartOutlines");
+
+        foreach (var (part, label) in new[] { (GpuChipName, GpuChipLabel), (ContactsName, ContactsLabel) })
+        {
+            var mesh = Nodes.Find<MeshInstance3D>(held, part);
+            runner.SimulateMouseMove(FacingPoint(hand.Camera, mesh));
+            await runner.AwaitInputProcessed();
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+
+            AssertThat(HudOf(runner).LabelVisible).OverrideFailureMessage($"{part} is not named").IsTrue();
+            AssertThat(HudOf(runner).LabelText.Text).IsEqual(label);
+            AssertThat(outlines.Highlighted).OverrideFailureMessage($"{part}'s edges are not outlined").IsEqual(mesh);
+        }
+
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(held, "*"))
+        {
+            AssertThat(mesh.MaterialOverlay).OverrideFailureMessage($"{mesh.Name} is tinted in the hand view").IsNull();
+        }
+    }
+
+    [TestCase]
+    public async Task On_the_bench_the_card_is_named_as_a_whole_even_where_its_parts_have_close_names()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        await Click(runner, HudOf(runner).Stock.Take);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        NameClose(bench.RestCard, GpuChipName, GpuChipLabel);
+        await ShowWholeBench(runner);
+        var at = await ShowCard(runner, bench.RestCard) ?? throw new System.InvalidOperationException("the resting card cannot be seen");
+
+        runner.SimulateMouseMove(at);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+
+        AssertThat(HudOf(runner).LabelText.Text).IsEqual(BenchCardLabel);
     }
 }

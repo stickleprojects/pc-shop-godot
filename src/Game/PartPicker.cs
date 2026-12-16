@@ -41,6 +41,8 @@ public partial class PartPicker : Node
     private Hud? _hud;
     private Outlines? _outlines;
     private Vector2? _pointer;
+    private HeldLook? _held;
+    private readonly Dictionary<ulong, Vector3[]> _heldFaces = new();
 
     /// <summary>True once the load frames are over: the face tables are built and the highlight shaders compiled, so the scene is ready to play.</summary>
     public bool Primed => _prime.IsDone;
@@ -53,6 +55,30 @@ public partial class PartPicker : Node
     /// and what was is cleared.
     /// </summary>
     public bool Suspended { get; set; }
+
+    /// <summary>
+    /// The part held in the hand view, with the camera and the outlines it is drawn with, or null. While it is set and the picker is <see cref="Suspended"/>,
+    /// the picker looks at it instead of the bench: it names the part under <see cref="HeldPointer"/> by its <c>label.close</c> and outlines it in yellow
+    /// (no tint), in the hover label of the HUD, as on the bench.
+    /// </summary>
+    public HeldLook? Held
+    {
+        get => _held;
+        set
+        {
+            if (_held is { } old && value is null)
+            {
+                ClearHeld(old);
+            }
+
+            _held = value;
+            _heldFaces.Clear();
+            HeldPointer = value is null ? null : _pointer;
+        }
+    }
+
+    /// <summary>Where the pointer is in the frame while a part is held, or null before it has moved (the hand view passes it on: the picker sees no input then).</summary>
+    public Vector2? HeldPointer { get; set; }
 
     /// <summary>The named part under the pointer (its labelled node), or null.</summary>
     public Node3D? HoveredPart { get; private set; }
@@ -158,6 +184,12 @@ public partial class PartPicker : Node
 
         if (Suspended)
         {
+            if (_held is { } held)
+            {
+                LookAtHeld(held);
+                return;
+            }
+
             Clear();
             return;
         }
@@ -214,6 +246,92 @@ public partial class PartPicker : Node
         HoveredLabel = label;
         _outlines.SetHighlight(part);
         _hud.ShowLabel(label, pointer);
+    }
+
+    // The held part's name under the pointer: the nearest of its meshes the ray meets, named by the label.close on it or on a node above it (up to the part).
+    private void LookAtHeld(HeldLook held)
+    {
+        if (HeldPointer is not { } pointer)
+        {
+            ClearHeld(held);
+            return;
+        }
+
+        var origin = held.Camera.ProjectRayOrigin(pointer);
+        var direction = held.Camera.ProjectRayNormal(pointer);
+        var hits = new List<PartHit>();
+        var met = new List<Node3D?>();
+        foreach (var mesh in MeshesOf(held.Part))
+        {
+            if (!mesh.IsVisibleInTree())
+            {
+                continue;
+            }
+
+            if (RayDistance(mesh, HeldFacesOf(mesh), origin, direction) is { } distance)
+            {
+                var (part, name) = CloseNameOf(mesh, held.Part);
+                hits.Add(new PartHit(met.Count, distance, name));
+                met.Add(part);
+            }
+        }
+
+        var chosen = PartPicking.Choose(hits);
+        if (chosen?.Label is not { } label || met[chosen.Id] is not { } named)
+        {
+            ClearHeld(held);
+            return;
+        }
+
+        HoveredPart = named;
+        HoveredLabel = label;
+        held.Outlines.SetHighlight(named);
+        _hud!.ShowLabel(label, pointer);
+    }
+
+    private void ClearHeld(HeldLook held)
+    {
+        if (HoveredPart is null && !_hud!.LabelVisible)
+        {
+            return;
+        }
+
+        HoveredPart = null;
+        HoveredLabel = null;
+        held.Outlines.SetHighlight(null);
+        _hud!.HideLabel();
+    }
+
+    private Vector3[] HeldFacesOf(MeshInstance3D mesh)
+    {
+        var id = mesh.GetInstanceId();
+        if (!_heldFaces.TryGetValue(id, out var faces))
+        {
+            faces = ScaledFaces(mesh);
+            _heldFaces[id] = faces;
+        }
+
+        return faces;
+    }
+
+    private static IEnumerable<MeshInstance3D> MeshesOf(Node3D root)
+    {
+        var meshes = root.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>();
+        return root is MeshInstance3D own ? meshes.Prepend(own) : meshes;
+    }
+
+    // The node that names the mesh in the hand view (the mesh itself or the nearest above it with a label.close, not above the held part) and its name; nulls when it has none.
+    private static (Node3D? Part, string? Name) CloseNameOf(MeshInstance3D mesh, Node3D held)
+    {
+        for (Node? node = mesh; node is not null; node = node == held ? null : node.GetParent())
+        {
+            if (node is Node3D part && ModelData.ParseLabelClose(ModelExtras.Of(node)) is { IsValid: true } named)
+            {
+                return (part, named.Value);
+            }
+        }
+
+        return (null, null);
     }
 
     // The tool in hand decides what is outlined and named: only what it works on, and is ready for (an empty hole only when a screw can go in).
@@ -448,3 +566,6 @@ public partial class PartPicker : Node
         _hud!.HideLabel();
     }
 }
+
+/// <summary>The part held in the hand view and what it is drawn with: the camera that looks at it and the outlines drawn for that camera.</summary>
+public sealed record HeldLook(Node3D Part, Camera3D Camera, Outlines Outlines);
