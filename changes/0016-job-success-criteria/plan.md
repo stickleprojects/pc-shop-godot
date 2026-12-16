@@ -1,6 +1,6 @@
 # Plan: Each job lists what counts as done, and hand back checks the list
 
-Spec: ./spec.md (checked against 0599eb1)
+Spec: ./spec.md (checked against 473a81a)
 
 **Read first: descopes and risks**
 
@@ -110,6 +110,8 @@ While building, run only the suites named here, with `--filter`. Run lint before
 | AC28 (R6) | `ReplyPickerTests`: every reply comes up, and none twice running. `ShopDataTests`: an invalid fixture for a missing, an empty and an unknown group and for a blank reply; the error names the key | pass |
 | AC29 (R6) | `PanelsFramesTest`, at 640×480: the longest reply is inside the frame and clear of the stock and the bin | pass |
 | AC30 (R2) | `JobTests`: the dead card, screwed in, after its checks. The card is secure; the picture and the boot are not met | pass |
+| AC31 (R2) | `JobTests`: the card pulled and the slot left empty. The card is not secure | pass |
+| AC32 (R6) | `JobTests`: each of the five criteria fails alone. The picture, the boot and the card each give "not working"; the cover and the screws each give "left undone" | pass |
 | Extra | `JobTests`: a refused press doesn't raise `Job.Changed`, so the bench doesn't prepare the picker again. `ShopTextTests`: the shipped words are at most 18 characters | pass |
 
 ## Risks
