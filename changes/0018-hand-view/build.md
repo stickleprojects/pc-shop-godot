@@ -45,7 +45,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 
 ### M3. Picking up and putting down
 
-- **Status:** todo
+- **Status:** done (395696b, 16 Dec 2026, in engine: HandViewTest, CardFitTest, CardRemovalTest, PartsBoxTest, PauseMenuTest, ToolbarTest = 50 tests passed (14 new in HandViewTest); Core: CardCarryTests, PickUpTests, HandHoldTests, PointerClickTests, RefusalTests, ModelDataTests = 131 passed; frames: HandViewFramesTest and OutlinesTest 5 passed; `make lint` clean; coverage: not run, as the Done when says)
 - **Goal:** a click with the hand picks up a loose viewable part; a click on the background, or Esc, puts it back unchanged. Pulling the card out of its slot into the parts box picks it up at once. The bench waits meanwhile, and the machine runs on.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC2, AC3, AC10, AC11, AC12, AC14, AC16 (partial: that only the card's model is marked comes in M5)
@@ -53,7 +53,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 - **Done when:**
   - `make lint`
   - in engine: `HandViewTest`, `CardFitTest`, `CardRemovalTest`, `PartsBoxTest`, `PauseMenuTest`, `ToolbarTest`
-- **Notes:** the tests put `hand.view` on the card's node themselves until M5. Pick-up on pulling out: see the plan amendment in Deviations.
+- **Notes:** the tests put `hand.view` on the card's node themselves until M5. Pick-up on pulling out: see the plan amendment in Deviations. Built: `CardDrop.OpensLook(origin, result)` in Core (tested in `CardCarryTests`: only a card pulled from the slot that landed in the box with nothing refused); `CardView.PulledOut` (raised with the box's model of that card); `HandView.Setup(bench, picker, hud, cards)`, `HandView.TakeUp(part, place)` (the copy is opened, the original's meshes go to `Layers = 0` and come back on `Close()`, `Visible` is never touched, the panels hide, the picker is `Suspended`), `Close()` now returns the `HandBack`, `HeldFrom`, `Original`; `HandView._Input` is first in the order (last node of `main.tscn`): free, it takes nothing and notes a left press, wandering and release, and a click with the hand tool asks `PickUp.Check` about the nearest viewable part at or above the one under the pointer (a screw is left to the screwdriver), the place coming from the scene (under the case Fitted, under the parts box Box, else Bench); held, it takes every mouse event and the bench camera's keys (`+`, `-`, `Q`, `E`), a click on the background or Esc puts the part down, a press that wandered or began on the part does not; the plan's `Hud` parent node is `Panels` in `hud.tscn` (tool bar, tray, ticket, money, stock, bin; `Hud.PanelsShown`); `PartPicker.RayMeets` (static, faces read on the spot) finds whether the pointer is on the held part; `ModelExtras.MetaKey` is public so tests can mark a part. For M4: turning, zoom and roll (keys already taken), and the picker looking at the held part for names (M5 for the card's). A viewable part is the nearest node at or above the picked one with `hand.view`, or, for a model handed over whole by `CardView`, the first below it.
 
 ### M4. Turning and nearness
 
@@ -100,6 +100,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
 
 - **Plan and spec amendment (R1, R7, R11, AC12, AC20): how a part is picked up.** A card pulled out of its slot that lands in the parts box opens the hand view at once; putting it down leaves it there. A click on a loose card opens it at once, with no animation, as planned. Other drags never open it. Before, no drag opened it. Decided by Kieron, 16 Dec 2026: "Need to agree how to pick up, suggest this is instant after pulling it out of the case or picking it up from the test or the desk, other than that looks good"; then, on "test": "it was meant to be tray", and, shown the rules above: "That's the parts box I meant". List it under `## Plan changes` in the PR body.
 - The card model step (plan step 3) is built in M5, after steps 4 and part of 5, so that only M5 and M6 wait for 0017. Approved with this build plan, Kieron, 16 Dec 2026. Engineer decides: no.
+- **The held card is not larger than the bench's nearest zoom (AC2, plan table).** `HandHold` starts the part at the distance where its whole ball fits the picture at any turn (M2, as the plan says); the card then covers about 430 by 180 pixels, while at the bench's nearest zoom its box already covers about 118,000 square pixels (wider than the 640 pixel picture), against 78,000 held. Both cannot be true: a part that fits the picture at any turn cannot be larger than the bench's nearest zoom. `HandViewTest` compares the held card with the card in the bench's start view instead (spec AC2: "scaled up beyond its bench size"), which it beats. Built by the M3 worker, 16 Dec 2026; the plan's table row for AC2 still says the nearest zoom. Engineer decides: yes (options: keep as built; start the part nearer, so that it fills the picture and a turn may cut a corner; or amend the table to the start view).
 - Milestones run `make lint` and the suites named above, not `make local-check` (here the whole `make check`), which runs once in M6. Why: Kieron's rule of 15 Dec 2026 (run tests deliberately, big runs once per feature), as in 0017. A break elsewhere, or coverage under its floor, shows only in M6. Engineer decides: no.
 
 ## Flaky tests
@@ -112,3 +113,4 @@ None.
 - 16 Dec 2026: build plan approved by Kieron, with the pick-up rule amended in the spec and plan.
 - 16 Dec 2026: M1 done (a79a17a, c973142, 5322e18): the card over the blurred bench, with outlines, in the palette.
 - 16 Dec 2026: M2 done (4c14000, 1000028, 943fb39, f561964, 80759e5): the pick-up rule, `HandHold`, the wandered-press question, `Refusal.MustComeOutFirst` and the two model keys, in Core.
+- 16 Dec 2026: M3 built (picking up and putting down); see its Notes and Deviations.
