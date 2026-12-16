@@ -1,6 +1,6 @@
 # PC architecture
 
-Status: proposed, 16 Dec 2026. Target milestone: M4, Power and diagnosis (`roadmap.md`).
+Status: stage 1 is in (change 0017, 16 Dec 2026); the rest is proposed. Target milestone: M4, Power and diagnosis (`roadmap.md`).
 
 ## Purpose
 
@@ -80,7 +80,9 @@ A graphics card that is fitted but not screwed in still boots. The "Card secure"
 
 ## Changes to current behaviour
 
-| Today | Proposed |
+The three changes below are in (stage 1, change 0017).
+
+| Before | Now |
 |---|---|
 | POST is a single test for a working, screwed-in VGA card | Ordered stages, with each part answering for itself |
 | An unscrewed card prevents the boot | The machine boots |
@@ -88,7 +90,7 @@ A graphics card that is fitted but not screwed in still boots. The "Card secure"
 
 ## Introduction in stages
 
-1. **With the visible power supply and hard disk (change 0017):** a power supply and a drive list holding one hard disk in Core, POST as ordered stages that end by starting from that disk, the dead graphics card's fault moved into the card, and the unscrewed-card changes above.
+1. **Done: with the visible power supply and hard disk (change 0017):** a power supply and a drive list holding one hard disk in Core, POST as ordered stages that end by starting from that disk, the dead graphics card's fault moved into the card, and the unscrewed-card changes above.
 2. **When a job needs it:** one further fault with its own symptom, such as faulty memory.
 3. **In M4:** power per rail, shorts and the measuring tools.
 
