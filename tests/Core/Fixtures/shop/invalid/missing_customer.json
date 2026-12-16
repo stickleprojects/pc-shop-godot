@@ -4,7 +4,9 @@
     "year": 1989,
     "startUpSeconds": 1,
     "case": "at-desktop",
-    "fan": "psu-fan"
+    "powerSupply": { "fan": "psu-fan" },
+    "drives": [{ "kind": "hard-disk", "megabytes": 40 }],
+    "card": { "kind": "vga", "faults": ["dead-card"] }
   },
   "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
   "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
@@ -41,7 +43,7 @@
     "lines": [
       "Millbrook System ROM v1.04",
       "Keyboard ... found",
-      "Fixed disk 0 ... 40 MB",
+      "Fixed disk {disk} ... {mb} MB",
       "Video ... VGA found"
     ],
     "prompt": "C:\\>"

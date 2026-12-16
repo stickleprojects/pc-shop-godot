@@ -88,7 +88,7 @@ public class LabelTest
     }
 
     [TestCase("reset_button", "Reset button")]
-    [TestCase("bay_525_upper", "5.25-inch drive bay")]
+    [TestCase("bay_525_upper", "Blank 5.25-inch cover")]
     public async Task The_label_has_glyphs_of_at_least_8_px_and_a_contrast_of_at_least_4_5(string partName, string label)
     {
         using var runner = SceneRunners.Load(MainScene);

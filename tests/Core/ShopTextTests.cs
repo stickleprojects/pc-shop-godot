@@ -11,12 +11,11 @@ public class ShopTextTests
     private const int Price = 45;
     private const double StartUpSeconds = 1;
     private const string CaseId = "at-desktop";
-    private const string FanId = "psu-fan";
 
     [Fact]
     public void The_machine_line_is_the_name_and_the_year()
     {
-        Assert.Equal($"{Name} ({Year})", ShopText.MachineLine(new MachineInfo(Name, Year, StartUpSeconds, CaseId, FanId)));
+        Assert.Equal($"{Name} ({Year})", ShopText.MachineLine(new MachineInfo(Name, Year, StartUpSeconds, CaseId)));
     }
 
     [Fact]

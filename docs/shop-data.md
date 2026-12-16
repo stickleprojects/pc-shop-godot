@@ -2,7 +2,7 @@
 
 The first job's values are data, not code (R12, R16): `data/first_job.json`. `PcShop.Core.ShopData.Parse` reads it and is
 the format's schema: every key below is checked, a missing key or a key not listed is an error, and each error names its key
-by its path (`'money.pay' must be more than 0`). There is no older format, so there is no migration. The game reads the file
+by its path (`'money.pay' must be more than 0`). There is no migration from an older format: data with the old `machine.fan` is refused with an error that names it (the fan now belongs to `machine.powerSupply.fan`). The game reads the file
 named by the project setting `pc_shop/shop/data_path` (default `res://data/first_job.json`); tests point it at a fixture.
 
 Invalid and valid examples are in `tests/Core/Fixtures/shop/`.
@@ -16,7 +16,12 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 | `machine.year` | whole number, more than 0 | The machine's year (`1989`). |
 | `machine.startUpSeconds` | number, 0 or more | How long the machine takes from switch-on to its power-on checks (the memory count or the beep code), in seconds. The power LED and the fan start at once; the monitor's light is amber until the checks give a picture. `1` for the 386 AT. |
 | `machine.case` | text | The key of the machine's case in `caseModels`. A key `caseModels` does not have is an error. |
-| `machine.fan` | text | The key of the machine's fan in `fanModels`. A key `fanModels` does not have is an error. |
+| `machine.powerSupply.fan` | text | The key of the power supply's fan in `fanModels`. A key `fanModels` does not have is an error. |
+| `machine.drives` | list of at least one entry | The drives in the machine, in the order the start-up text lists them; the machine starts from the first. |
+| `machine.drives[].kind` | text, `hard-disk` | What the drive is. A kind the game does not know is an error. |
+| `machine.drives[].megabytes` | whole number, more than 0 | How much the disk holds. The start-up text shows it (see `post.lines`). |
+| `machine.card.kind` | text, `vga` | The kind of the card fitted in the slot when the job starts. A kind the game does not know is an error. |
+| `machine.card.faults` | list of texts, may be empty | What is wrong with the card, by id: `dead-card` (gives no answer at all, shows a scorch mark). An id the game does not know is an error; an empty list is a card that works. |
 | `caseModels.<id>.noiseReductionDb` | number, 0 or more | How many decibels quieter the fan is with the cover on than with it off. Each case model has its own, so another machine can use the same case. |
 | `fanModels.<id>.volumeDb` | number, 0 or more | How loud the fan is with the cover off, in decibels relative to `assets/sounds/fan.wav` as it is (`0` plays the file unchanged, `2.5` is 2.5 dB louder). With the cover on, the machine's case's noise reduction is taken off it (`PcShop.Core.FanLevel`). |
 | `complaint` | text | What the customer says is wrong. |
@@ -34,7 +39,7 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 | `post.countSeconds` | number, more than 0 | How long the count takes. |
 | `post.lineSeconds` | number, more than 0 | The time between the following lines appearing, and before the prompt. |
 | `post.memoryLine` | text containing `{kb}` | The count's line; `{kb}` is replaced by the number counted so far. |
-| `post.lines` | list of at least one text | The lines shown, one after another, once the count is done. |
+| `post.lines` | list of at least one text | The lines shown, one after another, once the count is done. Exactly one line must hold both `{disk}` and `{mb}`: it is the disk line, written once for each drive in `machine.drives`, in order, with `{disk}` replaced by the drive's number (the first is `0`) and `{mb}` by its size in megabytes (`Fixed disk {disk} ... {mb} MB` shows `Fixed disk 0 ... 40 MB`). |
 | `post.prompt` | text | The last line (`C:\>`). |
 | `sounds.<id>.caption` | text | The caption of each sound, free text shown as written (`Beep: 1 long, 2 short`, `♪ weird music ♪`). |
 

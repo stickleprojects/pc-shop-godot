@@ -26,9 +26,9 @@ public class HoverTest
     // The listed parts of the closed case: the node's name in the scene, and the name the game shows.
     private static readonly (string Node, string Label)[] CaseParts =
     {
-        ("bay_525_upper", "5.25-inch drive bay"),
-        ("bay_525_lower", "5.25-inch drive bay"),
-        ("bay_35", "3.5-inch drive bay"),
+        ("bay_525_upper", "Blank 5.25-inch cover"),
+        ("bay_525_lower", "Blank 5.25-inch cover"),
+        ("bay_35", "Blank 3.5-inch cover"),
         ("power_led", "Power LED"),
         ("hard_disk_led", "Hard disk LED"),
         ("key_lock", "Key lock"),
@@ -185,7 +185,7 @@ public class HoverTest
             var at = FindPoint(runner, part);
             AssertThat(at is not null).IsTrue();
             await MoveTo(runner, at!.Value);
-            AssertHovered(runner, part, "5.25-inch drive bay");
+            AssertHovered(runner, part, "Blank 5.25-inch cover");
 
             // While the menu is open the hover is cleared; closing it brings it back with the pointer still.
             runner.SimulateKeyPress(Key.Escape);
@@ -195,7 +195,7 @@ public class HoverTest
             runner.SimulateKeyPress(Key.Escape);
             await runner.AwaitInputProcessed();
             await runner.SimulateFrames(TestFrames.SettleFrames);
-            AssertHovered(runner, part, "5.25-inch drive bay");
+            AssertHovered(runner, part, "Blank 5.25-inch cover");
 
             await HoverEveryPart(runner, Tool.Hand);
         }
@@ -212,7 +212,7 @@ public class HoverTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var part = Nodes.Find<Node>(runner, "bay_525_upper");
         await MoveTo(runner, FindPoint(runner, part)!.Value);
-        AssertThat(PickerOf(runner).HoveredLabel).IsEqual("5.25-inch drive bay");
+        AssertThat(PickerOf(runner).HoveredLabel).IsEqual("Blank 5.25-inch cover");
         await TurnBy(runner, AboutFaceDegrees);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         // the pointer has not moved since the drag, but the case has: it is not over the bay any more

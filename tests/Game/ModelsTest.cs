@@ -65,6 +65,7 @@ public class ModelsTest
             "res://assets/models/cover.glb",
             "res://assets/models/screw_m3.glb",
             "res://assets/models/bench.glb",
+            "res://assets/models/power_cable.glb",
         })
         {
             var scene = GD.Load<PackedScene>(path);
@@ -116,9 +117,9 @@ public class ModelsTest
         caseScene.Free();
         var expected = new Dictionary<string, string>
         {
-            ["bay_525_upper"] = "5.25-inch drive bay",
-            ["bay_525_lower"] = "5.25-inch drive bay",
-            ["bay_35"] = "3.5-inch drive bay",
+            ["bay_525_upper"] = "Blank 5.25-inch cover",
+            ["bay_525_lower"] = "Blank 5.25-inch cover",
+            ["bay_35"] = "Blank 3.5-inch cover",
             ["power_led"] = "Power LED",
             ["hard_disk_led"] = "Hard disk LED",
             ["key_lock"] = "Key lock",
@@ -134,6 +135,9 @@ public class ModelsTest
             ["card_connectors"] = "Card bracket connectors",
             ["isa_slot"] = "ISA slot",
             ["badge_386"] = "386 AT badge",
+            ["power_supply"] = "Power supply",
+            ["power_supply_fan"] = "Power supply fan",
+            ["hard_disk"] = "Hard disk",
         };
         AssertThat(labels.Count).IsEqual(expected.Count);
         foreach (var pair in expected)
@@ -234,6 +238,16 @@ public class ModelsTest
         AssertThat(names.Contains("place_cover_background")).IsTrue();
         AssertThat(place).IsNotNull();
         AssertThat(backdrop is MeshInstance3D).IsTrue();
+    }
+
+    // The loose mains cable (0017) is its own model, not part of the case.
+    [TestCase]
+    public void The_loose_mains_cable_is_labelled()
+    {
+        var cable = Load("res://assets/models/power_cable.glb");
+        var extras = ModelExtras.Of(RootNode(cable, "power_cable"));
+        cable.Free();
+        AssertThat(ModelData.ParseLabel(extras).Value).IsEqual("Power cable");
     }
 
     [TestCase]
