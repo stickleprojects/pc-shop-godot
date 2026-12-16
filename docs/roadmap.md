@@ -70,7 +70,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0012-power-state-visible](../changes/0012-power-state-visible/) | See and hear that the power is on: a case LED, a fan and a monitor light | ✅ done |
 | [0011-workflow-permission-hook](../changes/0011-workflow-permission-hook/) | Agents can't change or run a workflow | ✅ done |
 | [0014-start-view-and-window](../changes/0014-start-view-and-window/) | Fit the window to the screen, and start zoomed out on the labelled parts box | ✅ done |
-| [0015-post-delay-and-fan-volume](../changes/0015-post-delay-and-fan-volume/) | A start-up delay before the power-on checks, and a fan that is louder with the cover off | planned |
+| [0015-post-delay-and-fan-volume](../changes/0015-post-delay-and-fan-volume/) | A start-up delay before the power-on checks, and a fan that is louder with the cover off | ✅ done |
 
 ## M3: Inside the machine · `draft`
 
