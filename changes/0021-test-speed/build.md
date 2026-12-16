@@ -21,7 +21,7 @@ One milestone per plan milestone (plan.md, Steps). Subagent tiers per plan.md: `
 
 ### M1. Measure and fence (tools, no test changes)
 
-- **Status:** todo
+- **Status:** done (see sha in session log, 17 Dec 2026, 333 tests baseline pass, 15 tools cases + 3 new tools suites pass; core coverage not run, not in scope)
 - **Goal:** `tools/test_times.py`, `tests/time_limits.json` with `tools/time_limits.py`, `tools/group.sh` banners, the FirstJob group and `make test-job`, and the baseline per-test list.
 - **Plan steps:** M1 (all)
 - **Acceptance criteria:** AC4, AC11 (partial: tool and fabricated TRX), AC16, AC20 (partial: file, reader, check)
@@ -32,7 +32,7 @@ One milestone per plan milestone (plan.md, Steps). Subagent tiers per plan.md: `
   - `make test-job` passes, and exits non-zero with the limit lowered, showing time and limit
   - one baseline `make test-game` through `heavy`, its per-test list and machine recorded in build.md notes
   - `git diff --stat origin/main -- .github/workflows` empty
-- **Notes:**
+- **Notes:** Baseline (laptop i7-8565U, 8 threads, 15 GB, through heavy): `make test-game` 333 tests pass, total 436.5 s (dotnet: 7 m 17 s); the 43 slowest tests are 59% of it. Slowest: PowerLightsTest hard disk LED (13.2 s), InsidePartsTest card swap (11.4 s), CoverTest screws back (9.5 s), then HandBackTest (about 10 tests of 7 to 8 s). Full per-test list: `baseline-times.md`. `make test-job`: first job 25.9 s on the laptop, limit set to 90 s; with a lowered limit file (`make test-job LIMITS=<file>`) it exits non-zero: "total 25.9 s is over the limit 10 s (make_test_job ...)". `FullLoopTest` moved to `tests/Game/FirstJob/` (namespace `PcShop.Tests.FirstJob`). `make_test` first limit is 600 s (CI measured 458 s before); `engine_speed` is added in M5. `make check` and `make test` now run through `tools/group.sh` banners. test_times.py sums the tests' own durations (CI's 7 min 38 s is dotnet's wall time, a little more).
 
 ### M2. Clock trial
 
@@ -101,3 +101,4 @@ None.
 
 - 17 Dec 2026: build plan written (draft).
 - 17 Dec 2026: build plan approved by Kieron.
+- 17 Dec 2026: M1 built (tools, limits file, groups, test-job, baseline).
