@@ -25,13 +25,13 @@ public partial class Outlines : Node
     /// <summary>The colour of a hovered part's edges; the bin's border takes it when it is hovered.</summary>
     public static readonly Color HighlightColour = new(1f, 0.85f, 0.2f);
 
-    /// <summary>The most boxes a hovered part is outlined by; the shader's arrays are this long.</summary>
-    public const int MaxBoxes = 8;
+    /// <summary>The most boxes a hovered part is outlined by (the card has a mesh for each of its chips and its connector); the shader's arrays are this long.</summary>
+    public const int MaxBoxes = 16;
 
     private ShaderMaterial? _material;
     private MeshInstance3D? _quad;
     private IReadOnlyList<Aabb> _boxes = System.Array.Empty<Aabb>();
-    private CameraRig? _camera;
+    private System.Func<bool>? _dragging;
 
     /// <summary>True while the edges are drawn.</summary>
     public bool Visible { get; private set; } = true;
@@ -39,10 +39,10 @@ public partial class Outlines : Node
     /// <summary>The quad that draws the edges (a child of the camera); null before the camera is given.</summary>
     public MeshInstance3D? Quad => _quad;
 
-    /// <summary>Gives the camera the edges are drawn for, and whose drags switch them off.</summary>
-    public void Watch(CameraRig camera)
+    /// <summary>Gives the camera the edges are drawn for, and the question that says when its view is being dragged (the edges are off while it is); null for a view that is never dragged.</summary>
+    public void Watch(Camera3D camera, System.Func<bool>? dragging)
     {
-        _camera = camera;
+        _dragging = dragging;
         if (_quad is not null)
         {
             return;
@@ -59,13 +59,19 @@ public partial class Outlines : Node
         camera.AddChild(_quad);
     }
 
+    /// <summary>
+    /// For a part held close, whose small pieces stand side by side: the margin round a highlighted piece shrinks with the distance all the way, as a pixel
+    /// does, and the line where one piece stands on another is the upper one's, so a capacitor by the gold contacts is not coloured with them.
+    /// </summary>
+    public void SetCloseUp() => EnsureMaterial().SetShaderParameter("highlight_close_up", true);
+
     public override void _Ready() => EnsureMaterial();
 
     public override void _Process(double delta)
     {
-        if (_camera is not null)
+        if (_dragging is not null)
         {
-            SetVisible(!_camera.Dragging);
+            SetVisible(!_dragging());
         }
 
         if (Highlighted is not null && IsInstanceValid(Highlighted))

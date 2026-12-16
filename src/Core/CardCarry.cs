@@ -73,6 +73,13 @@ public static class CardDrop
 
         return metresFromSlot <= SlotReachMetres ? CardDropTarget.Slot : CardDropTarget.Elsewhere;
     }
+
+    /// <summary>
+    /// True when a drop opens the close look at once (0018, R7): the card was pulled out of its slot and has landed in the parts box, whether it
+    /// was let go over the box or elsewhere, with nothing refused. A refused drop, the bin, the slot again and a card that began on the bench
+    /// or in the box open nothing.
+    /// </summary>
+    public static bool OpensLook(CardOrigin origin, CardDropResult result) => origin == CardOrigin.Slot && result is { Now: CardPlace.Box, Refusal: null };
 }
 
 /// <summary>

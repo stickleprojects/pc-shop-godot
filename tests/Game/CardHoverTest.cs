@@ -48,6 +48,18 @@ public class CardHoverTest
     }
 
     [TestCase]
+    public void The_outline_shaders_arrays_are_as_long_as_the_boxes_the_card_has_meshes_for()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var meshes = PartPicker.OwnMeshes(BenchOf(runner).SlotCard).Count();
+        var shader = Godot.FileAccess.GetFileAsString("res://shaders/outline.gdshader");
+
+        AssertThat(meshes).OverrideFailureMessage($"the card has {meshes} meshes, more than the {Outlines.MaxBoxes} boxes the outline has").IsLessEqual(Outlines.MaxBoxes);
+        AssertThat(shader.Contains($"highlight_min[{Outlines.MaxBoxes}]", System.StringComparison.Ordinal)).OverrideFailureMessage("the shader's arrays are not MaxBoxes long").IsTrue();
+        AssertThat(shader.Contains($"highlight_max[{Outlines.MaxBoxes}]", System.StringComparison.Ordinal)).IsTrue();
+    }
+
+    [TestCase]
     public async Task Hovering_the_card_tints_its_meshes_but_not_the_screw_in_its_bracket()
     {
         using var runner = SceneRunners.Load(MainScene);

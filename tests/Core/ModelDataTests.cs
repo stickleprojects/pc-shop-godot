@@ -216,4 +216,105 @@ public class ModelDataTests
         Assert.Throws<ArgumentNullException>(() => ModelData.ParseLabel(null!));
         Assert.Throws<ArgumentNullException>(() => ModelData.ParseCoverTravel(null!));
     }
+
+    private static readonly float[] ValidHandView = [0f, -QuarterTurnDegrees, 0f];
+
+    // The turn a part is shown at, in degrees.
+    private const float QuarterTurnDegrees = 90;
+
+    [Fact]
+    public void ParseHandView_reads_three_numbers_as_a_turn_in_degrees()
+    {
+        var result = ModelData.ParseHandView(Extras("hand.view", ValidHandView));
+        Assert.True(result.IsValid);
+        Assert.Equal(new Godot.Vector3(0, -QuarterTurnDegrees, 0), result.Value);
+    }
+
+    [Fact]
+    public void ParseHandView_accepts_whole_numbers_and_object_lists()
+    {
+        var result = ModelData.ParseHandView(Extras("hand.view", new List<object?> { 0, (long)QuarterTurnDegrees, (decimal)0 }));
+        Assert.True(result.IsValid);
+        Assert.Equal(QuarterTurnDegrees, result.Value.Y);
+    }
+
+    [Fact]
+    public void ParseHandView_missing_is_named()
+    {
+        var result = ModelData.ParseHandView(new Dictionary<string, object?>());
+        Assert.False(result.IsValid);
+        Assert.Contains("missing 'hand.view'", result.Error, StringComparison.Ordinal);
+        Assert.False(ModelData.ParseHandView(Extras("hand.view", null)).IsValid);
+        Assert.Throws<InvalidOperationException>(() => result.Value);
+    }
+
+    [Theory]
+    [InlineData("text")]
+    [InlineData(5)]
+    [InlineData(true)]
+    public void ParseHandView_not_a_list_is_refused(object bad)
+    {
+        var result = ModelData.ParseHandView(Extras("hand.view", bad));
+        Assert.False(result.IsValid);
+        Assert.Contains("'hand.view' must be a list of 3 numbers", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ParseHandView_wrong_count_is_named()
+    {
+        var two = ModelData.ParseHandView(Extras("hand.view", new[] { 0.0, 1.0 }));
+        Assert.False(two.IsValid);
+        Assert.Contains("'hand.view' must hold 3 numbers, not 2", two.Error, StringComparison.Ordinal);
+        Assert.False(ModelData.ParseHandView(Extras("hand.view", new[] { 0.0, 1.0, 0.0, 1.0 })).IsValid);
+        Assert.False(ModelData.ParseHandView(Extras("hand.view", Array.Empty<double>())).IsValid);
+    }
+
+    [Fact]
+    public void ParseHandView_a_value_that_is_not_a_finite_number_is_named()
+    {
+        foreach (var bad in new object?[] { "x", null, true, double.NaN, double.PositiveInfinity })
+        {
+            var result = ModelData.ParseHandView(Extras("hand.view", new List<object?> { 0.0, bad, 0.0 }));
+            Assert.False(result.IsValid);
+            Assert.Contains("'hand.view' holds a value that is not a finite number", result.Error, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void ParseLabelClose_reads_and_trims_the_text()
+    {
+        var result = ModelData.ParseLabelClose(Extras("label.close", "  Graphics chip "));
+        Assert.True(result.IsValid);
+        Assert.Equal("Graphics chip", result.Value);
+    }
+
+    [Fact]
+    public void ParseLabelClose_missing_is_named_and_the_part_keeps_its_label()
+    {
+        var result = ModelData.ParseLabelClose(Extras("label", "VGA card"));
+        Assert.False(result.IsValid);
+        Assert.Contains("missing 'label.close'", result.Error, StringComparison.Ordinal);
+        Assert.False(ModelData.ParseLabelClose(Extras("label.close", null)).IsValid);
+        Assert.Equal("VGA card", ModelData.ParseLabel(Extras("label", "VGA card")).Value);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(5)]
+    public void ParseLabelClose_not_a_text_is_refused(object bad)
+    {
+        var result = ModelData.ParseLabelClose(Extras("label.close", bad));
+        Assert.False(result.IsValid);
+        Assert.Contains("'label.close' must be a non-empty text", result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_model_without_the_new_keys_still_reads_and_is_simply_not_viewable()
+    {
+        var extras = Extras("label", "Power switch");
+        Assert.True(ModelData.ParseLabel(extras).IsValid);
+        Assert.False(ModelData.ParseHandView(extras).IsValid);
+        Assert.False(ModelData.ParseLabelClose(extras).IsValid);
+    }
 }

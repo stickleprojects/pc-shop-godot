@@ -36,4 +36,37 @@ public class PointerClickTests
     {
         Assert.Equal(PointerClick.WobblePixels, CardLift.Threshold);
     }
+
+    [Fact]
+    public void A_press_that_stays_in_the_wobble_has_not_wandered()
+    {
+        Assert.False(PointerClick.HasWandered(false, Press, Press + new Vector2((float)PointerClick.WobblePixels, 0)));
+    }
+
+    [Fact]
+    public void A_press_that_goes_past_the_wobble_has_wandered()
+    {
+        Assert.True(PointerClick.HasWandered(false, Press, Press + new Vector2((float)PointerClick.WobblePixels + 1, 0)));
+    }
+
+    [Fact]
+    public void A_press_that_has_wandered_stays_wandered_when_the_pointer_comes_back()
+    {
+        var away = PointerClick.HasWandered(false, Press, Press + new Vector2((float)PointerClick.WobblePixels + 1, 0));
+        Assert.True(PointerClick.HasWandered(away, Press, Press));
+    }
+
+    [Fact]
+    public void Away_and_back_is_a_drag_and_not_a_click()
+    {
+        Assert.True(PointerClick.IsClick(Press, Press));
+        Assert.False(PointerClick.IsClick(wandered: true, Press, Press));
+    }
+
+    [Fact]
+    public void A_press_that_never_wandered_is_a_click_only_if_it_ends_in_the_wobble()
+    {
+        Assert.True(PointerClick.IsClick(wandered: false, Press, Press));
+        Assert.False(PointerClick.IsClick(wandered: false, Press, Press + new Vector2((float)PointerClick.WobblePixels + 1, 0)));
+    }
 }

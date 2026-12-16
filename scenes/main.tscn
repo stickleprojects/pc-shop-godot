@@ -18,6 +18,8 @@
 [ext_resource type="Script" path="res://src/Game/PowerLights.cs" id="power_lights"]
 [ext_resource type="Script" path="res://src/Game/GameWindow.cs" id="game_window"]
 
+[ext_resource type="Script" path="res://src/Game/HandView.cs" id="hand_view"]
+
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 1
 background_color = Color(0.05, 0.05, 0.07, 1)
@@ -89,3 +91,6 @@ script = ExtResource("15")
 
 [node name="GameWindow" type="Node" parent="."]
 script = ExtResource("game_window")
+
+[node name="HandView" type="Node" parent="."]
+script = ExtResource("hand_view")

@@ -6,7 +6,8 @@ namespace PcShop.Game;
 /// <summary>Reads a node's glTF extras (Godot's "extras" metadata) as plain C# values for PcShop.Core.ModelData.</summary>
 public static class ModelExtras
 {
-    private const string MetaKey = "extras";
+    /// <summary>The name of the node metadata that holds the glTF extras.</summary>
+    public const string MetaKey = "extras";
 
     /// <summary>The extras of <paramref name="node"/>, or an empty dictionary when it has none.</summary>
     public static Dictionary<string, object?> Of(Node node)

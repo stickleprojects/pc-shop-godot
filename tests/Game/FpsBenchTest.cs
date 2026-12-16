@@ -12,6 +12,9 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class FpsBenchTest
 {
+    // Chosen, not derived: a drag in the script's corner long enough to turn the card by a visible amount, in pixels.
+    private const float ScriptDragPixels = 40;
+
     [TestCase]
     public void It_measures_the_opening_size_and_the_next_multiple_of_the_frame_up()
     {
@@ -49,5 +52,41 @@ public class FpsBenchTest
         AssertThat(view.Distance).IsEqual(start.Distance);
         AssertThat(view.Elevation).IsEqual(start.Elevation);
         AssertThat(view.Yaw).IsEqual(start.Yaw);
+    }
+
+    [TestCase]
+    public async Task The_held_run_picks_the_card_up_so_the_close_view_is_open_and_it_turns_with_the_script()
+    {
+        using var runner = SceneRunners.Load("res://scenes/fps_bench.tscn");
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bench = (FpsBench)runner.Scene();
+        var main = (Bench)Nodes.Find<Node>(bench, "Main");
+        var hand = Nodes.Find<HandView>(main, "HandView");
+        AssertThat(hand.IsOpen).IsFalse();
+
+        bench.PutDeadCardInBox();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        bench.HoldCard();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+
+        AssertThat(hand.IsOpen).OverrideFailureMessage("the close view is not open on the card").IsTrue();
+        AssertThat(hand.HeldFrom).IsEqual(PartPlace.Box);
+        // the burn is drawn, so the figures are those of the card the player looks at
+        AssertThat(Nodes.Find<MeshInstance3D>(hand.Held!, "scorch").IsVisibleInTree()).OverrideFailureMessage("the held card is not the burnt one").IsTrue();
+        var before = hand.Pivot.Basis;
+        // the script presses in the empty corner and drags with the left button: the held card turns with it
+        var corner = FpsScript.PressAt(bench.GetWindow().Size);
+        runner.SimulateMouseMove(corner);
+        await runner.AwaitInputProcessed();
+        runner.SimulateMouseButtonPress(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+        runner.SimulateMouseMove(corner + (Vector2.Right * ScriptDragPixels));
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        runner.SimulateMouseButtonRelease(MouseButton.Left);
+        await runner.AwaitInputProcessed();
+
+        AssertThat(hand.Pivot.Basis.IsEqualApprox(before)).OverrideFailureMessage("the card did not turn").IsFalse();
+        AssertThat(hand.IsOpen).OverrideFailureMessage("the script put the card down").IsTrue();
     }
 }

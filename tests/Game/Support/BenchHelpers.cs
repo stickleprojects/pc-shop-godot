@@ -52,6 +52,9 @@ internal static class BenchHelpers
     /// <summary>The scene's <c>PartPicker</c> node.</summary>
     public static PartPicker PickerOf(ISceneRunner runner) => Nodes.Find<PartPicker>(runner, "PartPicker");
 
+    /// <summary>The scene's <c>HandView</c> node.</summary>
+    public static HandView HandViewOf(ISceneRunner runner) => Nodes.Find<HandView>(runner, "HandView");
+
     /// <summary>The scene's <c>Hud</c> node.</summary>
     public static Hud HudOf(ISceneRunner runner) => Nodes.Find<Hud>(runner, "Hud");
 

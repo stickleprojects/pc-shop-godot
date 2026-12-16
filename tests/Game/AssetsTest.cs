@@ -118,19 +118,78 @@ public class AssetsTest
     public void The_card_has_its_chips_fingers_sticker_and_a_scorch_patch_as_named_parts()
     {
         var card = Load(CardPath);
-        foreach (var part in new[] { "gpu_chip", "edge_fingers", "maker_sticker", "scorch", "card_bracket" })
+        foreach (var part in new[] { "gpu_chip", "edge_fingers", "maker_sticker", "scorch", "scorch_soot", "card_bracket", "video_connector", "memory_chip_1", "memory_chip_6" })
         {
             var mesh = Nodes.Find<MeshInstance3D>(card, part);
             AssertThat(mesh.Mesh.GetSurfaceCount()).OverrideFailureMessage($"{part} has no surface").IsGreater(0);
         }
 
         var body = Nodes.Find<MeshInstance3D>(card, "vga_card");
-        AssertThat(Nodes.Find<MeshInstance3D>(card, "scorch").GetParent()).IsEqual(body);
+        // the burnt patch is on the graphics chip, so it is named by it
+        AssertThat(Nodes.Find<MeshInstance3D>(card, "scorch").GetParent()).IsEqual(Nodes.Find<MeshInstance3D>(card, "gpu_chip"));
+        // the soot on the board is under the patch, so the game's one switch for the patch hides it with the patch
+        AssertThat(Nodes.Find<MeshInstance3D>(card, "scorch_soot").GetParent()).IsEqual(Nodes.Find<MeshInstance3D>(card, "scorch"));
         // the bracket is its own mesh, so the hover outline boxes it apart from the board
         AssertThat(Nodes.Find<MeshInstance3D>(card, "card_bracket").GetParent()).IsEqual(body);
         // the board, black chips, gold fingers, silkscreen, capacitors and the bracket's steel: more than a plain green board
         AssertThat(body.Mesh.GetSurfaceCount()).IsGreater(PlainBoardSurfaces);
         card.Free();
+    }
+
+    // The nodes of a model whose extras hold <paramref name="key"/>, as (node name, the key's value).
+    private static List<(string Node, string Value)> ExtrasWith(string path, string key)
+    {
+        using var json = ModelFiles.ReadJson(path);
+        var found = new List<(string, string)>();
+        foreach (var node in json.RootElement.GetProperty("nodes").EnumerateArray())
+        {
+            if (node.TryGetProperty("extras", out var extras) && extras.TryGetProperty(key, out var value))
+            {
+                found.Add((node.GetProperty("name").GetString() ?? string.Empty, value.ToString()));
+            }
+        }
+
+        return found;
+    }
+
+    // What the hand view names on the card (0018 AC16, AC18): each detail by what it is.
+    private static readonly (string Node, string Label)[] CardCloseNames =
+    [
+        ("gpu_chip", "Graphics chip"),
+        ("memory_chip_1", "Memory chip"),
+        ("memory_chip_2", "Memory chip"),
+        ("memory_chip_3", "Memory chip"),
+        ("memory_chip_4", "Memory chip"),
+        ("memory_chip_5", "Memory chip"),
+        ("memory_chip_6", "Memory chip"),
+        ("edge_fingers", "Gold contacts"),
+        ("card_bracket", "Bracket"),
+        ("video_connector", "Video connector"),
+        ("maker_sticker", "Maker's sticker"),
+    ];
+
+    [TestCase]
+    public void Only_the_card_model_is_marked_viewable_and_its_details_carry_close_names_none_of_which_says_burnt_or_dead()
+    {
+        var marked = Godot.DirAccess.GetFilesAt(Models).Where(file => file.EndsWith(".glb", System.StringComparison.Ordinal))
+            .Where(file => ExtrasWith(Models + file, ModelData.HandViewKey).Count > 0).ToList();
+        AssertThat(marked).OverrideFailureMessage($"models marked viewable: {string.Join(", ", marked)}").IsEqual(new List<string> { "vga_card.glb" });
+        AssertThat(ExtrasWith(CardPath, ModelData.HandViewKey).Select(n => n.Node).ToList()).IsEqual(new List<string> { "vga_card" });
+
+        var close = ExtrasWith(CardPath, ModelData.LabelCloseKey);
+        foreach (var (node, label) in CardCloseNames)
+        {
+            AssertThat(close.Contains((node, label))).OverrideFailureMessage($"{node} is not named \"{label}\"").IsTrue();
+        }
+
+        AssertThat(close.Count).OverrideFailureMessage("the card has a close name that is not in the list").IsEqual(CardCloseNames.Length);
+        foreach (var text in close.Select(n => n.Value).Concat(ExtrasWith(CardPath, ModelData.LabelKey).Select(n => n.Value)))
+        {
+            AssertThat(text.Contains("burnt", System.StringComparison.OrdinalIgnoreCase) || text.Contains("dead", System.StringComparison.OrdinalIgnoreCase)).OverrideFailureMessage($"\"{text}\" names the fault").IsFalse();
+        }
+
+        // the burnt patch is named by the graphics chip it is on, not by a name of its own
+        AssertThat(close.Any(n => n.Node is "scorch" or "scorch_soot")).IsFalse();
     }
 
     [TestCase]

@@ -40,6 +40,9 @@ public partial class CardView : Node
         Refused,
     }
 
+    /// <summary>Raised with the box's model of a card that was pulled out of its slot and has landed in the parts box (0018: the hand view picks it up).</summary>
+    public event Action<Node3D>? PulledOut;
+
     /// <summary>The card being carried.</summary>
     public CardCarry Carry { get; private set; } = null!;
 
@@ -178,6 +181,7 @@ public partial class CardView : Node
             }
 
             _state = PressState.Carrying;
+            _picker!.Carried = _carriedCard;
         }
 
         if (_state == PressState.Carrying)
@@ -203,6 +207,7 @@ public partial class CardView : Node
     {
         var carrying = _state == PressState.Carrying;
         _state = PressState.Idle;
+        _picker!.Carried = null;
         if (!carrying)
         {
             return;
@@ -211,9 +216,17 @@ public partial class CardView : Node
         var flat = new Vector3(_carriedAt.X - _slotPoint!.GlobalPosition.X, 0, _carriedAt.Z - _slotPoint.GlobalPosition.Z);
         var overBox = _box!.HitsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
         var target = CardDrop.Choose(_hud!.Bin.Contains(at), overBox, flat.Length());
-        if (Carry.Drop(target, _coverOff()).Refusal is { } refusal)
+        var origin = Carry.Origin;
+        var result = Carry.Drop(target, _coverOff());
+        if (result.Refusal is { } refusal)
         {
             _hud.Message.ShowRefusal(refusal);
+        }
+
+        // the card just put in the box is the last model there; whoever listens decides what to do with it (the hand view, for a part it can pick up)
+        if (CardDrop.OpensLook(origin, result))
+        {
+            PulledOut?.Invoke(_box.Cards[^1]);
         }
     }
 }
