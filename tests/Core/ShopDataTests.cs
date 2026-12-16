@@ -59,6 +59,16 @@ public class ShopDataTests
     }
 
     [Fact]
+    public void The_shipped_data_has_replies_for_both_kinds_of_problem_and_the_alternative_has_its_own()
+    {
+        var shipped = Shipped().NotDoneReplies;
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value.NotDoneReplies;
+        Assert.All(Enum.GetValues<HandBackProblem>(), problem => Assert.NotEmpty(shipped[problem]));
+        Assert.All(Enum.GetValues<HandBackProblem>(), problem => Assert.NotEmpty(alt[problem]));
+        Assert.All(shipped.Values.SelectMany(replies => replies), reply => Assert.False(string.IsNullOrWhiteSpace(reply)));
+    }
+
+    [Fact]
     public void Every_check_has_its_own_id_and_the_data_finds_it_by_that_id()
     {
         var checks = Enum.GetValues<CriterionCheck>();
@@ -216,6 +226,11 @@ public class ShopDataTests
     [InlineData("criterion_words_missing", "missing 'criteria[1].words'")]
     [InlineData("criterion_check_missing", "missing 'criteria[1].check'")]
     [InlineData("criterion_unknown_field", "unknown key 'criteria[1].points'")]
+    [InlineData("replies_missing", "missing 'notDoneReplies'")]
+    [InlineData("replies_group_missing", "missing 'notDoneReplies.leftUndone'")]
+    [InlineData("replies_group_empty", "'notDoneReplies.leftUndone' must hold at least one text")]
+    [InlineData("replies_blank", "'notDoneReplies.leftUndone[1]' must be a non-empty text")]
+    [InlineData("replies_unknown_group", "unknown key 'notDoneReplies.angry'")]
     [InlineData("not_json", "not valid JSON")]
     [InlineData("not_an_object", "must be one JSON object")]
     public void Each_invalid_fixture_is_refused_with_an_error_that_names_its_key(string fixture, string expected)
