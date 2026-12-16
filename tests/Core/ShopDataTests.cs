@@ -32,15 +32,35 @@ public class ShopDataTests
         const int Pay = 120;
         const int CardPrice = 45;
         const int Year = 1989;
+        const double ShippedStartUpSeconds = 1;
         var data = Shipped();
         Assert.Equal(StartMoney, data.StartMoney);
         Assert.Equal(Pay, data.Pay);
         Assert.Equal(CardPrice, data.Card.Price);
-        Assert.Equal(new MachineInfo("386 AT", Year), data.Machine);
+        Assert.Equal(new MachineInfo("386 AT", Year, ShippedStartUpSeconds, "at-desktop", "psu-fan"), data.Machine);
         Assert.Equal("won't show a picture", data.Complaint);
         Assert.Equal("-..", data.Beeps.PatternFor(BeepKind.VideoFault));
         Assert.Equal(".", data.Beeps.PatternFor(BeepKind.GoodBoot));
         Assert.Equal(@"C:\>", data.Post.Prompt);
+    }
+
+    [Fact]
+    public void The_shipped_machine_takes_one_second_to_start_up()
+    {
+        const double OneSecond = 1;
+        Assert.Equal(OneSecond, Shipped().Machine.StartUpSeconds);
+    }
+
+    [Fact]
+    public void Every_shipped_fan_and_case_model_has_its_value_and_the_machine_uses_models_that_exist()
+    {
+        var data = Shipped();
+        Assert.NotEmpty(data.FanModels);
+        Assert.NotEmpty(data.CaseModels);
+        Assert.All(data.FanModels.Values, fan => Assert.True(fan.VolumeDecibels >= 0));
+        Assert.All(data.CaseModels.Values, model => Assert.True(model.NoiseReductionDecibels >= 0));
+        Assert.Same(data.FanModels[data.Machine.FanId], data.FanModel);
+        Assert.Same(data.CaseModels[data.Machine.CaseId], data.CaseModel);
     }
 
     [Fact]
@@ -63,7 +83,35 @@ public class ShopDataTests
         Assert.NotEqual(shipped.Beeps.GoodPattern, alt.Beeps.GoodPattern);
         Assert.NotEqual(shipped.Post.Prompt, alt.Post.Prompt);
         Assert.NotEqual(shipped.Post.Lines, alt.Post.Lines);
+        Assert.NotEqual(shipped.Machine.StartUpSeconds, alt.Machine.StartUpSeconds);
+        Assert.NotEqual(shipped.FanModel, alt.FanModel);
+        Assert.NotEqual(shipped.CaseModel, alt.CaseModel);
         Assert.Equal("♪ weird music ♪", alt.CueFor(SoundIds.Click).Caption);
+    }
+
+    [Fact]
+    public void A_shop_opened_from_data_with_another_delay_has_a_machine_that_checks_after_that_delay()
+    {
+        const double DelayInFile = 2.5; // valid_alt.json's machine.startUpSeconds
+        const double JustUnder = 2.4;
+        var machine = Shop.Open(ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value).Machine;
+        var checks = 0;
+        machine.Checked += _ => checks++;
+        machine.PowerOn();
+        machine.Advance(JustUnder);
+        Assert.Equal(0, checks);
+        machine.Advance(DelayInFile - JustUnder);
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void The_screen_shows_the_same_text_for_the_same_time()
+    {
+        var post = Shipped().Post;
+        var screen = new PostScreen(post);
+        var text = screen.TextAt(post.LineSeconds);
+        Assert.NotEqual(screen.TextAt(0), text);
+        Assert.Equal(text, screen.TextAt(post.LineSeconds));
     }
 
     [Fact]
@@ -116,6 +164,14 @@ public class ShopDataTests
     [InlineData("lines_item_not_text", "'post.lines[1]' must be a non-empty text")]
     [InlineData("machine_not_object", "'machine' must be an object")]
     [InlineData("sound_caption_blank", "'sounds.click.caption' must not be empty")]
+    [InlineData("start_up_missing", "missing 'machine.startUpSeconds'")]
+    [InlineData("start_up_negative", "'machine.startUpSeconds' must be a number, 0 or more")]
+    [InlineData("fan_volume_missing", "missing 'fanModels.quiet-fan.volumeDb'")]
+    [InlineData("fan_volume_negative", "'fanModels.quiet-fan.volumeDb' must be a number, 0 or more")]
+    [InlineData("noise_reduction_missing", "missing 'caseModels.slim-tower.noiseReductionDb'")]
+    [InlineData("noise_reduction_negative", "'caseModels.slim-tower.noiseReductionDb' must be a number, 0 or more")]
+    [InlineData("unknown_fan_model", "'machine.fan' names 'jet-fan', which 'fanModels' does not have")]
+    [InlineData("unknown_case_model", "'machine.case' names 'tower', which 'caseModels' does not have")]
     [InlineData("not_json", "not valid JSON")]
     [InlineData("not_an_object", "must be one JSON object")]
     public void Each_invalid_fixture_is_refused_with_an_error_that_names_its_key(string fixture, string expected)

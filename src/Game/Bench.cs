@@ -135,10 +135,24 @@ public partial class Bench : Node3D
         var screwdriver = GetNode<Screwdriver>("Screwdriver");
         screwdriver.Setup(picker, hud);
         SetUpCover(cover, benchModel, picker, hud);
+        SetUpFanLevel();
         Power.Setup(picker, hud, Shop.Machine, Sound, MonitorDisplay);
         SetUpCards(picker, hud, screwdriver);
         // The release smoke test (tools/release/smoke.sh) starts the exported game and passes only when it sees this line.
         GD.Print(ReadyLine);
+    }
+
+    // The fan is as loud as its model and its case make it, with the cover on or off; it changes as soon as the cover starts to slide.
+    private void SetUpFanLevel()
+    {
+        if (CoverControl.State is null)
+        {
+            return; // the cover could not be set up, which is already reported
+        }
+
+        void Apply() => Sound.SetFanLevel(FanLevel.Decibels(Shop.Data, CoverControl.State.IsClosed));
+        CoverControl.State.Changed += Apply;
+        Apply();
     }
 
     // The cards and the bracket screw. The bracket screw is in step with the slot: undoing it unscrews the slot's card, doing it up screws it.

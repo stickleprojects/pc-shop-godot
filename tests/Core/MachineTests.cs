@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Xunit;
 
@@ -11,9 +12,28 @@ public class MachineTests
     private const int PowerCycles = 10;
     private const int PowerOnAndOff = 2; // the changes announced by one switch-on and one switch-off
 
-    private static Machine WithDeadCard() => new(Card.DeadVga);
+    private const double StartUp = 1; // the shipped machine's start-up delay, in seconds
+    private const double JustUnder = 0.999; // short of the delay
+    private const double Rest = StartUp - JustUnder; // what is left of it after JustUnder
+    private const double EarlyPart = 0.4; // the first part of the delay in the pause test
+    private const double LaterPart = StartUp - EarlyPart; // what is left after EarlyPart
+    private const double CustomStartUp = 2.5; // another machine's delay, as the data may give
+    private const int SmallSteps = 1000; // many steps that add up to the delay
+    private const int ManyDelays = 5; // how long the machine is left on, in delays, to show no check ever comes
 
-    private static Machine WithWorkingCard() => new(Card.WorkingVga);
+    private static Machine WithDeadCard() => new(Card.DeadVga, startUpSeconds: StartUp);
+
+    private static Machine WithWorkingCard() => new(Card.WorkingVga, startUpSeconds: StartUp);
+
+    // Switches on and lets the whole start-up delay pass: the checks have run, and their result is returned.
+    private static PostResult SwitchOnAndCheck(Machine machine)
+    {
+        PostResult? result = null;
+        machine.Checked += r => result = r;
+        machine.PowerOn();
+        machine.Advance(machine.StartUpSeconds);
+        return result ?? throw new InvalidOperationException("the checks did not run");
+    }
 
     private static Machine Emptied()
     {
@@ -31,16 +51,18 @@ public class MachineTests
     }
 
     [Fact]
-    public void The_picture_is_set_by_POST_at_power_on_and_cleared_at_power_off()
+    public void The_picture_is_set_by_POST_at_the_checks_and_cleared_at_power_off()
     {
         var machine = WithWorkingCard();
         Assert.False(machine.HasPicture);
         machine.PowerOn();
+        Assert.False(machine.HasPicture);
+        machine.Advance(StartUp);
         Assert.True(machine.HasPicture);
         machine.PowerOff();
         Assert.False(machine.HasPicture);
         var dead = WithDeadCard();
-        dead.PowerOn();
+        SwitchOnAndCheck(dead);
         Assert.False(dead.HasPicture);
     }
 
@@ -83,10 +105,10 @@ public class MachineTests
     [InlineData(false)]
     public void The_result_is_the_same_over_repeated_power_cycles(bool working)
     {
-        var machine = new Machine(working ? Card.WorkingVga : Card.DeadVga);
+        var machine = new Machine(working ? Card.WorkingVga : Card.DeadVga, startUpSeconds: StartUp);
         for (var cycle = 0; cycle < PowerCycles; cycle++)
         {
-            Assert.Equal(working, machine.PowerOn().Boots);
+            Assert.Equal(working, SwitchOnAndCheck(machine).Boots);
             Assert.True(machine.IsPoweredOn);
             machine.PowerOff();
             Assert.False(machine.IsPoweredOn);
@@ -104,7 +126,7 @@ public class MachineTests
             var card = working ? Card.WorkingVga : Card.DeadVga;
             Assert.Null(machine.TryFit(card, CoverOff));
             Assert.Null(machine.TryScrew(CoverOff));
-            Assert.Equal(working, machine.PowerOn().Boots);
+            Assert.Equal(working, SwitchOnAndCheck(machine).Boots);
             machine.PowerOff();
         }
     }
@@ -116,7 +138,7 @@ public class MachineTests
         var changes = 0;
         machine.Changed += () => changes++;
         machine.PowerOn();
-        Assert.True(machine.PowerOn().Boots);
+        machine.PowerOn();
         machine.PowerOff();
         machine.PowerOff();
         Assert.Equal(PowerOnAndOff, changes);
@@ -127,14 +149,14 @@ public class MachineTests
     {
         var machine = WithWorkingCard();
         Assert.False(machine.BootedSinceChange);
-        machine.PowerOn();
+        SwitchOnAndCheck(machine);
         Assert.True(machine.BootedSinceChange);
         machine.PowerOff();
         Assert.True(machine.BootedSinceChange);
         machine.TryUnscrew(CoverOff);
         Assert.False(machine.BootedSinceChange);
         machine.TryScrew(CoverOff);
-        machine.PowerOn();
+        SwitchOnAndCheck(machine);
         Assert.True(machine.BootedSinceChange);
     }
 
@@ -142,7 +164,7 @@ public class MachineTests
     public void A_failed_POST_does_not_count_as_a_boot()
     {
         var machine = WithDeadCard();
-        machine.PowerOn();
+        SwitchOnAndCheck(machine);
         Assert.False(machine.BootedSinceChange);
     }
 
@@ -215,13 +237,13 @@ public class MachineTests
     }
 
     [Fact]
-    public void Toggling_the_power_switches_on_with_POST_s_result_and_then_off()
+    public void Toggling_the_power_switches_on_without_any_result_yet_and_then_off()
     {
         var machine = WithWorkingCard();
-        var on = machine.TogglePower();
-        Assert.Equal(machine.Post(), on);
+        machine.TogglePower();
         Assert.True(machine.IsPoweredOn);
-        Assert.Null(machine.TogglePower());
+        Assert.False(machine.HasPicture);
+        machine.TogglePower();
         Assert.False(machine.IsPoweredOn);
     }
 
@@ -231,9 +253,9 @@ public class MachineTests
     public void Pressing_the_switch_with_any_tool_flips_the_power(Tool tool)
     {
         var machine = WithWorkingCard();
-        Assert.Equal(machine.Post(), machine.PressSwitch(tool));
+        machine.PressSwitch(tool);
         Assert.True(machine.IsPoweredOn);
-        Assert.Null(machine.PressSwitch(tool));
+        machine.PressSwitch(tool);
         Assert.False(machine.IsPoweredOn);
     }
 
@@ -251,10 +273,184 @@ public class MachineTests
     }
 
     [Fact]
-    public void Toggling_a_dead_card_on_gives_the_video_code_and_does_not_boot()
+    public void A_dead_card_gives_the_video_code_at_the_checks_and_does_not_boot()
     {
         var machine = WithDeadCard();
-        Assert.Equal(new PostResult(false, BeepKind.VideoFault), machine.TogglePower());
+        Assert.Equal(new PostResult(false, BeepKind.VideoFault), SwitchOnAndCheck(machine));
+        Assert.False(machine.BootedSinceChange);
+    }
+
+    [Fact]
+    public void Switched_on_the_power_signs_are_on_and_nothing_is_checked_until_the_delay_has_passed()
+    {
+        var machine = WithWorkingCard();
+        var checks = new List<PostResult>();
+        machine.Checked += checks.Add;
+        machine.PowerOn();
+        var signs = PowerSigns.Of(machine);
+        Assert.True(signs.CaseLedLit);
+        Assert.True(signs.FanWhirrs);
+        Assert.True(machine.IsStartingUp);
+        Assert.Empty(checks);
+        machine.Advance(JustUnder);
+        Assert.Empty(checks);
+        Assert.True(machine.IsStartingUp);
+        Assert.False(machine.HasPicture);
+        machine.Advance(Rest);
+        Assert.Single(checks);
+        Assert.Equal(machine.Post(), checks[0]);
+        Assert.False(machine.IsStartingUp);
+        Assert.True(machine.HasPicture);
+        machine.Advance(StartUp);
+        Assert.Single(checks);
+    }
+
+    [Fact]
+    public void A_machine_with_another_delay_runs_its_checks_after_that_delay()
+    {
+        var machine = new Machine(Card.WorkingVga, startUpSeconds: CustomStartUp);
+        var checks = 0;
+        machine.Checked += _ => checks++;
+        machine.PowerOn();
+        machine.Advance(StartUp);
+        machine.Advance(StartUp);
+        Assert.Equal(0, checks);
+        machine.Advance(CustomStartUp - (StartUp + StartUp));
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void A_machine_with_no_delay_checks_on_the_first_time_passed_in()
+    {
+        var machine = new Machine(Card.WorkingVga);
+        machine.PowerOn();
+        Assert.False(machine.HasPicture);
+        machine.Advance(0);
+        Assert.True(machine.HasPicture);
+    }
+
+    [Fact]
+    public void Many_small_steps_that_add_up_to_the_delay_still_reach_it()
+    {
+        var machine = WithWorkingCard();
+        machine.PowerOn();
+        for (var step = 0; step < SmallSteps; step++)
+        {
+            machine.Advance(StartUp / SmallSteps);
+        }
+
+        Assert.True(machine.HasPicture);
+    }
+
+    [Fact]
+    public void Time_passed_with_the_power_off_counts_for_nothing()
+    {
+        var machine = WithWorkingCard();
+        machine.Advance(StartUp * ManyDelays);
+        machine.PowerOn();
+        Assert.False(machine.HasPicture);
+        machine.Advance(JustUnder);
+        Assert.False(machine.HasPicture);
+    }
+
+    [Fact]
+    public void With_no_time_passed_in_nothing_moves()
+    {
+        var machine = WithWorkingCard();
+        var checks = 0;
+        machine.Checked += _ => checks++;
+        machine.PowerOn();
+        machine.Advance(EarlyPart);
+        machine.Advance(0);
+        Assert.Equal(0, checks);
+        Assert.True(machine.IsStartingUp);
+        machine.Advance(LaterPart);
+        Assert.Equal(1, checks);
+    }
+
+    [Theory]
+    [InlineData(-1.0)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Bad_time_is_a_programming_error_and_changes_nothing(double seconds)
+    {
+        var machine = WithWorkingCard();
+        machine.PowerOn();
+        Assert.Throws<ArgumentOutOfRangeException>(() => machine.Advance(seconds));
+        Assert.True(machine.IsStartingUp);
+    }
+
+    [Theory]
+    [InlineData(-1.0)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void A_bad_start_up_delay_is_a_programming_error(double seconds)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Machine(Card.WorkingVga, startUpSeconds: seconds));
+    }
+
+    [Fact]
+    public void Switching_off_during_the_delay_stops_the_signs_at_once_and_no_check_ever_comes()
+    {
+        var machine = WithWorkingCard();
+        var checks = 0;
+        machine.Checked += _ => checks++;
+        machine.PowerOn();
+        machine.Advance(EarlyPart);
+        machine.PowerOff();
+        var signs = PowerSigns.Of(machine);
+        Assert.False(signs.CaseLedLit);
+        Assert.False(signs.FanWhirrs);
+        Assert.False(machine.IsStartingUp);
+        machine.Advance(StartUp * ManyDelays);
+        Assert.Equal(0, checks);
+        Assert.False(machine.HasPicture);
+    }
+
+    [Fact]
+    public void Switching_on_again_after_a_cancel_needs_a_full_new_delay()
+    {
+        var machine = WithWorkingCard();
+        var checks = 0;
+        machine.Checked += _ => checks++;
+        machine.PowerOn();
+        machine.Advance(JustUnder);
+        machine.PowerOff();
+        machine.PowerOn();
+        machine.Advance(JustUnder);
+        Assert.Equal(0, checks);
+        machine.Advance(Rest);
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void An_earlier_boot_still_counts_during_a_later_delay_and_a_new_delay_does_not_boot_a_machine_that_never_did()
+    {
+        var booted = WithWorkingCard();
+        SwitchOnAndCheck(booted);
+        booted.PowerOff();
+        booted.PowerOn();
+        Assert.True(booted.BootedSinceChange);
+        var fresh = WithWorkingCard();
+        fresh.PowerOn();
+        Assert.False(fresh.BootedSinceChange);
+        fresh.Advance(JustUnder);
+        Assert.False(fresh.BootedSinceChange);
+    }
+
+    [Fact]
+    public void Undoing_the_bracket_screw_during_the_delay_gives_the_video_fault()
+    {
+        var machine = WithWorkingCard();
+        PostResult? result = null;
+        machine.Checked += r => result = r;
+        machine.PowerOn();
+        machine.Advance(EarlyPart);
+        machine.TryUnscrew(CoverOff);
+        machine.Advance(LaterPart);
+        Assert.Equal(new PostResult(false, BeepKind.VideoFault), result);
+        Assert.False(machine.HasPicture);
         Assert.False(machine.BootedSinceChange);
     }
 

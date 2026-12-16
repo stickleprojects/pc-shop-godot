@@ -60,6 +60,7 @@ public class DataFixtureTest
         await SwapCard(runner);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         await Click(runner, hud.Ticket.HandBack);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price + data.Pay));
@@ -74,6 +75,7 @@ public class DataFixtureTest
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.VideoFault);
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);
         AssertThat(bench.Sound.Log.Entries[0].Cue).IsEqual(cue);
         AssertThat(bench.Sound.LastLine).IsEqual(SoundLog.Line(cue));
@@ -92,6 +94,7 @@ public class DataFixtureTest
         AssertThat(cue.Caption).IsEqual("♪ weird music ♪");
         FitWorkingCard(bench.Shop.Machine);
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);
         AssertThat(bench.Sound.Log.Entries[0].Cue.Caption).IsEqual("♪ weird music ♪");
         AssertThat(bench.Sound.LastLine).IsEqual(SoundLog.Line(cue));

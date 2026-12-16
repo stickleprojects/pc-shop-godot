@@ -10,10 +10,14 @@ public class JobTests
     private const int Pay = 120;
     private const bool CoverOff = true;
 
+    private const double StartUp = 1; // the machine's start-up delay, in seconds
+    private const double JustUnder = 0.999; // short of the delay
+
     private static Machine BootedWithWorkingCard()
     {
-        var machine = new Machine(Card.WorkingVga);
+        var machine = new Machine(Card.WorkingVga, startUpSeconds: StartUp);
         machine.PowerOn();
+        machine.Advance(StartUp);
         return machine;
     }
 
@@ -70,8 +74,9 @@ public class JobTests
     {
         var wallet = new Wallet(Start);
         var job = Accepted();
-        var machine = new Machine(Card.DeadVga);
+        var machine = new Machine(Card.DeadVga, startUpSeconds: StartUp);
         machine.PowerOn();
+        machine.Advance(StartUp);
         Assert.Equal(Refusal.DoesNotBoot, job.TryHandBack(machine, wallet));
         Assert.Equal(Start, wallet.Money);
         Assert.Equal(JobState.Accepted, job.State);
@@ -87,6 +92,38 @@ public class JobTests
         machine.TryScrew(CoverOff);
         var wallet = new Wallet(Start);
         Assert.Equal(Refusal.DoesNotBoot, Accepted().TryHandBack(machine, wallet));
+    }
+
+    [Fact]
+    public void A_newly_fitted_working_card_is_refused_during_its_first_delay_and_accepted_once_the_checks_have_booted_it()
+    {
+        var machine = new Machine(Card.DeadVga, startUpSeconds: StartUp);
+        machine.TryUnscrew(CoverOff);
+        machine.TryPull(CoverOff, out _);
+        machine.TryFit(Card.WorkingVga, CoverOff);
+        machine.TryScrew(CoverOff);
+        var wallet = new Wallet(Start);
+        var job = Accepted();
+        machine.PowerOn();
+        machine.Advance(JustUnder);
+        Assert.Equal(Refusal.DoesNotBoot, job.TryHandBack(machine, wallet));
+        Assert.Equal(Start, wallet.Money);
+        Assert.Equal(JobState.Accepted, job.State);
+        machine.Advance(StartUp - JustUnder);
+        Assert.Null(job.TryHandBack(machine, wallet));
+        Assert.Equal(Start + Pay, wallet.Money);
+    }
+
+    [Fact]
+    public void A_machine_that_booted_earlier_can_be_handed_back_during_a_later_delay()
+    {
+        var machine = BootedWithWorkingCard();
+        machine.PowerOff();
+        machine.PowerOn();
+        machine.Advance(JustUnder);
+        var wallet = new Wallet(Start);
+        Assert.Null(Accepted().TryHandBack(machine, wallet));
+        Assert.Equal(Start + Pay, wallet.Money);
     }
 
     [Fact]

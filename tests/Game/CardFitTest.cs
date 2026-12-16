@@ -71,12 +71,14 @@ public class CardFitTest
         await EmptyTheSlot(runner);
         await FitBoughtCard(runner);
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsTrue();
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsFalse();
         AssertThat(bench.MonitorDisplay.Text).IsEqual(string.Empty);
         await ClickPowerSwitch(runner);
         await DoUpBracketScrew(runner);
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
     }
 }

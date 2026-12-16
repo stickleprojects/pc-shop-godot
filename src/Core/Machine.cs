@@ -24,21 +24,40 @@ public enum MachinePart
 
 /// <summary>
 /// The machine on the bench (R3): power, the ISA slot with its card, and what POST makes of it. The result depends
-/// only on the slot as it is now, never on the order of play. Every action that touches the card goes through a guard
-/// here that returns a <see cref="Refusal"/> and changes nothing when it refuses (R11).
+/// only on the slot as it is now, never on the order of play. Switching on starts the machine up: the power LED and the fan come on at once,
+/// and after the start-up delay the power-on checks run once (<see cref="Advance"/>, <see cref="Checked"/>). Every action that touches the card
+/// goes through a guard here that returns a <see cref="Refusal"/> and changes nothing when it refuses (R11).
 /// </summary>
 public sealed class Machine
 {
-    /// <summary>A machine whose slot holds <paramref name="fitted"/>, screwed in, with the power off; <paramref name="fanWorks"/> says whether its fan turns.</summary>
-    public Machine(Card fitted, bool fanWorks = true)
+    // Seconds are added up as doubles, so many small steps can land a rounding error short of the delay; this much short still counts as reached.
+    private const double RoundingToleranceSeconds = 1e-9;
+
+    private double _startedUpSeconds;
+    private bool _checksDone;
+
+    /// <summary>
+    /// A machine whose slot holds <paramref name="fitted"/>, screwed in, with the power off; <paramref name="fanWorks"/> says whether its fan turns,
+    /// and <paramref name="startUpSeconds"/> (0 or more, finite) is the time from switch-on to the power-on checks.
+    /// </summary>
+    public Machine(Card fitted, bool fanWorks = true, double startUpSeconds = 0)
     {
+        if (!double.IsFinite(startUpSeconds) || startUpSeconds < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(startUpSeconds), "the start-up delay must be a number of seconds, 0 or more");
+        }
+
         FanWorks = fanWorks;
+        StartUpSeconds = startUpSeconds;
         Slot = IsaSlot.WithFitted(fitted);
         Slot.Changed += OnSlotChanged;
     }
 
-    /// <summary>Raised after the power or the slot changes.</summary>
+    /// <summary>Raised after the power or the slot changes, and when the power-on checks give their result.</summary>
     public event Action? Changed;
+
+    /// <summary>Raised once per switch-on, when the start-up delay is over and the power-on checks have run, with their result.</summary>
+    public event Action<PostResult>? Checked;
 
     /// <summary>The parts of the machine, exactly the ones this change names.</summary>
     public static IReadOnlyList<MachinePart> Parts { get; } = Enum.GetValues<MachinePart>();
@@ -49,13 +68,22 @@ public sealed class Machine
     /// <summary>True while the power is on.</summary>
     public bool IsPoweredOn { get; private set; }
 
+    /// <summary>True from switch-on until the power-on checks have run: the power is on, but there is no result yet.</summary>
+    public bool IsStartingUp => IsPoweredOn && !_checksDone;
+
+    /// <summary>How long the machine takes from switch-on to its power-on checks, in seconds.</summary>
+    public double StartUpSeconds { get; }
+
     /// <summary>True when the machine's fan turns. Always true in the shop's machine for now; nothing breaks it yet.</summary>
     public bool FanWorks { get; }
 
-    /// <summary>True while the monitor has a picture: set to POST's result at power-on, and cleared at power-off. Changes to the card while it runs leave it as it was.</summary>
+    /// <summary>True while the monitor has a picture: set to POST's result when the power-on checks run, and cleared at power-off. Changes to the card while it runs leave it as it was.</summary>
     public bool HasPicture { get; private set; }
 
-    /// <summary>True once the machine has powered on and booted with the slot as it is now; any change to the card or its screw clears it (R10).</summary>
+    /// <summary>
+    /// True once the machine has booted with the slot as it is now; any change to the card or its screw clears it (R10). Only the power-on checks
+    /// set it, never the switch-on itself, so an earlier boot still counts during a later start-up delay.
+    /// </summary>
     public bool BootedSinceChange { get; private set; }
 
     /// <summary>What POST makes of the machine as it is now: it boots only with a working VGA card fitted (screwed in); otherwise the video fault.</summary>
@@ -64,41 +92,77 @@ public sealed class Machine
             ? new PostResult(true, BeepKind.GoodBoot)
             : new PostResult(false, BeepKind.VideoFault);
 
-    /// <summary>Switches on (cover on or off, R4) and returns POST's result; a boot sets <see cref="BootedSinceChange"/>. Already on: the result again, nothing else changes.</summary>
-    public PostResult PowerOn()
+    /// <summary>Switches on (cover on or off, R4): the machine starts up, and its checks run when <see cref="Advance"/> has counted the start-up delay. Already on: nothing changes.</summary>
+    public void PowerOn()
     {
-        var result = Post();
         if (IsPoweredOn)
         {
-            return result;
+            return;
         }
 
         IsPoweredOn = true;
-        HasPicture = result.Boots;
-        BootedSinceChange = result.Boots;
+        _startedUpSeconds = 0;
+        _checksDone = false;
         Changed?.Invoke();
-        return result;
     }
 
-    /// <summary>What a click on the power switch does: switches on and returns POST's result, or switches off and returns null.</summary>
-    public PostResult? TogglePower()
+    /// <summary>What a click on the power switch does: switches on when it is off, off when it is on.</summary>
+    public void TogglePower()
     {
         if (IsPoweredOn)
         {
             PowerOff();
-            return null;
         }
-
-        return PowerOn();
+        else
+        {
+            PowerOn();
+        }
     }
 
     /// <summary>
     /// What a press on the power switch with <paramref name="tool"/> in hand does: the same as <see cref="TogglePower"/> when the tool works on the switch
-    /// (every tool does), else nothing, and null.
+    /// (every tool does), else nothing.
     /// </summary>
-    public PostResult? PressSwitch(Tool tool) => ToolUse.Acts(tool, ThingKind.PowerSwitch) ? TogglePower() : null;
+    public void PressSwitch(Tool tool)
+    {
+        if (ToolUse.Acts(tool, ThingKind.PowerSwitch))
+        {
+            TogglePower();
+        }
+    }
 
-    /// <summary>Switches off. Whether it booted since the last change is kept.</summary>
+    /// <summary>
+    /// Lets <paramref name="seconds"/> of play time pass. While the machine is starting up they count towards the start-up delay, and when it is
+    /// reached the power-on checks run once: the monitor gets its picture or not, <see cref="BootedSinceChange"/> is set by a boot, and
+    /// <see cref="Checked"/> is raised with the result. Otherwise nothing happens. The card is judged at that moment. A negative or non-finite time is a programming error.
+    /// </summary>
+    public void Advance(double seconds)
+    {
+        if (!double.IsFinite(seconds) || seconds < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(seconds), "the time to pass must be a number of seconds, 0 or more");
+        }
+
+        if (!IsStartingUp)
+        {
+            return;
+        }
+
+        _startedUpSeconds += seconds;
+        if (_startedUpSeconds + RoundingToleranceSeconds < StartUpSeconds)
+        {
+            return;
+        }
+
+        var result = Post();
+        _checksDone = true;
+        HasPicture = result.Boots;
+        BootedSinceChange = result.Boots;
+        Changed?.Invoke();
+        Checked?.Invoke(result);
+    }
+
+    /// <summary>Switches off, dropping a start-up delay that was under way. Whether it booted since the last change is kept.</summary>
     public void PowerOff()
     {
         if (!IsPoweredOn)
@@ -108,6 +172,8 @@ public sealed class Machine
 
         IsPoweredOn = false;
         HasPicture = false;
+        _startedUpSeconds = 0;
+        _checksDone = false;
         Changed?.Invoke();
     }
 

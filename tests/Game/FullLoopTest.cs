@@ -48,6 +48,8 @@ public class FullLoopTest
         // the switch by the hand: the dead card gives a blank screen and the video beep
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsTrue();
+        // the real start-up delay: the checks, and so the beep, come only after it
+        await WaitForChecks(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsFalse();
         AssertThat(bench.Sound.Log.Entries[^1].Cue).IsEqual(shipped.CueFor(BeepKind.VideoFault));
         AssertSigns(runner, ledLit: true, fanWhirrs: true, PowerLights.Amber, "with the dead card, powered on");
@@ -77,6 +79,7 @@ public class FullLoopTest
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(shipped.StartMoney - shipped.Card.Price));
 
         await ClickPowerSwitch(runner);
+        await WaitForChecks(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
         AssertThat(bench.Sound.Log.Entries[^1].Cue).IsEqual(shipped.CueFor(BeepKind.GoodBoot));
         AssertSigns(runner, ledLit: true, fanWhirrs: true, PowerLights.Green, "after the good boot");

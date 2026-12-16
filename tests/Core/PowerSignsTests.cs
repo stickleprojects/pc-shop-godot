@@ -30,14 +30,21 @@ public class PowerSignsTests
     {
         var machine = noCard ? WithNoCard() : new Machine(Card.DeadVga);
         machine.PowerOn();
+        machine.Advance(machine.StartUpSeconds);
         Assert.Equal(new PowerSigns(true, true, MonitorLight.Amber), PowerSigns.Of(machine));
     }
 
     [Fact]
-    public void On_with_a_working_card_the_light_is_green()
+    public void On_with_a_working_card_the_light_is_amber_during_the_start_up_delay_and_green_with_the_picture()
     {
-        var machine = new Machine(Card.WorkingVga);
+        const double StartUp = 1;
+        const double JustUnder = 0.999;
+        var machine = new Machine(Card.WorkingVga, startUpSeconds: StartUp);
         machine.PowerOn();
+        Assert.Equal(new PowerSigns(true, true, MonitorLight.Amber), PowerSigns.Of(machine));
+        machine.Advance(JustUnder);
+        Assert.Equal(MonitorLight.Amber, PowerSigns.Of(machine).MonitorLight);
+        machine.Advance(StartUp - JustUnder);
         Assert.Equal(new PowerSigns(true, true, MonitorLight.Green), PowerSigns.Of(machine));
     }
 
@@ -47,6 +54,7 @@ public class PowerSignsTests
         var machine = WithNoCard();
         machine.TryFit(Card.WorkingVga, CoverOff);
         machine.PowerOn();
+        machine.Advance(machine.StartUpSeconds);
         Assert.Equal(MonitorLight.Amber, PowerSigns.Of(machine).MonitorLight);
     }
 
@@ -55,6 +63,7 @@ public class PowerSignsTests
     {
         var machine = new Machine(Card.WorkingVga);
         machine.PowerOn();
+        machine.Advance(machine.StartUpSeconds);
         machine.TryUnscrew(CoverOff);
         Assert.Equal(MonitorLight.Green, PowerSigns.Of(machine).MonitorLight);
     }
@@ -64,6 +73,7 @@ public class PowerSignsTests
     {
         var machine = new Machine(Card.WorkingVga);
         machine.PowerOn();
+        machine.Advance(machine.StartUpSeconds);
         machine.PowerOff();
         Assert.Equal(new PowerSigns(false, false, MonitorLight.Amber), PowerSigns.Of(machine));
     }
@@ -75,6 +85,8 @@ public class PowerSignsTests
         PowerSigns? seen = null;
         machine.Changed += () => seen = PowerSigns.Of(machine);
         machine.PowerOn();
+        Assert.Equal(MonitorLight.Amber, seen?.MonitorLight);
+        machine.Advance(machine.StartUpSeconds);
         Assert.Equal(MonitorLight.Green, seen?.MonitorLight);
         machine.PowerOff();
         Assert.Equal(MonitorLight.Amber, seen?.MonitorLight);

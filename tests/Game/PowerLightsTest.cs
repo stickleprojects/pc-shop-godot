@@ -106,11 +106,15 @@ public class PowerLightsTest
         var lamp = LightsOf(runner).MonitorLamp;
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("off").IsEqual(PowerLights.Amber);
         await ClickPowerSwitch(runner);
+        FinishStartUp(runner);
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("on with the dead card").IsEqual(PowerLights.Amber);
         await ClickPowerSwitch(runner);
         await SwapCard(runner);
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("off with the working card").IsEqual(PowerLights.Amber);
         await ClickPowerSwitch(runner);
+        AssertThat(bench.Shop.Machine.HasPicture).OverrideFailureMessage("no picture during the start-up delay").IsFalse();
+        AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("on with the working card, in the start-up delay").IsEqual(PowerLights.Amber);
+        FinishStartUp(runner);
         AssertThat(bench.Shop.Machine.HasPicture).IsTrue();
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("on with the working card").IsEqual(PowerLights.Green);
         await ClickPowerSwitch(runner);
@@ -166,6 +170,7 @@ public class PowerLightsTest
 
         Check("off, dead card");
         bench.Power.Toggle();
+        FinishStartUp(runner);
         Check("on, dead card");
         bench.Power.Toggle();
 
@@ -174,11 +179,13 @@ public class PowerLightsTest
         AssertThat(machine.TryPull(coverOff: true, out _)).IsNull();
         AssertThat(machine.TryFit(Card.WorkingVga, coverOff: true)).IsNull();
         bench.Power.Toggle();
+        FinishStartUp(runner);
         Check("on, seated and not screwed");
         bench.Power.Toggle();
 
         AssertThat(machine.TryScrew(coverOff: true)).IsNull();
         bench.Power.Toggle();
+        FinishStartUp(runner);
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0, TestTimings.Slack, "the POST screen to start");
         Check("on, working card");
         // undone while the machine runs: the picture stays

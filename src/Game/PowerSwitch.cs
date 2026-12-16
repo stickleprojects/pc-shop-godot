@@ -4,8 +4,10 @@ using PcShop.Core;
 namespace PcShop.Game;
 
 /// <summary>
-/// The power switch (R4): a left click on the red rocker, with any tool in hand, toggles the machine's power, cover on or off. Switching on
-/// sounds POST's beep code and, when the machine boots, starts the monitor; switching off blanks it.
+/// The power switch (R4): a left click on the red rocker, with any tool in hand, toggles the machine's power, cover on or off. Switching on starts
+/// the machine up (the LED and the fan come on at once); this node passes the time on to the machine every frame, and when the machine's power-on
+/// checks have run (<see cref="Machine.Checked"/>) it sounds POST's beep code and, when the machine boots, starts the monitor. Switching off blanks the
+/// monitor. It is a pausable node, so the Esc menu stops the time that reaches the machine.
 /// </summary>
 public partial class PowerSwitch : Node
 {
@@ -26,7 +28,18 @@ public partial class PowerSwitch : Node
         _machine = machine;
         _sound = sound;
         _monitor = monitor;
+        machine.Checked += ShowChecks;
     }
+
+    public override void _ExitTree()
+    {
+        if (_machine is not null)
+        {
+            _machine.Checked -= ShowChecks;
+        }
+    }
+
+    public override void _Process(double delta) => _machine?.Advance(delta);
 
     public override void _Input(InputEvent @event)
     {
@@ -44,21 +57,28 @@ public partial class PowerSwitch : Node
         if (_picker.PickAt(button.Position, out _) is { } part && Things.KindOf(part) == ThingKind.PowerSwitch)
         {
             GetViewport().SetInputAsHandled();
-            Show(_machine!.PressSwitch(tool));
+            _machine!.PressSwitch(tool);
+            BlankIfOff();
         }
     }
 
     /// <summary>Switches the power the way a click on the rocker does.</summary>
-    public void Toggle() => Show(_machine!.TogglePower());
-
-    private void Show(PostResult? switched)
+    public void Toggle()
     {
-        if (switched is not { } result)
+        _machine!.TogglePower();
+        BlankIfOff();
+    }
+
+    private void BlankIfOff()
+    {
+        if (!_machine!.IsPoweredOn)
         {
             _monitor!.Blank();
-            return;
         }
+    }
 
+    private void ShowChecks(PostResult result)
+    {
         _sound!.PlayBeep(result.Beep);
         if (result.Boots)
         {

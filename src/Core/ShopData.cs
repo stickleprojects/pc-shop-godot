@@ -4,10 +4,13 @@ using System.Text.Json;
 
 namespace PcShop.Core;
 
-/// <summary>The machine's name and year as the ticket says them.</summary>
+/// <summary>The machine's name and year as the ticket says them, and what it is made of.</summary>
 /// <param name="Name">For example the model name on the case's badge.</param>
 /// <param name="Year">The year the machine is from.</param>
-public sealed record MachineInfo(string Name, int Year);
+/// <param name="StartUpSeconds">How long the machine takes from switch-on to its power-on checks (0 or more).</param>
+/// <param name="CaseId">The key of the machine's case in the data's <c>caseModels</c>.</param>
+/// <param name="FanId">The key of the machine's fan in the data's <c>fanModels</c>.</param>
+public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, string FanId);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -47,7 +50,9 @@ public sealed class ShopData
         StockItem card,
         BeepSettings beeps,
         PostScript post,
-        IReadOnlyDictionary<string, string> captions)
+        IReadOnlyDictionary<string, string> captions,
+        IReadOnlyDictionary<string, CaseModel> caseModels,
+        IReadOnlyDictionary<string, FanModel> fanModels)
     {
         Customer = customer;
         Machine = machine;
@@ -58,6 +63,10 @@ public sealed class ShopData
         Beeps = beeps;
         Post = post;
         _captions = captions;
+        CaseModels = caseModels;
+        FanModels = fanModels;
+        CaseModel = caseModels[machine.CaseId];
+        FanModel = fanModels[machine.FanId];
     }
 
     /// <summary>The customer's name.</summary>
@@ -83,6 +92,18 @@ public sealed class ShopData
 
     /// <summary>The POST screen.</summary>
     public PostScript Post { get; }
+
+    /// <summary>Every case model the data describes, by key.</summary>
+    public IReadOnlyDictionary<string, CaseModel> CaseModels { get; }
+
+    /// <summary>Every fan model the data describes, by key.</summary>
+    public IReadOnlyDictionary<string, FanModel> FanModels { get; }
+
+    /// <summary>The model of the machine's case.</summary>
+    public CaseModel CaseModel { get; }
+
+    /// <summary>The model of the machine's fan.</summary>
+    public FanModel FanModel { get; }
 
     /// <summary>The cue for a sound id, with its caption from the data; throws for an id the data does not know (<see cref="SoundIds"/>).</summary>
     public SoundCue CueFor(string soundId)
@@ -119,7 +140,12 @@ public sealed class ShopData
     {
         var customer = root.Text("customer");
         var machineJson = root.Object("machine");
-        var machine = new MachineInfo(machineJson.Text("name"), machineJson.PositiveWholeNumber("year"));
+        var machine = new MachineInfo(
+            machineJson.Text("name"),
+            machineJson.PositiveWholeNumber("year"),
+            machineJson.NonNegativeNumber("startUpSeconds"),
+            machineJson.Text("case"),
+            machineJson.Text("fan"));
         machineJson.End();
         var complaint = root.Text("complaint");
         var moneyJson = root.Object("money");
@@ -132,8 +158,34 @@ public sealed class ShopData
         var beeps = ReadBeeps(root.Object("beeps"));
         var post = ReadPost(root.Object("post"));
         var captions = ReadCaptions(root.Object("sounds"));
+        var caseModels = ReadModels(root.Object("caseModels"), model => new CaseModel(model.NonNegativeNumber("noiseReductionDb")));
+        var fanModels = ReadModels(root.Object("fanModels"), model => new FanModel(model.NonNegativeNumber("volumeDb")));
         root.End();
-        return new ShopData(customer, machine, complaint, start, pay, card, beeps, post, captions);
+        RequireModel(caseModels, machine.CaseId, "machine.case", "caseModels");
+        RequireModel(fanModels, machine.FanId, "machine.fan", "fanModels");
+        return new ShopData(customer, machine, complaint, start, pay, card, beeps, post, captions, caseModels, fanModels);
+    }
+
+    private static Dictionary<string, T> ReadModels<T>(ShopJson models, Func<ShopJson, T> read)
+    {
+        var result = new Dictionary<string, T>();
+        foreach (var id in models.Keys)
+        {
+            var model = models.Object(id);
+            result[id] = read(model);
+            model.End();
+        }
+
+        models.End();
+        return result;
+    }
+
+    private static void RequireModel<T>(Dictionary<string, T> models, string id, string key, string listKey)
+    {
+        if (!models.ContainsKey(id))
+        {
+            throw new ShopDataException($"'{key}' names '{id}', which '{listKey}' does not have");
+        }
     }
 
     private static BeepSettings ReadBeeps(ShopJson beeps)
