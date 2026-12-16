@@ -27,8 +27,6 @@ public class InsidePartsTest
         ("power_supply", "Power supply"),
         ("power_supply_fan", "Power supply fan"),
         ("hard_disk", "Hard disk"),
-        ("power_socket", "Power socket"),
-        ("power_cable", "Power cable"),
     };
 
     // Chosen, not derived: how far up, in pixels, a part is dragged: well past the lift threshold.
@@ -69,6 +67,43 @@ public class InsidePartsTest
 
     // The fan is on the power supply's right side face, behind a round opening in the cover's right wall (plan amendment, 16 Dec 2026): with the
     // cover on, some turned view of the case lets the picker through the hole to the fan, and hovering it names it. It is still look-only.
+    // The mains cable is a loose prop on the stage: it is named on hover and look-only like the rest (DressingParts lists it), it is not part of the
+    // case, and turning the case leaves it exactly where it was.
+    [TestCase]
+    public async Task The_loose_cable_is_not_the_cases_and_stays_put_when_the_case_turns()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var bench = BenchOf(runner);
+        var cable = bench.PowerCable;
+        AssertThat(bench.CaseBody.IsAncestorOf(cable) || bench.Turntable.IsAncestorOf(cable)).OverrideFailureMessage("the cable is a child of the case").IsFalse();
+        var before = cable.GlobalTransform;
+        await TurnBy(runner, TurnDegrees);
+        AssertThat(cable.GlobalTransform).OverrideFailureMessage("the cable moved when the case turned").IsEqual(before);
+        AssertThat(cable.IsVisibleInTree()).IsTrue();
+    }
+
+    // The hard disk's cage is a 5.25-inch one (Kieron, 16 Dec 2026): as wide as the bay covers on the front, on the same x. The disk's mesh holds
+    // the cage (its plates and the shelf), so its box is the cage's.
+    [TestCase]
+    public async Task The_disks_cage_is_as_wide_as_the_bay_and_on_the_same_x()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var disk = Nodes.Find<MeshInstance3D>(runner, "hard_disk");
+        var bay = Nodes.Find<MeshInstance3D>(runner, "bay_525_upper");
+        var cage = disk.GlobalTransform * disk.GetAabb();
+        var cover = bay.GlobalTransform * bay.GetAabb();
+        AssertThat(cage.Size.X).OverrideFailureMessage($"the cage is {cage.Size.X} m wide, the bay {cover.Size.X} m").IsEqualApprox(cover.Size.X, WidthTolerance);
+        AssertThat(cage.GetCenter().X).OverrideFailureMessage("the cage is not on the bay's x").IsEqualApprox(cover.GetCenter().X, WidthTolerance);
+    }
+
+    // Chosen, not derived: how far, in metres, the cage may differ from the bay (the models are built to the millimetre).
+    private const float WidthTolerance = 0.002f;
+
+    // Chosen, not derived: a turn, in degrees, that moves the case clearly.
+    private const float TurnDegrees = 90;
+
     [TestCase]
     public async Task With_the_cover_on_the_fan_is_seen_and_named_through_the_hole_in_the_cover()
     {

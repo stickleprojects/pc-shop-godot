@@ -28,14 +28,18 @@ public class InsidePartsFramesTest
     // Chosen, not derived: the fewest pixels of the frame a part may cover (its fan is the smallest), so it reads as a shape.
     private const int MinArea = 120;
 
-    // Chosen, not derived: the fewest pixels of the start view the mains lead's three parts may each cover, set from the frame (0017, Kieron, 16 Dec:
-    // a lead he could not see): the socket and the cable are bigger than a stub, the plug is the cable's end on the power supply.
-    private const int MinSocketArea = 160;
+    // Chosen, not derived: the fewest pixels of the start view the loose mains cable (with its two plugs) may cover, set from the frame
+    // (0017, Kieron, 16 Dec 2026): longer than a stub, so both plugs and the run between them can be seen.
     private const int MinCableArea = 400;
-    private const int MinPlugArea = 150;
 
-    // Chosen, not derived: the share of the cable's width, from its right-hand end, that counts as the plug on the power supply.
-    private const double PlugShare = 0.4;
+    // Chosen, not derived: the fewest pixels of the view from behind the power supply's C14 inlet (seen through the hole in the back panel) may cover.
+    private const int MinInletArea = 100;
+
+    // An axis-aligned box has this many corners.
+    private const int BoxCorners = 8;
+
+    // Chosen, not derived: a turn from the start view, in degrees, that puts the case's back to the eye.
+    private const float BehindDegrees = 180;
 
     // Chosen, not derived: the fewest total channel steps (of 765) the part's mean colour must differ from the ring of pixels round it.
     private const int MinColourDifference = 30;
@@ -143,8 +147,9 @@ public class InsidePartsFramesTest
         using var runner = SceneRunners.Load(MainScene);
         await Prepare(runner);
         await CheckParts(runner, "start", "power_supply", "hard_disk");
-        await CheckMainsLead(runner);
         var bench = BenchOf(runner);
+        CheckPart(await Capture(runner), "start", "power_cable", Visible(runner, bench.PowerCable), MinCableArea);
+        CheckCableApart(runner);
         var clear = new List<(string, Node3D)>
         {
             ("card", Nodes.Find<Node3D>(bench.SlotCard, "vga_card")),
@@ -153,7 +158,7 @@ public class InsidePartsFramesTest
         var slotted = Nodes.Find<Node3D>(runner, "isa_slot");
         clear.Add(("slot", slotted));
         var others = clear.Select(c => (c.Item1, Visible(runner, c.Item2))).ToList();
-        foreach (var name in new[] { "power_supply", "power_supply_fan", "hard_disk", "power_cable", "power_socket" })
+        foreach (var name in new[] { "power_supply", "power_supply_fan", "hard_disk" })
         {
             var bounds = Bounds(Visible(runner, Nodes.Find<Node3D>(runner, name)));
             foreach (var (what, hits) in others)
@@ -164,18 +169,65 @@ public class InsidePartsFramesTest
         }
     }
 
-    // The mains lead at the start view: the socket on the back panel, the cable, and the cable's plug end on the power supply are each
-    // clearly visible (area and colour against what is round them). The plug is the cable's right-hand part on screen.
-    private static async Task CheckMainsLead(ISceneRunner runner)
+    // The loose cable lies clear of everything else on the bench: outside the case's turning circle (the farthest any part of the case gets
+    // from the turntable's axis, so the case can turn without touching it) and clear of the monitor and the parts box.
+    private static void CheckCableApart(ISceneRunner runner)
     {
+        var bench = BenchOf(runner);
+        var cable = AabbOf(bench.PowerCable);
+        var axis = new Vector2(bench.Turntable.GlobalPosition.X, bench.Turntable.GlobalPosition.Z);
+        var reach = 0f;
+        var worst = string.Empty;
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(bench.CaseBody, "*", atLeast: 0).Where(m => m.IsVisibleInTree()))
+        {
+            var box = mesh.GlobalTransform * mesh.GetAabb();
+            for (var i = 0; i < BoxCorners; i++)
+            {
+                var corner = box.GetEndpoint(i);
+                var d = new Vector2(corner.X, corner.Z).DistanceTo(axis); if (d > reach) { reach = d; worst = mesh.Name; }
+            }
+        }
+
+        // the nearest corner of any of the cable's triangles to the axis, from above
+        var nearest = float.MaxValue;
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(bench.PowerCable, "*", atLeast: 0))
+        {
+            foreach (var vertex in mesh.Mesh.GetFaces())
+            {
+                var world = mesh.GlobalTransform * vertex;
+                nearest = Math.Min(nearest, new Vector2(world.X, world.Z).DistanceTo(axis));
+            }
+        }
+
+        AssertThat(nearest > reach).OverrideFailureMessage($"the cable is within the case's turning circle ({nearest} m, the case reaches {reach} m at {worst})").IsTrue();
+        AssertThat(cable.Intersects(AabbOf(bench.Monitor))).OverrideFailureMessage("the cable lies in the monitor").IsFalse();
+        AssertThat(cable.Intersects(AabbOf(bench.PartsBox))).OverrideFailureMessage("the cable lies in the parts box").IsFalse();
+    }
+
+    private static Aabb AabbOf(Node3D root)
+    {
+        Aabb? all = null;
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(root, "*", atLeast: 0))
+        {
+            var box = mesh.GlobalTransform * mesh.GetAabb();
+            all = all is { } known ? known.Merge(box) : box;
+        }
+
+        return all ?? throw new InvalidOperationException($"{root.Name} has no mesh");
+    }
+
+    // The case turned right round (180 degrees), its back to the eye: the empty C14 inlet shows through its hole in the back panel (the power supply's
+    // shroud and pins, the only part of the power supply the panel does not hide), covering enough of the frame and differing in colour from what is round it.
+    [TestCase]
+    public async Task From_behind_the_power_supplys_inlet_shows_through_the_hole_in_the_back_of_the_case()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await Prepare(runner);
+        await TurnBy(runner, BehindDegrees);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
         var frame = await Capture(runner);
-        var socket = Visible(runner, Nodes.Find<Node3D>(runner, "power_socket"));
-        CheckPart(frame, "start", "power_socket", socket, MinSocketArea);
-        var cable = Visible(runner, Nodes.Find<Node3D>(runner, "power_cable"));
-        CheckPart(frame, "start", "power_cable", cable, MinCableArea);
-        var bounds = Bounds(cable);
-        var plugLeft = bounds.End.X - (int)(bounds.Size.X * PlugShare);
-        CheckPart(frame, "start", "power_plug", cable.Where(p => p.X >= plugLeft).ToList(), MinPlugArea);
+        Save(frame, "inside_parts_back.png");
+        CheckPart(frame, "back", "power_supply_inlet", Visible(runner, Nodes.Find<Node3D>(runner, "power_supply")), MinInletArea);
     }
 
     [TestCase]
@@ -185,7 +237,7 @@ public class InsidePartsFramesTest
         await Prepare(runner);
         await TurnBy(runner, TurnedDegrees);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
-        await CheckParts(runner, "turned", "power_supply", "hard_disk", "power_cable");
+        await CheckParts(runner, "turned", "power_supply", "hard_disk");
     }
 
     // The fan is on the power supply's right side face (plan amendment, 16 Dec 2026), which is edge-on at the start view, so it is checked
