@@ -1,5 +1,6 @@
 using System.Linq;
 using Godot;
+using PcShop.Core;
 
 namespace PcShop.Game;
 
@@ -136,7 +137,7 @@ public partial class HandView : Node
         var box = Box(copy);
         copy.Position = -box.GetCenter();
         _pivot.Basis = CardTurn;
-        PlaceCamera(box.Size.Length() * Half);
+        PlaceCamera(box.Size);
 
         _held = copy;
         _blurLayer!.Visible = true;
@@ -173,12 +174,12 @@ public partial class HandView : Node
         return boxes.Count > 0 ? boxes.Aggregate((all, next) => all.Merge(next)) : throw new System.InvalidOperationException($"{part.Name} has no mesh to look at");
     }
 
-    // The camera looks down the part's own axis from far enough away that a ball round the part, whatever its turn, fits the picture.
-    private void PlaceCamera(float radius)
+    // The camera looks down the part's own axis from the furthest the part is held at (HandHold decides it): far enough that the part fits the picture, whatever its turn.
+    private void PlaceCamera(Vector3 size)
     {
-        var distance = radius / Mathf.Sin(Mathf.DegToRad(_camera!.Fov) * Half);
+        var distance = (float)HandHold.LimitsFor(size, _camera!.Fov).Furthest;
         _camera.Position = new Vector3(0, 0, distance);
-        _camera.Near = radius * NearShare;
+        _camera.Near = size.Length() * Half * NearShare;
         _camera.Far = distance * FarMultiple;
     }
 }
