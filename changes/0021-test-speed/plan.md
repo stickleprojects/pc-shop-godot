@@ -30,7 +30,7 @@ The work goes in five milestones, measuring first, because no per-test timings e
 **M4: speed the slow tests (R1, R2, R4, R7, AC2, AC5, AC9)**
 - From the baseline, go down the slowest tests (the intent says 43 of 290 take 68%): start them at their state with the M3 helpers, run non-duration ones at the M2 factor, merge near-duplicates.
 - Issue #86: for each repeat it names, delete the in-engine assertion where a core test asserts the same, or add the missing core test first. Table in `changes/0021-test-speed/repeats.md` (AC9).
-- `changes/0021-test-speed/coverage-table.md` (AC2): every removed/merged/moved test, the test now covering it; a small script `tools/tests/coverage_table_test.sh` checks that every test the table names exists.
+- `changes/0021-test-speed/coverage-table.md` (AC2): every removed/merged/moved test, the test now covering it; a script `tools/tests/coverage_table_test.sh` compares the in-engine test names on `main` with the names now in `tests/Game` (not Frames) and fails for any name that is gone and not listed in the table, and for any listed covering test that does not exist.
 - Keep four mouse-driven tests (screw, cover, card, power switch) at normal speed as the AC5 set; the full loop stays in FirstJob.
 - `src/Game` untouched unless a test seam is needed (AC14).
 
@@ -49,7 +49,7 @@ Every Agent call in the build sets `model` explicitly: `haiku` for searches, rea
 
 |---|---|
 | AC1, AC12 | CI log of the PR: `make test` <= 120 s; limit >= 1.5x |
-| AC2 | `changes/0021-test-speed/coverage-table.md` + `tools/tests/coverage_table_test.sh`; `make test` green |
+| AC2 | `changes/0021-test-speed/coverage-table.md` + `tools/tests/coverage_table_test.sh` (fails for a test gone from `tests/Game` since `main` that the table does not list, and for a named covering test that does not exist); `make test` green |
 | AC3 | `make coverage` (90% lines / 80% branches) |
 | AC4 | `make test-job`; with limit lowered it exits non-zero showing time and limit; `make check` runs it, `make test` does not |
 | AC5 | filtered run: the four mouse tests (`make test-game FILTER=...`) |
@@ -60,7 +60,7 @@ Every Agent call in the build sets `model` explicitly: `haiku` for searches, rea
 | AC11 | `tools/tests/test_times_test.sh` (fabricated slow TRX) plus one real run with a sleeping test, exit non-zero, slowest listed |
 | AC13 | README numbers equal the CI logs |
 | AC14 | `make frames` once at the end, unchanged references; `git diff main -- src/Game assets` limited |
-| AC15 | in-engine suites 5x on the laptop (via `heavy`) and 3x in CI |
+| AC15 | in-engine suites 5x on the laptop (via `heavy`); 3 passing CI runs of the PR's final code: the run of the final push plus two re-runs that the build asks Kieron to start (only he runs workflows), the three run URLs and results recorded in `trial.md` before the PR is marked ready |
 | AC16 | `git diff --stat main -- .github/workflows` empty |
 | AC17 | default-clock test; full-loop, hover, fan sound, power light tests listed in the AC2 table; `make audio` in CI |
 | AC18 | the guard in tools/tests; `make test-game` passes with steps added to first_job.json |
