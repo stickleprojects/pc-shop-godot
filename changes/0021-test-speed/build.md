@@ -6,8 +6,8 @@
 - **Coverage:** `make coverage`, run by `make test`; Core (`tests/Core`) 90% lines, 80% branches, and no lower than its figures on `origin/main` (AC3); analyzer suite unchanged. `src/Game` has no line coverage (approved descope of change 0001). This repo has no `make local-check`: each milestone's check is `make lint`, `make validate`, the tools tests and the filtered suites named below. Per CLAUDE.md (*Running tests*) and plan.md, Kieron approves each test run first, and all heavy runs go through `~/.local/bin/heavy`.
 - **First demo:** none: backend only. The change is test speed; the visible result is the banner and timing lines in `make check` (after M1) and the shorter `make test` (after M4).
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 17 Dec 2026 ("approved")
 
 ## Questions before approval
 
@@ -100,3 +100,4 @@ None.
 ## Session log
 
 - 17 Dec 2026: build plan written (draft).
+- 17 Dec 2026: build plan approved by Kieron.
