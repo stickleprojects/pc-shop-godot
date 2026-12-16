@@ -1,0 +1,63 @@
+{
+  "customer": "Mr Ivor Tanner",
+  "machine": {
+    "name": "386 AT",
+    "year": 1989,
+    "startUpSeconds": 2.5,
+    "case": "slim-tower",
+    "fan": "quiet-fan"
+  },
+  "caseModels": {
+    "slim-tower": {
+      "noiseReductionDb": 4
+    },
+    "at-desktop": {
+      "noiseReductionDb": 2.5
+    }
+  },
+  "fanModels": {
+    "quiet-fan": {},
+    "psu-fan": {
+      "volumeDb": 2.5
+    }
+  },
+  "complaint": "won't show a picture",
+  "money": {
+    "start": 80,
+    "pay": 200
+  },
+  "card": {
+    "name": "VGA card",
+    "price": 60
+  },
+  "beeps": {
+    "longMs": 600,
+    "shortMs": 180,
+    "gapMs": 200,
+    "patterns": {
+      "video": ".-.-",
+      "ok": ".."
+    }
+  },
+  "post": {
+    "memoryKb": 4096,
+    "countSeconds": 1.6,
+    "lineSeconds": 0.4,
+    "memoryLine": "Memory test: {kb} KB",
+    "lines": [
+      "Tanner Test ROM 2.0"
+    ],
+    "prompt": "A:\\>"
+  },
+  "sounds": {
+    "click": {
+      "caption": "♪ weird music ♪"
+    },
+    "beep.video": {
+      "caption": "Beep: 1 long, 2 short"
+    },
+    "beep.ok": {
+      "caption": "Beep"
+    }
+  }
+}

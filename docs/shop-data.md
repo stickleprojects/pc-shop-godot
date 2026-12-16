@@ -14,6 +14,11 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 | `customer` | text | The customer's name on the ticket. |
 | `machine.name` | text | The machine's model, as the ticket and the case's badge say it (`386 AT`). |
 | `machine.year` | whole number, more than 0 | The machine's year (`1989`). |
+| `machine.startUpSeconds` | number, 0 or more | How long the machine takes from switch-on to its power-on checks (the memory count or the beep code), in seconds. The power LED and the fan start at once; the monitor's light is amber until the checks give a picture. `1` for the 386 AT. |
+| `machine.case` | text | The key of the machine's case in `caseModels`. A key `caseModels` does not have is an error. |
+| `machine.fan` | text | The key of the machine's fan in `fanModels`. A key `fanModels` does not have is an error. |
+| `caseModels.<id>.noiseReductionDb` | number, 0 or more | How many decibels quieter the fan is with the cover on than with it off. Each case model has its own, so another machine can use the same case. |
+| `fanModels.<id>.volumeDb` | number, 0 or more | How loud the fan is with the cover off, in decibels relative to `assets/sounds/fan.wav` as it is (`0` plays the file unchanged, `2.5` is 2.5 dB louder). With the cover on, the machine's case's noise reduction is taken off it (`PcShop.Core.FanLevel`). |
 | `complaint` | text | What the customer says is wrong. |
 | `money.start` | whole number, not negative | The money the player starts with. |
 | `money.pay` | whole number, more than 0 | What handing the machine back pays. |
@@ -32,5 +37,9 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 
 `sounds` must hold exactly the ids of `PcShop.Core.SoundIds`: `click`, `beep.video` and `beep.ok`. A sound added to `SoundIds`
 without a caption here makes parsing fail, and a caption for an id the code does not know is an unknown key.
+
+The fan's level while the machine runs is `volumeDb`, less `noiseReductionDb` while the cover is fully on, and it changes as soon as the
+cover starts to slide. The beep must stay at least `ToneCheck.BeepOverWhirrDecibels` (12 dB) above the fan, so with today's sound files
+the fan cannot be more than about 2.65 dB louder than `fan.wav`; a test checks the shipped numbers.
 
 The POST text is our own fictional BIOS: no real vendor's name, text or branding (R14).

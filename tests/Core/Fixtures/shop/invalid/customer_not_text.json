@@ -2,8 +2,13 @@
   "customer": 5,
   "machine": {
     "name": "386 AT",
-    "year": 1989
+    "year": 1989,
+    "startUpSeconds": 1,
+    "case": "at-desktop",
+    "fan": "psu-fan"
   },
+  "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
+  "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "won't show a picture",
   "money": {
     "start": 50,

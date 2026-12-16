@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 
 namespace PcShop.Core;
@@ -78,6 +79,18 @@ internal sealed class ShopJson
             ? value
             : throw new ShopDataException($"'{PathOf(key)}' must be a number more than 0");
     }
+
+    public double NonNegativeNumber(string key)
+    {
+        var element = Find(key, JsonValueKind.Number, "a number");
+        var value = element.GetDouble();
+        return double.IsFinite(value) && value >= 0
+            ? value
+            : throw new ShopDataException($"'{PathOf(key)}' must be a number, 0 or more");
+    }
+
+    /// <summary>The names of this object's keys, in the file's order; the caller reads each as an object with <see cref="Object"/>.</summary>
+    public IReadOnlyList<string> Keys => [.. _object.EnumerateObject().Select(property => property.Name)];
 
     public IReadOnlyList<string> Texts(string key)
     {

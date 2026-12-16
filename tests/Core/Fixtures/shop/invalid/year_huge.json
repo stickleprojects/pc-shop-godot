@@ -2,8 +2,13 @@
   "customer": "Mrs Edna Fairweather",
   "machine": {
     "name": "386 AT",
-    "year": 99999999999
+    "year": 99999999999,
+    "startUpSeconds": 1,
+    "case": "at-desktop",
+    "fan": "psu-fan"
   },
+  "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
+  "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "won't show a picture",
   "money": {
     "start": 50,

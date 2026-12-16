@@ -1,6 +1,8 @@
 {
   "customer": "Mr Albert Quill",
-  "machine": { "name": "286 XT", "year": 1987 },
+  "machine": { "name": "286 XT", "year": 1987, "startUpSeconds": 1, "case": "at-desktop", "fan": "psu-fan" },
+  "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
+  "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "makes a funny noise",
   "money": { "start": 80, "pay": 200 },
   "card": { "name": "EGA card", "price": 60 },
