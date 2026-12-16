@@ -94,11 +94,11 @@ public class InsidePartsFramesTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
     }
 
-    private static async Task CheckParts(ISceneRunner runner, string view)
+    private static async Task CheckParts(ISceneRunner runner, string view, params string[] names)
     {
         var frame = await Capture(runner);
         Save(frame, $"inside_parts_{view}.png");
-        foreach (var name in new[] { "power_supply", "power_supply_fan", "hard_disk" })
+        foreach (var name in names)
         {
             var part = Nodes.Find<Node3D>(runner, name);
             var seen = Visible(runner, part);
@@ -129,7 +129,7 @@ public class InsidePartsFramesTest
     {
         using var runner = SceneRunners.Load(MainScene);
         await Prepare(runner);
-        await CheckParts(runner, "start");
+        await CheckParts(runner, "start", "power_supply", "hard_disk");
         var bench = BenchOf(runner);
         var clear = new List<(string, Node3D)>
         {
@@ -139,7 +139,7 @@ public class InsidePartsFramesTest
         var slotted = Nodes.Find<Node3D>(runner, "isa_slot");
         clear.Add(("slot", slotted));
         var others = clear.Select(c => (c.Item1, Visible(runner, c.Item2))).ToList();
-        foreach (var name in new[] { "power_supply", "power_supply_fan", "hard_disk" })
+        foreach (var name in new[] { "power_supply", "power_supply_fan", "hard_disk", "power_cable" })
         {
             var bounds = Bounds(Visible(runner, Nodes.Find<Node3D>(runner, name)));
             foreach (var (what, hits) in others)
@@ -157,7 +157,32 @@ public class InsidePartsFramesTest
         await Prepare(runner);
         await TurnBy(runner, TurnedDegrees);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
-        await CheckParts(runner, "turned");
+        await CheckParts(runner, "turned", "power_supply", "hard_disk", "power_cable");
+    }
+
+    // The fan is on the power supply's right side face (plan amendment, 16 Dec 2026), which is edge-on at the start view, so it is checked
+    // from the other side, turned the other way, with the cover off.
+    [TestCase]
+    public async Task From_the_right_side_the_fan_shows_with_the_cover_off()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await Prepare(runner);
+        await TurnBy(runner, -TurnedDegrees);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await CheckParts(runner, "fan_cover_off", "power_supply_fan");
+    }
+
+    // With the cover on, the fan shows through the round opening in the cover's right wall.
+    [TestCase]
+    public async Task From_the_right_side_the_fan_shows_through_the_hole_in_the_cover()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        HideJobPanels(runner);
+        HideMonitor(runner);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await TurnBy(runner, -TurnedDegrees);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        await CheckParts(runner, "fan_through_hole", "power_supply_fan");
     }
 
     [TestCase]

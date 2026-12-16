@@ -27,6 +27,8 @@ public class InsidePartsTest
         ("power_supply", "Power supply"),
         ("power_supply_fan", "Power supply fan"),
         ("hard_disk", "Hard disk"),
+        ("power_socket", "Power socket"),
+        ("power_cable", "Power cable"),
     };
 
     // Chosen, not derived: how far up, in pixels, a part is dragged: well past the lift threshold.
@@ -63,6 +65,25 @@ public class InsidePartsTest
         }
 
         AssertThat(Named(runner, "power_supply").IsAncestorOf(Named(runner, "power_supply_fan"))).OverrideFailureMessage("the fan is not the power supply's child").IsTrue();
+    }
+
+    // The fan is on the power supply's right side face, behind a round opening in the cover's right wall (plan amendment, 16 Dec 2026): with the
+    // cover on, some turned view of the case lets the picker through the hole to the fan, and hovering it names it. It is still look-only.
+    [TestCase]
+    public async Task With_the_cover_on_the_fan_is_seen_and_named_through_the_hole_in_the_cover()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var fan = Named(runner, "power_supply_fan");
+        var at = await ShowPart(runner, fan) ?? throw new InvalidOperationException("no view shows the fan through the cover's hole");
+        await MoveTo(runner, at);
+        var picker = PickerOf(runner);
+        AssertThat(picker.HoveredLabel).IsEqual("Power supply fan");
+        AssertThat(picker.HoveredPart is not null && Related(picker.HoveredPart, fan)).OverrideFailureMessage("the fan is not the hovered part").IsTrue();
+        var transform = fan.GlobalTransform;
+        await DragCard(runner, at, at + (Vector2.Up * DragUp));
+        AssertThat(fan.GlobalTransform).OverrideFailureMessage("the fan moved").IsEqual(transform);
+        AssertThat(BenchOf(runner).CarriedCard.Visible).OverrideFailureMessage("the fan was carried").IsFalse();
     }
 
     [TestCase]

@@ -137,6 +137,8 @@ public class ModelsTest
             ["power_supply"] = "Power supply",
             ["power_supply_fan"] = "Power supply fan",
             ["hard_disk"] = "Hard disk",
+            ["power_socket"] = "Power socket",
+            ["power_cable"] = "Power cable",
         };
         AssertThat(labels.Count).IsEqual(expected.Count);
         foreach (var pair in expected)
