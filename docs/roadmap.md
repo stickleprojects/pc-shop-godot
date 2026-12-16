@@ -74,7 +74,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0014-start-view-and-window](../changes/0014-start-view-and-window/) | Fit the window to the screen, and start zoomed out on the labelled parts box | ✅ done |
 | [0015-post-delay-and-fan-volume](../changes/0015-post-delay-and-fan-volume/) | A start-up delay before the power-on checks, and a fan that is louder with the cover off | ✅ done |
 | [0016-job-success-criteria](../changes/0016-job-success-criteria/) | Each job lists what counts as done, and hand back checks the list | ✅ done |
-| [0017-visible-psu-and-drive](../changes/0017-visible-psu-and-drive/) | A power supply and a hard disk you can see inside the case, and power-on checks in order | planned |
+| [0017-visible-psu-and-drive](../changes/0017-visible-psu-and-drive/) | A power supply and a hard disk you can see inside the case, and power-on checks in order | ✅ done |
 
 ## M3: Inside the machine · `draft`
 
