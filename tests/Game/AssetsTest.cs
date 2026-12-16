@@ -118,7 +118,7 @@ public class AssetsTest
     public void The_card_has_its_chips_fingers_sticker_and_a_scorch_patch_as_named_parts()
     {
         var card = Load(CardPath);
-        foreach (var part in new[] { "gpu_chip", "edge_fingers", "maker_sticker", "scorch", "card_bracket", "video_connector", "memory_chip_1", "memory_chip_6" })
+        foreach (var part in new[] { "gpu_chip", "edge_fingers", "maker_sticker", "scorch", "scorch_soot", "card_bracket", "video_connector", "memory_chip_1", "memory_chip_6" })
         {
             var mesh = Nodes.Find<MeshInstance3D>(card, part);
             AssertThat(mesh.Mesh.GetSurfaceCount()).OverrideFailureMessage($"{part} has no surface").IsGreater(0);
@@ -127,6 +127,8 @@ public class AssetsTest
         var body = Nodes.Find<MeshInstance3D>(card, "vga_card");
         // the burnt patch is on the graphics chip, so it is named by it
         AssertThat(Nodes.Find<MeshInstance3D>(card, "scorch").GetParent()).IsEqual(Nodes.Find<MeshInstance3D>(card, "gpu_chip"));
+        // the soot on the board is under the patch, so the game's one switch for the patch hides it with the patch
+        AssertThat(Nodes.Find<MeshInstance3D>(card, "scorch_soot").GetParent()).IsEqual(Nodes.Find<MeshInstance3D>(card, "scorch"));
         // the bracket is its own mesh, so the hover outline boxes it apart from the board
         AssertThat(Nodes.Find<MeshInstance3D>(card, "card_bracket").GetParent()).IsEqual(body);
         // the board, black chips, gold fingers, silkscreen, capacitors and the bracket's steel: more than a plain green board
@@ -187,7 +189,7 @@ public class AssetsTest
         }
 
         // the burnt patch is named by the graphics chip it is on, not by a name of its own
-        AssertThat(close.Any(n => n.Node == "scorch")).IsFalse();
+        AssertThat(close.Any(n => n.Node is "scorch" or "scorch_soot")).IsFalse();
     }
 
     [TestCase]

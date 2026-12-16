@@ -15,6 +15,7 @@ public class HandHoldTests
     // The card model and its burnt patch (AC6): the camera's field of view is the scene's own, and the picture the game's 640x480.
     private const string CardModel = "vga_card";
     private const string BurntPatchMesh = "scorch";
+    private const string SootMesh = "scorch_soot";
     private const string CardScene = "scenes/main.tscn";
     private const int FrameHeight = 480;
 
@@ -329,5 +330,20 @@ public class HandHoldTests
         var pixels = width / (BothEdges * nearest * Math.Tan(fov * Math.PI / HalfTurn * Half)) * FrameHeight;
 
         Assert.True(pixels >= PatchPixels, $"the patch is {pixels:F1} pixels wide at the nearest, less than {PatchPixels}");
+    }
+
+    // Chosen, not derived: how far in metres a burn's layer may stand clear of the part it lies on (the layers are a fraction of a millimetre thick).
+    private const float LayerReach = 0.002f;
+
+    [Fact]
+    public void The_burnt_patch_that_AC6_measures_is_the_burn_on_the_chip_and_the_soot_round_it_is_a_mesh_of_its_own_on_the_board()
+    {
+        using var card = GlbModel.Open(CardModel);
+        var burn = card.NodeBounds(BurntPatchMesh);
+        var soot = card.NodeBounds(SootMesh);
+
+        Assert.True(card.NodeBounds("gpu_chip").Grow(LayerReach).Encloses(burn), "the measured patch reaches beyond the graphics chip, so it is more than the burn on it");
+        Assert.True(card.NodeBounds("vga_card").Grow(LayerReach).Encloses(soot), "the soot reaches beyond the board, into the air beside it");
+        Assert.True(Math.Max(soot.Size.Y, soot.Size.Z) > Math.Max(burn.Size.Y, burn.Size.Z), "the soot is not wider than the burn");
     }
 }

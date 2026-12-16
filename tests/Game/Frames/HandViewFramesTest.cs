@@ -5,6 +5,7 @@ using Godot;
 using PcShop.Game;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.BenchHelpers;
+using static PcShop.Tests.CardHelpers;
 using static PcShop.Tests.Frames.FrameHelpers;
 
 namespace PcShop.Tests.Frames;
@@ -239,7 +240,7 @@ public class HandViewFramesTest
         await runner.AwaitInputProcessed();
     }
 
-    private static Rect2I PatchRect(HandView hand) => ScreenRect(hand.Camera, MeshBox(Nodes.Find<MeshInstance3D>(hand.Held!, BurntPatchName)), TestFrames.Size);
+    private static Rect2I PatchRect(HandView hand) => ScreenRect(hand.Camera, OwnBox(Nodes.Find<MeshInstance3D>(hand.Held!, BurntPatchName)), TestFrames.Size);  // the burn's own mesh, not the soot under it
 
     [TestCase]
     public async Task At_the_nearest_the_dead_cards_burnt_patch_is_at_least_sixty_pixels_wide_and_the_working_card_has_none_of_its_colours()
@@ -273,5 +274,57 @@ public class HandViewFramesTest
 
         var differing = Differing(dead, clean, patch);
         AssertThat(differing).OverrideFailureMessage($"only {differing} of the patch's {patch.Size.X * patch.Size.Y} pixels differ between the dead card and the working one").IsGreater((int)(patch.Size.X * patch.Size.Y * PatchDiffShare));
+    }
+
+    // Chosen, not derived: how far a drag turns the card for the frame that shows the burn at an angle, in degrees: well short of edge-on.
+    private const double TiltDegrees = 35;
+
+    // Chosen, not derived: the pointer goes this fraction of the burn's width in from its left edge, level with its middle, on the chip.
+    private const int ChipCornerDivisor = 8;
+
+    [TestCase]
+    public async Task The_dead_cards_burn_is_drawn_tilted_and_under_the_pointer_and_in_the_parts_box_for_the_player_to_judge()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var bench = BenchOf(runner);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        bench.Shop.Box.Put(PcShop.Core.Card.DeadVga);
+        await Wait.Until(runner, () => PickerOf(runner).Primed, TestTimings.Slack, "the picker to prime the card in the box");
+        // the dead card lying in the parts box, with the box in view (frame only: what the player sees on the bench)
+        await ShowWholeBench(runner);
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        Save(await Capture(runner), "hand_view_dead_in_box.png");
+
+        var body = Nodes.Find<Node3D>(bench.BoxView.Cards[0], "vga_card");
+        var hand = HandViewOf(runner);
+        hand.TakeUp(body, PcShop.Core.PartPlace.Box);
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        await runner.AwaitInputProcessed();
+        await BringNearest(runner);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        // the pointer on the graphics chip: its name and its yellow edges, with the soot round it
+        var burn = PatchRect(hand);
+        runner.SimulateMouseMove(new Vector2I(burn.Position.X + (burn.Size.X / ChipCornerDivisor), burn.GetCenter().Y));
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(HudOf(runner).LabelVisible).OverrideFailureMessage("pointing at the graphics chip names nothing").IsTrue();
+        Save(await Capture(runner), "hand_view_dead_nearest_pointer_on_chip.png");
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        await runner.AwaitInputProcessed();
+
+        // the burn at an angle
+        await Turn(runner, Vector2.Up * (float)(TiltDegrees / PcShop.Core.HandHold.DegreesPerPixel));
+        Save(await Capture(runner), "hand_view_dead_nearest_tilted.png");
+        // and from the other sides, for the soot's colour as the light on it changes
+        var tilt = (float)(TiltDegrees / PcShop.Core.HandHold.DegreesPerPixel);
+        await Turn(runner, Vector2.Down * tilt);
+        foreach (var (side, name) in new[] { (Vector2.Down, "down"), (Vector2.Left, "left"), (Vector2.Right, "right") })
+        {
+            await Turn(runner, side * tilt);
+            Save(await Capture(runner), $"hand_view_dead_nearest_tilted_{name}.png");
+            await Turn(runner, -side * tilt);
+        }
     }
 }

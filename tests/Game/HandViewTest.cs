@@ -43,6 +43,7 @@ public class HandViewTest
     private const string MemoryChipPattern = "memory_chip_*";
     private const string MemoryChipLabel = "Memory chip";
     private const string ScorchName = "scorch";
+    private const string SootName = "scorch_soot";
     private const int MemoryChips = 6;
 
     // The words no written label may use (R10): the burnt patch is for the player to find by looking.
@@ -87,20 +88,28 @@ public class HandViewTest
     private static Vector2 FacingPoint(Camera3D camera, MeshInstance3D mesh) =>
         FacingPointOrNull(camera, mesh) ?? throw new System.InvalidOperationException($"no face of {mesh.Name} turns towards the camera");
 
+    // A point on a face of the mesh, as seen from the camera: a face with the winding the boxes have first, else one wound the other way (a flat layer's one face is).
     private static Vector2? FacingPointOrNull(Camera3D camera, MeshInstance3D mesh)
     {
         var faces = mesh.Mesh.GetFaces();
+        Vector2? other = null;
         for (var i = 0; i + TriangleCorners <= faces.Length; i += TriangleCorners)
         {
             var (a, b, c) = (mesh.GlobalTransform * faces[i], mesh.GlobalTransform * faces[i + 1], mesh.GlobalTransform * faces[i + TriangleCorners - 1]);
             var centre = (a + b + c) / TriangleCorners;
-            if ((b - a).Cross(c - a).Dot(camera.GlobalPosition - centre) > 0)
+            var seen = (b - a).Cross(c - a).Dot(camera.GlobalPosition - centre);
+            if (seen > 0)
             {
                 return camera.UnprojectPosition(centre);
             }
+
+            if (seen < 0)
+            {
+                other ??= camera.UnprojectPosition(centre);
+            }
         }
 
-        return null;
+        return other;
     }
 
     // The bought card on the rest place, viewable, and a frame position where the whole bench in view shows it.
@@ -684,6 +693,35 @@ public class HandViewTest
         var name = await NameUnderPointer(runner, scorch);
 
         AssertThat(name).IsEqual(GpuChipLabel);
+    }
+
+    [TestCase]
+    public async Task Hovering_the_soot_beside_the_chip_of_the_held_dead_card_names_the_graphics_chip_and_the_working_card_has_no_soot_drawn()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await HoldDeadCard(runner);
+        var hand = HandViewOf(runner);
+        var soot = Nodes.Find<MeshInstance3D>(hand.Held!, SootName);
+        AssertThat(soot.IsVisibleInTree()).OverrideFailureMessage("the dead card's soot is not drawn").IsTrue();
+        var chip = hand.Camera.UnprojectPosition(OwnBox(Nodes.Find<MeshInstance3D>(hand.Held!, "gpu_chip")).GetCenter());
+
+        // the soot's corner farthest from the chip: on the soot and on no other part
+        var far = FaceCentres(hand.Camera, soot).OrderByDescending(at => at.DistanceTo(chip)).First();
+        runner.SimulateMouseMove(far);
+
+        AssertThat(await NameAtPointer(runner)).IsEqual(GpuChipLabel);
+        hand.Close();
+        await HoldBoughtCard(runner);
+        AssertThat(Nodes.Find<MeshInstance3D>(hand.Held!, SootName).IsVisibleInTree()).OverrideFailureMessage("the working card shows soot").IsFalse();
+    }
+
+    private static System.Collections.Generic.IEnumerable<Vector2> FaceCentres(Camera3D camera, MeshInstance3D mesh)
+    {
+        var faces = mesh.Mesh.GetFaces();
+        for (var i = 0; i + TriangleCorners <= faces.Length; i += TriangleCorners)
+        {
+            yield return camera.UnprojectPosition(mesh.GlobalTransform * ((faces[i] + faces[i + 1] + faces[i + TriangleCorners - 1]) / TriangleCorners));
+        }
     }
 
     [TestCase]
