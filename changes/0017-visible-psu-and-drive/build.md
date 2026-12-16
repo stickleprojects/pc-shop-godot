@@ -68,7 +68,7 @@ One milestone per plan step. Commits are small, one logical step each, each buil
 
 ### M4. The models
 
-- **Status:** todo
+- **Status:** done (7a9e7f9, 16 Dec 2026, 93 in-engine tests (ModelsTest, ToolHoverTest, HoverTest, InsidePartsTest, FanSoundTest, CoverTest, AssetsTest) and 10 frame tests (InsidePartsFramesTest, LabelTest, LidOffFramesTest); make models-check and make lint clean; coverage: at M5)
 - **Goal:** the power supply with fan, the hard disk and the blank bay covers are in `case_at_desktop.glb`, named, hoverable and look-only; the card, slot and screw stay clear.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC9, AC11, AC27, AC28
@@ -78,6 +78,9 @@ One milestone per plan step. Commits are small, one logical step each, each buil
   - in engine, via `heavy`: `ModelsTest`, `DressingParts`, `HoverTest`, `ToolHoverTest`, `InsidePartsTest`, `FanSoundTest`, `CoverTest`
   - frames, via `heavy` and xvfb: `InsidePartsFramesTest`, `LabelTest`, `LidOffFramesTest`
 - **Notes:**
+  - The power supply and the disk are both steel boxes, so they look alike in the frames (the disk has a dark label strip, a gold connector end and two bracket rails): Kieron's human check decides whether the disk needs another colour. The rear grille `psu_fan_grille` stays; both fans are labelled "Power supply fan".
+  - `InsidePartsFramesTest` samples the picker on a 4 px grid: visible area, colour against what surrounds, and no overlap of the part's visible bounds with the card, its screw hole and the slot. Frames: `reports/frames/inside_parts_{start,turned,covers}.png`.
+  - The three bay labels are now "Blank 5.25-inch cover" and "Blank 3.5-inch cover" (tests updated).
 
 ### M5. Documents, verify and PR
 
@@ -106,3 +109,4 @@ None.
 - 16 Dec 2026: M1 done (a846212): parts and ordered checks in Core. `make lint` clean; 108 Core tests in the filter pass, 48 in-engine tests pass.
 - 16 Dec 2026: M2 done (492834f): shop data reads power supply, drives and card faults; fixtures and docs updated; worker resumed after a stop. `make lint` clean; 156 Core and 25 in-engine tests pass.
 - 16 Dec 2026: M3 done (5bc061e): the hard disk LED flickers from the fixed disk line until the prompt. `make lint` clean; 101 Core and 11 in-engine tests pass.
+- 16 Dec 2026: M4 done (7a9e7f9): power supply, fan, hard disk and blank covers in the case model. `make lint`, `make models-check`, 93 in-engine and 10 frame tests pass.
