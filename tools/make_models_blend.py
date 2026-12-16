@@ -308,6 +308,70 @@ class Builder:
         if doomed:
             bmesh.ops.delete(self.bm, geom=list(set(doomed)), context="FACES")
 
+    def wall_x_with_hole(
+        self,
+        xs: tuple[float, float],
+        ys: tuple[float, float],
+        zs: tuple[float, float],
+        hole_centre: tuple[float, float],
+        hole_radius: float,
+        segments: int,
+        ramp: str,
+    ) -> None:
+        """A wall slab (a closed solid) across x between xs[0] and xs[1], with a round hole through it centred at
+        hole_centre (y, z). Its two big faces are cut into one polygon per segment of the hole, so no boolean is needed."""
+        (y0, y1), (z0, z1) = ys, zs
+        cy, cz = hole_centre
+        tau = 2 * math.pi
+        ray_angles = [tau * (i + 0.5) / segments for i in range(segments)]
+
+        def hit(angle: float) -> tuple[float, float]:
+            dy, dz = math.cos(angle), math.sin(angle)
+            ts = []
+            if dy > 1e-12:
+                ts.append((y1 - cy) / dy)
+            if dy < -1e-12:
+                ts.append((y0 - cy) / dy)
+            if dz > 1e-12:
+                ts.append((z1 - cz) / dz)
+            if dz < -1e-12:
+                ts.append((z0 - cz) / dz)
+            t = min(ts)
+            return (cy + dy * t, cz + dz * t)
+
+        # The outer boundary, round from ray to ray with the rectangle's corners put in where they fall.
+        outer: list[tuple[float, tuple[float, float], int | None]] = [(a, hit(a), i) for i, a in enumerate(ray_angles)]
+        for yc in (y0, y1):
+            for zc_ in (z0, z1):
+                outer.append((math.atan2(zc_ - cz, yc - cy) % tau, (yc, zc_), None))
+        outer.sort(key=lambda o: o[0])
+        faces_of_side: list[tuple[list, list]] = []
+        for x in xs:
+            inner_v = [
+                self.bm.verts.new((x, cy + hole_radius * math.cos(a), cz + hole_radius * math.sin(a))) for a in ray_angles
+            ]
+            outer_v = [self.bm.verts.new((x, o[1][0], o[1][1])) for o in outer]
+            faces_of_side.append((inner_v, outer_v))
+        made = []
+        for side, (inner_v, outer_v) in enumerate(faces_of_side):
+            # One polygon per hole segment: the segment's two inner points, then the outer points between the two rays.
+            ray_pos = [k for k, o in enumerate(outer) if o[2] is not None]
+            for i in range(segments):
+                j = (i + 1) % segments
+                a, b = ray_pos[i], ray_pos[j]
+                run = [outer_v[(a + n) % len(outer_v)] for n in range(((b - a) % len(outer_v)) + 1)]
+                ring = [inner_v[i], inner_v[j], *reversed(run)]
+                made.append(self.bm.faces.new(ring if side == 0 else list(reversed(ring))))
+        (in0, out0), (in1, out1) = faces_of_side
+        for i in range(segments):
+            j = (i + 1) % segments
+            made.append(self.bm.faces.new([in0[i], in0[j], in1[j], in1[i]]))
+        for k in range(len(out0)):
+            m = (k + 1) % len(out0)
+            made.append(self.bm.faces.new([out0[k], out0[m], out1[m], out1[k]]))
+        verts = [v for side in faces_of_side for part in side for v in part]
+        self._paint(verts, ramp)
+
     def cylinder_y(
         self,
         centre: tuple[float, float, float],
@@ -567,9 +631,18 @@ CARD_SCREW_Z = 0.080  # the bracket screw's height above the card origin, near t
 # The power supply and the hard disk (0017), seen with the cover off. Both stand right of x = 0.06, clear of the card and
 # its bracket (x up to 0.02), and under the cover's inner top (0.156); both are look-only dressing.
 PSU_CENTRE = (0.165, 0.132, MOTHERBOARD_TOP + 0.0425)  # a metal box at the back right, its back face against the panel
-PSU_SIZE = (0.180, PANEL_IN - 0.062, 0.085)
-PSU_TOP = PSU_CENTRE[2] + PSU_SIZE[2] / 2
+PSU_SIZE = (0.172, PANEL_IN - 0.062, 0.085)
 PSU_FAN_RADIUS = 0.034
+PSU_SIDE_X = PSU_CENTRE[0] + PSU_SIZE[0] / 2  # the power supply's side face that looks at the cover's right wall (+x)
+COVER_WALL = 0.006  # the cover's wall and top thickness
+COVER_INNER_X = 0.265 - COVER_WALL  # the right wall's inner face, 8 mm outside the power supply's side face (x = 0.251), so the fan stands clear of it
+FAN_HOLE_RADIUS = 0.030  # the round opening in that wall, a little smaller than the fan so the wall's edge frames it
+FAN_HOLE_SEGMENTS = 16
+# The mains lead (0017): an inlet socket through the back panel, left of the power supply, and a plain cable from it to the power supply's front face. Everything stays right of the card's bracket (x up to 0.02) and the slot, and clear of the hard disk (y of -0.17 to -0.03).
+SOCKET_X, SOCKET_Z = 0.05, 0.07
+CABLE_RADIUS = 0.004
+CABLE_RUN_Y = 0.03  # where the cable crosses in front of the power supply (its front face is at y = 0.062)
+CABLE_PLUG_X = 0.105  # where it turns back to plug into the power supply's front face
 DISK_CENTRE = (0.17, -0.10, 0.125)  # a 3.5-inch disk, front right behind the bays, held high so it shows over the bezel
 DISK_SIZE = (0.100, 0.146, 0.034)
 DISK_BOTTOM = DISK_CENTRE[2] - DISK_SIZE[2] / 2
@@ -631,7 +704,6 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     # The mains socket and switch on the back belong to the panel (no label).
     yb = PANEL_OUT
     zc = foot + 0.025 + 0.0625
-    b.box((0.105, yb + 0.003, zc - 0.03), (0.04, 0.006, 0.026), "case_dark", ("-y",))
     b.box((0.17, yb + 0.003, zc - 0.03), (0.02, 0.006, 0.014), "case_dark", ("-y",))
     # The motherboard: a plain plate on the base, seen once the cover is off. Its one ISA slot is its own
     # labelled part (isa_slot, below).
@@ -683,6 +755,25 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     p = Builder()
     p.box((0.042, -0.2235, zl), (0.012, 0.007, 0.012), "case_dark", ("+y",))
     parts.append(p.finish("turbo_button", "Turbo button"))
+
+    # The mains inlet: a plain box on the panel's outer face and a connector block on its inner face (0017, look-only).
+    p = Builder()
+    p.box((SOCKET_X, yb + 0.003, SOCKET_Z), (0.04, 0.006, 0.026), "case_dark", ("-y",))
+    p.box((SOCKET_X, PANEL_IN - 0.006, SOCKET_Z), (0.030, 0.012, 0.022), "case_dark", ("+y",))
+    parts.append(p.finish("power_socket", "Power socket"))
+    # The cable from the inner connector, forward past the power supply's front face, then right, then back to a plug on that face.
+    p = Builder()
+    psu_front = PSU_CENTRE[1] - PSU_SIZE[1] / 2
+    run_y = CABLE_RUN_Y
+    plug_x = CABLE_PLUG_X
+    start_y = PANEL_IN - 0.012
+    p.cylinder_y((SOCKET_X, (start_y + run_y) / 2, SOCKET_Z), CABLE_RADIUS, start_y - run_y, 10, "case_dark")
+    p.box((SOCKET_X, run_y, SOCKET_Z), (2 * CABLE_RADIUS,) * 3, "case_dark")
+    p.cylinder_x(((SOCKET_X + plug_x) / 2, run_y, SOCKET_Z), CABLE_RADIUS, plug_x - SOCKET_X, 10, "case_dark")
+    p.box((plug_x, run_y, SOCKET_Z), (2 * CABLE_RADIUS,) * 3, "case_dark")
+    p.cylinder_y((plug_x, (run_y + psu_front) / 2, SOCKET_Z), CABLE_RADIUS, psu_front - run_y, 10, "case_dark")
+    p.box((plug_x, psu_front - 0.004, SOCKET_Z), (0.016, 0.008, 0.016), "case_dark", ("+y",))
+    parts.append(p.finish("power_cable", "Power cable"))
 
     # Vents: a textured plate of slots on the front, left side.
     p = Builder()
@@ -742,20 +833,20 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
 
 
 def build_inside() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object]:
-    """The power supply (a steel box at the back right), its fan (a child: grille, blades and hub on the top
-    face, still) and the hard disk on its plain bracket. They are drawn in the case's frame, so their origins
+    """The power supply (a steel box at the back right), its fan (a child: grille, blades and hub on its right side face,
+    still, seen through the hole in the cover's wall) and the hard disk on its plain bracket. They are drawn in the case's frame, so their origins
     sit at the case's origin and the parts are parented to the case by main()."""
-    px, py, _ = PSU_CENTRE
+    _, py, pz = PSU_CENTRE
     p = Builder()
     p.box(PSU_CENTRE, PSU_SIZE, "steel", ("-z", "+y"))
     psu = p.finish("power_supply", "Power supply")
     f = Builder()
-    fz = PSU_TOP + 0.0015
-    f.cylinder_z((px, py, fz), PSU_FAN_RADIUS, 0.003, 24, "steel_dark", ("-z",))
-    # two crossed blade bars and a hub, flat on the grille
-    f.box((px, py, fz + 0.002), (0.056, 0.012, 0.002), "case_dark")
-    f.box((px, py, fz + 0.002), (0.012, 0.056, 0.002), "case_dark")
-    f.cylinder_z((px, py, fz + 0.0035), 0.009, 0.004, 12, "steel")
+    fx = PSU_SIDE_X + 0.0015
+    f.cylinder_x((fx, py, pz), PSU_FAN_RADIUS, 0.003, 24, "steel_dark", ("-x",))
+    # two crossed blade bars and a hub, flat on the grille, all inside the cover's wall (COVER_INNER_X)
+    f.box((fx + 0.002, py, pz), (0.002, 0.056, 0.012), "case_dark")
+    f.box((fx + 0.002, py, pz), (0.002, 0.012, 0.056), "case_dark")
+    f.cylinder_x((fx + 0.0035, py, pz), 0.009, 0.004, 12, "steel")
     fan = f.finish("power_supply_fan", "Power supply fan")
     d = Builder()
     dx, dy, dz = DISK_CENTRE
@@ -780,7 +871,7 @@ def build_cover() -> bpy.types.Object:
     screws go through. Open at the front (the bezel), the bottom and the back. Like the chassis it
     has all its faces, since it is seen from inside once it is set aside (see build_case)."""
     b = Builder()
-    wall = 0.006
+    wall = COVER_WALL
     length = PANEL_IN + 0.205  # from the bezel's back (y = -0.205) to the panel's inner face
     mid = (PANEL_IN - 0.205) / 2
     b.box(
@@ -789,13 +880,22 @@ def build_cover() -> bpy.types.Object:
         "tex_cover_ribs",
         ("-y", "+y", "+x", "-x"),
     )
-    for x in (-0.265 + wall / 2, 0.265 - wall / 2):
-        b.box(
-            (x, mid, (BASE_TOP + COVER_TOP) / 2),
-            (wall, length, COVER_TOP - BASE_TOP),
-            "case",
-            ("-y", "+y", "-z"),
-        )
+    b.box(
+        (-0.265 + wall / 2, mid, (BASE_TOP + COVER_TOP) / 2),
+        (wall, length, COVER_TOP - BASE_TOP),
+        "case",
+        ("-y", "+y", "-z"),
+    )
+    # The right wall has a round opening in front of the power supply's fan, so the fan shows through it (0017).
+    b.wall_x_with_hole(
+        (COVER_INNER_X, 0.265),
+        (-0.205, PANEL_IN),
+        (BASE_TOP, COVER_TOP),
+        (PSU_CENTRE[1], PSU_CENTRE[2]),
+        FAN_HOLE_RADIUS,
+        FAN_HOLE_SEGMENTS,
+        "case",
+    )
     # The lip over the back edge, with the screws on it.
     b.box(
         (0, (PANEL_IN + PANEL_OUT) / 2, (LIP_Z + COVER_TOP) / 2),
