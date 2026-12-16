@@ -103,6 +103,12 @@ public partial class SoundPlayer : Node
         }
     }
 
+    /// <summary>
+    /// Sets how loud the fan plays, in decibels relative to its sound file (<see cref="FanLevel"/>). Only the player's volume changes, so a playing
+    /// whirr is never restarted.
+    /// </summary>
+    public void SetFanLevel(double decibels) => Fan.VolumeDb = (float)decibels;
+
     /// <summary>Plays the POST beep code <paramref name="kind"/>.</summary>
     public void PlayBeep(BeepKind kind) => Play(Data.CueFor(kind), _beeps[kind]);
 
