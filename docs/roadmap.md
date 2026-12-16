@@ -88,7 +88,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - More tools: flat and Phillips screwdrivers, the IC puller.
 - One small job that needs the new parts, such as a loose drive cable ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
 - Mistakes can be made (P8/P9 swapped, a floppy cable the wrong way round), but nothing breaks for good: permanent damage is M6 ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
-- Built in this order: the hand view, the real inside, taking parts out and refitting them, cables, fixings and tools ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
+- Built in this order: the hand view, a folder for each part, the real inside, taking parts out and refitting them, cables, fixings and tools ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md), [adjustment 0015](roadmap/adjustments/0015-part-folders.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -104,13 +104,14 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | Change | Summary | Status |
 |---|---|---|
 | [0018-hand-view](../changes/0018-hand-view/) | Pick up a part, turn it any way round and look at it closely | planned |
+| [0019-part-folders](../changes/0019-part-folders/) | A folder for each part, with the Python for its model, its facts and the slots it has | planned |
 
 ## M4: Power and diagnosis · `draft`
 
 **Goal:** faults are electrical and logical state, and the player finds them by measuring, the way a 1990 technician would (README, *Diagnostic equipment*).
 
 **Scope**
-- A fault model: power rails, shorts, bad parts, giving the same readings on every tool.
+- A fault model: power rails, shorts, bad parts, giving the same readings on every tool. The parts' slot and power facts come from M3 ([adjustment 0015](roadmap/adjustments/0015-part-folders.md)).
 - The power-on sequence: POST, beeps, boot.
 - The multimeter (volts DC on the rails, resistance), the POST card, the inline current adapter.
 - More fault kinds for M2's loop to draw on.
