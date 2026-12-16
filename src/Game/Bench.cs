@@ -196,7 +196,7 @@ public partial class Bench : Node3D
         Sound.Setup(Shop.Data, hud.Captions);
         GetNode<PauseMenu>("PauseMenu").Setup(Sound.Captions);
         MonitorDisplay.Setup(_monitor, Shop.Data.Post);
-        Lights.Setup(CaseBody, _monitor, Shop.Machine, Sound);
+        Lights.Setup(CaseBody, _monitor, Shop.Machine, Sound, MonitorDisplay);
         Shop.Job.Changed += ShowMachine;
         ShowMachine();
         if (AcceptOnReady)

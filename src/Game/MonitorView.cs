@@ -26,6 +26,9 @@ public partial class MonitorView : Node
     /// <summary>What the screen shows now.</summary>
     public string Text => _text?.Text ?? string.Empty;
 
+    /// <summary>True while the machine has booted and the hard disk LED is lit in the POST screen's flicker (<see cref="PostScreen.DiskLedLitAt"/>).</summary>
+    public bool DiskLedLit => _booted && _post is not null && _post.DiskLedLitAt(_seconds);
+
     /// <summary>The mesh the picture is on.</summary>
     public MeshInstance3D? Screen { get; private set; }
 
