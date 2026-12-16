@@ -308,22 +308,33 @@ class Builder:
         if doomed:
             bmesh.ops.delete(self.bm, geom=list(set(doomed)), context="FACES")
 
-    def wall_x_with_hole(
+    def wall_with_hole(
         self,
+        axis: str,
         xs: tuple[float, float],
         ys: tuple[float, float],
         zs: tuple[float, float],
-        hole_centre: tuple[float, float],
-        hole_radius: float,
-        segments: int,
+        hole: list[tuple[float, float]],
         ramp: str,
     ) -> None:
-        """A wall slab (a closed solid) across x between xs[0] and xs[1], with a round hole through it centred at
-        hole_centre (y, z). Its two big faces are cut into one polygon per segment of the hole, so no boolean is needed."""
+        """A wall slab (a closed solid) across `axis` ("x": the hole's plane is y, z; "y": it is x, z) between xs[0] and xs[1],
+        with a hole through it, the convex polygon `hole` (points in the two other coordinates, in that order, with the wall's centre of the hole inside it); `xs` is the wall's extent along the axis and `ys`, `zs` its extent in the other two (for a y wall, `ys` is its x extent). Its two big faces are cut into one polygon per edge of the hole, so no boolean is needed."""
         (y0, y1), (z0, z1) = ys, zs
-        cy, cz = hole_centre
+
+        def place(a: float, u: float, v: float) -> tuple[float, float, float]:
+            return (a, u, v) if axis == "x" else (u, a, v)
+
+        def face(ring: list) -> None:
+            # swapping x and y mirrors the solid, so a y wall's faces are wound the other way round
+            made.append(self.bm.faces.new(ring if axis == "x" else list(reversed(ring))))
+
         tau = 2 * math.pi
-        ray_angles = [tau * (i + 0.5) / segments for i in range(segments)]
+        made: list = []
+        cy = sum(p[0] for p in hole) / len(hole)
+        cz = sum(p[1] for p in hole) / len(hole)
+        points = sorted(hole, key=lambda p: math.atan2(p[1] - cz, p[0] - cy) % tau)
+        segments = len(points)
+        ray_angles = [math.atan2(p[1] - cz, p[0] - cy) % tau for p in points]
 
         def hit(angle: float) -> tuple[float, float]:
             dy, dz = math.cos(angle), math.sin(angle)
@@ -348,11 +359,10 @@ class Builder:
         faces_of_side: list[tuple[list, list]] = []
         for x in xs:
             inner_v = [
-                self.bm.verts.new((x, cy + hole_radius * math.cos(a), cz + hole_radius * math.sin(a))) for a in ray_angles
+                self.bm.verts.new(place(x, p[0], p[1])) for p in points
             ]
-            outer_v = [self.bm.verts.new((x, o[1][0], o[1][1])) for o in outer]
+            outer_v = [self.bm.verts.new(place(x, o[1][0], o[1][1])) for o in outer]
             faces_of_side.append((inner_v, outer_v))
-        made = []
         for side, (inner_v, outer_v) in enumerate(faces_of_side):
             # One polygon per hole segment: the segment's two inner points, then the outer points between the two rays.
             ray_pos = [k for k, o in enumerate(outer) if o[2] is not None]
@@ -361,7 +371,7 @@ class Builder:
                 a, b = ray_pos[i], ray_pos[j]
                 run = [outer_v[(a + n) % len(outer_v)] for n in range(((b - a) % len(outer_v)) + 1)]
                 ring = [inner_v[i], inner_v[j], *reversed(run)]
-                made.append(self.bm.faces.new(ring if side == 0 else list(reversed(ring))))
+                face(ring if side == 0 else list(reversed(ring)))
         (in0, out0), (in1, out1) = faces_of_side
         for i in range(segments):
             j = (i + 1) % segments
@@ -371,6 +381,36 @@ class Builder:
             made.append(self.bm.faces.new([out0[k], out0[m], out1[m], out1[k]]))
         verts = [v for side in faces_of_side for part in side for v in part]
         self._paint(verts, ramp)
+
+    def prism_y(
+        self,
+        outline: list[tuple[float, float]],
+        y0: float,
+        y1: float,
+        ramp: str,
+        inner: list[tuple[float, float]] | None = None,
+    ) -> None:
+        """A convex outline (x, z points) extruded along y from y0 to y1; with `inner` (a smaller outline, same point count) it is a
+        ring, open through. Normals are put right when the part is finished."""
+        n = len(outline)
+        new = [[self.bm.verts.new((x, y, z)) for x, z in outline] for y in (y0, y1)]
+        faces = []
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append(self.bm.faces.new([new[0][i], new[0][j], new[1][j], new[1][i]]))
+        if inner is None:
+            faces.append(self.bm.faces.new(new[0]))
+            faces.append(self.bm.faces.new(new[1]))
+        else:
+            hole = [[self.bm.verts.new((x, y, z)) for x, z in inner] for y in (y0, y1)]
+            for i in range(n):
+                j = (i + 1) % n
+                faces.append(self.bm.faces.new([hole[0][i], hole[0][j], hole[1][j], hole[1][i]]))
+                for k in (0, 1):
+                    faces.append(self.bm.faces.new([new[k][i], new[k][j], hole[k][j], hole[k][i]]))
+        self._paint([v for ring in new for v in ring], ramp)
+        if inner is not None:
+            self._paint([v for ring in hole for v in ring], ramp)
 
     def cylinder_y(
         self,
@@ -630,23 +670,48 @@ CARD_SCREW_Z = 0.080  # the bracket screw's height above the card origin, near t
 
 # The power supply and the hard disk (0017), seen with the cover off. Both stand right of x = 0.06, clear of the card and
 # its bracket (x up to 0.02), and under the cover's inner top (0.156); both are look-only dressing.
-PSU_CENTRE = (0.165, 0.132, MOTHERBOARD_TOP + 0.0425)  # a metal box at the back right, its back face against the panel
-PSU_SIZE = (0.172, PANEL_IN - 0.062, 0.085)
+PSU_FRONT_Y = 0.062
+PSU_CENTRE = (0.165, (PSU_FRONT_Y + PANEL_IN) / 2, MOTHERBOARD_TOP + 0.0425)  # a metal box at the back right, snug against the panel
+PSU_SIZE = (0.172, PANEL_IN - PSU_FRONT_Y, 0.085)  # so its back face is exactly on the panel's inner face
 PSU_FAN_RADIUS = 0.034
 PSU_SIDE_X = PSU_CENTRE[0] + PSU_SIZE[0] / 2  # the power supply's side face that looks at the cover's right wall (+x)
 COVER_WALL = 0.006  # the cover's wall and top thickness
 COVER_INNER_X = 0.265 - COVER_WALL  # the right wall's inner face, 8 mm outside the power supply's side face (x = 0.251), so the fan stands clear of it
 FAN_HOLE_RADIUS = 0.030  # the round opening in that wall, a little smaller than the fan so the wall's edge frames it
 FAN_HOLE_SEGMENTS = 16
-# The mains lead (0017): an inlet socket through the back panel, left of the power supply, and a plain cable from it to the power supply's front face. Everything stays right of the card's bracket (x up to 0.02) and the slot, and clear of the hard disk (y of -0.17 to -0.03).
-SOCKET_X, SOCKET_Z = 0.05, 0.105  # high, so the cable shows over the front panel at the start view
+# The mains cable (0017, Kieron, 16 Dec 2026): the power supply's back face sits against the back panel and carries an IEC 60320 C14
+# inlet (our own simple drawing: a shroud with the two chamfered corners on its lower long side, and three male pins); the panel has a hole
+# of that outline, a little larger, opposite it, so the empty inlet shows from behind. The mains cable is a separate prop (power_cable.glb)
+# lying loose on the bench: a C13 plug at one end, a UK-style three-pin plug (BS 1363 shape) at the other. Nothing is plugged in, so the case
+# can turn with the cable staying where it is.
+INLET_X = 0.105  # the inlet's centre on the power supply's back (x); its height (z) is the power supply's centre height
+INLET_SIZE = (0.034, 0.024)  # the shroud's outer width and height
+INLET_CHAMFER = 0.006  # the two lower corners cut off
+INLET_WALL = 0.0025  # the shroud's wall
+HOLE_MARGIN = 0.003  # the hole's outline stands this far outside the shroud's, all round
+SHROUD_OUT = 0.004  # how far the shroud stands out from the panel's outer face
+PIN_SIZE = (0.004, 0.006, 0.004)  # a male pin's width (x), length (y) and height (z)
+PIN_POSITIONS = ((-0.008, 0.004), (0.008, 0.004), (0.0, -0.005))  # pins' centres from the inlet's centre (x, z): the triangle of the C14
+C13_FIT = 0.002  # the C13 plug's insert is this much smaller than the shroud's inside, each side
+C13_BODY_GROW = 0.001  # the plug's moulded body is this much bigger than the shroud's outside, each side
+C13_INSERT_LENGTH = 0.017
+C13_BODY_LENGTH = 0.030
 CABLE_RADIUS = 0.0065
-CABLE_RUN_Y = 0.03  # where the cable crosses in front of the power supply (its front face is at y = 0.062)
-CABLE_PLUG_X = 0.098  # left of the hard disk (x from 0.12), which would hide a plug further right  # where it turns back to plug into the power supply's front face
-DISK_CENTRE = (0.17, -0.10, 0.125)  # a 3.5-inch disk, front right behind the bays, held high so it shows over the bezel
+CABLE_PATH = ((0.0, 0.06), (0.03, 0.06), (0.03, 0.14))  # the cable's corners on the bench, from the C13 body's end (x, y), relaxed: out, across, out
+MAINS_PLUG_SIZE = (0.050, 0.036, 0.050)  # the three-pin plug's body (x, y, z); it stands on the bench, pins towards +y, cable entering at -y
+MAINS_PIN_LENGTH = 0.017
+MAINS_PINS = (  # a pin's centre (x, z from the body's centre) and size (x, z): the earth pin above, line and neutral below
+    ((0.0, 0.014), (0.004, 0.007)),
+    ((-0.0095, -0.008), (0.006, 0.004)),
+    ((0.0095, -0.008), (0.006, 0.004)),
+)
+CABLE_PLACE = (-0.02, -0.375)  # place.power_cable: the C13 plug's end, in the strip of bench in front of the case, outside the case's turning circle (0.34 m) and inside the bench's front edge (y = -0.40); the cable runs left from there (the place is turned a quarter turn)
+CAGE_X, CAGE_WIDTH = 0.13, 0.150  # the disk's cage is a 5.25-inch one: as wide as the bay covers on the front (0017, Kieron, 16 Dec 2026), on the same x
+DISK_CENTRE = (CAGE_X, -0.10, 0.125)  # a 3.5-inch disk held in the cage, front right behind the bays, high so it shows over the bezel
 DISK_SIZE = (0.100, 0.146, 0.034)
 DISK_BOTTOM = DISK_CENTRE[2] - DISK_SIZE[2] / 2
-BRACKET_RAIL = 0.008  # the plain bracket: two rails along the disk's long sides, from the motherboard up to the disk
+BRACKET_RAIL = 0.008  # the cage's two side plates, at the bay's left and right edges, from the motherboard up to the disk's underside
+CAGE_SHELF = 0.003  # the plate across the cage under the disk that carries it
 
 
 COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
@@ -692,9 +757,13 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     b.box((0, 0, foot + 0.0125), (0.50, 0.40, 0.025), "case_dark", ("-z",))
     b.box((0, -0.2125, foot + 0.025 + 0.0625), (0.53, 0.015, 0.125), "case")
     # Back panel, up to the cover's lip.
-    b.box(
-        (0, (PANEL_IN + PANEL_OUT) / 2, (BASE_TOP + LIP_Z) / 2),
-        (0.53, PANEL_OUT - PANEL_IN, LIP_Z - BASE_TOP),
+    # It has a small round hole opposite the power supply's inlet, for the mains cable (0017).
+    b.wall_with_hole(
+        "y",
+        (PANEL_IN, PANEL_OUT),
+        (-0.265, 0.265),
+        (BASE_TOP, LIP_Z),
+        inlet_outline(HOLE_MARGIN),
         "case",
     )
     # Feet.
@@ -756,25 +825,6 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     p.box((0.042, -0.2235, zl), (0.012, 0.007, 0.012), "case_dark", ("+y",))
     parts.append(p.finish("turbo_button", "Turbo button"))
 
-    # The mains inlet: a plain box on the panel's outer face and a connector block on its inner face (0017, look-only).
-    p = Builder()
-    p.box((SOCKET_X, yb + 0.003, SOCKET_Z), (0.04, 0.006, 0.026), "case_dark", ("-y",))
-    p.box((SOCKET_X, PANEL_IN - 0.008, SOCKET_Z), (0.036, 0.016, 0.030), "case_dark", ("+y",))
-    parts.append(p.finish("power_socket", "Power socket"))
-    # The cable from the inner connector, forward past the power supply's front face, then right, then back to a plug on that face.
-    p = Builder()
-    psu_front = PSU_CENTRE[1] - PSU_SIZE[1] / 2
-    run_y = CABLE_RUN_Y
-    plug_x = CABLE_PLUG_X
-    start_y = PANEL_IN - 0.016
-    p.cylinder_y((SOCKET_X, (start_y + run_y) / 2, SOCKET_Z), CABLE_RADIUS, start_y - run_y, 10, "case_dark")
-    p.box((SOCKET_X, run_y, SOCKET_Z), (2 * CABLE_RADIUS,) * 3, "case_dark")
-    p.cylinder_x(((SOCKET_X + plug_x) / 2, run_y, SOCKET_Z), CABLE_RADIUS, plug_x - SOCKET_X, 10, "case_dark")
-    p.box((plug_x, run_y, SOCKET_Z), (2 * CABLE_RADIUS,) * 3, "case_dark")
-    p.cylinder_y((plug_x, (run_y + psu_front) / 2, SOCKET_Z), CABLE_RADIUS, psu_front - run_y, 10, "case_dark")
-    p.box((plug_x, psu_front - 0.006, SOCKET_Z), (0.026, 0.012, 0.024), "case_dark", ("+y",))
-    parts.append(p.finish("power_cable", "Power cable"))
-
     # Vents: a textured plate of slots on the front, left side.
     p = Builder()
     p.box((-0.2025, -0.2225, zc), (0.100, 0.004, 0.090), "tex_vents", ("+y",))
@@ -832,6 +882,34 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     return obj, parts
 
 
+def circle_points(u: float, v: float, radius: float, segments: int) -> list[tuple[float, float]]:
+    """Points round a circle centred at (u, v), half a step round from the axis."""
+    return [
+        (u + radius * math.cos(2 * math.pi * (i + 0.5) / segments), v + radius * math.sin(2 * math.pi * (i + 0.5) / segments))
+        for i in range(segments)
+    ]
+
+
+def c14_outline(
+    cx: float, cz: float, width: float, height: float, chamfer: float
+) -> list[tuple[float, float]]:
+    """The IEC 60320 C14 outline (x, z points): a rectangle with its two lower corners cut off, centred at (cx, cz)."""
+    w, h = width / 2, height / 2
+    return [
+        (cx - w, cz + h),
+        (cx + w, cz + h),
+        (cx + w, cz - h + chamfer),
+        (cx + w - chamfer, cz - h),
+        (cx - w + chamfer, cz - h),
+        (cx - w, cz - h + chamfer),
+    ]
+
+
+def inlet_outline(grow: float) -> list[tuple[float, float]]:
+    """The shroud's outline grown (or shrunk, when negative) by `grow` on each side, at the inlet's place."""
+    return c14_outline(INLET_X, PSU_CENTRE[2], INLET_SIZE[0] + 2 * grow, INLET_SIZE[1] + 2 * grow, INLET_CHAMFER + 0.4 * grow)
+
+
 def build_inside() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object]:
     """The power supply (a steel box at the back right), its fan (a child: grille, blades and hub on its right side face,
     still, seen through the hole in the cover's wall) and the hard disk on its plain bracket. They are drawn in the case's frame, so their origins
@@ -839,6 +917,10 @@ def build_inside() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object
     _, py, pz = PSU_CENTRE
     p = Builder()
     p.box(PSU_CENTRE, PSU_SIZE, "steel", ("-z", "+y"))
+    # The C14 inlet on its back, through the panel's hole: the shroud (open at its outer end) and three male pins inside it.
+    p.prism_y(inlet_outline(0.0), PANEL_IN, PANEL_OUT + SHROUD_OUT, "steel_dark", inner=inlet_outline(-INLET_WALL))
+    for px, pz in PIN_POSITIONS:
+        p.box((INLET_X + px, PANEL_IN + PIN_SIZE[1] / 2, PSU_CENTRE[2] + pz), PIN_SIZE, "gold", ("-y",))
     psu = p.finish("power_supply", "Power supply")
     f = Builder()
     fx = PSU_SIDE_X + 0.0015
@@ -855,15 +937,46 @@ def build_inside() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object
     d.box((dx, dy, dz + DISK_SIZE[2] / 2 + 0.0005), (0.070, 0.090, 0.001), "case_dark")
     d.box((dx, dy + DISK_SIZE[1] / 2 + 0.003, dz), (0.060, 0.006, 0.014), "gold", ("-y",))
     rail_h = DISK_BOTTOM - MOTHERBOARD_TOP
+    d.box((CAGE_X, dy, DISK_BOTTOM - CAGE_SHELF / 2), (CAGE_WIDTH, DISK_SIZE[1], CAGE_SHELF), "steel_dark", ("-z",))
     for sx in (-1, 1):
         d.box(
-            (dx + sx * (DISK_SIZE[0] / 2 - BRACKET_RAIL / 2), dy, MOTHERBOARD_TOP + rail_h / 2),
+            (CAGE_X + sx * (CAGE_WIDTH / 2 - BRACKET_RAIL / 2), dy, MOTHERBOARD_TOP + rail_h / 2),
             (BRACKET_RAIL, DISK_SIZE[1], rail_h),
             "steel_dark",
             ("-z",),
         )
     disk = d.finish("hard_disk", "Hard disk")
     return psu, fan, disk
+
+
+def build_power_cable() -> bpy.types.Object:
+    """The mains cable, lying on the bench (z = 0), in its own frame: the C13 plug's insert end at the origin, the plug pointing along -y
+    and the cable going off along +y, across, and on to a UK three-pin plug at the far end whose pins point along +y."""
+    p = Builder()
+    zc = INLET_SIZE[1] / 2 + C13_BODY_GROW  # the plug's centre height, so its body stands on the bench
+    insert = c14_outline(0.0, zc, INLET_SIZE[0] - 2 * (INLET_WALL + C13_FIT), INLET_SIZE[1] - 2 * (INLET_WALL + C13_FIT), INLET_CHAMFER)
+    p.prism_y(insert, -C13_INSERT_LENGTH, 0.0, "steel_dark")
+    body = c14_outline(0.0, zc, INLET_SIZE[0] + 2 * C13_BODY_GROW, INLET_SIZE[1] + 2 * C13_BODY_GROW, INLET_CHAMFER)
+    p.prism_y(body, 0.0, C13_BODY_LENGTH, "steel_dark")
+    r = CABLE_RADIUS
+    width = 2 * r
+    at = (0.0, C13_BODY_LENGTH)
+    for corner in CABLE_PATH:
+        end = (corner[0], corner[1] + C13_BODY_LENGTH)
+        dx, dy = end[0] - at[0], end[1] - at[1]
+        mid = ((at[0] + end[0]) / 2, (at[1] + end[1]) / 2, r)
+        if abs(dx) > abs(dy):
+            p.cylinder_x(mid, r, abs(dx), 10, "steel_dark")
+        else:
+            p.cylinder_y(mid, r, abs(dy), 10, "steel_dark")
+        p.box((end[0], end[1], r), (width, width, width), "steel_dark")
+        at = end
+    sx, sy, sz = MAINS_PLUG_SIZE
+    py = at[1] + sy / 2
+    p.box((at[0], py, sz / 2), MAINS_PLUG_SIZE, "case", ("-z",))
+    for (px, pz), (w, h) in MAINS_PINS:
+        p.box((at[0] + px, py + sy / 2 + MAINS_PIN_LENGTH / 2, sz / 2 + pz), (w, MAINS_PIN_LENGTH, h), "steel")
+    return p.finish("power_cable", "Power cable")
 
 
 def build_cover() -> bpy.types.Object:
@@ -887,13 +1000,12 @@ def build_cover() -> bpy.types.Object:
         ("-y", "+y", "-z"),
     )
     # The right wall has a round opening in front of the power supply's fan, so the fan shows through it (0017).
-    b.wall_x_with_hole(
+    b.wall_with_hole(
+        "x",
         (COVER_INNER_X, 0.265),
         (-0.205, PANEL_IN),
         (BASE_TOP, COVER_TOP),
-        (PSU_CENTRE[1], PSU_CENTRE[2]),
-        FAN_HOLE_RADIUS,
-        FAN_HOLE_SEGMENTS,
+        circle_points(PSU_CENTRE[1], PSU_CENTRE[2], FAN_HOLE_RADIUS, FAN_HOLE_SEGMENTS),
         "case",
     )
     # The lip over the back edge, with the screws on it.
@@ -1128,6 +1240,8 @@ def main(out: str) -> None:
         part.parent = case
         models.objects.link(part)
     psu, psu_fan, disk = build_inside()
+    power_cable = build_power_cable()
+    models.objects.link(power_cable)
     for part in (psu, disk):
         part.parent = case
         models.objects.link(part)
@@ -1169,6 +1283,7 @@ def main(out: str) -> None:
         add_empty("place.loose_card", (LOOSE_CARD_X, LOOSE_CARD_Y, CARD_BOARD_THICK / 2), bench, (0.0, -math.pi / 2, 0.0))
     )
     # The parts box stands on the bench to the right of the rest card, its long side front to back.
+    models.objects.link(add_empty("place.power_cable", (CABLE_PLACE[0], CABLE_PLACE[1], 0.0), bench, (0.0, 0.0, math.pi / 2)))
     models.objects.link(add_empty("place.parts_box", (PARTS_BOX_X, PARTS_BOX_Y, 0.0), bench))
     bpy.ops.wm.save_as_mainfile(filepath=out, compress=False)
     tris = {
