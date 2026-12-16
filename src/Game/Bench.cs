@@ -163,6 +163,7 @@ public partial class Bench : Node3D
         AddChild(boxView);
         boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker);
         Cards.Setup(Shop, _slotCard!, _restCard!, boxView, _carriedCard!, BenchProps.SlotPointOf(CaseBody), picker, _camera!, hud, coverOff);
+        GetNode<HandView>("HandView").Setup(this, picker, hud, Cards);
         // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
         screwdriver.Reach = part => CardGuard.Reach(_slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)), coverOff());
     }

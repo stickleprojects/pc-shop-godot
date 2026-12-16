@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using PcShop.Core;
@@ -23,8 +24,12 @@ public partial class HandView : Node
     // The middle of a range: half a size is from the middle to a side, and half a field of view is from the view's axis to its edge.
     private const float Half = 0.5f;
 
-    // How a card comes up: a quarter turn about the upright axis, so its chip side (the card model's +X) faces the player, where on the bench it lies flat.
-    private static readonly Basis CardTurn = Basis.FromEuler(new Vector3(0, -Mathf.Pi * Half, 0));
+    // How a part with no hand.view of its own comes up (the card, until its model carries one): a quarter turn about the upright axis, so its chip side (the card model's +X) faces the player, where on the bench it lies flat.
+    private const float QuarterTurnDegrees = 90f;
+    private static readonly Vector3 DefaultTurnDegrees = new(0, -QuarterTurnDegrees, 0);
+
+    // The keys the bench's camera answers to, and that the hand view turns and rolls with (0018 M4): while a part is held they are taken, so the bench behind does not move.
+    private static readonly HashSet<Key> HeldKeys = new() { Key.Plus, Key.Equal, Key.KpAdd, Key.Minus, Key.KpSubtract, Key.Q, Key.E };
 
     // The nearest the held part's camera may be to it, as a share of the part's size, so a part is never cut by the near plane.
     private const float NearShare = 0.02f;
@@ -38,6 +43,15 @@ public partial class HandView : Node
     private CanvasLayer? _blurLayer;
     private CanvasLayer? _partLayer;
     private Node3D? _held;
+    private HandHold? _hold;
+    private Bench? _bench;
+    private PartPicker? _picker;
+    private Hud? _hud;
+    private Node3D? _original;
+    private readonly List<(VisualInstance3D Visual, uint Layers)> _takenOut = new();
+    private Vector2? _pressAt;
+    private bool _wandered;
+    private bool _pressedOnPart;
 
     /// <summary>True while a part is held up.</summary>
     public bool IsOpen => _held is not null;
@@ -59,6 +73,19 @@ public partial class HandView : Node
     {
         get => _blurLayer!.Visible;
         set => _blurLayer!.Visible = value && IsOpen;
+    }
+
+    /// <summary>Gives the view what it works with (the bench does this when it is ready).</summary>
+    /// <param name="bench">The bench: where a part is (in the case, in the parts box, or loose) comes from its nodes.</param>
+    /// <param name="picker">Finds the part under the pointer, and is put to rest while a part is held.</param>
+    /// <param name="hud">Its panels are put away while a part is held, and a refusal shows on its message line.</param>
+    /// <param name="cards">Says when a card pulled from its slot has landed in the parts box, which is picked up for a look at once.</param>
+    public void Setup(Bench bench, PartPicker picker, Hud hud, CardView cards)
+    {
+        _bench = bench;
+        _picker = picker;
+        _hud = hud;
+        cards.PulledOut += model => Take(model, PartPlace.Box);
     }
 
     public override void _Ready()
@@ -124,8 +151,127 @@ public partial class HandView : Node
         outlines.Watch(_camera, null);
     }
 
-    /// <summary>Holds up a copy of <paramref name="part"/>, in the middle of the picture with the whole of it in view, and blurs the bench behind it.</summary>
-    public void Open(Node3D part)
+    // Input comes here first (this is the last node of the main scene). Nothing is taken while no part is held, so the bench, the cards and the camera see it all.
+    // While one is held, every mouse event and the keys the held part uses are taken: the case, the cover, the switch and the panels see nothing, and Esc puts the part
+    // down without opening the menu. The machine, the sounds and the monitor run from _Process, so they carry on.
+    public override void _Input(InputEvent @event)
+    {
+        if (_bench is null)
+        {
+            return;
+        }
+
+        var taken = IsOpen ? WhileHeld(@event) : WhileFree(@event);
+        if (taken)
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    // A click with the hand on a part (a press and a release that stay within the wobble) picks it up if it can be; a press that wanders is a drag, which belongs to whoever drags.
+    private bool WhileFree(InputEvent @event)
+    {
+        switch (@event)
+        {
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } button:
+                _pressAt = button.Position;
+                _wandered = false;
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+                if (EndClick(button.Position))
+                {
+                    ClickWithHand(button.Position);
+                }
+
+                break;
+            case InputEventMouseMotion motion:
+                Wander(motion.Position);
+                break;
+        }
+
+        return false;
+    }
+
+    private void ClickWithHand(Vector2 at)
+    {
+        if (GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null || _hud!.Toolbar.State.Selected != Tool.Hand)
+        {
+            return;
+        }
+
+        // a screw or its hole is the screwdriver's, never a part to pick up
+        if (_picker!.PickAt(at, out _) is not { } part || ScrewView.Containing(part) is not null || ScrewView.OfHole(part) is not null)
+        {
+            return;
+        }
+
+        Take(part, PlaceOf(part));
+    }
+
+    private bool WhileHeld(InputEvent @event)
+    {
+        switch (@event)
+        {
+            case InputEventKey key:
+                var code = key.Keycode != Key.None ? key.Keycode : key.PhysicalKeycode;
+                if (code != Key.Escape)
+                {
+                    return HeldKeys.Contains(code);
+                }
+
+                if (key.Pressed && !key.Echo)
+                {
+                    Close();
+                }
+
+                return true;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } button:
+                _pressAt = button.Position;
+                _wandered = false;
+                _pressedOnPart = OnHeldPart(button.Position);
+                return true;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
+                // a click on the background puts the part down; a press that wandered is a drag (it turns the part, in M4) and one on the part is not a click away
+                if (EndClick(button.Position) && !_pressedOnPart)
+                {
+                    Close();
+                }
+
+                return true;
+            case InputEventMouseButton:
+                return true;
+            case InputEventMouseMotion motion:
+                Wander(motion.Position);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // True when the pointer, released at <at>, ends a press that never left the wobble.
+    private bool EndClick(Vector2 at)
+    {
+        var from = _pressAt;
+        _pressAt = null;
+        return from is { } pressed && PointerClick.IsClick(_wandered, pressed, at);
+    }
+
+    private void Wander(Vector2 at)
+    {
+        if (_pressAt is { } from)
+        {
+            _wandered = PointerClick.HasWandered(_wandered, from, at);
+        }
+    }
+
+    // True when the eye sees the held part at the frame position <at>.
+    private bool OnHeldPart(Vector2 at) => PartPicker.RayMeets(_held!, _camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
+
+    /// <summary>
+    /// Holds up a copy of <paramref name="part"/>, in the middle of the picture with the whole of it in view, and blurs the bench behind it. The original
+    /// and the rest of the bench are left as they are: <see cref="TakeUp"/> is what puts the original away and the bench to rest.
+    /// </summary>
+    public void Open(Node3D part, PartPlace place = PartPlace.Bench)
     {
         Close();
         var copy = (Node3D)part.Duplicate();
@@ -136,8 +282,9 @@ public partial class HandView : Node
 
         var box = Box(copy);
         copy.Position = -box.GetCenter();
-        _pivot.Basis = CardTurn;
-        PlaceCamera(box.Size);
+        _hold = new HandHold(place, part.GlobalTransform, box.Size, _camera!.Fov, StartTurnOf(part));
+        _pivot.Basis = _hold.Orientation;
+        PlaceCamera((float)_hold.Distance, box.Size);
 
         _held = copy;
         _blurLayer!.Visible = true;
@@ -145,12 +292,15 @@ public partial class HandView : Node
         _viewport!.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
     }
 
-    /// <summary>Puts the held copy away and shows the bench as it was.</summary>
-    public void Close()
+    /// <summary>
+    /// Puts the held copy away and shows the bench as it was: the original is back in the picture, the panels are shown and the picker looks again.
+    /// Returns where the part was picked up from and how it lay there, or null when nothing was held.
+    /// </summary>
+    public HandBack? Close()
     {
         if (_held is null)
         {
-            return;
+            return null;
         }
 
         _pivot!.RemoveChild(_held);
@@ -159,6 +309,121 @@ public partial class HandView : Node
         _blurLayer!.Visible = false;
         _partLayer!.Visible = false;
         _viewport!.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        foreach (var (visual, layers) in _takenOut)
+        {
+            if (IsInstanceValid(visual))
+            {
+                visual.Layers = layers;
+            }
+        }
+
+        _takenOut.Clear();
+        _original = null;
+        if (_picker is not null)
+        {
+            _picker.Suspended = false;
+        }
+
+        if (_hud is not null)
+        {
+            _hud.PanelsShown = true;
+        }
+
+        _pressAt = null;
+        var back = _hold!.PutDown();
+        _hold = null;
+        return back;
+    }
+
+    /// <summary>
+    /// Picks <paramref name="part"/> up from <paramref name="place"/> for a close look: a copy is held up (<see cref="Open"/>), the original is taken out of the
+    /// camera's and the lights' layers (never hidden with <c>Visible</c>, which the card view sets again whenever the machine changes), the bench's
+    /// panels are put away and the picker is put to rest.
+    /// </summary>
+    public void TakeUp(Node3D part, PartPlace place)
+    {
+        Open(part, place);
+        _original = part;
+        foreach (var visual in VisualsOf(part))
+        {
+            _takenOut.Add((visual, visual.Layers));
+            visual.Layers = 0;
+        }
+
+        if (_picker is not null)
+        {
+            _picker.Suspended = true;
+        }
+
+        if (_hud is not null)
+        {
+            _hud.PanelsShown = false;
+        }
+    }
+
+    /// <summary>Where the part held was picked up from, or null when none is held.</summary>
+    public PartPlace? HeldFrom => _hold?.Place;
+
+    /// <summary>The part that was picked up (the bench's own node), or null when none is, or when the copy was opened with <see cref="Open"/> alone.</summary>
+    public Node3D? Original => _original;
+
+    private static IEnumerable<VisualInstance3D> VisualsOf(Node3D part)
+    {
+        var visuals = part.FindChildren("*", nameof(VisualInstance3D), true, false).OfType<VisualInstance3D>();
+        return part is VisualInstance3D own ? visuals.Prepend(own) : visuals;
+    }
+
+    // How the part is turned when it comes up: its hand.view, or the default for a part that has none.
+    private static Vector3 StartTurnOf(Node part) =>
+        ModelData.ParseHandView(ModelExtras.Of(part)) is { IsValid: true } turn ? turn.Value : DefaultTurnDegrees;
+
+    // The part marked viewable (it carries hand.view): the node itself or the nearest one above it (a click lands on a part inside a model), or else the first
+    // one below it (a model that is handed over whole, as the card view hands over the card it has put in the box); null when there is none.
+    private static Node3D? ViewableAt(Node? node)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        for (var up = node; up is not null; up = up.GetParent())
+        {
+            if (IsViewable(up))
+            {
+                return (Node3D)up;
+            }
+        }
+
+        return node.FindChildren("*", nameof(Node3D), true, false).OfType<Node3D>().FirstOrDefault(IsViewable);
+    }
+
+    private static bool IsViewable(Node node) => node is Node3D && ModelData.ParseHandView(ModelExtras.Of(node)).IsValid;
+
+    // Where a part is, from the scene: under the case it is fitted, under the parts box it is in the box, anywhere else it is loose on the bench.
+    private PartPlace PlaceOf(Node part)
+    {
+        if (_bench!.Turntable.IsAncestorOf(part))
+        {
+            return PartPlace.Fitted;
+        }
+
+        return _bench.PartsBox.IsAncestorOf(part) ? PartPlace.Box : PartPlace.Bench;
+    }
+
+    // Asks the pick-up rule about the viewable part at or above <at>; a part that can be held is picked up, one that cannot says why, and one that is not viewable is ignored.
+    private void Take(Node at, PartPlace place)
+    {
+        var viewable = ViewableAt(at);
+        var outcome = PickUp.Check(viewable is not null, place);
+        if (PickUp.RefusalFor(outcome) is { } refusal)
+        {
+            _hud!.Message.ShowRefusal(refusal);
+        }
+
+        if (outcome == PickUpOutcome.Holds)
+        {
+            TakeUp(viewable!, place);
+        }
     }
 
     // The box of all the meshes of the part (and under it), in the world of the part's viewport.
@@ -174,11 +439,10 @@ public partial class HandView : Node
         return boxes.Count > 0 ? boxes.Aggregate((all, next) => all.Merge(next)) : throw new System.InvalidOperationException($"{part.Name} has no mesh to look at");
     }
 
-    // The camera looks down the part's own axis from the furthest the part is held at (HandHold decides it): far enough that the part fits the picture, whatever its turn.
-    private void PlaceCamera(Vector3 size)
+    // The camera looks down the part's own axis from the distance the hold gives (HandHold decides it; it starts at the furthest, where the part fits the picture whatever its turn).
+    private void PlaceCamera(float distance, Vector3 size)
     {
-        var distance = (float)HandHold.LimitsFor(size, _camera!.Fov).Furthest;
-        _camera.Position = new Vector3(0, 0, distance);
+        _camera!.Position = new Vector3(0, 0, distance);
         _camera.Near = size.Length() * Half * NearShare;
         _camera.Far = distance * FarMultiple;
     }
