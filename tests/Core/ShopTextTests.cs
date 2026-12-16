@@ -37,14 +37,6 @@ public class ShopTextTests
     }
 
     [Fact]
-    public void A_criterion_line_has_a_tick_box_and_the_words()
-    {
-        var criterion = new SuccessCriterion(CriterionCheck.CoverOn, "Cover back on");
-        Assert.Equal("[ ] Cover back on", ShopText.CriterionLine(criterion, false));
-        Assert.Equal("[x] Cover back on", ShopText.CriterionLine(criterion, true));
-    }
-
-    [Fact]
     public void The_not_done_line_says_the_words_the_ticket_has()
     {
         Assert.Equal("not done yet: Cover back on", ShopText.NotDoneLine(new SuccessCriterion(CriterionCheck.CoverOn, "Cover back on")));
@@ -53,7 +45,7 @@ public class ShopTextTests
     [Fact]
     public void Every_shipped_criterion_fits_beside_the_monitor_s_glass()
     {
-        const int WidestWords = 18; // the font is 8 px wide: the ticket's lines, with their tick box, end before the monitor's glass at the start view
+        const int WidestWords = 18; // the font is 8 px wide: the ticket's lines, with their marks, end before the monitor's glass at the start view
         Assert.All(ShopTests.Shipped().Criteria, criterion => Assert.True(criterion.Words.Length <= WidestWords, criterion.Words));
     }
 
@@ -62,7 +54,6 @@ public class ShopTextTests
     {
         Assert.Throws<ArgumentNullException>(() => ShopText.MachineLine(null!));
         Assert.Throws<ArgumentNullException>(() => ShopText.StockLine(null!, Price));
-        Assert.Throws<ArgumentNullException>(() => ShopText.CriterionLine(null!, true));
         Assert.Throws<ArgumentNullException>(() => ShopText.NotDoneLine(null!));
         Assert.Throws<ArgumentOutOfRangeException>(() => ShopText.StateLine((JobState)(-1)));
     }

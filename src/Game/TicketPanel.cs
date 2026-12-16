@@ -12,6 +12,7 @@ namespace PcShop.Game;
 public partial class TicketPanel : PanelContainer
 {
     private readonly List<Label> _criteria = new();
+    private readonly List<CriterionMarkView> _marks = new();
 
     /// <summary>The customer's name.</summary>
     public Label Customer => GetNode<Label>("%CustomerText");
@@ -30,6 +31,9 @@ public partial class TicketPanel : PanelContainer
 
     /// <summary>One line for each of the job's criteria, in the job's order: its words, ticked when the last Hand back found it met.</summary>
     public IReadOnlyList<Label> Criteria => _criteria;
+
+    /// <summary>The marks beside the criteria, in the same order.</summary>
+    public IReadOnlyList<CriterionMarkView> Marks => _marks;
 
     /// <summary>The Accept button, shown while the job is on offer.</summary>
     public Button Accept => GetNode<Button>("%AcceptButton");
@@ -63,7 +67,7 @@ public partial class TicketPanel : PanelContainer
             }
         };
         shop.Job.Changed += () => Refresh(shop.Job);
-        shop.Job.HandBackChecked += () => ShowTicks(shop.Job);
+        shop.Job.HandBackChecked += () => ShowMarks(shop.Job);
         Refresh(shop.Job);
     }
 
@@ -74,20 +78,26 @@ public partial class TicketPanel : PanelContainer
         var place = State.GetIndex() + 1;
         for (var index = 0; index < job.Criteria.Count; index++)
         {
-            var line = new Label { MouseFilter = MouseFilterEnum.Ignore, Name = $"Criterion{index}" };
-            lines.AddChild(line);
-            lines.MoveChild(line, place + index);
-            _criteria.Add(line);
+            var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Name = $"Criterion{index}" };
+            var mark = new CriterionMarkView();
+            var words = new Label { MouseFilter = MouseFilterEnum.Ignore, Text = job.Criteria[index].Words };
+            row.AddChild(mark);
+            row.AddChild(words);
+            lines.AddChild(row);
+            lines.MoveChild(row, place + index);
+            _criteria.Add(words);
+            _marks.Add(mark);
         }
 
-        ShowTicks(job);
+        ShowMarks(job);
     }
 
-    private void ShowTicks(Job job)
+    private void ShowMarks(Job job)
     {
-        for (var index = 0; index < _criteria.Count; index++)
+        var marks = job.Marks;
+        for (var index = 0; index < _marks.Count; index++)
         {
-            _criteria[index].Text = ShopText.CriterionLine(job.Criteria[index], job.MetAtLastCheck[index]);
+            _marks[index].Mark = marks[index];
         }
     }
 

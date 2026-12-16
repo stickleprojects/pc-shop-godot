@@ -77,6 +77,16 @@ public class JobTests
         Assert.Equal(Shipped, job.Criteria);
         Assert.Equal(Shipped.Count, job.MetAtLastCheck.Count);
         Assert.All(job.MetAtLastCheck, met => Assert.False(met));
+        Assert.All(job.Marks, mark => Assert.Equal(CriterionMark.NotChecked, mark));
+    }
+
+    [Fact]
+    public void One_press_with_nothing_right_crosses_every_criterion()
+    {
+        var job = Accepted();
+        job.TryHandBack(new HandBackFacts(false, false, false, 0, CoverScrews), new Wallet(Start));
+        Assert.Equal(Shipped.Count, job.Marks.Count);
+        Assert.All(job.Marks, mark => Assert.Equal(CriterionMark.NotMet, mark));
     }
 
     [Fact]
@@ -150,6 +160,7 @@ public class JobTests
         var result = job.TryHandBack(facts, new Wallet(Start));
         Assert.Equal(HandBackResult.NotDone(Shipped[BootAt]), result);
         Assert.Equal([true, false, true, true], job.MetAtLastCheck);
+        Assert.Equal([CriterionMark.Met, CriterionMark.NotMet, CriterionMark.Met, CriterionMark.Met], job.Marks);
     }
 
     [Fact]

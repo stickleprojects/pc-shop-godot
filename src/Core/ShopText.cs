@@ -24,13 +24,6 @@ public static class ShopText
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "a job state without words"),
     };
 
-    /// <summary>One line of the ticket's list: the criterion's words, ticked when it was met at the last hand back.</summary>
-    public static string CriterionLine(SuccessCriterion criterion, bool met)
-    {
-        ArgumentNullException.ThrowIfNull(criterion);
-        return $"{(met ? "[x]" : "[ ]")} {criterion.Words}";
-    }
-
     /// <summary>What the message line says when hand back finds <paramref name="unmet"/> not met: its words, as the ticket has them.</summary>
     public static string NotDoneLine(SuccessCriterion unmet)
     {

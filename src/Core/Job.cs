@@ -24,6 +24,7 @@ public enum JobState
 public sealed class Job
 {
     private bool[] _met;
+    private bool _wasChecked;
 
     /// <summary>A job that pays <paramref name="pay"/> pounds and asks <paramref name="criteria"/> of the machine (at least one).</summary>
     public Job(int pay, IReadOnlyList<SuccessCriterion> criteria)
@@ -54,6 +55,10 @@ public sealed class Job
 
     /// <summary>For each criterion, in list order, whether the last press of Hand back found it met. All false before any press.</summary>
     public IReadOnlyList<bool> MetAtLastCheck => _met;
+
+    /// <summary>The ticket's marks, in the order of <see cref="Criteria"/>: all unchecked before the first press of Hand back, then a tick or a cross for every one.</summary>
+    public IReadOnlyList<CriterionMark> Marks =>
+        [.. _met.Select(met => !_wasChecked ? CriterionMark.NotChecked : met ? CriterionMark.Met : CriterionMark.NotMet)];
 
     /// <summary>Where the ticket is.</summary>
     public JobState State { get; private set; }
@@ -86,6 +91,7 @@ public sealed class Job
             return HandBackResult.NoOpenJob;
         }
 
+        _wasChecked = true;
         _met = [.. Criteria.Select(criterion => facts.Meets(criterion.Check))];
         var firstUnmet = Criteria.Where((_, index) => !_met[index]).FirstOrDefault();
         if (firstUnmet is null)

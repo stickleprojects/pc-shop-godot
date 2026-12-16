@@ -106,6 +106,26 @@ public class PanelsFramesTest
         AssertThat(Colours(frame, area).Count).OverrideFailureMessage("the monitor's area is a single colour").IsGreater(1);
     }
 
+    // Kieron, 16 Dec 2026: one press of Hand back with nothing right must show that every check works.
+    [TestCase]
+    public async Task Handing_back_with_nothing_right_crosses_every_criterion_on_the_ticket()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        var ticket = HudOf(runner).Ticket;
+        AssertThat(ticket.Marks.All(mark => mark.Mark == CriterionMark.NotChecked)).OverrideFailureMessage("a criterion is marked before any hand back").IsTrue();
+        await CardHelpers.TakeCoverOff(runner);
+        await Click(runner, ticket.HandBack);
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        var frame = await Capture(runner);
+        Save(frame, "panels_all_crossed.png");
+        AssertThat(ticket.Marks.Count).IsEqual(BenchOf(runner).Shop.Data.Criteria.Count);
+        AssertThat(ticket.Marks.All(mark => mark.Mark == CriterionMark.NotMet)).OverrideFailureMessage("a criterion is not crossed").IsTrue();
+        foreach (var words in ticket.Criteria)
+        {
+            CheckText(frame, words, $"the criterion '{words.Text}'");
+        }
+    }
+
     [TestCase]
     public void The_panel_font_has_a_glyph_for_the_pound_sign_the_money_is_written_with()
     {
