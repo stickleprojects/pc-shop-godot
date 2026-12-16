@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage`, run once by `make check` before the PR (see Deviations); Core (`tests/Core`): 90% lines, 80% branches; analyzer (`tests/Analyzers`): the same. `src/Game` has no line coverage (0001 descope, approved).
 - **First demo:** after M1: a saved frame of the card over the blurred bench. The player can pick up the card in the game itself from M5, when its model is marked.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#101)
 - **Approved:** Kieron, 16 Dec 2026
 
 ## Questions before approval
