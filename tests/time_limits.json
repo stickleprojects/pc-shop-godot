@@ -13,6 +13,12 @@
       "limit_seconds": 300,
       "measured_seconds": 300,
       "reason": "First entry: the five minutes FullLoopTest already asserts for the first job (R11, AC24). Replaced below with the measured time once make test-job has run."
+    },
+    {
+      "date": "2026-12-17",
+      "limit_seconds": 90,
+      "measured_seconds": 26,
+      "reason": "Measured: the first job played start to finish took 25.9 s on the laptop (make test-job through heavy, M1). The limit leaves room for a slower CI machine (3.5 times). To be tightened once CI has measured it."
     }
   ]
 }
