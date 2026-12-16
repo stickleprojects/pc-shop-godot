@@ -53,7 +53,7 @@ One milestone per plan step. Commits are small, one logical step each, each buil
 
 ### M3. The hard disk LED
 
-- **Status:** todo
+- **Status:** done (5bc061e, 16 Dec 2026, 101 Core tests in the Done when filter (PostScreenTests and ShopDataTests) and 11 in engine (PowerLightsTest), coverage: at M5)
 - **Goal:** the LED flickers from the fixed disk line until the prompt, then stays dark; dark with the dead card, no card or power off.
 - **Plan steps:** 3
 - **Acceptance criteria:** AC12, AC13
@@ -63,6 +63,8 @@ One milestone per plan step. Commits are small, one logical step each, each buil
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~PostScreenTests`
   - in engine, via `heavy`: `PowerLightsTest`
 - **Notes:**
+  - `PostScript` gained an optional `DiskLineIndex` (where the first drive's line lands in `Lines`; `ShopData` sets it), because the lines are already filled in when `PostScreen` sees them. `PostScreen.DiskFlickerSeconds` (0.1 s, a constant, not data) is the lit and dark spell; lit first.
+  - `PowerLights.Setup` takes the `MonitorView` and paints the disk LED each frame (and on `Changed`), lit only while the power is on and `MonitorView.DiskLedLit`, so switching off mid-flicker is dark at once.
 
 ### M4. The models
 
@@ -103,3 +105,4 @@ None.
 - 16 Dec 2026: build plan written and approved.
 - 16 Dec 2026: M1 done (a846212): parts and ordered checks in Core. `make lint` clean; 108 Core tests in the filter pass, 48 in-engine tests pass.
 - 16 Dec 2026: M2 done (492834f): shop data reads power supply, drives and card faults; fixtures and docs updated; worker resumed after a stop. `make lint` clean; 156 Core and 25 in-engine tests pass.
+- 16 Dec 2026: M3 done (5bc061e): the hard disk LED flickers from the fixed disk line until the prompt. `make lint` clean; 101 Core and 11 in-engine tests pass.
