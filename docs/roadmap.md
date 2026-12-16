@@ -25,7 +25,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - [x] With the screwdriver, holding on a screw for about 1 s undoes it into the tray, and progress is kept if the button is let go early. Met: `ScrewsTest`.
 - [x] The cover won't move while any screw is in. With all five out it slides off, and it goes back on and screws up the same way. Met: `CoverTest`.
 - [x] Screw positions come from the model's named points, not from code. Met: `ScrewsTest` and `NoLiteralsTests`.
-- [x] Runs at 60 fps or better on a desktop GPU at the supported window sizes. Met: `make fps` on 16 Dec 2026 (Intel UHD Graphics 620) averaged 119.9 fps at 1280×960 and 104.5 fps at 1920×1024, the largest window that screen allows.
+- [x] Runs at 60 fps or better on a desktop GPU at the supported window sizes. Met: `make fps` on 16 Dec 2026 (Intel UHD Graphics 620) averaged 119.9 fps at 1280×960 and 104.5 fps at 1920×1024, the largest window that screen allows. One frame at 1280×960 took 26.7 ms, over the benchmark's own 25 ms limit, which this criterion doesn't include.
 
 ### Changes
 
