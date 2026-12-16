@@ -8,6 +8,18 @@ Spec: ./spec.md (checked against ecfea40)
 - The ticket gets four lines taller. Its lines move closer together, so that it stays off the monitor's glass and the Hand back button stays off most of the case.
 - `make test` is already over ADR 0001's 2-minute mark (about 5 minutes in game), and this adds roughly half a minute. Kieron, 16 Dec 2026: keep going.
 
+## Amended during the build
+
+Kieron played the first build on 16 Dec 2026, before the in-engine tests were written, and changed three things. Where the rest of this plan differs, this section and the amended spec are right.
+
+- **Crosses as well as ticks.** Each line has a drawn mark (`CriterionMarkView`): an empty box before any press, then a green tick or a red cross. One press with nothing right shows that every check works. The marks replace `[x]` and `[ ]`, because `[x]` read as a cross.
+- **The customer replies.** The message line no longer names the first criterion not met, because the crosses show what is missing. It shows a random reply from `notDoneReplies` in the data, which has two groups: `notWorking` and `leftUndone`. Each check has its kind (`HandBackProblem`), and "still doesn't work" wins when both apply. `ReplyPicker` never gives the same one twice running.
+- **"Card secure"** is a fifth criterion (`card-secure`). In the playtest the card's bracket screw was forgotten, and nothing pointed at it.
+
+Their tests are AC25 to AC29, and the changed AC3, AC11 to AC16, in the spec. They are in `JobTests`, `ShopDataTests`, `ReplyPickerTests`, `HandBackTest`, `FullLoopTest` and `PanelsFramesTest`.
+
+Left for a change of its own: packing the PC in a box and sending it off for a report (Kieron's idea, the same day).
+
 ## Context
 
 Today `Job.TryHandBack` asks one fixed question: has the machine booted since its last change? So the customer pays with the cover off and the screws in the tray, and a job can't ask for anything else. Kieron wants each job to list its own criteria, so that later jobs can ask for other things (replace a fan, install an operating system).
