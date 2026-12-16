@@ -85,6 +85,9 @@ public class PowerTest
 
     private static void ReleaseTime(Bench bench) => bench.Power.SetProcess(true);
 
+    // Chosen, not derived: the least share of the start-up delay that must really pass between letting the time go and the checks; generous, and no upper limit, so a slow runner cannot fail it.
+    private const double LeastShareOfDelay = 0.5;
+
     [TestCase]
     public async Task With_the_dead_card_the_fan_and_LED_come_on_at_once_and_the_beep_comes_only_after_the_real_delay()
     {
@@ -98,8 +101,10 @@ public class PowerTest
         AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("no beep during the delay").IsEqual(0);
         AssertThat(HudOf(runner).Captions.Visible).IsFalse();
         AssertThat(machine.IsStartingUp).IsTrue();
+        var released = System.Diagnostics.Stopwatch.StartNew();
         ReleaseTime(bench);
         await WaitForChecks(runner);
+        AssertThat(released.Elapsed.TotalSeconds).OverrideFailureMessage("the checks came too soon after the switch-on").IsGreaterEqual(machine.StartUpSeconds * LeastShareOfDelay);
         AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("the beep after the delay").IsEqual(1);
         AssertThat(bench.Sound.Log.Entries[0].Cue).IsEqual(bench.Shop.Data.CueFor(BeepKind.VideoFault));
         AssertThat(bench.MonitorDisplay.Text).IsEqual(string.Empty);
@@ -118,8 +123,10 @@ public class PowerTest
         AssertThat(PowerLights.ColourOf(bench.Lights.MonitorLamp)).OverrideFailureMessage("amber in the delay").IsEqual(PowerLights.Amber);
         AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("no beep during the delay").IsEqual(0);
         AssertThat(bench.MonitorDisplay.Text).OverrideFailureMessage("no text during the delay").IsEqual(string.Empty);
+        var released = System.Diagnostics.Stopwatch.StartNew();
         ReleaseTime(bench);
         await WaitForChecks(runner);
+        AssertThat(released.Elapsed.TotalSeconds).OverrideFailureMessage("the checks came too soon after the switch-on").IsGreaterEqual(bench.Shop.Machine.StartUpSeconds * LeastShareOfDelay);
         AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);
         AssertThat(bench.Sound.Log.Entries[0].Cue).IsEqual(bench.Shop.Data.CueFor(BeepKind.GoodBoot));
         AssertThat(bench.MonitorDisplay.Text.Length).OverrideFailureMessage("the memory count has started").IsGreater(0);
