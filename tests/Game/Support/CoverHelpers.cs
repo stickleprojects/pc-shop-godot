@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
@@ -92,5 +93,93 @@ internal static class CoverHelpers
         await Wait.Until(runner, () => view.State.IsAside, TestTimings.Slack, "the cover to be set aside");
         await Wait.Until(runner, () => !view.Trip.Running, CoverTripTimeout, "the cover to reach the background");
         await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>Waits for the cover's trip (the eye easing out, the cover travelling, the eye easing back) to end.</summary>
+    /// <param name="runner">The scene runner of the bench.</param>
+    /// <returns>The eye's distance when the cover began to travel, or NaN when it never did.</returns>
+    public static async Task<double> AwaitTrip(ISceneRunner runner)
+    {
+        var cover = CoverOf(runner);
+        var view = CameraOf(runner).View!;
+        var atTravel = double.NaN;
+        await Wait.Until(
+            runner,
+            () =>
+            {
+                if (cover.Trip.Leg == CoverLeg.Travelling && double.IsNaN(atTravel))
+                {
+                    atTravel = view.Distance;
+                }
+
+                return !cover.Trip.Running;
+            },
+            CoverTripTimeout,
+            "the cover's trip to end");
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        return atTravel;
+    }
+
+    /// <summary>Clicks the cover where it rests in the background (the pointer is put on the cover, as a player does) and waits for it to come back.</summary>
+    /// <param name="runner">The scene runner of the bench.</param>
+    /// <returns>The eye's distance when the cover began to travel.</returns>
+    public static async Task<double> FetchCover(ISceneRunner runner)
+    {
+        var cover = CoverOf(runner);
+        var at = PointOn(runner, cover.Cover) ?? throw new System.InvalidOperationException("the cover in the background cannot be seen");
+        await Drag(runner, MouseButton.Left, at, at);
+        if (!cover.Trip.Running)
+        {
+            throw new System.InvalidOperationException("clicking the cover did not start its trip back");
+        }
+
+        return await AwaitTrip(runner);
+    }
+
+    /// <summary>
+    /// With the screwdriver in hand, does up one screw at its empty hole by a real hold: the pointer arrives, the button goes down, the screw winds in,
+    /// and the button is let go once it is in.
+    /// </summary>
+    /// <param name="runner">The scene runner of the bench.</param>
+    /// <param name="hole">The empty-hole marker of a cover screw that is out.</param>
+    /// <param name="whileWinding">What to check while the screw is winding in, before the tray has given it up; null for nothing.</param>
+    public static async Task PutBackScrew(ISceneRunner runner, Node3D hole, System.Action? whileWinding = null)
+    {
+        var holeView = Nodes.ScrewViewOfHole(hole);
+        var tray = HudOf(runner).Tray.Tray;
+        var before = tray.Count;
+        var found = await ShowScrew(runner, hole) ?? throw new System.InvalidOperationException("no view of the case shows an empty screw hole");
+        await CardHelpers.PressAt(runner, found);
+        await Wait.Until(runner, () => holeView.State.IsRefitting, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to start winding in");
+        whileWinding?.Invoke();
+        await Wait.Until(runner, () => tray.Count == before - 1, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to go back and leave the tray");
+        await CardHelpers.Release(runner);
+    }
+
+    /// <summary>
+    /// Closes the case the way a player does, through the mouse alone, from a case with the cover set aside in the background and every screw out:
+    /// fetches the cover, drags it back on, and does up each screw with the screwdriver, which it then puts down.
+    /// </summary>
+    /// <param name="runner">The scene runner of the bench.</param>
+    public static async Task CloseCaseByHand(ISceneRunner runner)
+    {
+        var cover = CoverOf(runner);
+        await ZoomOutFully(runner);
+        await FetchCover(runner);
+        var aside = await ShowPart(runner, cover.Cover) ?? throw new System.InvalidOperationException("no view of the case shows the cover beside it");
+        await DragCover(runner, aside, -1.0);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        if (!cover.State.IsClosed)
+        {
+            throw new System.InvalidOperationException("the cover did not slide back onto the case");
+        }
+
+        await CardHelpers.ToggleScrewdriver(runner);
+        foreach (var hole in CaseHoles(runner).Where(h => Nodes.ScrewViewOfHole(h).State.IsOut).ToList())
+        {
+            await PutBackScrew(runner, hole);
+        }
+
+        await CardHelpers.ToggleScrewdriver(runner);
     }
 }

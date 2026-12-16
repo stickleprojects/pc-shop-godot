@@ -118,6 +118,8 @@ internal static class BenchHelpers
             runner.SimulateMouseButtonPress(MouseButton.WheelDown);
         }
 
+        // the wheel has no release of its own, and a wheel button left pressed stops the next left drag from turning the view
+        runner.SimulateMouseButtonRelease(MouseButton.WheelDown);
         await runner.AwaitInputProcessed();
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
@@ -217,6 +219,19 @@ internal static class BenchHelpers
     /// <returns>A view at the start.</returns>
     public static OrbitView StartViewOf(ISceneRunner runner) => new(CameraOf(runner).View!.Limits);
 
+    /// <summary>The mark the ticket shows beside the criterion with <paramref name="check"/>.</summary>
+    /// <param name="runner">The scene runner of the bench.</param>
+    /// <param name="check">The check of one of the job's criteria.</param>
+    /// <returns>The mark now on the ticket.</returns>
+    public static CriterionMark MarkOf(ISceneRunner runner, CriterionCheck check)
+    {
+        var criteria = BenchOf(runner).Shop.Job.Criteria;
+        var index = criteria.ToList().FindIndex(criterion => criterion.Check == check);
+        return index < 0
+            ? throw new InvalidOperationException($"the job has no criterion with the check {check}")
+            : HudOf(runner).Ticket.Marks[index].Mark;
+    }
+
     /// <summary>Clicks the middle of <paramref name="control"/> with the left button.</summary>
     public static async Task Click(ISceneRunner runner, Control control)
     {
@@ -227,17 +242,18 @@ internal static class BenchHelpers
         await runner.AwaitInputProcessed();
     }
 
-    /// <summary>A frame position (outside the tool bar) where the eye sees <paramref name="part"/> now, or null.</summary>
+    /// <summary>A frame position (outside the tool bar and the ticket, so a click there never presses Hand back) where the eye sees <paramref name="part"/> now, or null.</summary>
     public static Vector2? PointOn(ISceneRunner runner, Node3D part)
     {
         var camera = CameraOf(runner);
         var picker = PickerOf(runner);
         var bar = HudOf(runner).Toolbar.GetGlobalRect().Grow(ToolbarClearance);
+        var ticket = HudOf(runner).Ticket.GetGlobalRect().Grow(ToolbarClearance);
         foreach (var centre in TriangleCentres(part))
         {
             var at = camera.UnprojectPosition(centre);
             if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < TestFrames.Width && at.Y < TestFrames.Height
-                && !bar.HasPoint(at) && picker.PickAt(at, out _) is { } found && (found == part || part.IsAncestorOf(found)))
+                && !bar.HasPoint(at) && !ticket.HasPoint(at) && picker.PickAt(at, out _) is { } found && (found == part || part.IsAncestorOf(found)))
             {
                 return at;
             }

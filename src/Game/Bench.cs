@@ -176,7 +176,7 @@ public partial class Bench : Node3D
     }
 
     // How the case is closed up at this moment, for a hand back: asked at the press, because the cover is set up after the ticket.
-    private CaseClosure CaseClosureNow() =>
+    internal CaseClosure CaseClosureNow() =>
         new(CoverControl.State is { IsClosed: true }, CoverControl.ScrewsIn(), _screws.Count);
 
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.

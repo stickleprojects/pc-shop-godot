@@ -68,29 +68,6 @@ public class CoverTest
         return at!.Value;
     }
 
-    // Waits for the cover's trip (the eye easing out, the cover travelling, the eye easing back) to end; returns the eye's distance when the cover began to travel.
-    private static async Task<double> AwaitTrip(ISceneRunner runner)
-    {
-        var cover = CoverOf(runner);
-        var view = CameraOf(runner).View!;
-        var atTravel = double.NaN;
-        await Wait.Until(
-            runner,
-            () =>
-            {
-                if (cover.Trip.Leg == CoverLeg.Travelling && double.IsNaN(atTravel))
-                {
-                    atTravel = view.Distance;
-                }
-
-                return !cover.Trip.Running;
-            },
-            CoverTripTimeout,
-            "the cover's trip to end");
-        await runner.SimulateFrames(TestFrames.SettleFrames);
-        return atTravel;
-    }
-
     // With every screw out: pulls the cover off its rails and waits until it has gone to the background.
     private static async Task TakeCoverToBackground(ISceneRunner runner, Vector2 at)
     {
@@ -99,17 +76,6 @@ public class CoverTest
         AssertThat(CoverOf(runner).State.IsAside).IsTrue();
         await AwaitTrip(runner);
         AssertThat(CoverOf(runner).Trip.CanFetch).IsTrue();
-    }
-
-    // Clicks the cover where it rests in the background (the pointer is put on the cover, as a player does) and waits for it to come back.
-    private static async Task<double> FetchCover(ISceneRunner runner)
-    {
-        var cover = CoverOf(runner);
-        var at = PointOn(runner, cover.Cover);
-        AssertThat(at is not null).IsTrue();
-        await Drag(runner, MouseButton.Left, at!.Value, at.Value);
-        AssertThat(cover.Trip.Running).IsTrue();
-        return await AwaitTrip(runner);
     }
 
     private static Transform3D BackgroundPoint(ISceneRunner runner) =>
@@ -563,20 +529,8 @@ public class CoverTest
         for (var n = holes.Count; n > 0; n--)
         {
             var hole = holes.First(h => Nodes.ScrewViewOfHole(h).State.IsOut);
-            var found = await ShowScrew(runner, hole);
-            AssertThat(found is not null).IsTrue();
-            runner.SimulateMouseMove(found!.Value);
-            await runner.AwaitInputProcessed();
-            await runner.SimulateFrames(TestFrames.SettleFrames);
-            runner.SimulateMouseButtonPress(MouseButton.Left);
-            await runner.AwaitInputProcessed();
-            var holeView = Nodes.ScrewViewOfHole(hole);
-            await Wait.Until(runner, () => holeView.State.IsRefitting, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to start winding in");
-            // still out of the case, the tray not yet down, the screw winding in
-            AssertThat(tray.Tray.Count).IsEqual(n);
-            await Wait.Until(runner, () => tray.Tray.Count == n - 1, TestTimings.Beyond(Bench.HoldSeconds()), "the screw to go back and leave the tray");
-            runner.SimulateMouseButtonRelease(MouseButton.Left);
-            await runner.AwaitInputProcessed();
+            var remaining = n;
+            await PutBackScrew(runner, hole, () => AssertThat(tray.Tray.Count).IsEqual(remaining)); // still out of the case, the tray not yet down, the screw winding in
             AssertThat(Nodes.ScrewViewOfHole(hole).State.IsOut).IsFalse();
             AssertThat(Nodes.ScrewViewOfHole(hole).Screw.Visible).IsTrue();
             AssertThat(hole.Visible).IsFalse();
