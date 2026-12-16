@@ -98,6 +98,7 @@ Commits are small, one logical step each, each building green. Heavy runs (Blend
   - `heavy make check`, once, after asking Kieron
   - the `sdlc-verifier` subagent on `changes/0018-hand-view`, then the PR
 - **Notes:** the PR's **To check by hand** lists Kieron's human check.
+  - **Code and documents built (16 Dec 2026), the runs still to do:** `FpsBench` plays each window size twice, the bench as it is and then with the working card held (`FpsBench.HoldCard()`: bought if need be, picked up with `HandView.TakeUp`), turned and zoomed by the same `FpsScript`; the held line says whether the close view was open and the card turned and zoomed, and "meets" needs all three. `StockTest`, `GuardsTest` and `CardRemovalTest` put the card down after pulling it into the box. README (*Hands-on 3D*, *Controls on the bench*, the first-job steps, *Frame rate*, *What's there now*) updated; the change is marked done in `change.toml` and `docs/roadmap.md`.
 
 ## Deviations from the plan
 
