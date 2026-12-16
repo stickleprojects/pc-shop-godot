@@ -1,0 +1,4 @@
+number = "0022"
+slug = "0022-check-pr"
+title = "Skip the game tests on PRs that only change workflow or pipeline files"
+status = "done"

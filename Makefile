@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio audio-repeat fps coverage validate check
+.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio audio-repeat fps coverage validate check check-pr
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -113,3 +113,9 @@ validate:
 	@$(SDLC) check
 
 check: lint test-tools test frames audio validate exec-bits
+
+# What CI runs on a PR while the repo variable SDLC_PR_CHECK_TARGET is check-pr: the full check, or, when only
+# workflow files, pipeline files and documents changed, the checks that can fail on them (tools/pr_check.sh decides).
+PR_CHECK := tools/pr_check.sh
+check-pr:
+	+@targets="$$($(PR_CHECK))" && [ -n "$$targets" ] && $(MAKE) $$targets
