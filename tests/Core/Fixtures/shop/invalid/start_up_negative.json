@@ -5,7 +5,9 @@
     "year": 1989,
     "startUpSeconds": -1,
     "case": "slim-tower",
-    "fan": "quiet-fan"
+    "powerSupply": { "fan": "quiet-fan" },
+    "drives": [{ "kind": "hard-disk", "megabytes": 40 }],
+    "card": { "kind": "vga", "faults": ["dead-card"] }
   },
   "caseModels": {
     "slim-tower": {
@@ -54,7 +56,8 @@
     "lineSeconds": 0.4,
     "memoryLine": "Memory test: {kb} KB",
     "lines": [
-      "Tanner Test ROM 2.0"
+      "Tanner Test ROM 2.0",
+      "Disk {disk} ... {mb} MB"
     ],
     "prompt": "A:\\>"
   },

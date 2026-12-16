@@ -1,6 +1,6 @@
 {
   "customer": "Mr Albert Quill",
-  "machine": { "name": "286 XT", "year": 1987, "startUpSeconds": 1, "case": "at-desktop", "fan": "psu-fan" },
+  "machine": { "name": "286 XT", "year": 1987, "startUpSeconds": 1, "case": "at-desktop", "powerSupply": { "fan": "psu-fan" }, "drives": [{ "kind": "hard-disk", "megabytes": 40 }], "card": { "kind": "vga", "faults": ["dead-card"] } },
   "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
   "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "makes a funny noise",
@@ -24,7 +24,7 @@
     "memoryLine": "RAM check: {kb} KB",
     "lines": [
       "Fixture ROM v9.99",
-      "Disk ... none",
+      "Disk {disk} ... {mb} MB",
       "Video ... found"
     ],
     "prompt": "A:\\>"
