@@ -21,7 +21,7 @@ One milestone per plan step. Commits are small, one logical step each, each buil
 
 ### M1. Parts and ordered checks in Core
 
-- **Status:** todo
+- **Status:** done (a846212, 16 Dec 2026, 108 Core tests in the Done when filter (767 in the whole Core suite) and 48 in engine (CardFitTest, GuardsTest, PowerLightsTest, plus HandBackTest, PowerTest, BeepTest, CardRemovalTest, FullLoopTest), coverage: at M5)
 - **Goal:** the machine has a power supply and drives, runs its checks as ordered stages, and the dead card's fault lives in the card; unscrewed working cards boot; "Card secure" gives `LeftUndone`.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC14, AC15, AC17, AC18, AC20, AC21, AC23, AC25, AC26; AC10 (partial: Core machine text), AC16 and AC19 (partial: Core side)
@@ -31,6 +31,12 @@ One milestone per plan step. Commits are small, one logical step each, each buil
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter "FullyQualifiedName~PowerOnChecksTests|FullyQualifiedName~CardFaultTests|FullyQualifiedName~MachineTests|FullyQualifiedName~HandBackFactsTests|FullyQualifiedName~JobTests"`
   - in engine, via `heavy`: `CardFitTest`, `GuardsTest`, `PowerLightsTest` (filtered)
 - **Notes:**
+  - Interim for M2 to replace: `Shop` builds the machine as `new Machine(new PowerSupply(data.Machine.FanId), Card.DeadVga, [new HardDisk(InterimDiskMegabytes)], startUpSeconds)` with a named constant of 40 MB, because the data keeps its old shape until M2. `Card.DeadVga` and `Card.WorkingVga` stay as shared cards (the fault is `DeadCardFault`); M2 builds the card from `CardFaults.FromId` and the data's drive list.
+  - `PowerOnChecks.Run(ask, drives)` takes the drive list so `StartsFrom` is the first drive; `Machine.Post()` is `Run(AnswerAt, Drives)`. `PowerSupply.FanId` is the key of the fan in the data's `fanModels`. `MachinePart` gained `PowerSupply` and `HardDisk`.
+  - `IsaSlot` has `CardChanged` (seat and remove) next to `Changed` (also the screw); `Machine` clears `BootedSinceChange` and `ShowedPictureSinceChange` on `CardChanged` only. `CriterionCheck.CardSecure.Problem()` is now `LeftUndone`.
+  - `GuardsTest` needed no change (its unscrewed-card hand back is still refused as not booting, since fitting a card clears the result and the machine was never tested). The in-engine `HandBackTest` rows for AC16 and AC19 are not in M1's Done when and are left for a later milestone.
+  - `tests/Core/TestMachines.Of(card, fanWorks, startUpSeconds)` replaces `new Machine(...)` in the Core suites. `FaultSet`, `Fault` and `FaultSetTests` are deleted.
+  - Commits were split by group after the code was written, so only the tip (a846212) was built and tested.
 
 ### M2. The data
 
@@ -95,3 +101,4 @@ None.
 ## Session log
 
 - 16 Dec 2026: build plan written and approved.
+- 16 Dec 2026: M1 done (a846212): parts and ordered checks in Core. `make lint` clean; 108 Core tests in the filter pass, 48 in-engine tests pass.
