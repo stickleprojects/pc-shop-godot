@@ -4,7 +4,9 @@
 # Names each file that differs or is missing on either side, and exits non-zero. Needs Blender (the
 # CI runners have none), so run it through heavy: `heavy make models-check`.
 #
-# Usage: tools/models_check.sh [MODELS_DIR]    (BLENDER overrides the blender on the PATH)
+# It also rebuilds every part that has its own folder (assets/parts/*/*/*/build.py, tools/build_parts.sh --check) and compares its model.glb.
+#
+# Usage: tools/models_check.sh [MODELS_DIR]    (BLENDER overrides the blender on the PATH; PARTS_DIR the parts folder, empty for none)
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -43,4 +45,9 @@ if [ "$failures" -eq 0 ]; then
 else
   echo "models-check: $failures file(s) do not match"
   exit 1
+fi
+
+parts="${PARTS_DIR-$root/assets/parts}"
+if [ -n "$parts" ]; then
+  "$root/tools/build_parts.sh" --check "$parts"
 fi

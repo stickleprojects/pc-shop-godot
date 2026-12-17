@@ -12,7 +12,7 @@ from collections.abc import Callable
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 RAMPS = {
     "case": (0.78, 0.74, 0.62),
@@ -394,6 +394,13 @@ class Builder:
                 if face.normal.x * centre.x + face.normal.z * centre.z < 0:
                     face.normal_flip()
 
+    def turn(self, matrix: Matrix) -> None:
+        """Moves everything drawn so far by `matrix` (a rotation and a shift), before the mesh is finished: a part drawn in the frame it
+        stands in, in its case, is turned into its own frame, the one its slot point gives it. The faces are made triangles first: a
+        rectangle's two diagonals are equally good, and which one is picked must not depend on the rounding of the turn."""
+        bmesh.ops.triangulate(self.bm, faces=self.bm.faces[:])
+        bmesh.ops.transform(self.bm, matrix=matrix, verts=self.bm.verts)
+
     def _paint(self, verts: list[bmesh.types.BMVert], ramp: str) -> None:
         index = self._slot(ramp)
         faces = {f for v in verts for f in v.link_faces}
@@ -471,3 +478,25 @@ def material(ramp: str) -> bpy.types.Material:
     return mat
 
 
+
+
+def export_glb(root: bpy.types.Object, path: str) -> None:
+    """Writes `root` and its children as one .glb for Godot, with the options every model of the game is exported with (extras on, modifiers applied).
+    Godot's importer turns Blender's Z-up into its own Y-up. The object is put in a scene first if it is in none."""
+    scene = bpy.context.scene
+    assert scene is not None
+    if root.name not in scene.objects:
+        models = bpy.data.collections.new("models")
+        scene.collection.children.link(models)
+        models.objects.link(root)
+    bpy.ops.object.select_all(action="DESELECT")
+    root.select_set(True)
+    for child in root.children_recursive:
+        child.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=path,
+        export_format="GLB",
+        use_selection=True,
+        export_apply=True,
+        export_extras=True,
+    )

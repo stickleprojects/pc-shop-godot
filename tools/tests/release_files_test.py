@@ -5,6 +5,7 @@ behaviour is tested by the bash cases in tools/tests/run.sh. Stdlib unittest and
 Usage: python3 tools/tests/release_files_test.py
 """
 
+import fnmatch
 import re
 import unittest
 from pathlib import Path
@@ -235,6 +236,32 @@ class PresetsTest(unittest.TestCase):
         for name, body in self.presets_named().items():
             self.assertNotIn("codesign/enable=true", body, name)
         self.assertIn("codesign/enable=false", self.presets_named()["Windows Desktop"])
+
+    @staticmethod
+    def filter_of(body, key):
+        found = re.search(rf'(?m)^{key}="([^"]*)"', body)
+        return [pattern.strip() for pattern in found.group(1).split(",") if pattern.strip()]
+
+    # 0019 AC21: the parts' data files and models are in the exported game, in both presets. Godot exports every resource of the project
+    # except what exclude_filter names (and the data file the game reads, data/first_job.json, goes in by the same rule, so a part.json does too).
+    def test_neither_preset_leaves_out_a_part_or_the_data_file(self):
+        shipped = sorted(
+            path.relative_to(ROOT).as_posix()
+            for pattern in ("part.json", "model.glb")
+            for path in (ROOT / "assets" / "parts").rglob(pattern)
+        ) + ["data/first_job.json"]
+        self.assertTrue(any(name.endswith("/hard-disk/hd40/part.json") for name in shipped))
+        self.assertTrue(any(name.endswith("/hard-disk/hd40/model.glb") for name in shipped))
+        for name, body in self.presets_named().items():
+            self.assertEqual(self.filter_of(body, "include_filter"), [], f"{name}: an include filter would narrow the export")
+            self.assertIn('export_filter="all_resources"', body, name)
+            excluded = self.filter_of(body, "exclude_filter")
+            for path in shipped:
+                left_out = [pattern for pattern in excluded if fnmatch.fnmatchcase(path, pattern)]
+                self.assertEqual(left_out, [], f"{name} leaves out {path}")
+            # the same match does leave out what is meant to stay out of the game
+            for path in ("tests/Game/Fixtures/alt_shop.json", "docs/model-data.md", "tools/build_parts.sh", "assets/parts/base/hard-disk/hd40/README.md"):
+                self.assertTrue(any(fnmatch.fnmatchcase(path, pattern) for pattern in excluded), f"{name} does not leave out {path}")
 
     def test_compatibility_renderer_is_unchanged(self):
         project = (ROOT / "project.godot").read_text(encoding="utf-8")

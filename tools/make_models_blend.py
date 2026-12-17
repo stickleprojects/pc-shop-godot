@@ -314,15 +314,10 @@ MAINS_PINS = (  # a pin's centre (x, z from the body's centre) and size (x, z): 
     ((0.0095, -0.008), (0.006, 0.004)),
 )
 CABLE_PLACE = (-0.42, -0.26)  # place.power_cable: the C13 plug's end, on the bench to the left of the case, outside the case's turning circle (0.34 m) and inside the bench's front edge (y = -0.40), and in view at the start; the cable runs back from it along +y, its coil to the right of it
-CAGE_X, CAGE_WIDTH = 0.13, 0.150  # the disk's cage is a 5.25-inch one: as wide as the bay covers on the front (0017, Kieron, 16 Dec 2026), on the same x
-DISK_CENTRE = (CAGE_X, -0.10, 0.125)  # a 3.5-inch disk held in the cage, front right behind the bays, high so it shows over the bezel
-DISK_SIZE = (0.100, 0.146, 0.034)
-DISK_BOTTOM = DISK_CENTRE[2] - DISK_SIZE[2] / 2
-BRACKET_RAIL = 0.008  # the cage's two side plates, at the bay's left and right edges, from the motherboard up to the disk's underside
-CAGE_LIP, CAGE_LIP_THICK = 0.014, 0.003  # the lip folded in along each side plate's top edge
-CAGE_RAIL_FRACTION, CAGE_RAIL_HEIGHT = 0.8, 0.012  # the side rail between plate and disk: its length as a fraction of the disk's, and its height
-CAGE_SCREWS, CAGE_SCREW_PITCH, CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT = 3, 0.040, 0.0045, 0.003  # screw heads on each plate's outer face: how many, their spacing, size
-CAGE_SHELF = 0.003  # the plate across the cage under the disk that carries it
+# Where the hard disk's origin goes, in the case's frame: the point slot.bay_525_upper (the disk is part of its own folder now,
+# assets/parts/base/hard-disk/hd40). The point is turned about x so that its up axis (+Z) points out of the front of the case (-Y).
+BAY_525_UPPER = (0.13, -0.10, 0.125)  # front right behind the bays, high so the disk shows over the bezel
+BAY_525_UPPER_TURN = (math.radians(90), 0.0, 0.0)
 
 
 COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
@@ -521,10 +516,10 @@ def inlet_outline(grow: float) -> list[tuple[float, float]]:
     return c14_outline(INLET_X, PSU_CENTRE[2], INLET_SIZE[0] + 2 * grow, INLET_SIZE[1] + 2 * grow, INLET_CHAMFER + 0.4 * grow)
 
 
-def build_inside() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object]:
+def build_inside() -> tuple[bpy.types.Object, bpy.types.Object]:
     """The power supply (a steel box at the back right), its fan (a child: grille, blades and hub on its right side face,
-    still, seen through the hole in the cover's wall) and the hard disk on its plain bracket. They are drawn in the case's frame, so their origins
-    sit at the case's origin and the parts are parented to the case by main()."""
+    still, seen through the hole in the cover's wall). They are drawn in the case's frame, so their origins
+    sit at the case's origin and the parts are parented to the case by main(). The hard disk is its own model (assets/parts/base/hard-disk/hd40)."""
     _, py, pz = PSU_CENTRE
     p = Builder()
     p.box(PSU_CENTRE, PSU_SIZE, "steel", ("-z", "+y"))
@@ -541,31 +536,7 @@ def build_inside() -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object
     f.box((fx + 0.002, py, pz), (0.002, 0.012, 0.056), "case_dark")
     f.cylinder_x((fx + 0.0035, py, pz), 0.009, 0.004, 12, "steel")
     fan = f.finish("power_supply_fan", "Power supply fan")
-    d = Builder()
-    dx, dy, dz = DISK_CENTRE
-    d.box(DISK_CENTRE, DISK_SIZE, "steel", ("-z",))
-    # the disk's label strip and its connector end, so the top reads as a drive and not a block
-    d.box((dx, dy, dz + DISK_SIZE[2] / 2 + 0.0005), (0.070, 0.090, 0.001), "case_dark")
-    d.box((dx, dy + DISK_SIZE[1] / 2 + 0.003, dz), (0.060, 0.006, 0.014), "gold", ("-y",))
-    rail_h = DISK_BOTTOM - MOTHERBOARD_TOP
-    d.box((CAGE_X, dy, DISK_BOTTOM - CAGE_SHELF / 2), (CAGE_WIDTH, DISK_SIZE[1], CAGE_SHELF), "steel_dark", ("-z",))
-    plate_out = CAGE_WIDTH / 2 - CAGE_SCREW_HEIGHT  # the plates' outer face: the screw heads on it reach the cage's full width
-    plate_x = plate_out - BRACKET_RAIL / 2
-    for sx in (-1, 1):
-        # a side plate from the motherboard to the top of the disk, with an inward lip along its top edge
-        plate_h = rail_h + DISK_SIZE[2]
-        d.box((CAGE_X + sx * plate_x, dy, MOTHERBOARD_TOP + plate_h / 2), (BRACKET_RAIL, DISK_SIZE[1], plate_h), "steel_dark", ("-z",))
-        d.box((CAGE_X + sx * (plate_out - BRACKET_RAIL - CAGE_LIP / 2), dy, DISK_BOTTOM + DISK_SIZE[2] - CAGE_LIP_THICK / 2), (CAGE_LIP, DISK_SIZE[1], CAGE_LIP_THICK), "steel_dark")
-        # the side rail: the strip that carries the smaller disk, between the plate and the disk's side
-        rail_w = plate_out - BRACKET_RAIL - DISK_SIZE[0] / 2
-        d.box((CAGE_X + sx * (DISK_SIZE[0] / 2 + rail_w / 2), dy, dz), (rail_w, DISK_SIZE[1] * CAGE_RAIL_FRACTION, CAGE_RAIL_HEIGHT), "steel")
-        # screw heads: on the plate's outer face, and on the lip's top
-        for k in range(CAGE_SCREWS):
-            sy = dy + (k - (CAGE_SCREWS - 1) / 2) * CAGE_SCREW_PITCH
-            d.cylinder_x((CAGE_X + sx * (plate_out + CAGE_SCREW_HEIGHT / 2), sy, dz), CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT, 8, "steel")
-            d.cylinder_z((CAGE_X + sx * (plate_out - BRACKET_RAIL - CAGE_LIP / 2), sy, DISK_BOTTOM + DISK_SIZE[2] + CAGE_SCREW_HEIGHT / 2), CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT, 8, "steel")
-    disk = d.finish("hard_disk", "Hard disk")
-    return psu, fan, disk
+    return psu, fan
 
 
 def build_power_cable() -> bpy.types.Object:
@@ -945,12 +916,11 @@ def main(out: str) -> None:
     for part in parts:
         part.parent = case
         models.objects.link(part)
-    psu, psu_fan, disk = build_inside()
+    psu, psu_fan = build_inside()
     power_cable = build_power_cable()
     models.objects.link(power_cable)
-    for part in (psu, disk):
-        part.parent = case
-        models.objects.link(part)
+    psu.parent = case
+    models.objects.link(psu)
     psu_fan.parent = psu
     models.objects.link(psu_fan)
     backdrop.parent = bench
@@ -959,13 +929,14 @@ def main(out: str) -> None:
     models.objects.link(parts_box_floor)
     models.objects.link(parts_box_label)
     points = {
-        "bay_upper": (0.13, -0.23, zc + 0.03),
         "bay_lower": (0.13, -0.23, zc - 0.03),
         "floppy": (-0.02, -0.23, zc + 0.03),
         "psu_fan": (0.17, 0.21, zc + 0.02),
     }
     for name, loc in points.items():
         models.objects.link(add_empty(name, loc, case))
+    # Where the hard disk's origin goes, and which way it comes out (up for the point is out of the front).
+    models.objects.link(add_empty("slot.bay_525_upper", BAY_525_UPPER, case, BAY_525_UPPER_TURN))
     # The cover's screws: one point per screw on the lip's outer face (the screw model's origin
     # goes there). The game finds them by these names, `screw.M3.<nn>`, and nothing else.
     for n, x in enumerate(SCREW_XS, start=1):
