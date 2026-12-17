@@ -6,7 +6,7 @@ The code in this repository is under the MIT licence (`LICENSE` at the root). Th
 
 Made for PC Shop and licensed under [Creative Commons Attribution-NonCommercial 4.0 International](https://creativecommons.org/licenses/by-nc/4.0/) (CC BY-NC 4.0), © 2026 Kieron Wray:
 
-- `assets/models/`: the Blender file `models.blend`, the exported `.glb` models and their textures.
+- `assets/props/`: the props (bench, monitor, parts box, power cable, screw): the drawing of each (`build.py`), the exported `.glb` models and their textures.
 - `assets/parts/`: the machine parts that have their own folder (`build.py`, `part.json` and the exported `model.glb`), drawn by us.
 - `assets/palette/`: the palette and its lookup texture.
 - `assets/sounds/click.wav`, synthesised by `tools/make_click.py`.

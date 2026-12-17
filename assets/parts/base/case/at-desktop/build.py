@@ -7,7 +7,7 @@ the fitted part's origin goes and turned so that its up axis points the way the 
 `slot.motherboard` and `slot.power_supply` up, and the drive bays `slot.bay_525_upper`, `slot.bay_525_lower` and `slot.bay_35` out of the
 front. The screw points `screw.M3.01` to `screw.M3.05` are not slots. The cover is a model of its own with `cover.travel`, put on the case by the
 game from this folder. The motherboard, power supply, fan and hard disk are parts of their own, and the bench props are drawn by
-tools/make_models_blend.py.
+the build.py of each folder under assets/props.
 
 This file only runs inside Blender.
 """

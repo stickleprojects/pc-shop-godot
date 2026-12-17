@@ -24,7 +24,7 @@ sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirnam
 
 from models.shared import TEXTURES, Builder, Pixel, add_empty, export_glb, reset_scene  # noqa: E402
 
-# The case's own numbers (tools/make_models_blend.py, and the case's build.py): the card is first drawn in the frame it stands in, in the case.
+# The case's own numbers (the case's build.py): the card is first drawn in the frame it stands in, in the case.
 FOOT = 0.012
 BASE_TOP = FOOT + 0.025
 LIP_Z = 0.142  # the lip over the case's back edge

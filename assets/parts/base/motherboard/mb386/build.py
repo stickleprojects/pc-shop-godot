@@ -24,7 +24,7 @@ sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirnam
 from models.shared import Builder, add_empty, export_glb, reset_scene  # noqa: E402
 
 # The plate is first drawn in the frame it stands in, in the case (x across, y front to back, z up), as it was when the case's model held it.
-# These are the case's own numbers (tools/make_models_blend.py).
+# These are the case's own numbers (the case's build.py).
 BASE_TOP = 0.012 + 0.025  # the top of the case's base, where the plate stands
 THICK = 0.004
 CENTRE = (0.0, 0.02, BASE_TOP + THICK / 2)  # the plate's middle: the slot.motherboard point, and this part's origin

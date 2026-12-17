@@ -25,7 +25,7 @@ sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirnam
 from models.shared import INLET_CHAMFER, INLET_SIZE, INLET_WALL, Builder, add_empty, c14_outline, export_glb, reset_scene  # noqa: E402
 
 # The box is first drawn in the frame it stands in, in the case (x across, y front to back, z up), as it was when the case's model held it.
-# These are the case's own numbers (tools/make_models_blend.py): its back panel and its motherboard.
+# These are the case's own numbers (the case's build.py): its back panel and its motherboard.
 PANEL_IN, PANEL_OUT = 0.2025, 0.2075  # the back panel's inner and outer faces (y)
 MOTHERBOARD_TOP = 0.012 + 0.025 + 0.004  # the top of the case's motherboard (z): the box stands this far up, and a little more
 PSU_FRONT_Y = 0.062
