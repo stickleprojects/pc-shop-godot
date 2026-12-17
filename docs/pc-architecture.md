@@ -98,6 +98,7 @@ The three changes below are in (stage 1, change 0017).
 
 ## Introduction in stages
 
+0. **Done: the real inside (change 0026):** the first job's machine is the fuller tree: the board with its CPU, four memory modules (the memory total in the start-up text is their sum, 4096 KB), the graphics card and the drive controller card; the power supply drawn with its label, vents, fan opening and switch, and its fan; the drive cage with the hard disk in its `slot.drive_35`; and the floppy drive in the case's `slot.bay_35` (the start-up text has its floppy line). Each part is its own model in its own folder and is look-only. Nothing in play reads a power figure.
 1. **Done: with the visible power supply and hard disk (change 0017):** a power supply and a drive list holding one hard disk in Core, POST as ordered stages that end by starting from that disk, the dead graphics card's fault moved into the card, and the unscrewed-card changes above.
 2. **When a job needs it:** one further fault with its own symptom, such as faulty memory.
 3. **In M4:** power per rail, shorts and the measuring tools.

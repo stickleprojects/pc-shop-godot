@@ -4,7 +4,7 @@ A 386-class AT motherboard: a CPU socket, four 30-pin memory sockets, a row of s
 
 ## Sizes (source)
 
-- Plate drawn 0.44 m x 0.36 m x 0.004 m. A full-size AT board is 13.8 x 12 in (351 x 305 mm) and a Baby AT board at most 13 in long and 8.5 in wide: Wikipedia, *AT (form factor)*, https://en.wikipedia.org/wiki/AT_(form_factor). Our plate is larger than the real one because the case it stands in is drawn larger, so that every part reads at 640x480 (a stated difference, not a copy).
+- Plate drawn 0.44 m x 0.36 m x 0.004 m; everything that stands on it is a piece of its own (a labelled node listed in `part.json`), so the board's own box is the plate alone and the machine check compares each raised thing with what is round it (the sockets hold the slots). A full-size AT board is 13.8 x 12 in (351 x 305 mm) and a Baby AT board at most 13 in long and 8.5 in wide: Wikipedia, *AT (form factor)*, https://en.wikipedia.org/wiki/AT_(form_factor). Our plate is larger than the real one because the case it stands in is drawn larger, so that every part reads at 640x480 (a stated difference, not a copy).
 - ISA sockets sit on 0.8 in (20.3 mm) centres: Intel, *ISA Bus Specification and Application Notes*, 12 September 1989, section 12.2, https://people.osmocom.org/laforge/tmp/Intel_ISA_Spec2.01_Sep89.pdf. Six sockets are drawn (the original PC/AT had eight: Wikipedia, *Industry Standard Architecture*, https://en.wikipedia.org/wiki/Industry_Standard_Architecture).
 - Power connectors: two six-pin connectors, P8 and P9, side by side: Wikipedia, *AT (form factor)*, as above.
 - The memory sockets are 0.092 m long for a 88.9 mm module (see `base/memory/simm1m`); the CPU pad is 0.036 m square for the 27.4 mm lead span of the processor (see `base/cpu/c386`).
