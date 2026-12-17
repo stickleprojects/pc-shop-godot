@@ -9,7 +9,7 @@ With the cover off, the 386 AT shows the inside of a working late-1980s AT machi
 ## Requirements
 
 - R1. The motherboard, the power supply, the drive cage, the hard disk, the floppy drive, the graphics card, the drive controller card, the CPU and each memory module are separate parts. Each has its own folder under `assets/parts/base/`, and the job's tree of parts puts it in the machine through a slot.
-- R2. The hard disk and the drive cage are two parts. Pointing at the cage names it "Drive cage" and pointing at the disk names it "Hard disk". The disk sits in the cage and looks as firmly held as it does today. The validator's known exception for the hard disk and its cage (0027) is removed.
+- R2. The hard disk and the drive cage are two parts. Pointing at the cage names it "Drive cage" and pointing at the disk names it "Hard disk". The disk sits in the cage and looks as firmly held as it does today. The validator's note that the hard disk is larger than standard (0027, R10) goes, because the disk no longer includes the cage.
 - R3. The motherboard has a CPU, memory modules and the sockets they sit in, a row of ISA slots with the graphics card in the first, and chips and connectors beyond those. The CPU and each memory module are parts fitted through the board's sockets and are named on hover.
 - R4. The memory the start-up text counts is the sum of the memory modules fitted. The total is no longer written separately in the job, and the size of a module is a fact of its part. The CPU and memory stages of the power-on checks still always pass.
 - R5. The machine has two drives, the hard disk and a 3.5-inch floppy drive, and two cards, the graphics card and a drive controller card. The floppy drive takes the place of the blank cover on the front's 3.5-inch bay and the case's front shows it. The two 5.25-inch bays keep their blank covers. The other ISA slots are empty. The start-up text has a line for the floppy drive.
@@ -44,12 +44,12 @@ With the cover off, the 386 AT shows the inside of a working late-1980s AT machi
 - AC18 (R9): Inside the engine, each of the new parts has its own mesh nodes and its own hover label, and no mesh is shared by two parts.
 - AC19 (R10): `tests/Game/FirstJob` plays the first job with the mouse from accepting the ticket to being paid, with the same fault, symptoms, steps, criteria and pay as before, within the `make_test_job` limit.
 - AC20 (R10): Through the mouse, in the engine, the graphics card, its slot and its bracket screw are visible and clickable from the cover-off view, the screw within the same hit area it has today.
-- AC21 (R11): `make models-check`, run on the laptop, finds that each new or changed part's `build.py` produces the committed `.glb`. The validator (0027) finds each within the standard size for its slot, with the sizes read from the `.glb`, not from `part.json`. No brand name appears in any model, texture or part file.
+- AC21 (R11): `make models-check`, run on the laptop, finds that each new or changed part's `build.py` produces the committed `.glb`. The validator (0027) reports no problem for any of them, with the sizes read from the `.glb`, not from `part.json`. No brand name appears in any model, texture or part file.
 - AC22 (R11): Each new part's folder records the source of its sizes and any power figure, and no code outside the data reads a power figure (a search of `src/` for the new power field finds none besides its definition and loading).
 - AC23 (R12): `make fps`, run by hand on a desktop GPU with the cover off and every part in, shows 60 frames per second or better; it is recorded as a human check for a person to try on one.
 - AC24 (R13): `make check-docs` exits 0, and the README, `docs/model-data.md`, `docs/shop-data.md` and `docs/pc-architecture.md` name the new parts, the memory total and the floppy drive line; the core tests that check the documents pass.
 - AC25 (R1, R3, R5, R10): `make check` exits 0 with the tests that expected "Hard disk" over the cage, one ISA slot, a blank 3.5-inch cover and today's start-up text updated, and the reference frames of the inside and the front recorded again in CI's software renderer.
-- AC26 (R2): The validator command (0027) reports no problem and no exception for the first job's machine.
+- AC26 (R2): The validator command (0027) reports no problem for the first job's machine, and no note for the hard disk.
 - Untestable (R12): "60 frames per second or better on a desktop GPU" can't be measured on CI's software renderer; a person checks it on a real GPU (AC23).
 
 ## Policy concerns
