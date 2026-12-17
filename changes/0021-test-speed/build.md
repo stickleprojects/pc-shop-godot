@@ -77,7 +77,7 @@ One milestone per plan milestone (plan.md, Steps). Subagent tiers per plan.md: `
 
 ### M5. Engine speed test, limits, docs, PR
 
-- **Status:** todo
+- **Status:** done, ready for verify (17 Dec 2026; make check exit 0, 321 in-engine tests, 5 of 5 repeat runs pass; CI figures and re-runs wait for Kieron)
 - **Goal:** `EngineSpeedTests` with a deliberate-delay failing case, set limits (>= 1.5x measured), the CLAUDE.md, review-rules and README changes, `readme_times_test.sh`, then verify and open the PR (closes #86).
 - **Plan steps:** M5
 - **Acceptance criteria:** AC10, AC12, AC13, AC19, AC20, plus AC14 and AC15 at the end
@@ -105,3 +105,4 @@ None.
 - 17 Dec 2026: M2 built (clock factor, TestClock, ClockTest, kept-at-1x list and guard, trial.md).
 - 17 Dec 2026: M3 built (fixed test job, StartAt helpers, start-states list, guards).
 - 17 Dec 2026: M4 built (clock 8x, StartAt in the slow suites, repeats removed, coverage and repeats tables).
+- 17 Dec 2026: M5 built (EngineSpeedTests, limits, limit-literal guard, docs, README table with readme_times_test.sh, roadmap row and change.toml done); make check and the 5x repeat pass on the laptop.

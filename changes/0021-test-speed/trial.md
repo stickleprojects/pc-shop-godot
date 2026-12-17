@@ -62,3 +62,18 @@ CI figures and the AC15 run URLs are filled in at M5.
 | plus 15 repeats removed (#86), final | 321 | 113.6 | 120.9 |
 
 dotnet's own duration for the final run: 1 m 54 s. With a longer shipped first job (3 extra POST lines, a longer memory count in `data/first_job.json`, put back after the run): all but one test passed in 115.3 s; the one failure was the flaky disk LED test above, now at the 4x clock (AC18: the in-engine tests do not read the shipped job).
+
+## M5 runs (laptop, 17 Dec 2026, through heavy)
+
+- `make check`: exit 0. Core 885 tests, analyzers 77, in-engine 321 (112.7 s of tests, 120.7 s wall, limit 240 s), `make test-job` 25.5 s (limit 90 s), frames 66 passed with the committed references (no reference file changed), audio and validate passed.
+- The in-engine suites 5 times in a row (`make test-game`): 321 passed each time; totals 112.3, 113.1, 112.9, 112.3 and 114.1 s (wall 119.7 to 121.3 s). The two disk LED tests (`TestClock.Sampled`) did not fail once; the flaky-test rule was not needed.
+- `EngineSpeedTests`: 200000 plays of the test job through the core API take about 0.6 s (limit 10 s, `engine_speed`); the delayed case adds a fake delay and fails with the time and the limit.
+
+## CI figures (to be filled in; only Kieron runs workflows)
+
+| Run | URL | Result |
+|---|---|---|
+| Before: `main`, 16 Dec 2026 | (to fill) | in-engine step 7 min 38 s = 458 s |
+| After: the PR's CI run of the final push | (to fill) | (to fill) |
+| Re-run 1 of the final push | (to fill) | (to fill) |
+| Re-run 2 of the final push | (to fill) | (to fill) |
