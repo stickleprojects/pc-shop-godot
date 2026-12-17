@@ -191,7 +191,7 @@ Time of the in-engine tests, before and after change 0021. Each row is one pair:
 | What | Before | After | Command | Machine |
 |---|---|---|---|---|
 | In-engine tests, laptop (333 tests before, 321 after) | 436.5 s | 113.6 s | `make test-game`, tests summed by `tools/test_times.py` | laptop: Intel i7-8565U, 8 threads, 15 GB, Linux, headless Godot 4.7.2 .NET, through `heavy` |
-| In-engine tests, CI (334 tests before) | 458 s | PENDING | `make test`, in-engine step as dotnet reports it in the CI log | CI: GitHub Actions runner of `main` before (run 16 Dec 2026), of the PR after (run URL in `changes/0021-test-speed/trial.md`) |
+| In-engine tests, CI (334 tests before) | 458 s | 111 s | `make test`, in-engine step as dotnet reports it in the CI log | CI: GitHub Actions runner of `main` before (run 16 Dec 2026), of PR #109 after (run 49977636627, 17 Dec 2026; URLs in `changes/0021-test-speed/trial.md`) |
 
 ### What CI runs
 
