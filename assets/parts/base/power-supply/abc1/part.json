@@ -1,5 +1,30 @@
 {
   "name": "Power supply",
   "fits": "power-supply",
-  "slots": [{ "point": "slot.fan", "takes": "fan" }]
+  "slots": [
+    {
+      "point": "slot.fan",
+      "takes": "fan"
+    }
+  ],
+  "power": {
+    "supplies": {
+      "+5V": {
+        "amps": 19.8,
+        "source": "IBM Personal Computer AT (5170) Technical Reference, power supply: maximum output current of each line, as quoted at https://minuszerodegrees.net/5170/psu/5170_psu_line_ratings.htm"
+      },
+      "+12V": {
+        "amps": 7.3,
+        "source": "IBM Personal Computer AT (5170) Technical Reference, power supply: maximum output current of each line, as quoted at https://minuszerodegrees.net/5170/psu/5170_psu_line_ratings.htm"
+      },
+      "-5V": {
+        "amps": 0.3,
+        "source": "IBM Personal Computer AT (5170) Technical Reference, power supply: maximum output current of each line, as quoted at https://minuszerodegrees.net/5170/psu/5170_psu_line_ratings.htm"
+      },
+      "-12V": {
+        "amps": 0.3,
+        "source": "IBM Personal Computer AT (5170) Technical Reference, power supply: maximum output current of each line, as quoted at https://minuszerodegrees.net/5170/psu/5170_psu_line_ratings.htm"
+      }
+    }
+  }
 }

@@ -1,0 +1,22 @@
+{
+  "_about": "Typical power figures for the period, by kind of part, direction and rail, in amperes (change 0019, AC19). PartPowerTests checks every shipped part's figures against these ranges. Each entry has the source of its range beside it.",
+  "power-supply": {
+    "supplies": {
+      "+5V": { "min": 7, "max": 20, "source": "lower end: IBM 5150 Hardware Reference Manual, Power Supply, page 2-33 (7 A); upper end: IBM 5170 Technical Reference, power supply, https://minuszerodegrees.net/5170/psu/5170_psu_line_ratings.htm (19.8 A)" },
+      "+12V": { "min": 2, "max": 8, "source": "lower end: IBM 5150 Hardware Reference Manual, page 2-33 (2 A); upper end: IBM 5170 Technical Reference, as above (7.3 A)" },
+      "-5V": { "min": 0.2, "max": 0.4, "source": "IBM 5150 Hardware Reference Manual, page 2-33 (0.3 A); IBM 5170 Technical Reference, as above (0.3 A)" },
+      "-12V": { "min": 0.2, "max": 0.4, "source": "IBM 5150 Hardware Reference Manual, page 2-33 (0.25 A); IBM 5170 Technical Reference, as above (0.3 A)" }
+    }
+  },
+  "hard-disk": {
+    "draws": {
+      "+12V": { "min": 0.1, "max": 1, "source": "Conner Peripherals CP3044 Intelligent Disk Drive Product Manual, Revision II, October 1990, section 3.5: idle 0.1 A, spin-up 0.7 A average, up to 0.9 A for 500 microseconds" },
+      "+5V": { "min": 0.1, "max": 0.5, "source": "Conner CP3044 manual, section 3.5: idle 0.16 A, spin-up 0.18 A (a wider band round those two figures)" }
+    }
+  },
+  "graphics-card": {
+    "draws": {
+      "+5V": { "min": 0.5, "max": 1, "source": "Paradise VGA Plus Card Specifications, Paradise Systems, 1988, Electrical: nominal 0.75 A (a band round the one period figure found)" }
+    }
+  }
+}

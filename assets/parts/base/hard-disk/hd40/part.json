@@ -1,5 +1,17 @@
 {
   "name": "Hard disk",
   "fits": "drive-5.25",
-  "megabytes": 40
+  "megabytes": 40,
+  "power": {
+    "draws": {
+      "+12V": {
+        "amps": 0.7,
+        "source": "Conner Peripherals CP3044 Intelligent Disk Drive Product Manual, Revision II, October 1990, section 3.5 (typical power requirements), https://files.retropc.se/drivers_1/HD/CONNER/ATID/CP3044.html: +12V, 700 mA, the average over spin-up (idle 100 mA; up to 900 mA for 500 microseconds)"
+      },
+      "+5V": {
+        "amps": 0.18,
+        "source": "Conner Peripherals CP3044 Intelligent Disk Drive Product Manual, Revision II, October 1990, section 3.5 (typical power requirements), https://files.retropc.se/drivers_1/HD/CONNER/ATID/CP3044.html: +5V, 180 mA at spin-up (idle 160 mA)"
+      }
+    }
+  }
 }
