@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bskduqq0k2tbp"
-path="res://.godot/imported/bench.glb-67c4dd1a3055ef614b82e5d1be7138f7.scn"
+path="res://.godot/imported/model.glb-6c64b556bd5f91c61edb9e02d69321ac.scn"
 
 [deps]
 
-source_file="res://assets/models/bench.glb"
-dest_files=["res://.godot/imported/bench.glb-67c4dd1a3055ef614b82e5d1be7138f7.scn"]
+source_file="res://assets/props/bench/model.glb"
+dest_files=["res://.godot/imported/model.glb-6c64b556bd5f91c61edb9e02d69321ac.scn"]
 
 [params]
 

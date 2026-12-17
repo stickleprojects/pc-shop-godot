@@ -13,14 +13,13 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class AssetsTest
 {
-    private const string Models = "res://assets/models/";
+    private const string Props = "res://assets/props/";
     private const string CasePath = "res://assets/parts/base/case/at-desktop/model.glb";
-    private const string BenchPath = Models + "bench.glb";
+    private const string BenchPath = Props + "bench/model.glb";
     private static readonly string MotherboardPath = MachineAssembly.ModelPath("base/motherboard/mb386");
     private static readonly string CardPath = MachineAssembly.ModelPath("base/graphics-card/vga16");
-    private const string PartsBoxPath = Models + "parts_box.glb";
-    private const string ModelsBlendPath = Models + "models.blend";
-    private const string MonitorPath = Models + "monitor.glb";
+    private const string PartsBoxPath = Props + "parts-box/model.glb";
+    private const string MonitorPath = Props + "monitor/model.glb";
     private const string BeepPath = "res://assets/sounds/beep_tone.wav";
     private const string FanPath = "res://assets/sounds/fan.wav";
     private const string LicencePath = "res://assets/LICENSE.md";
@@ -174,8 +173,8 @@ public class AssetsTest
     [TestCase]
     public void Only_the_card_model_is_marked_viewable_and_its_details_carry_close_names_none_of_which_says_burnt_or_dead()
     {
-        var marked = Godot.DirAccess.GetFilesAt(Models).Where(file => file.EndsWith(".glb", System.StringComparison.Ordinal))
-            .Where(file => ExtrasWith(Models + file, ModelData.HandViewKey).Count > 0).ToList();
+        var marked = Godot.DirAccess.GetDirectoriesAt(Props).Select(folder => Props + folder + "/model.glb")
+            .Where(path => ExtrasWith(path, ModelData.HandViewKey).Count > 0).ToList();
         AssertThat(marked).OverrideFailureMessage($"models marked viewable: {string.Join(", ", marked)}").IsEmpty();
         AssertThat(ExtrasWith(CardPath, ModelData.HandViewKey).Select(n => n.Node).ToList()).IsEqual(new List<string> { "vga_card" });
 
@@ -308,7 +307,7 @@ public class AssetsTest
         var lightestInk = points.Where(p => p.Ink).Max(p => p.Luminance);
         AssertThat(lightestInk).OverrideFailureMessage($"a point that should be ink ({lightestInk:F2}) is as light as one that should be plate ({darkestPaper:F2}): the letters are wrong").IsLess(darkestPaper);
         // and the texture was extracted next to the glb for the game to load
-        AssertThat(Godot.FileAccess.FileExists(Models + "parts_box_tex_parts_label.png")).IsTrue();
+        AssertThat(Godot.FileAccess.FileExists(Props + "parts-box/model_tex_parts_label.png")).IsTrue();
     }
 
     // Drawn at about a quarter of its size, the lettering has jagged strokes unless its texture is filtered smoothly.
@@ -323,7 +322,7 @@ public class AssetsTest
     }
 
     [TestCase]
-    public void The_bench_has_the_parts_boxs_place_and_models_blend_has_the_box()
+    public void The_bench_has_the_parts_boxs_place()
     {
         var bench = Load(BenchPath);
         var place = ModelPoints.Find(bench, "place.parts_box");
@@ -333,10 +332,6 @@ public class AssetsTest
         bench.Free();
         // to the right of the rest card, on the bench top
         AssertThat(box.X).IsGreater(restAt.X);
-        // models.blend is saved uncompressed, so its object names are readable in the file
-        var blend = System.IO.File.ReadAllBytes(ProjectSettings.GlobalizePath(ModelsBlendPath));
-        var text = System.Text.Encoding.Latin1.GetString(blend);
-        AssertThat(text.Contains("OBparts_box", System.StringComparison.Ordinal)).OverrideFailureMessage("OBparts_box is not in models.blend").IsTrue();
     }
 
     private static HashSet<string> MaterialNames(string path)

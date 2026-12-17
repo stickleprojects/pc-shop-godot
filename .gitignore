@@ -40,3 +40,7 @@ gdunit4_testadapter_v5/
 
 # Written by tools/play.sh while a playtest runs.
 /override.cfg
+
+# Written by `make blend`: the models' source is each folder's build.py, so no .blend is committed.
+*.blend
+*.blend1

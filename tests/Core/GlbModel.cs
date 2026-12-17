@@ -20,8 +20,6 @@ internal sealed class GlbModel : IDisposable
     private const int JsonLengthOffset = HeaderBytes;
     private const int JsonOffset = HeaderBytes + ChunkLengthBytes + ChunkTypeBytes;
 
-    private const string ModelsDir = "assets/models";
-
     // The places of a vector's and a quaternion's numbers in a glTF array.
     private const int X = 0;
     private const int Y = 1;
@@ -64,12 +62,12 @@ internal sealed class GlbModel : IDisposable
         return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
     }
 
-    /// <summary>Opens <c>assets/models/&lt;name&gt;.glb</c>.</summary>
-    /// <param name="name">The model's file name without its extension.</param>
+    /// <summary>Opens the model of a prop in its own folder, <c>assets/props/&lt;prop&gt;/model.glb</c>.</summary>
+    /// <param name="prop">The prop's folder name (<c>parts-box</c>).</param>
     /// <returns>The model; the caller disposes it.</returns>
-    public static GlbModel Open(string name)
+    public static GlbModel OpenProp(string prop)
     {
-        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), ModelsDir, name + ".glb"));
+        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), "assets", "props", prop, "model.glb"));
         var length = (int)BitConverter.ToUInt32(bytes, JsonLengthOffset);
         return new GlbModel(JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, JsonOffset, length)));
     }

@@ -7,14 +7,14 @@ using static GdUnit4.Assertions;
 
 namespace PcShop.Tests;
 
-/// <summary>The models exported from assets/models/models.blend import into Godot with their named points.</summary>
+/// <summary>The models built by the build.py of each part and prop import into Godot with their named points.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class ModelsTest
 {
     private const string CasePath = "res://assets/parts/base/case/at-desktop/model.glb";
 
-    // What the models were authored with (in assets/models/models.blend), which the imported files must still carry.
+    // What the models were authored with (in each model's build.py), which the imported files must still carry.
     // These are the test's expectations of the model files, not copies of a game value (the game reads them from the
     // models): docs/model-data.md lists the first two as "Today" values.
     // The case's highest eye elevation, in degrees.
@@ -63,9 +63,9 @@ public class ModelsTest
         {
             CasePath,
             "res://assets/parts/base/case/at-desktop/cover.glb",
-            "res://assets/models/screw_m3.glb",
-            "res://assets/models/bench.glb",
-            "res://assets/models/power_cable.glb",
+            "res://assets/props/screw/model.glb",
+            "res://assets/props/bench/model.glb",
+            "res://assets/props/power-cable/model.glb",
             MachineAssembly.ModelPath("base/hard-disk/hd40"),
             MachineAssembly.ModelPath("base/power-supply/abc1"),
             MachineAssembly.ModelPath("base/fan/f80"),
@@ -209,7 +209,7 @@ public class ModelsTest
         AssertThat(ModelData.ParseLabel(coverExtras).Value).IsEqual("Cover");
         AssertThat(ModelData.ParseCoverTravel(coverExtras).Value).IsEqual(CoverTravelMetres);
 
-        var screw = Load("res://assets/models/screw_m3.glb");
+        var screw = Load("res://assets/props/screw/model.glb");
         var screwExtras = ModelExtras.Of(RootNode(screw, "screw_m3"));
         screw.Free();
         AssertThat(ModelData.ParseLabel(screwExtras).Value).IsEqual("Screw");
@@ -220,7 +220,7 @@ public class ModelsTest
     {
         // Playtest 14 Dec 2026: the screw had only a head. Its axis (Blender +Y) is Godot -Z: the shank runs behind
         // the head, as a core cylinder and a helical ridge.
-        var screw = Load("res://assets/models/screw_m3.glb");
+        var screw = Load("res://assets/props/screw/model.glb");
         var meshes = Nodes.FindAll<MeshInstance3D>(screw, "*");
         var box = default(Aabb);
         var triangles = 0;
@@ -262,7 +262,7 @@ public class ModelsTest
     [TestCase]
     public void Bench_has_a_backdrop_and_a_place_for_the_cover_in_the_background()
     {
-        var bench = Load("res://assets/models/bench.glb");
+        var bench = Load("res://assets/props/bench/model.glb");
         var names = NamesIn(bench);
         var place = Nodes.Find<Node3D>(bench, ModelNames.ToGodotName("place.cover_background"));
         var backdrop = Nodes.Find<Node>(bench, "backdrop");
@@ -276,7 +276,7 @@ public class ModelsTest
     [TestCase]
     public void The_loose_mains_cable_is_labelled()
     {
-        var cable = Load("res://assets/models/power_cable.glb");
+        var cable = Load("res://assets/props/power-cable/model.glb");
         var extras = ModelExtras.Of(RootNode(cable, "power_cable"));
         cable.Free();
         AssertThat(ModelData.ParseLabel(extras).Value).IsEqual("Power cable");
@@ -289,7 +289,7 @@ public class ModelsTest
         {
             CasePath,
             "res://assets/parts/base/case/at-desktop/cover.glb",
-            "res://assets/models/screw_m3.glb",
+            "res://assets/props/screw/model.glb",
         })
         {
             AssertThat(ImageCount(path)).IsGreater(0);

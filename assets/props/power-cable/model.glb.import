@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d2xc5fpc7yhm2"
-path="res://.godot/imported/parts_box.glb-4fb8d5873bafd8167f95c848ec88b9f7.scn"
+uid="uid://drc48vm0j25qc"
+path="res://.godot/imported/model.glb-e2048af4eb510046c9024f7d6db506c3.scn"
 
 [deps]
 
-source_file="res://assets/models/parts_box.glb"
-dest_files=["res://.godot/imported/parts_box.glb-4fb8d5873bafd8167f95c848ec88b9f7.scn"]
+source_file="res://assets/props/power-cable/model.glb"
+dest_files=["res://.godot/imported/model.glb-e2048af4eb510046c9024f7d6db506c3.scn"]
 
 [params]
 

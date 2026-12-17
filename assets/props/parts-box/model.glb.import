@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://drdbyucnipm4t"
-path="res://.godot/imported/screw_m3.glb-76551f5b058a81b159e644b3c40281b7.scn"
+uid="uid://d2xc5fpc7yhm2"
+path="res://.godot/imported/model.glb-9a67f0c009d5f898a562614010c0db32.scn"
 
 [deps]
 
-source_file="res://assets/models/screw_m3.glb"
-dest_files=["res://.godot/imported/screw_m3.glb-76551f5b058a81b159e644b3c40281b7.scn"]
+source_file="res://assets/props/parts-box/model.glb"
+dest_files=["res://.godot/imported/model.glb-9a67f0c009d5f898a562614010c0db32.scn"]
 
 [params]
 

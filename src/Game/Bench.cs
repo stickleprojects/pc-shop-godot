@@ -16,7 +16,7 @@ public partial class Bench : Node3D
 
     private const string ScrewPointPrefix = "screw.M3.";
     private const string CoverBackgroundName = "place.cover_background";
-    private const string ScrewPath = "res://assets/models/screw_m3.glb";
+    private const string ScrewPath = "res://assets/props/screw/model.glb";
 
     // How far from the eye, as a fraction of the way to the case, the screw lands (it lands nearer than the case).
     private const float TrayDepthFraction = 0.6f;

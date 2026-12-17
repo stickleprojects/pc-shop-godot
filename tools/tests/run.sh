@@ -497,6 +497,9 @@ run_case test_job_guard_catches_a_named_file
 
 report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
 
+# 0019 M4: the models are kept in folders, with no .blend in git.
+report part_folders "$("$root/tools/tests/part_folders_test.sh" >"$tmp/part_folders.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/part_folders.out")"
+
 # The probe builds the real projects several times (minutes).
 report standards_probe "$("$root/tools/tests/standards_probe.sh" >"$tmp/probe.out" 2>&1; echo $?)" "$(grep -E '^FAIL|case' "$tmp/probe.out")"
 

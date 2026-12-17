@@ -12,15 +12,15 @@ public static class BenchProps
     /// <summary>The group the bracket screw is in: apart from the case's own screws, which the cover's count and the tray follow.</summary>
     public const string BracketScrewGroup = "bracket_screws";
 
-    private const string MonitorPath = "res://assets/models/monitor.glb";
-    private const string ScrewPath = "res://assets/models/screw_m3.glb";
+    private const string MonitorPath = "res://assets/props/monitor/model.glb";
+    private const string ScrewPath = "res://assets/props/screw/model.glb";
     private const string BracketScrewPoint = "screw.bracket";
     private const string MonitorPlace = "place.monitor";
     private const string LooseCardPlace = "place.loose_card";
     private const string PowerCablePlace = "place.power_cable";
-    private const string PowerCablePath = "res://assets/models/power_cable.glb";
+    private const string PowerCablePath = "res://assets/props/power-cable/model.glb";
     private const string PartsBoxPlace = "place.parts_box";
-    private const string PartsBoxPath = "res://assets/models/parts_box.glb";
+    private const string PartsBoxPath = "res://assets/props/parts-box/model.glb";
 
     /// <summary>
     /// Puts a screw model in the place of the bracket screw of <paramref name="card"/>, the card the assembly fitted in the motherboard's slot; returns the screw.

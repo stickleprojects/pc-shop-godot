@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check test test-core test-game test-job frames audio audio-repeat fps play coverage validate check check-pr check-docs
+.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play coverage validate check check-pr check-docs
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -45,16 +45,20 @@ lint:
 	dotnet format whitespace . --folder --verify-no-changes --exclude $(FMT_EXCLUDE) .claude .idea
 	dotnet build PcShop.sln --no-restore
 	shellcheck tools/*.sh tools/tests/*.sh tools/release/*.sh
-	ruff check tools/tests tools/watch_pr.py tools/test_times.py tools/time_limits.py tools/coverage_table.py tools/models tools/make_models_blend.py assets/parts
+	ruff check tools/tests tools/watch_pr.py tools/test_times.py tools/time_limits.py tools/coverage_table.py tools/models assets/parts assets/props
 
 # The shell tooling's own tests (fetch_godot.sh, ci_packages.sh): plain bash, no network.
 test-tools:
 	tools/tests/run.sh
 
-# The committed .glb files match an export of assets/models/models.blend, byte for byte. Needs Blender, which CI
+# The committed .glb files match what each part's and prop's build.py makes, byte for byte. Needs Blender, which CI
 # has not, so run it through heavy (`heavy make models-check`); tools/tests/models_check_test.sh tests the check.
 models-check:
 	tools/models_check.sh
+
+# Every part and prop drawn into one file, build/models.blend, to look at them together (`heavy make blend`). Never committed.
+blend:
+	tools/make_blend.sh
 
 # Core: xUnit, fast, no Godot. `make coverage` adds coverlet and its 90% line / 80% branch floor.
 test-core:

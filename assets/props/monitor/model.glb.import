@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bghs2go1rlf02"
-path="res://.godot/imported/monitor.glb-25ee21c50aeac82af0cea864b95c0475.scn"
+path="res://.godot/imported/model.glb-235e0580a5447bbb1883c557944e6a50.scn"
 
 [deps]
 
-source_file="res://assets/models/monitor.glb"
-dest_files=["res://.godot/imported/monitor.glb-25ee21c50aeac82af0cea864b95c0475.scn"]
+source_file="res://assets/props/monitor/model.glb"
+dest_files=["res://.godot/imported/model.glb-235e0580a5447bbb1883c557944e6a50.scn"]
 
 [params]
 
