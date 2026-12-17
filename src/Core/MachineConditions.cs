@@ -14,9 +14,9 @@ namespace PcShop.Core;
 /// <param name="Holder">The part the one being asked is fitted in; null for the case, the root.</param>
 public sealed record MachineConditions(MachineRules Rules, Func<string, GlbBounds?> Models, IReadOnlyList<IMachineRule> Checks, FittedPart? Holder = null)
 {
-    /// <summary>The conditions with the rules of the size check: whether a part goes in its slot, and the notes for a part larger than standard.</summary>
+    /// <summary>The conditions with the rules of the size check: whether a part goes in its slot, the notes for a part larger than standard, and the layout of a part's slots.</summary>
     public static MachineConditions Standard(MachineRules rules, Func<string, GlbBounds?> models) =>
-        new(rules, models, [new OpeningRule(), new SizeNoteRule()]);
+        new(rules, models, [new OpeningRule(), new SizeNoteRule(), new SlotLayoutRule()]);
 
     /// <summary>The same conditions with one more rule to check by.</summary>
     public MachineConditions With(IMachineRule rule)

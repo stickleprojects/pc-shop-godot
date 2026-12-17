@@ -22,10 +22,18 @@ public sealed class MachineRules
     private const string StandardKey = "standard";
     private const string SizesKey = "sizes";
     private const string SourceKey = "source";
+    private const string TouchAllowanceKey = "touchAllowance";
 
     private readonly IReadOnlyDictionary<string, SlotTypeRules> _slotTypes;
 
-    private MachineRules(IReadOnlyDictionary<string, SlotTypeRules> slotTypes) => _slotTypes = slotTypes;
+    private MachineRules(IReadOnlyDictionary<string, SlotTypeRules> slotTypes, double touchAllowance)
+    {
+        _slotTypes = slotTypes;
+        TouchAllowance = touchAllowance;
+    }
+
+    /// <summary>How far two boxes may overlap, in metres, and still only touch (the models' drawing and rounding error): an overlap of no more than this is not an overlap.</summary>
+    public double TouchAllowance { get; }
 
     /// <summary>The names of the slot types the data knows.</summary>
     public IEnumerable<string> SlotTypeNames => _slotTypes.Keys;
@@ -47,8 +55,9 @@ public sealed class MachineRules
             using var document = JsonDocument.Parse(json);
             var root = ShopJson.Root(document.RootElement);
             var types = ReadSlotTypes(root.Object(SlotTypesKey));
+            var touch = root.PositiveNumber(TouchAllowanceKey);
             root.End();
-            return ModelDataResult<MachineRules>.Ok(new MachineRules(types));
+            return ModelDataResult<MachineRules>.Ok(new MachineRules(types, touch));
         }
         catch (ShopDataException e)
         {

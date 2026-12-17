@@ -30,9 +30,12 @@ internal static class BoxGlb
     /// <summary>The bytes of a model whose JSON is exactly <paramref name="json"/>, for a file that is wrong in some way.</summary>
     public static byte[] FromJson(string json) => Wrap(json);
 
-    /// <summary>A model of one box with its least corner at the origin and the sizes <paramref name="width"/>, <paramref name="reach"/> and <paramref name="length"/> along x, y and z, and the slot points <paramref name="slots"/> (each a name and a rotation, or null for none).</summary>
+    /// <summary>The distance between the slot points of <see cref="Box"/>, in metres: far more than any room a test slot has, so slots of a test part never overlap unless the test places them.</summary>
+    public const double SlotSpacing = 1;
+
+    /// <summary>A model of one box with its least corner at the origin and the sizes <paramref name="width"/>, <paramref name="reach"/> and <paramref name="length"/> along x, y and z, and the slot points <paramref name="slots"/> (each a name and a rotation, or null for none), the first at the origin and each next <see cref="SlotSpacing"/> further along x.</summary>
     public static byte[] Box(double width, double reach, double length, params (string Name, double[]? Rotation)[] slots) =>
-        Make([new BoxNode("body", Min: [0, 0, 0], Max: [width, reach, length]), .. slots.Select(slot => new BoxNode(slot.Name, Rotation: slot.Rotation))]);
+        Make([new BoxNode("body", Min: [0, 0, 0], Max: [width, reach, length]), .. slots.Select((slot, index) => new BoxNode(slot.Name, Translation: [index * SlotSpacing, 0, 0], Rotation: slot.Rotation))]);
 
     private static Dictionary<string, object?> Node(BoxNode node, int index)
     {

@@ -63,7 +63,9 @@ public class MachineRulesTests
     [InlineData("""{ "slotTypes": { "a": { "opening": {}, "standard": { "sizes": { "width": 1 }, "source": "" } } } }""", "'slotTypes.a.standard.source' must not be empty")]
     [InlineData("""{ "slotTypes": { "a": { "opening": {}, "standard": { "sizes": { "width": 1 }, "source": "s", "extra": 1 } } } }""", "unknown key 'slotTypes.a.standard.extra'")]
     [InlineData("""{ "slotTypes": { "a": { "opening": {}, "exceptions": [] } } }""", "unknown key 'slotTypes.a.exceptions'")]
-    [InlineData("""{ "slotTypes": { "a": { "opening": {} } }, "other": 1 }""", "unknown key 'other'")]
+    [InlineData("""{ "slotTypes": { "a": { "opening": {} } } }""", "missing 'touchAllowance'")]
+    [InlineData("""{ "slotTypes": { "a": { "opening": {} } }, "touchAllowance": 0 }""", "'touchAllowance' must be a number more than 0")]
+    [InlineData("""{ "slotTypes": { "a": { "opening": {} } }, "touchAllowance": 0.001, "other": 1 }""", "unknown key 'other'")]
     [InlineData("""{ not json""", "the rules are not valid JSON")]
     public void A_rules_file_that_is_wrong_is_refused_naming_the_key(string json, string error)
     {

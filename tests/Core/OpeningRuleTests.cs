@@ -111,7 +111,7 @@ public class OpeningRuleTests
     [Fact]
     public void A_slot_type_the_rules_have_no_data_for_is_an_error_for_the_slot_and_for_the_part_in_it()
     {
-        var rules = MachineRules.Parse("""{ "slotTypes": { "board-test": { "opening": {} }, "drive-test": { "opening": {} } } }""").Value;
+        var rules = MachineRules.Parse("""{ "touchAllowance": 0.001, "slotTypes": { "board-test": { "opening": {} }, "drive-test": { "opening": {} } } }""").Value;
         var messages = Opening(GoodModels(), rules: rules).Select(problem => problem.Message).ToList();
         Assert.Equal(
             [

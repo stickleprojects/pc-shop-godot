@@ -31,6 +31,9 @@ internal static class MachineTestData
     /// <summary>How much a test part is made bigger or smaller than a limit to be clearly over or under it.</summary>
     public const double Margin = 0.02;
 
+    /// <summary>How far boxes may overlap in the test rules and only touch, in metres.</summary>
+    public const double Touch = 0.001;
+
     /// <summary>A drive's size along the bay, deeper than standard.</summary>
     public const double DeepReach = StandardReach + Margin;
 
@@ -65,7 +68,8 @@ internal static class MachineTestData
 
     /// <summary>The test rules' text: a drive bay fixing a width with a standard size, and a card slot and a board slot fixing nothing.</summary>
     public static string RulesText(double bayWidth = BayWidth, double standardWidth = StandardWidth) => $$"""
-        { "slotTypes": {
+        { "touchAllowance": {{Number(Touch)}},
+          "slotTypes": {
             "{{BoardSlotType}}": { "opening": {} },
             "{{CardSlotType}}": { "opening": {} },
             "{{DriveSlotType}}": {
