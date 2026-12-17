@@ -58,6 +58,43 @@ public class ShopDataTests
     }
 
     [Fact]
+    public void The_memory_total_is_the_sum_of_the_modules_kilobytes_and_changes_with_a_module_size()
+    {
+        const int ModuleKb = 1024;
+        const int Modules = 4;
+        const int SmallModuleKb = 512;
+        var shipped = Read("data", "first_job.json");
+        Assert.Equal(ModuleKb * Modules, Shipped().Post.MemoryKb);
+        var smaller = shipped.Replace("\"slot.memory.4\": { \"part\": \"base/memory/simm1m\" }", "\"slot.memory.4\": { \"part\": \"test/memory/simm512\" }", StringComparison.Ordinal);
+        Assert.NotEqual(shipped, smaller);
+        Assert.Equal((ModuleKb * (Modules - 1)) + SmallModuleKb, ShopData.Parse(smaller, TestParts.Catalogue).Value.Post.MemoryKb);
+        var one = shipped.Replace("\"slot.memory.2\": { \"part\": \"base/memory/simm1m\" }, \"slot.memory.3\": { \"part\": \"base/memory/simm1m\" }, \"slot.memory.4\": { \"part\": \"base/memory/simm1m\" }, ", string.Empty, StringComparison.Ordinal);
+        Assert.NotEqual(shipped, one);
+        Assert.Equal(ModuleKb, ShopData.Parse(one, TestParts.Catalogue).Value.Post.MemoryKb);
+    }
+
+    [Fact]
+    public void The_cpu_and_memory_stages_pass_for_the_fuller_tree_of_the_first_job()
+    {
+        var parts = Shipped().Parts;
+        var machine = new Machine(parts.PowerSupply, Card.WorkingVga, parts.Drives, 0);
+        Assert.Equal(StageAnswer.Healthy, machine.AnswerAt(PostStage.Cpu));
+        Assert.Equal(StageAnswer.Healthy, machine.AnswerAt(PostStage.Memory));
+        Assert.True(machine.Post().Boots);
+        Assert.Contains(parts.Build.Parts.Single(f => f.Slot == "slot.motherboard").Parts, f => f.Part.Kind == PartKinds.CpuKindId);
+    }
+
+    [Fact]
+    public void The_shipped_job_has_no_memory_count_of_its_own_and_fills_the_cpu_four_memory_sockets_and_the_first_isa_socket()
+    {
+        Assert.DoesNotContain("memoryKb", Read("data", "first_job.json"), StringComparison.Ordinal);
+        var board = Shipped().Parts.Build.Parts.Single(f => f.Slot == "slot.motherboard");
+        Assert.Equal(["slot.cpu", "slot.memory.1", "slot.memory.2", "slot.memory.3", "slot.memory.4", "slot.isa.1"], board.Parts.Select(f => f.Slot));
+        Assert.Equal(["cpu-socket", "memory-30pin", "memory-30pin", "memory-30pin", "memory-30pin", "isa", "isa", "isa", "isa", "isa", "isa"], board.Part.Slots.Select(s => s.Takes));
+        Assert.Equal(["slot.cpu", "slot.memory.1", "slot.memory.2", "slot.memory.3", "slot.memory.4", "slot.isa.1", "slot.isa.2", "slot.isa.3", "slot.isa.4", "slot.isa.5", "slot.isa.6"], board.Part.Slots.Select(s => s.Point));
+    }
+
+    [Fact]
     public void The_shop_builds_its_machine_from_the_data_parts()
     {
         var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
@@ -291,6 +328,11 @@ public class ShopDataTests
     [InlineData("long_ms_zero", "'beeps.longMs' must be more than 0")]
     [InlineData("count_seconds_zero", "'post.countSeconds' must be a number more than 0")]
     [InlineData("count_seconds_text", "'post.countSeconds' must be a number")]
+    [InlineData("post_memory_kb_old", "'post.memoryKb' is the old format: the memory is the sum of the memory parts in the machine, each giving its 'kilobytes'")]
+    [InlineData("memory_kilobytes_missing", "test/memory/kb-missing: missing 'kilobytes'")]
+    [InlineData("machine_no_memory", "base/case/at-desktop: the machine has no memory: its 'slots' must fill a slot with a memory part")]
+    [InlineData("card_in_cpu_socket", "base/graphics-card/vga16: does not fit 'slot.cpu' ('machine.build.slots.slot.motherboard.slots.slot.cpu'): the slot takes 'cpu-socket' and base/graphics-card/vga16 fits 'isa'")]
+    [InlineData("memory_in_cpu_socket", "base/memory/simm1m: does not fit 'slot.cpu' ('machine.build.slots.slot.motherboard.slots.slot.cpu'): the slot takes 'cpu-socket' and base/memory/simm1m fits 'memory-30pin'")]
     [InlineData("memory_line_no_placeholder", "'post.memoryLine' must contain {kb}")]
     [InlineData("lines_empty", "'post.lines' must hold at least one text")]
     [InlineData("lines_not_list", "'post.lines' must be a list of texts")]
@@ -357,7 +399,7 @@ public class ShopDataTests
     [InlineData("build_part_missing", "missing 'machine.build.part'")]
     [InlineData("build_slot_key_in_root", "unknown key 'machine.build.slot'")]
     [InlineData("build_slots_not_object", "'machine.build.slots' must be an object")]
-    [InlineData("card_fits_no_other_slot", "base/graphics-card/vga16: 'machine.build.slots.slot.motherboard.slots.slot.isa.2' names 'slot.isa.2', which the part 'base/motherboard/mb386' does not have")]
+    [InlineData("card_fits_no_other_slot", "base/graphics-card/vga16: 'machine.build.slots.slot.motherboard.slots.slot.isa.7' names 'slot.isa.7', which the part 'base/motherboard/mb386' does not have")]
     [InlineData("card_in_a_drive_bay", "base/graphics-card/vga16: does not fit 'slot.bay_525_lower' ('machine.build.slots.slot.bay_525_lower'): the slot takes 'drive-5.25' and base/graphics-card/vga16 fits 'isa'")]
     [InlineData("card_kind_missing_in_part", "test/graphics-card/kind-missing: missing 'cardKind' (named by 'machine.build.slots.slot.motherboard.slots.slot.isa.1.part')")]
     [InlineData("card_missing", "base/case/at-desktop: 'machine.build.slots' must fill a slot with a graphics card part: the machine has none")]
@@ -427,7 +469,8 @@ public class ShopDataTests
         Assert.Equal(["base/motherboard/mb386", "base/power-supply/abc1", "base/drive-cage/cage525"], parts.Build.Parts.Select(f => f.Part.Id));
         Assert.Equal(["slot.motherboard", "slot.power_supply", "slot.bay_525_upper"], parts.Build.Parts.Select(f => f.Slot));
         var board = parts.Build.Parts[0];
-        var card = Assert.Single(board.Parts);
+        Assert.Equal(["base/cpu/c386", "base/memory/simm1m", "base/memory/simm1m", "base/memory/simm1m", "base/memory/simm1m", "base/graphics-card/vga16"], board.Parts.Select(f => f.Part.Id));
+        var card = board.Parts.Single(f => f.Part.Kind == CardKinds.GraphicsCardKindId);
         Assert.Equal("base/graphics-card/vga16", card.Part.Id);
         Assert.Equal("slot.isa.1", card.Slot);
         Assert.IsType<DeadCardFault>(Assert.Single(card.Faults));

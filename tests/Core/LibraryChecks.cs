@@ -30,6 +30,8 @@ internal static class LibraryChecks
         ["motherboard"] = Up,
         ["power-supply"] = Up,
         ["isa"] = Up,
+        ["cpu-socket"] = Up,
+        ["memory-30pin"] = Up,
         ["drive-5.25"] = Front,
         ["drive-3.5"] = Front,
         ["fan"] = Side,

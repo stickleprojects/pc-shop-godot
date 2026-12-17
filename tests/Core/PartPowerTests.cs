@@ -76,6 +76,8 @@ public class PartPowerTests
         Assert.Equal([TwelveVolts, FiveVolts, MinusTwelveVolts, MinusFiveVolts], [.. catalogue.Find(PowerSupplyId).Value.Power!.Supplies.Keys.Order(StringComparer.Ordinal)]);
         Assert.Equal([TwelveVolts, FiveVolts], [.. catalogue.Find(DiskId).Value.Power!.Draws.Keys.Order(StringComparer.Ordinal)]);
         Assert.Equal([FiveVolts], [.. catalogue.Find(CardId).Value.Power!.Draws.Keys]);
+        Assert.Equal([FiveVolts], [.. catalogue.Find("base/cpu/c386").Value.Power!.Draws.Keys]);
+        Assert.Equal([FiveVolts], [.. catalogue.Find("base/memory/simm1m").Value.Power!.Draws.Keys]);
     }
 
     [Fact]

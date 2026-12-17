@@ -1,11 +1,14 @@
-"""The motherboard mb386: a plain green plate with one long ISA socket, our own drawing with no brand.
+"""The motherboard mb386: a green AT board with a CPU socket, four memory sockets, a row of six ISA sockets, chips and connectors, our own drawing with no brand.
 
 Usage: blender -b --factory-startup --python build.py -- OUT_DIR       writes OUT_DIR/model.glb
 
 The model's origin is the middle of the plate, and its up axis (+Z in Blender, +Y in Godot) is up: the way a part fitted in the case's
 `slot.motherboard` comes out (docs/model-data.md, "Which way a slot faces"). The case's point has the same origin and no turn, so the plate
 stands where it always stood. The socket is its own labelled part, and the slot `slot.isa.1` is the point on its top, where a card's origin
-goes (the card's lower edge stands a little way down in the socket): its up axis is up, the way the card comes out.
+goes (the card's lower edge stands a little way down in the socket): its up axis is up, the way the card comes out. The other slots are points
+on the board in the same way: `slot.cpu` on the processor socket, `slot.memory.1` to `slot.memory.4` on the memory sockets (a module stands in its
+socket with its long side along x), and `slot.isa.2` to `slot.isa.6` on the sockets beside the first (the first socket is the labelled node
+`isa_slot`; the other five are drawn into the board's own mesh). The chips, the battery, the connectors and the speaker header are part of the board's mesh too.
 
 This file only runs inside Blender.
 """
@@ -37,6 +40,77 @@ ISA_WIDTH = 0.010  # wide enough to read as a socket beside the board's 1.6 mm e
 ISA_HEIGHT = 0.008
 CARD_SEAT = 0.004  # how far the card's lower edge stands down inside the socket: it is seated, not resting on top
 CARD_ORIGIN_Z = TOP + ISA_HEIGHT - CARD_SEAT  # where the card's origin goes
+ISA_COUNT = 6
+ISA_PITCH = 0.020  # 0.8 in between ISA sockets (Intel ISA Bus Specification 2.01, section 12.2); the other sockets stand on the +x side of the first, the card's side
+
+# The processor socket: a square dark pad that the chip stands on. Its slot point is on its top, where the chip's underside goes.
+CPU_CENTRE = (-0.12, 0.05)
+CPU_PAD = 0.036
+CPU_PAD_HEIGHT = 0.004
+
+# The four memory sockets, long dark sockets side by side along y, each holding a module that stands upright with its long side along x.
+MEMORY_COUNT = 4
+MEMORY_X = -0.15  # the sockets' common middle along x
+MEMORY_Y0 = -0.14  # the front socket's middle along y
+MEMORY_PITCH = 0.020
+MEMORY_SOCKET = (0.092, 0.008, 0.010)  # a module is 88.9 mm long (the memory part's README): the socket is a little longer
+MEMORY_SEAT = 0.003  # how far the module's lower edge stands down in its socket
+
+
+def _chip_dip(b: Builder, centre: tuple[float, float], size: tuple[float, float], label: bool = True) -> None:
+    """A dual in-line chip lying along x on the board: a black body with a pale label strip on top and a row of pins down each long side."""
+    x, y = centre
+    sx, sy = size
+    b.box((x, y, TOP + 0.003), (sx, sy, 0.006), "chip", ("-z",))
+    if label:
+        b.box((x, y, TOP + 0.0062), (sx * 0.7, sy * 0.45, 0.0004), "silk", ("-z",))
+    for side in (-1, 1):
+        b.box((x, y + side * (sy / 2 + 0.0008), TOP + 0.0015), (sx * 0.92, 0.0016, 0.003), "steel", ("-z",))
+
+
+def _chip_square(b: Builder, centre: tuple[float, float], size: float, height: float = 0.004) -> None:
+    """A square flat-pack chip: a black body with a pale pin-1 dot and a row of pins out of each of its four sides."""
+    x, y = centre
+    b.box((x, y, TOP + height / 2 + 0.0008), (size, size, height), "chip", ("-z",))
+    b.box((x - size * 0.3, y - size * 0.3, TOP + height + 0.0012), (0.0025, 0.0025, 0.0005), "silk", ("-z",))
+    for side in (-1, 1):
+        b.box((x + side * (size / 2 + 0.0015), y, TOP + 0.0016), (0.003, size * 0.9, 0.0012), "steel", ("-z",))
+        b.box((x, y + side * (size / 2 + 0.0015), TOP + 0.0016), (size * 0.9, 0.003, 0.0012), "steel", ("-z",))
+
+
+def _draw_board_details(b: Builder) -> None:
+    """Everything on the plate that is not a slot with a part of its own: the five other ISA sockets, the CPU pad, the memory sockets, the chips, the
+    crystal, the capacitors, the battery, the keyboard and power connectors and the speaker header."""
+    for i in range(1, ISA_COUNT):
+        b.box((ISA_X + i * ISA_PITCH, ISA_Y, TOP + ISA_HEIGHT / 2), (ISA_WIDTH, ISA_LENGTH, ISA_HEIGHT), "case", ("-z",))
+    b.box((CPU_CENTRE[0], CPU_CENTRE[1], TOP + CPU_PAD_HEIGHT / 2), (CPU_PAD, CPU_PAD, CPU_PAD_HEIGHT), "case_dark", ("-z",))
+    for i in range(MEMORY_COUNT):
+        b.box((MEMORY_X, MEMORY_Y0 + i * MEMORY_PITCH, TOP + MEMORY_SOCKET[2] / 2), MEMORY_SOCKET, "case_dark", ("-z",))
+    # the support chips: two ROMs behind the CPU, a large square chip, and a column of smaller ones beside the ISA row
+    _chip_dip(b, (-0.12, 0.13), (0.050, 0.015))
+    _chip_dip(b, (-0.12, 0.155), (0.050, 0.015))
+    _chip_square(b, (-0.07, -0.03), 0.030)
+    for i in range(4):
+        _chip_dip(b, (0.14, -0.06 + i * 0.03), (0.026, 0.010))
+    # the crystal can and capacitors
+    b.box((-0.07, 0.02, TOP + 0.003), (0.012, 0.006, 0.006), "steel", ("-z",))
+    for i, (cx, cy) in enumerate([(-0.07, 0.07), (-0.05, 0.07), (-0.07, 0.09), (-0.05, 0.09), (-0.19, 0.05), (-0.19, 0.075)]):
+        b.cylinder_z((cx, cy, TOP + 0.005), 0.0045, 0.010, 8, "cap_blue" if i % 2 == 0 else "steel_dark")
+    # the battery: a blue barrel lying across the board, in a dark holder, near the back
+    b.box((0.12, 0.17, TOP + 0.0045), (0.060, 0.018, 0.009), "case_dark", ("-z",))
+    b.cylinder_x((0.12, 0.17, TOP + 0.0135), 0.0075, 0.050, 10, "cap_blue")
+    # the keyboard connector: a round steel DIN socket on the back edge
+    b.cylinder_y((0.185, 0.185, TOP + 0.010), 0.011, 0.024, 10, "steel")
+    b.cylinder_y((0.185, 0.1855, TOP + 0.010), 0.0075, 0.024, 8, "case_dark")
+    # the two power connectors, white blocks side by side along the right edge, with their pins
+    for i in range(2):
+        b.box((0.205, 0.00 + i * 0.045, TOP + 0.007), (0.012, 0.040, 0.014), "silk", ("-z",))
+        for j in range(6):
+            b.box((0.205, -0.015 + i * 0.045 + j * 0.006, TOP + 0.0145), (0.003, 0.003, 0.003), "gold", ("-z",))
+    # the speaker header: four gold pins in a white block at the front right
+    b.box((0.19, -0.12, TOP + 0.004), (0.010, 0.026, 0.008), "silk", ("-z",))
+    for j in range(4):
+        b.box((0.19, -0.1285 + j * 0.0085, TOP + 0.0095), (0.0025, 0.0025, 0.004), "gold", ("-z",))
 
 
 def build_motherboard() -> bpy.types.Object:
@@ -44,6 +118,7 @@ def build_motherboard() -> bpy.types.Object:
     into_part = Matrix.Translation(Vector(CENTRE)).inverted()
     plate = Builder()
     plate.box(CENTRE, SIZE, "pcb", ("-z",))
+    _draw_board_details(plate)
     plate.turn(into_part)
     board = plate.finish("motherboard", "Motherboard")
     # The one ISA socket, a long pale socket running front to back. It is pale, not dark, so that it shows against the board and in the card's shadow
@@ -54,6 +129,12 @@ def build_motherboard() -> bpy.types.Object:
     socket.finish("isa_slot", "ISA slot").parent = board
     # the card's slot: the socket's top less the seat, not turned (up is up)
     add_empty("slot.isa.1", (ISA_X - CENTRE[0], ISA_Y - CENTRE[1], CARD_ORIGIN_Z - CENTRE[2]), board)
+    for i in range(1, ISA_COUNT):
+        add_empty(f"slot.isa.{i + 1}", (ISA_X + i * ISA_PITCH - CENTRE[0], ISA_Y - CENTRE[1], CARD_ORIGIN_Z - CENTRE[2]), board)
+    add_empty("slot.cpu", (CPU_CENTRE[0] - CENTRE[0], CPU_CENTRE[1] - CENTRE[1], TOP + CPU_PAD_HEIGHT - CENTRE[2]), board)
+    for i in range(MEMORY_COUNT):
+        z = TOP + MEMORY_SOCKET[2] - MEMORY_SEAT - CENTRE[2]
+        add_empty(f"slot.memory.{i + 1}", (MEMORY_X - CENTRE[0], MEMORY_Y0 + i * MEMORY_PITCH - CENTRE[1], z), board)
     return board
 
 

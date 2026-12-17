@@ -33,7 +33,7 @@ The machine must hold exactly one power supply (with a fan in one of its slots),
 | `beeps.longMs`, `beeps.shortMs`, `beeps.gapMs` | whole numbers, more than 0 | The length of a long tone, a short tone and the silence between tones, in milliseconds. |
 | `beeps.patterns.video` | text of `-` (long) and `.` (short) | The video fault's beep code. |
 | `beeps.patterns.ok` | text of `-` and `.` | The good boot's beep code. |
-| `post.memoryKb` | whole number, more than 0 | The memory count the POST screen counts up to. |
+| (none) | | There is no `post.memoryKb`: the count is the sum of the `kilobytes` of the memory parts in the machine's tree. A job file that has the key is an error. |
 | `post.countSeconds` | number, more than 0 | How long the count takes. |
 | `post.lineSeconds` | number, more than 0 | The time between the following lines appearing, and before the prompt. |
 | `post.memoryLine` | text containing `{kb}` | The count's line; `{kb}` is replaced by the number counted so far. |
