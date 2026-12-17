@@ -150,26 +150,6 @@ public class CoverTest
     }
 
     [TestCase]
-    public async Task A_drag_on_the_cover_with_one_screw_still_in_is_just_as_locked()
-    {
-        TestClock.AssertNormal();
-        using var runner = SceneRunners.Load(MainScene);
-        var at = await ShowCover(runner);
-        var cover = CoverOf(runner);
-        var screws = Screws(runner);
-        foreach (var screw in screws.Skip(1))
-        {
-            Nodes.ScrewViewOf(screw).State.Hold(ScrewState.MaxHoldSeconds);
-        }
-
-        // the last one is half undone: still in
-        Nodes.ScrewViewOf(screws[0]).State.Hold(Bench.HoldSeconds() * PartialHoldShare);
-        await DragCover(runner, at, LockedDragMetres);
-        AssertThat(cover.State.Position).IsEqual(0.0);
-        AssertThat(cover.ShakeCount).IsEqual(1);
-    }
-
-    [TestCase]
     public async Task With_every_screw_out_the_cover_follows_the_drag_and_past_the_end_of_the_rails_goes_to_the_background_clear_of_the_case()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);

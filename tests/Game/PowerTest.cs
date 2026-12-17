@@ -134,33 +134,4 @@ public class PowerTest
         AssertThat(bench.MonitorDisplay.Text.Length).OverrideFailureMessage("the memory count has started").IsGreater(0);
         AssertThat(PowerLights.ColourOf(bench.Lights.MonitorLamp)).OverrideFailureMessage("green with the picture").IsEqual(PowerLights.Green);
     }
-
-    [TestCase]
-    public async Task Switching_off_during_the_delay_stops_the_fan_and_nothing_sounds_afterwards_and_switching_on_again_waits_a_full_delay()
-    {
-        TestClock.AssertNormal();
-        using var runner = SceneRunners.Load(MainScene);
-        var bench = BenchOf(runner);
-        var machine = bench.Shop.Machine;
-        FitWorkingCard(machine);
-        HoldTime(bench);
-        await ClickPowerSwitch(runner);
-        AssertThat(machine.IsStartingUp).OverrideFailureMessage("the checks have not run yet").IsTrue();
-        await ClickPowerSwitch(runner);
-        AssertThat(machine.IsPoweredOn).IsFalse();
-        AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan stops").IsFalse();
-        ReleaseTime(bench);
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        await Wait.Until(runner, () => clock.Elapsed.TotalSeconds >= machine.StartUpSeconds, TestTimings.Beyond(machine.StartUpSeconds), "the time the cancelled delay would have taken");
-        AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("no beep after a cancel").IsEqual(0);
-        AssertThat(bench.MonitorDisplay.Text).IsEqual(string.Empty);
-
-        HoldTime(bench);
-        await ClickPowerSwitch(runner);
-        AssertThat(machine.IsStartingUp).OverrideFailureMessage("a new delay starts").IsTrue();
-        AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("not checked at once").IsEqual(0);
-        ReleaseTime(bench);
-        await WaitForChecks(runner);
-        AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);
-    }
 }

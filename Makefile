@@ -45,7 +45,7 @@ lint:
 	dotnet format whitespace . --folder --verify-no-changes --exclude $(FMT_EXCLUDE) .claude .idea
 	dotnet build PcShop.sln --no-restore
 	shellcheck tools/*.sh tools/tests/*.sh tools/release/*.sh
-	ruff check tools/tests tools/watch_pr.py tools/test_times.py tools/time_limits.py
+	ruff check tools/tests tools/watch_pr.py tools/test_times.py tools/time_limits.py tools/coverage_table.py
 
 # The shell tooling's own tests (fetch_godot.sh, ci_packages.sh): plain bash, no network.
 test-tools:

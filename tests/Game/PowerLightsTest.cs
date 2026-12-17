@@ -89,7 +89,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_flickers_in_a_real_start_up_and_is_dark_once_the_prompt_is_up()
     {
-        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Sampled);
         var bench = BenchOf(runner);
         FitWorkingCard(bench.Shop.Machine);
         await ClickPowerSwitch(runner);

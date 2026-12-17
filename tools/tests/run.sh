@@ -373,9 +373,31 @@ start_states_guard_catches_both_ways() {
   printf 'namespace X { class NewTest { void A() { UndoBracketScrew(null); } } }\n' >"$t/tests/Game/NewTest.cs"
   if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "an unlisted suite was not caught"; return 1; fi
   grep -q 'NewTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
-  rm "$t/tests/Game/NewTest.cs" "$t/tests/Game/StockTest.cs"
+  rm "$t/tests/Game/NewTest.cs" "$t/tests/Game/HandViewTest.cs"
   if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "a listed suite with no call was not caught"; return 1; fi
-  grep -q 'StockTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
+  grep -q 'HandViewTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
+}
+
+# 0021 M4: the coverage and repeats tables fail for a removed test that is not listed, a listed test that still exists, and a covering test that is missing.
+# shellcheck disable=SC2016  # the backticks are table text, not expansions
+tables_catch_the_three_faults() {
+  local t="$tmp/tables" out
+  mkdir -p "$t/base" "$t/tests/Game" "$t/tests/Core" "$t/changes/0021-test-speed"
+  printf 'class AaTest { public void One() {} public void Two() {} }\n' >"$t/base/AaTest.cs"
+  printf 'class AaTest { public void One() {} }\n' >"$t/tests/Game/AaTest.cs"
+  printf 'class AaTests { public void Two() {} }\n' >"$t/tests/Core/AaTests.cs"
+  printf '| Removed | Covered | Why |\n|---|---|---|\n| `AaTest.Two` | `AaTests.Two` | x |\n' >"$t/changes/0021-test-speed/coverage-table.md"
+  cp "$t/changes/0021-test-speed/coverage-table.md" "$t/changes/0021-test-speed/repeats.md"
+  out="$(BASE_TREE="$t/base" TABLE_ROOT="$t" "$root/tools/tests/coverage_table_test.sh" 2>&1)" || { echo "a clean tree failed: $out"; return 1; }
+  out="$(TABLE_ROOT="$t" "$root/tools/tests/repeats_test.sh" 2>&1)" || { echo "a clean repeats table failed: $out"; return 1; }
+  printf '| Removed | Covered | Why |\n|---|---|---|\n' >"$t/changes/0021-test-speed/coverage-table.md"
+  if BASE_TREE="$t/base" TABLE_ROOT="$t" "$root/tools/tests/coverage_table_test.sh" >"$t/out" 2>&1; then echo "an unlisted removal was not caught"; return 1; fi
+  grep -q 'AaTest.Two' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
+  printf '| Removed | Covered | Why |\n|---|---|---|\n| `AaTest.One` | `AaTests.Two` | x |\n' >"$t/changes/0021-test-speed/repeats.md"
+  if TABLE_ROOT="$t" "$root/tools/tests/repeats_test.sh" >"$t/out" 2>&1; then echo "a test that still exists was not caught"; return 1; fi
+  printf '| Removed | Covered | Why |\n|---|---|---|\n| `AaTest.Gone` | `AaTests.Nope` | x |\n' >"$t/changes/0021-test-speed/repeats.md"
+  if TABLE_ROOT="$t" "$root/tools/tests/repeats_test.sh" >"$t/out" 2>&1; then echo "a missing covering test was not caught"; return 1; fi
+  grep -q 'AaTests.Nope' "$t/out" || { echo "message does not name the covering test: $(cat "$t/out")"; return 1; }
 }
 
 # 0021 M3: the test-job guard fails when a test outside FirstJob and Frames names the shipped first job.
@@ -440,6 +462,10 @@ run_case clock_guard_catches_a_missing_call
 
 report start_states_guard "$("$root/tools/tests/start_states_test.sh" >"$tmp/start_states.out" 2>&1; echo $?)" "$(cat "$tmp/start_states.out")"
 run_case start_states_guard_catches_both_ways
+
+report coverage_table "$("$root/tools/tests/coverage_table_test.sh" >"$tmp/cov.out" 2>&1; echo $?)" "$(cat "$tmp/cov.out")"
+report repeats_table "$("$root/tools/tests/repeats_test.sh" >"$tmp/rep.out" 2>&1; echo $?)" "$(cat "$tmp/rep.out")"
+run_case tables_catch_the_three_faults
 
 report test_job_guard "$("$root/tools/tests/test_job_guard_test.sh" >"$tmp/test_job.out" 2>&1; echo $?)" "$(cat "$tmp/test_job.out")"
 run_case test_job_guard_catches_a_named_file

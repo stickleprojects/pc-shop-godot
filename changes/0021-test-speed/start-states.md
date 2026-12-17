@@ -10,6 +10,11 @@ with the mouse helpers; the four mouse tests (AC5) and the first-job test do, an
 |---|---|---|
 | `StartAt.CoverOff(runner)` | every cover screw out and in the tray, the cover set aside in the background | `UndoCoverScrewsByHand`, `DragCoverOff` |
 | `StartAt.CardSwapped(runner)` | cover off; the dead card binned, a bought working card (money paid) fitted and screwed; machine off | `UndoBracketScrew`, `BinTheSlotCard`, `FitBoughtCard`, `DoUpBracketScrew`, `SwapCard` |
+| `StartAt.BracketScrewOut(runner)` | `CoverOff`, and the card's bracket screw out and in the tray | `UndoBracketScrew` |
+| `StartAt.DeadCardBinned(runner)` | `BracketScrewOut`, and the dead card dropped on the bin, the slot empty | `BinTheSlotCard` |
+| `StartAt.DeadCardInBox(runner)`, `StartAt.SlotCardToBox(runner)` | `BracketScrewOut`, and the slot's card put in the parts box | `DragSlotCardToBoxAndPutDown` |
+| `StartAt.BoughtCardFitted(runner)`, `StartAt.FitBought(runner)` | the dead card binned, a bought working card (money paid) seated in the slot, its bracket screw still out | `FitBoughtCard` |
+| `StartAt.BracketScrewIn(runner)` | the bracket screw done up again | `DoUpBracketScrew` |
 | `StartAt.PoweredOn(runner)` | machine switched on and its start-up delay passed, the checks run, with whichever card is fitted | a click on the power switch and the wait for the checks |
 
 `StartAtTest` checks each helper against the state a played-through test reaches.
@@ -26,16 +31,11 @@ The mouse tests and the way-there checks (kept, they check the way):
 - `CardFitTest`: the card by the mouse (lift, fit, screw), one of the four mouse tests (AC5)
 - `FanSoundTest`: the fan sound follows the power signs after the cover is dragged off; M4 reviews it
 
-Played to a state today, to be converted in M4 where the test does not check the way there:
+Still played to a state in M4 (each has a test that checks the way there, or a drag it is about; the rest of the suite starts at its state):
 
 - `CardRemovalTest`
-- `DataFixtureTest`
-- `GuardsTest`
 - `HandBackTest`
 - `HandViewTest`
 - `InsidePartsTest`
 - `PartsBoxTest`
-- `PowerLightsTest`
-- `StockTest`
-- `ToolHoverTest`
 - `PanelsFramesTest` (frame group; its picture needs the swap drawn)

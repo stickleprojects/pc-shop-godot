@@ -62,24 +62,4 @@ public class CardFitTest
         AssertThat(tray.Count).IsEqual(inTray - Machine.BracketScrews);
         AssertThat(bench.Shop.Machine.Post().Boots).IsTrue();
     }
-
-    [TestCase]
-    public async Task A_seated_but_unscrewed_card_boots_with_a_picture_and_screwing_it_in_keeps_the_result()
-    {
-        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
-        var bench = BenchOf(runner);
-        await EmptyTheSlot(runner);
-        await FitBoughtCard(runner);
-        await ClickPowerSwitch(runner);
-        FinishStartUp(runner);
-        AssertThat(bench.Shop.Machine.IsPoweredOn).IsTrue();
-        AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
-        AssertThat(bench.Shop.Machine.HasPicture).IsTrue();
-        await ClickPowerSwitch(runner);
-        await DoUpBracketScrew(runner);
-        AssertThat(bench.Shop.Machine.BootedSinceChange).OverrideFailureMessage("doing up the bracket screw keeps the last result").IsTrue();
-        await ClickPowerSwitch(runner);
-        FinishStartUp(runner);
-        AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
-    }
 }

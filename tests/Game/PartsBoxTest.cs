@@ -157,18 +157,6 @@ public class PartsBoxTest
     }
 
     [TestCase]
-    public async Task A_card_in_the_box_dragged_to_the_bin_is_gone()
-    {
-        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
-        var bench = BenchOf(runner);
-        await StartAt.DeadCardInBox(runner);
-        await DragBoxCardTo(runner, 0, BinPoint(runner));
-        AssertThat(bench.Shop.Box.Count).IsEqual(0);
-        AssertThat(bench.BoxView.Cards.Count).IsEqual(0);
-        AssertThat(bench.CarriedCard.Visible).IsFalse();
-    }
-
-    [TestCase]
     public async Task Two_removed_cards_both_lie_inside_the_box_at_different_places_and_each_can_be_dragged_out()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
@@ -218,22 +206,6 @@ public class PartsBoxTest
         AssertInsideBox(bench, bench.BoxView.Cards[0]);
         var rest = CardBox(bench.RestCard);
         AssertThat((bench.PartsBox.GlobalTransform * bench.BoxView.Bounds).Intersects(rest)).OverrideFailureMessage("the rest card lies in the box").IsFalse();
-    }
-
-    [TestCase]
-    public async Task A_card_let_go_elsewhere_goes_to_the_box_and_taking_the_card_then_succeeds()
-    {
-        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
-        var bench = BenchOf(runner);
-        await StartAt.BracketScrewOut(runner);
-        var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
-        await DragCard(runner, from, BenchPoints.EmptyBench);
-        await PutDownHeldPart(runner);
-        AssertThat(bench.Shop.Box.Count).IsEqual(1);
-        AssertThat(bench.Shop.RestPlace.Card).IsNull();
-        await Click(runner, HudOf(runner).Stock.Take);
-        AssertThat(HudOf(runner).Message.Visible).OverrideFailureMessage($"the take was refused: {HudOf(runner).Message.Text.Text}").IsFalse();
-        AssertThat(bench.Shop.RestPlace.Card).IsSame(Card.WorkingVga);
     }
 
     // Whether any part of the cover, as the pose puts it, is in the box: a vertex inside it, or one of its twelve edges through a triangle.
