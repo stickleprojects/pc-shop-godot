@@ -34,7 +34,7 @@ None.
 
 ### M2. Slots
 
-- **Status:** todo
+- **Status:** done (18 Dec 2026, last code commit `be47d27`)
 - **Goal:** Slots of one part that overlap or face each other are reported, and `--job <file> --parts <folder>` checks a folder outside the repo.
 - **Plan steps:** M2
 - **Acceptance criteria:** AC5, AC12 (outside-folder part)
@@ -45,6 +45,8 @@ None.
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~SlotLayoutRuleTests`
   - `make check-machines` and `make test-tools`
 - **Notes:** Shipped slots whose openings overlap stop the build: ask Kieron through the PO session.
+- **Result (M2):** `make lint` passes; `make coverage`: core 1185 tests, 99.83% lines, 98.11% branches; analyzers unchanged (98.92% / 93.02%); the machine-check suites (SlotLayoutRuleTests, MachineRulesTests, MachineCheckTests, OpeningRuleTests, SizeNoteRuleTests, MachineProblemTextTests, MachineReportTests, GlbBoundsTests) 88 passed; `make check-machines` exits 0, 0 errors, 1 note (the hard disk's: width 0.150 m against 0.146 m, height 0.104 m against 0.041 m; its depth is within standard); `machine_check_test.sh` 8 of 8 pass, including the case from an outside folder.
+- **Decisions in M2 (for the PO to see):** (1) Messages name sizes as `width`, `depth`, `height` (`Measurements.Label`); the data and code keep the slot-axis names `width`, `reach`, `length`. The labels are the drive bay's reading; a card slot's `length` would read "height" in a message, but no card type has a size in the data yet. (2) A slot has a *mouth* (a box centred on its slot point, as big as the opening in each measurement the type fixes, flat in the others) and a *room* (the same with the standard size). A flat side counts as the touch allowance either side. New data key `touchAllowance` (top level of `machine_rules.json`, 0.001 m, required). Mouths overlap by more than the allowance: error; up axes opposite and each room holds the other's point: error (facing); only rooms overlap: note; one finding per pair, in that order. (3) The drive-3.5 opening width is now 0.1016 m (the standard; the case's 0.095 m is a blank cover that change 0026 removes); no shipped part fails. (4) Test models from `BoxGlb.Box` now put their slot points 1 m apart along x, so test slots never overlap unless a test places them. "Nine mutually facing slots" is tested as nine slots at one place, half turned over: all 36 pairs overlap, each reported once (opposite axes can't hold for nine slots).
 
 ### M3. Room
 
@@ -91,6 +93,8 @@ None.
 ## Deviations from the plan
 
 - The repo has no `make local-check`, so each milestone's Done when names `make lint`, `make coverage` and the filtered suites, as CLAUDE.md's *Running tests* and the plan's Verification say; the full `make check` runs once in M5. Engineer decides: no. Approved with the plan by Kieron, 18 Dec 2026 (relayed by the PO session).
+
+- Motherboard, power-supply, fan and isa have no standard sizes yet (the plan put them in M1); their `standard` is left out. M3 adds power-supply and isa (`RoomNoteRule` needs them); motherboard and fan stay without until a milestone needs them. Engineer decides: no. Relayed by the PO session, 18 Dec 2026.
 
 ## Flaky tests
 
