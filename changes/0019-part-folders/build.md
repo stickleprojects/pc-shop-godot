@@ -6,8 +6,8 @@
 - **Coverage:** `make coverage`; Core (`tests/Core`) and the analyzer suite, 90% lines and 80% branches each. `src/Game` has no line coverage (approved descope of change 0001). This repo has no `make local-check`: each milestone's check is `make lint`, `make validate` and the suites named below. Heavy runs go through `~/.local/bin/heavy`.
 - **First demo:** after M1: the first job plays from start to finish with the hard disk loaded from its own folder, and everything else as it is today.
 - **Locked tests:** none
-- **Status:** in progress (M1 to M5 done; M6 to be agreed with Kieron before it starts)
-- **Approved:** Kieron, 17 Dec 2026, for M1: "focus on doing 1 first for mvp so the game works with the as-is and that one model". M2: "yes go ahead", 17 Dec 2026, after playing M1. M3: asked on 17 Dec 2026 whether to take in #109 once merged, run the affected tests and then start M3; Kieron: "109 is now merged". M4 to M6 are an outline, to be agreed with Kieron before each starts.
+- **Status:** in progress (M1 to M5 done; M6 in progress)
+- **Approved:** Kieron, 17 Dec 2026, for M1: "focus on doing 1 first for mvp so the game works with the as-is and that one model". M2: "yes go ahead", 17 Dec 2026, after playing M1. M3: asked on 17 Dec 2026 whether to take in #109 once merged, run the affected tests and then start M3; Kieron: "109 is now merged". M4 to M6 are an outline. M6: "yes, start M6 and stop asking between milestones" (Kieron, 17 Dec 2026), so no milestone waits for his agreement any more.
 
 ## Questions before approval
 
@@ -195,3 +195,4 @@ The test runs listed under Done when are approved (Kieron, 17 Dec 2026). `make f
 - 17 Dec 2026: Kieron played M3: "played it, all good". M4 approved to run the checks listed under it.
 - 17 Dec 2026: M4 built by a worker session (`c122ea0`, `8f94467`, `1856746`, `79c7ad3`, `f54af33` and these notes, pushed to `build/0019-part-folders`). Run: the commands under M4's Notes. InsidePartsFramesTest alone: 1 m 33 s before, 22 s after, at a load of about 3 to 7 (table under M4). M5 and M6 not started.
 - 17 Dec 2026: M5 built by a worker session (the commits listed under M5's Notes, pushed to `build/0019-part-folders`). Run: the commands under M5's Notes. `make validate` stops at the 300-file limit (329 files), left for Kieron. M6 not started.
+- 17 Dec 2026: M6 started on Kieron's go-ahead ("yes, start M6 and stop asking between milestones"). Steps 2 and 3 of M6 so far: documents (`docs/parts.md`, `docs/model-data.md`, `docs/shop-data.md`, `docs/pc-architecture.md`, README, CLAUDE.md). Step 1 (power figures) is held: part.json has no power figures and `PartCatalogue` refuses a `power` key, so adding them needs code (see the report to the caller).
