@@ -1,0 +1,22 @@
+{
+  "slotTypes": {
+    "motherboard": { "opening": {} },
+    "power-supply": { "opening": {} },
+    "fan": { "opening": {} },
+    "isa": { "opening": {} },
+    "drive-5.25": {
+      "opening": { "width": 0.150 },
+      "standard": {
+        "sizes": { "width": 0.1461, "reach": 0.2032, "length": 0.0413 },
+        "source": "Wikipedia, Drive bay (https://en.wikipedia.org/wiki/Drive_bay): 5.25-inch bay, 5 3/4 in wide, up to 8 in deep, half-height 1 5/8 in high"
+      }
+    },
+    "drive-3.5": {
+      "opening": {},
+      "standard": {
+        "sizes": { "width": 0.1016, "length": 0.0413 },
+        "source": "Wikipedia, Drive bay (https://en.wikipedia.org/wiki/Drive_bay): 3.5-inch bay, 4 in wide, original height 1 5/8 in"
+      }
+    }
+  }
+}
