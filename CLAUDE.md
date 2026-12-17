@@ -71,9 +71,9 @@ In-engine tests are fast, and `make test` has to stay inside the limit in `tests
 ## Running tests
 
 Run tests deliberately, so that each run is worth its time (Kieron, 15 Dec 2026):
-- Before running tests, or before a push or PR that makes CI run them, tell Kieron which tests would run, what each could catch in this change and what is left out, and get his approval.
+- Before running tests locally, tell Kieron which tests would run, what each could catch in this change and what is left out, and get his approval. This rule is about local runs (an agent running `make check` or another full suite by habit); it never holds up opening or pushing a PR. Push and open PRs without asking (Kieron, 18 Dec 2026).
 - Match the tests to what the change touches. When a skill or plan calls for a full run that can't catch anything here, say so and suggest the smaller set.
-- Push only finished work whose relevant tests pass locally, with fixes batched into one push. Never push to CI to see what happens.
+- Push only finished work whose relevant tests pass locally, with fixes batched into one push. Never push to CI to see what happens (that is about unfinished work, not a reason to wait for approval).
 - Required checks still have to pass before a merge.
 
 ## The shared laptop
