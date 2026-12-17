@@ -72,8 +72,8 @@ public class PartFoldersTests
     {
         var library = LibraryChecks.Libraries["base"];
         var ids = LibraryChecks.PartIds(library);
-        Assert.Equal(ShippedIds, ids);
-        Assert.Equal(SixKinds.Order(StringComparer.Ordinal), ids.Select(PartId.KindOf).Order(StringComparer.Ordinal));
+        Assert.All(ShippedIds, id => Assert.Contains(id, ids)); // the six are there; a library may hold more parts of each kind
+        Assert.All(SixKinds, kind => Assert.Contains(kind, ids.Select(PartId.KindOf)));
         Assert.All(ids, id => Assert.Equal(IdParts, id.Split(PartId.Separator).Length));
         Assert.All(ids, id => Assert.Equal("base", id.Split(PartId.Separator)[0]));
         Assert.All(ids, id => Assert.Null(PartId.Problem(id)));

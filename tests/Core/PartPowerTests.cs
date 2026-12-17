@@ -91,7 +91,7 @@ public class PartPowerTests
     public void Every_figure_is_in_the_range_typical_for_its_kind_direction_and_rail()
     {
         var typical = Typical();
-        var checkedFigures = 0;
+        var used = new HashSet<(string Kind, string Direction, string Rail)>();
         foreach (var part in ShippedParts())
         {
             foreach (var (id, direction, rail, figure) in Figures(part))
@@ -99,11 +99,11 @@ public class PartPowerTests
                 Assert.True(typical.TryGetValue((part.Kind, direction, rail), out var range), $"{id}: no typical range is recorded for a {part.Kind} that {direction} on {rail}");
                 Assert.False(string.IsNullOrWhiteSpace(range!.Source), $"{id}: the range for {rail} has no source");
                 Assert.True(figure.Amps >= range.Min && figure.Amps <= range.Max, $"{id}: {rail} {direction} {figure.Amps} A, outside the typical {range.Min} to {range.Max} A");
-                checkedFigures++;
+                used.Add((part.Kind, direction, rail));
             }
         }
 
-        Assert.Equal(typical.Count, checkedFigures); // every recorded range is used by a shipped part, so none is left unchecked
+        Assert.Equal(typical.Keys.Order().ToList(), used.Order().ToList()); // every recorded range is used by a shipped part, so none is left unchecked (a second part of a kind adds no range)
     }
 
     [Fact]
