@@ -400,6 +400,25 @@ tables_catch_the_three_faults() {
   grep -q 'AaTests.Nope' "$t/out" || { echo "message does not name the covering test: $(cat "$t/out")"; return 1; }
 }
 
+# 0021 M5: the README times guard fails for a row with no command, no machine or no number, and for PENDING only with --final.
+# shellcheck disable=SC2016  # the backticks are table text, not expansions
+readme_times_guard_catches_each_fault() {
+  local t="$tmp/readme" out
+  mkdir -p "$t"
+  table() { printf '### Test speed\n\n| What | Before | After | Command | Machine |\n|---|---|---|---|---|\n%s\n' "$1"; }
+  table '| a | 10 s | 5 s | `make x` | laptop |' >"$t/ok.md"
+  out="$(README="$t/ok.md" "$root/tools/tests/readme_times_test.sh" --final 2>&1)" || { echo "a clean table failed: $out"; return 1; }
+  table '| a | 10 s | 5 s |  | laptop |' >"$t/nocmd.md"
+  if README="$t/nocmd.md" "$root/tools/tests/readme_times_test.sh" >"$t/out" 2>&1; then echo "a row with no command was not caught"; return 1; fi
+  table '| a | 10 s | 5 s | `make x` |  |' >"$t/nomachine.md"
+  if README="$t/nomachine.md" "$root/tools/tests/readme_times_test.sh" >"$t/out" 2>&1; then echo "a row with no machine was not caught"; return 1; fi
+  table '| a | 10 s | soon | `make x` | laptop |' >"$t/nonumber.md"
+  if README="$t/nonumber.md" "$root/tools/tests/readme_times_test.sh" >"$t/out" 2>&1; then echo "an after time that is no number was not caught"; return 1; fi
+  table '| a | 10 s | PENDING | `make x` | laptop |' >"$t/pending.md"
+  README="$t/pending.md" "$root/tools/tests/readme_times_test.sh" >"$t/out" 2>&1 || { echo "PENDING failed without --final"; return 1; }
+  if README="$t/pending.md" "$root/tools/tests/readme_times_test.sh" --final >"$t/out" 2>&1; then echo "PENDING passed with --final"; return 1; fi
+}
+
 # 0021 M3: the test-job guard fails when a test outside FirstJob and Frames names the shipped first job.
 test_job_guard_catches_a_named_file() {
   local t="$tmp/job" out
@@ -466,6 +485,9 @@ run_case start_states_guard_catches_both_ways
 report coverage_table "$("$root/tools/tests/coverage_table_test.sh" >"$tmp/cov.out" 2>&1; echo $?)" "$(cat "$tmp/cov.out")"
 report repeats_table "$("$root/tools/tests/repeats_test.sh" >"$tmp/rep.out" 2>&1; echo $?)" "$(cat "$tmp/rep.out")"
 run_case tables_catch_the_three_faults
+
+report readme_times "$("$root/tools/tests/readme_times_test.sh" >"$tmp/readme_times.out" 2>&1; echo $?)" "$(cat "$tmp/readme_times.out")"
+run_case readme_times_guard_catches_each_fault
 
 report test_job_guard "$("$root/tools/tests/test_job_guard_test.sh" >"$tmp/test_job.out" 2>&1; echo $?)" "$(cat "$tmp/test_job.out")"
 run_case test_job_guard_catches_a_named_file

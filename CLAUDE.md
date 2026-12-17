@@ -22,6 +22,7 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 | `make fmt` / `make lint` | `dotnet format`, and `dotnet format whitespace . --folder --verify-no-changes` (whitespace only; using order is not checked) plus a build of the solution (which runs the analyzer), shellcheck and ruff, on our code |
 | `make coverage` | The core's and the analyzer's xUnit suites with coverlet: 90% lines and 80% branches each, or it fails |
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
+| `make test-job` | Group 4: the first job played start to finish with the mouse (`tests/Game/FirstJob`), at the game's normal speed, within the `make_test_job` limit; part of `make check`, outside `make test` |
 | `make frames` | The frame suites (`tests/Game/Frames`): real rendering, OpenGL 3 on Mesa software GL under `xvfb-run` (a 2048x1536 display); comparison frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
 | `make check` | lint, test-tools, test, frames, audio, validate, exec-bits: the full check |
 | `make check-pr` | What CI runs on a PR once `SDLC_PR_CHECK_TARGET=check-pr` is set: the full check, but without the Godot, frame and audio tests when only workflow files, `.sdlc/`, `.claude/` and documents changed (README, *What CI runs*) |
@@ -54,6 +55,13 @@ Every session and subagent that waits on a PR uses `tools/watch_pr.py <number> <
 1. Start it without `--known`. If something already needs attention (an open thread, a failing check, behind main, all green), it says so and exits at once: deal with that first.
 2. Then start it with `--known` to wait for changes. It exits on the first one, or at the deadline, with one line saying what happened.
 3. Act on what it says, then start it again, until the PR merges. One watch per PR: stop the old one first.
+
+## Test speed
+
+In-engine tests are fast, and `make test` has to stay inside the limit in `tests/time_limits.json` (about 2 minutes in CI; `tools/test_times.py` lists the slowest tests and fails a run over it). Kieron, 17 Dec 2026 (change 0021-test-speed, issue #86):
+- **In-engine tests do not repeat core rules.** A rule the core tests already prove is not asserted again in `tests/Game`; the in-engine test shows only what the engine adds (the node shows it, the mouse reaches it). A rule is tested once, in core (`docs/review-rules.md`, rule 9).
+- **A test starts at its state** through `StartAt.*` (`tests/Game/Support/`) and runs at `TestClock.Fast`, unless it measures a real duration (the list `tests/Game/kept_at_normal_clock.txt`, which calls `TestClock.AssertNormal()`). Only the four mouse tests (screw, cover, card, power switch) and `tests/Game/FirstJob` play through to a state.
+- **Time limits live in `tests/time_limits.json` only** (`make test`, `make test-job`, `tests/Core/EngineSpeedTests.cs`); a limit is at least 1.5 times the time measured in CI, and a change adds an entry with its reason and measurement.
 
 ## Running tests
 
