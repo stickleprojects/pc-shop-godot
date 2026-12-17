@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using PcShop.Core;
 
 namespace PcShop.Game;
 
@@ -24,6 +25,14 @@ public static class ModelExtras
         }
 
         return result;
+    }
+
+    /// <summary>Sets the <c>label</c> extra of <paramref name="node"/> (the name the picker shows for it) to <paramref name="label"/>, on a copy of its extras so that no other instance of the model changes.</summary>
+    public static void SetLabel(Node node, string label)
+    {
+        var extras = node.HasMeta(MetaKey) ? node.GetMeta(MetaKey).AsGodotDictionary().Duplicate() : new Godot.Collections.Dictionary();
+        extras[ModelData.LabelKey] = label;
+        node.SetMeta(MetaKey, extras);
     }
 
     private static object? Plain(Variant value)

@@ -26,7 +26,7 @@ public partial class Bench : Node3D
     private Node3D[]? _pickRoots;
     private MachineAssembly? _assembly;
     private IReadOnlyList<Node3D> _fittedParts = [];
-    private string _cardModel = string.Empty;
+    private Part? _cardPart;
     private CameraRig? _camera;
     private Node3D? _monitor;
     private Node3D? _powerCable;
@@ -127,7 +127,7 @@ public partial class Bench : Node3D
         // the parts stand in the case before the view is set up from it, as the disk always was part of its bounds
         _assembly = MachineAssembly.Place(_turntable, data);
         _fittedParts = _assembly.Parts;
-        _cardModel = MachineAssembly.ModelPath(data.Parts.CardPart.Id);
+        _cardPart = data.Parts.CardPart;
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
@@ -175,7 +175,7 @@ public partial class Bench : Node3D
         var coverOff = () => CoverControl.State.IsOff;
         var boxView = new PartsBoxView { Name = "PartsBoxView" };
         AddChild(boxView);
-        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardModel);
+        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardPart!);
         Cards.Setup(Shop, _slotCard!, _restCard!, boxView, _carriedCard!, (Node3D)_slotCard!.GetParent(), picker, _camera!, hud, coverOff);
         GetNode<HandView>("HandView").Setup(this, picker, hud, Cards);
         // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
@@ -201,14 +201,14 @@ public partial class Bench : Node3D
         hud.Setup(Shop, CaseClosureNow);
         _slotCard = _assembly!.Card;
         _bracketScrew = BenchProps.FitBracketScrew(_slotCard);
-        _carriedCard = BenchProps.PlaceCarriedCard(_stage!, _cardModel);
+        _carriedCard = BenchProps.PlaceCarriedCard(_stage!, _cardPart!);
         // made here, before the picker reads every mesh's triangles: the screw's hole is a mesh too
         var bracket = NewScrewView(_bracketScrew, hud, HoldSeconds());
         bracket.State.Removed += () => ShowRefusal(hud, Shop.Machine.TryUnscrew(CoverControl.State.IsOff));
         bracket.State.Refitted += () => ShowRefusal(hud, Shop.Machine.TryScrew(CoverControl.State.IsOff));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _powerCable = BenchProps.PlacePowerCable(benchModel, _stage!);
-        _restCard = BenchProps.PlaceRestCard(benchModel, _stage!, _cardModel);
+        _restCard = BenchProps.PlaceRestCard(benchModel, _stage!, _cardPart!);
         _partsBox = BenchProps.PlacePartsBox(benchModel, _stage!);
         Sound.Setup(Shop.Data, hud.Captions);
         GetNode<PauseMenu>("PauseMenu").Setup(Sound.Captions);

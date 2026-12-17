@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using PcShop.Core;
 
@@ -18,6 +19,12 @@ public static class ShopLoader
     /// opened here and nowhere else, and the models in <see cref="MachineAssembly"/>, so that later a part can be read from elsewhere.
     /// </summary>
     public const string PartsRoot = "res://assets/parts";
+
+    /// <summary>
+    /// The project setting that lists the folders the parts are read from (an array of paths, each holding <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;</c> folders); a test adds a library
+    /// beside the shipped one by setting it before the scene loads. Missing, it is <see cref="PartsRoot"/> alone.
+    /// </summary>
+    public const string PartsPathsSetting = "pc_shop/shop/parts_paths";
 
     /// <summary>The file a part's data is read from.</summary>
     public const string PartFile = "part.json";
@@ -39,13 +46,27 @@ public static class ShopLoader
         return parsed.IsValid ? parsed.Value : throw new InvalidOperationException($"the shop data file '{path}' is invalid: {parsed.Error}");
     }
 
-    /// <summary>A catalogue that reads every part from its <c>part.json</c> under <see cref="PartsRoot"/>, made afresh each time.</summary>
+    /// <summary>The folders the parts are read from now.</summary>
+    public static IReadOnlyList<string> PartsPaths =>
+        ProjectSettings.HasSetting(PartsPathsSetting) ? ProjectSettings.GetSetting(PartsPathsSetting).AsStringArray() : [PartsRoot];
+
+    /// <summary>
+    /// The folder of the part with <paramref name="id"/>: the one of <see cref="PartsPaths"/> that has its <c>part.json</c>. A part in none is given the first folder, so that its missing
+    /// files are reported by name; a part in two throws, naming it (<see cref="PartFolders"/>).
+    /// </summary>
+    public static string FolderOf(string id)
+    {
+        var found = PartFolders.Find(id, PartsPaths, folder => Godot.FileAccess.FileExists($"{folder}/{PartFile}"));
+        return found.IsValid ? found.Value ?? $"{PartsPaths[0].TrimEnd('/')}/{id}" : throw new InvalidOperationException(found.Error);
+    }
+
+    /// <summary>A catalogue that reads every part from its <c>part.json</c> under <see cref="PartsPaths"/>, made afresh each time.</summary>
     public static PartCatalogue Catalogue() => new(ReadPart);
 
     // A part's data text: the part.json in the part's folder, or null when it has none.
     private static string? ReadPart(string id)
     {
-        var path = $"{PartsRoot}/{id}/{PartFile}";
+        var path = $"{FolderOf(id)}/{PartFile}";
         return Godot.FileAccess.FileExists(path) ? Godot.FileAccess.GetFileAsString(path) : null;
     }
 }

@@ -20,7 +20,7 @@ public partial class PartsBoxView : Node
     private PartsBox? _contents;
     private Node3D? _box;
     private PartPicker? _picker;
-    private string? _cardModel;
+    private Part? _cardPart;
     private Aabb _bounds;
     private Aabb _inside;
     private Basis _cardBasis;
@@ -43,13 +43,13 @@ public partial class PartsBoxView : Node
     /// <param name="box">The box's model on the stage.</param>
     /// <param name="cardBasis">How a card lies on the bench (the rest place's turn), in the world: parts lie in the box the same way.</param>
     /// <param name="picker">The picker, asked to read a model made on demand.</param>
-    /// <param name="cardModel">The path of the card's model, from the graphics card part, which the box's cards are made from.</param>
-    public void Setup(PartsBox contents, Node3D box, Basis cardBasis, PartPicker picker, string cardModel)
+    /// <param name="cardPart">The graphics card part, which the box's cards are made from.</param>
+    public void Setup(PartsBox contents, Node3D box, Basis cardBasis, PartPicker picker, Part cardPart)
     {
         _contents = contents;
         _box = box;
         _picker = picker;
-        _cardModel = cardModel;
+        _cardPart = cardPart;
         _cardBasis = box.GlobalBasis.Inverse() * cardBasis.Orthonormalized();
         var meshes = Meshes().ToList();
         var floor = meshes.FirstOrDefault(mesh => mesh.Name == FloorName)
@@ -109,7 +109,7 @@ public partial class PartsBoxView : Node
 
     private Node3D NewModel()
     {
-        var model = BenchProps.NewCard(_cardModel!, $"BoxCard{_models.Count + 1}");
+        var model = BenchProps.NewCard(_cardPart!, $"BoxCard{_models.Count + 1}");
         _box!.AddChild(model);
         model.Visible = false;
         return model;

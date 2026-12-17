@@ -20,15 +20,12 @@ public sealed class MachineAssembly
     /// <summary>The cover's model file, in the case's folder.</summary>
     public const string CoverFile = "cover.glb";
 
-    private readonly string _cardModel;
-
-    private MachineAssembly(Node3D caseModel, Node3D cover, IReadOnlyList<Node3D> parts, Node3D card, string cardModel)
+    private MachineAssembly(Node3D caseModel, Node3D cover, IReadOnlyList<Node3D> parts, Node3D card)
     {
         CaseModel = caseModel;
         Cover = cover;
         Parts = parts;
         Card = card;
-        _cardModel = cardModel;
     }
 
     /// <summary>The case model's scene root, which stands on the turntable.</summary>
@@ -50,10 +47,10 @@ public sealed class MachineAssembly
     public Node3D CardSlot => (Node3D)Card.GetParent();
 
     /// <summary>The path of a part's model.</summary>
-    public static string ModelPath(string partId) => $"{ShopLoader.PartsRoot}/{partId}/{ModelFile}";
+    public static string ModelPath(string partId) => $"{ShopLoader.FolderOf(partId)}/{ModelFile}";
 
     /// <summary>The path of a case's cover model.</summary>
-    public static string CoverPath(string caseId) => $"{ShopLoader.PartsRoot}/{caseId}/{CoverFile}";
+    public static string CoverPath(string caseId) => $"{ShopLoader.FolderOf(caseId)}/{CoverFile}";
 
     /// <summary>The model's own node under its scene root: the first one the model has (the Blender root, which carries the extras and holds the points).</summary>
     public static Node3D BodyOf(Node3D model) =>
@@ -90,16 +87,39 @@ public sealed class MachineAssembly
         cover.Name = "Cover";
         BodyOf(caseModel).AddChild(cover);
         var cardPath = ModelPath(data.Parts.CardPart.Id);
-        return new MachineAssembly(caseModel, cover, placed, placed.Single(node => node.SceneFilePath == cardPath), cardPath);
+        return new MachineAssembly(caseModel, cover, placed, placed.Single(node => node.SceneFilePath == cardPath));
     }
 
-    /// <summary>A card model of the graphics card part, not yet put anywhere: the loose card, the carried one and the ones in the parts box are drawn from it.</summary>
-    /// <param name="name">The new node's name.</param>
-    public Node3D NewCard(string name)
+    /// <summary>
+    /// A model of <paramref name="part"/>, not yet put anywhere, carrying the part's own name as its hover name (<see cref="HoverName"/>): the loose card, the carried one and the ones
+    /// in the parts box are made like this. Throws, naming the part, when the part has no model or its model cannot carry the name.
+    /// </summary>
+    /// <param name="part">The part.</param>
+    public static Node3D NewModel(Part part)
     {
-        var card = GD.Load<PackedScene>(_cardModel).Instantiate<Node3D>();
-        card.Name = name;
-        return card;
+        ArgumentNullException.ThrowIfNull(part);
+        var model = Load(ModelPath(part.Id), part.Id);
+        try
+        {
+            var body = BodyOf(model);
+            var name = HoverName.For(part, ModelData.ParseLabel(ModelExtras.Of(body)).IsValid);
+            if (!name.IsValid)
+            {
+                throw new InvalidOperationException(name.Error);
+            }
+
+            if (name.Value is { } text)
+            {
+                ModelExtras.SetLabel(body, text);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            model.Free();
+            throw;
+        }
+
+        return model;
     }
 
     // The one place a part is put in a slot: asks SlotFit whether the slot takes it, loads its model, checks the model against the part's data and stands it at
@@ -132,8 +152,8 @@ public sealed class MachineAssembly
         return SlotFit.Refusal(kind, fitted.Part) is { } refusal ? $"{fitted.Part.Id}: {refusal}" : null;
     }
 
-    // The part's model, loaded from its folder; an id with no model is an error that names the part.
-    private static Node3D Instantiate(Part part) => Load(ModelPath(part.Id), part.Id);
+    // The part's model, loaded from its folder, with the part's name as its hover name; an id with no model is an error that names the part.
+    private static Node3D Instantiate(Part part) => NewModel(part);
 
     private static Node3D Load(string path, string partId)
     {

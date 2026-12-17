@@ -38,9 +38,9 @@ public static class BenchProps
     }
 
     /// <summary>Puts a card model on <paramref name="stage"/>, hidden until a card is carried: the card the player has lifted and moves about.</summary>
-    public static Node3D PlaceCarriedCard(Node3D stage, string cardModel)
+    public static Node3D PlaceCarriedCard(Node3D stage, Part cardPart)
     {
-        var card = NewCard(cardModel, "CarriedCard");
+        var card = NewCard(cardPart, "CarriedCard");
         stage.AddChild(card);
         card.Visible = false;
         return card;
@@ -67,9 +67,9 @@ public static class BenchProps
     }
 
     /// <summary>Puts a card model on <paramref name="stage"/> at the bench's rest place, hidden until a card rests there.</summary>
-    public static Node3D PlaceRestCard(Node3D benchModel, Node3D stage, string cardModel)
+    public static Node3D PlaceRestCard(Node3D benchModel, Node3D stage, Part cardPart)
     {
-        var card = NewCard(cardModel, "RestCard");
+        var card = NewCard(cardPart, "RestCard");
         stage.AddChild(card);
         card.GlobalTransform = Point(benchModel, LooseCardPlace).GlobalTransform;
         card.Visible = false;
@@ -87,10 +87,10 @@ public static class BenchProps
         return box;
     }
 
-    /// <summary>A card model (the graphics card part's own, <paramref name="cardModel"/>), in the <see cref="Things.CardGroup"/> group, not yet put anywhere.</summary>
-    public static Node3D NewCard(string cardModel, string name)
+    /// <summary>A card model (the graphics card part's own, with the part's name for hover), in the <see cref="Things.CardGroup"/> group, not yet put anywhere.</summary>
+    public static Node3D NewCard(Part cardPart, string name)
     {
-        var card = GD.Load<PackedScene>(cardModel).Instantiate<Node3D>();
+        var card = MachineAssembly.NewModel(cardPart);
         card.Name = name;
         card.AddToGroup(Things.CardGroup);
         return card;
