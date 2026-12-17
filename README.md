@@ -249,6 +249,28 @@ When a workflow has to change, Claude prepares the commit if Kieron asks for it,
 
 The setting is in the [App's permissions](https://github.com/settings/apps/pc-shop-dos-claude/permissions). It covers only sessions that act as the App.
 
+## The PO agent's GitHub App
+
+The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the ADRs and Kieron's recorded decisions, then comments with an opinion and may request changes. It has a GitHub App of its own, `pc-shop-godot-po-claude`, identity `po`, so that its comments and reviews appear under its own name and a PR is never reviewed by the identity that wrote it. It never approves or merges: Kieron approves every PR himself ([change 0024](changes/0024-po-app-identity/)).
+
+**How the PO calls it.** A session's `gh` is a shim that pins the `agent` App, so the PO runs `tools/as_po.sh gh <arguments>`. That fetches the `po` token (`.sdlc/scripts/agent-identity.sh token`, config `~/.config/sdlc/stickleprojects_pc-shop-godot/po.env`) and runs the real `gh` with it for that one call. If `po` isn't set up it stops with a message; it never falls back to the `agent` App or to Kieron's login. The command stays written as `gh pr review …`, so the production-gate hook still sees it.
+
+**The App's permissions:** contents read, pull requests write, issues write, and metadata, checks and statuses read. No contents or workflows write, so it can't push code or change a workflow.
+
+**Limits.** GitHub gives approving and requesting changes the same permission (pull requests write), so the App could approve if it were used some other way. What holds it back is the production-gate hook, which blocks `gh pr review --approve`, an `APPROVE` review through the API, `gh pr merge` and the merge endpoint, for the PO's calls as for any session (`tools/tests/as_po_test.sh`), and branch protection, which still needs Kieron's approval. The hook reads command text: it stops honest mistakes, not a determined bypass.
+
+**Setting it up** (once, by Kieron: it needs his GitHub login, and the key never passes through Claude). The agent-identity plugin from version 0.1.5 can do steps 1 to 3 in one go: `agent-identity.sh create --identity po` (the plugin's script, not the copy in `.sdlc/`, which doesn't have the option), run in his own terminal; it makes the App with the permissions below, keeps the key in the keyring and writes the `po` config. `doctor` in the plugin then also prints the App's permissions. By hand:
+1. GitHub, Settings, Developer settings, GitHub Apps, New GitHub App. Name `pc-shop-godot-po-claude`, no webhook, installable only by this account. Repository permissions: Contents read, Pull requests read and write, Issues read and write, Metadata read, Checks read, Commit statuses read. Nothing else.
+2. Generate a private key (a `.pem` file) and note the App ID. Install the App on `stickleprojects/pc-shop-godot` only.
+3. In this checkout run `.sdlc/scripts/agent-identity.sh setup --identity po --app-id <id> --key <file.pem>`, then `SDLC_AGENT_IDENTITY_NAME=po .sdlc/scripts/agent-identity.sh doctor`, and delete the `.pem` file.
+
+**Trial** (17 Dec 2026, a throwaway docs-only PR, closed unmerged and its branch deleted):
+- *Own name:* the PO's comment and its review show as `pc-shop-godot-po-claude[bot]`, next to the `agent` App's PR in the same session.
+- *Does it block the merge?* Not that we saw. After the PO requested changes, `reviewDecision` stayed `REVIEW_REQUIRED` (not `CHANGES_REQUESTED`), and the merge state was as before (blocked only for want of an approval). It was not tried with Kieron's approval in place, so "it never blocks" is an inference. Kieron's approval remains the one gate, and the PO's review is advice.
+- *Can the App dismiss its own review?* Yes: `PUT .../pulls/N/reviews/ID/dismissals` with the `po` token gave `DISMISSED`.
+- *Workflows:* the PO's comment started `Claude mention` (an `issue_comment` run, on `main`), skipped. Its review started `Check after review` and `Descope decisions`, both skipped (a bot's review changes nothing), and the dismissal started `Descope decisions` once more, skipped; the chained `Check after review` runs on `main` were skipped too. No Claude review, spec run or other agent started.
+- *Narrow:* a ref created and a file written with the `po` token both returned 403, and no ref was left behind. (Its permission list isn't printed by the `.sdlc/` copy of `doctor`; the plugin's, from 0.1.5, prints it.)
+
 ## Repository layout
 
 ```
@@ -265,7 +287,7 @@ assets/props/      one folder for each prop (bench, monitor, parts box, power ca
 assets/parts/      one folder for each machine part, <library>/<kind>/<model>: build.py, part.json, model.glb (docs/parts.md)
 shaders/           the outline and post-process shaders
 assets/palette/    palette.gpl (our 256 colours) and the lookup texture made from it
-tools/             Blender scripts (build the models, `make blend`), the palette, font and click scripts, fetch_godot.sh, ci_packages.sh and fps.sh
+tools/             Blender scripts (build the models, `make blend`), the palette, font and click scripts, fetch_godot.sh, ci_packages.sh, fps.sh and as_po.sh (calls gh as the PO's App)
 tools/release/     the release scripts (version, notes, credits, notices, packaging, smoke test, publish)
 export_presets.cfg the Windows and Linux export presets (x86_64, unsigned)
 .github/workflows/release.yml  the hand-started release workflow

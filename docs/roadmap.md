@@ -89,6 +89,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - One small job that needs the new parts, such as a loose drive cable ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
 - Mistakes can be made (P8/P9 swapped, a floppy cable the wrong way round), but nothing breaks for good: permanent damage is M6 ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
 - Built in this order: the hand view, a folder for each part, the real inside, taking parts out and refitting them, cables, fixings and tools ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md), [adjustment 0015](roadmap/adjustments/0015-part-folders.md)).
+- Before the real inside, a machine can check that it is put together properly: room, slots and power ([adjustment 0022](roadmap/adjustments/0022-machine-validator.md)).
 - Process tooling: the in-engine tests made fast again and kept fast, before the parts' folders are built ([adjustment 0017](roadmap/adjustments/0017-test-speed.md)).
 - Process tooling: PRs that change only workflow or pipeline files skip the game tests ([adjustment 0018](roadmap/adjustments/0018-check-pr.md)).
 - Process tooling: PRs that change only documents run the core tests too, because some of them check documents ([adjustment 0019](roadmap/adjustments/0019-check-docs.md)).
@@ -109,10 +110,12 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 |---|---|---|
 | [0018-hand-view](../changes/0018-hand-view/) | Pick up a part, turn it any way round and look at it closely | ✅ done |
 | [0019-part-folders](../changes/0019-part-folders/) | A folder for each part, with the Python for its model, its facts and the slots it has | ✅ done |
-| [0024-po-app-identity](../changes/0024-po-app-identity/) | The PO agent gets its own GitHub App, so its PR opinions and requested changes show under their own name | planned |
+| [0026-real-inside](../changes/0026-real-inside/) | The real inside: the board with its CPU and memory, the drive cage, the drives and the cards as separate, named parts | planned |
+| [0024-po-app-identity](../changes/0024-po-app-identity/) | The PO agent gets its own GitHub App, so its PR opinions and requested changes show under their own name | ✅ done |
 | [0021-test-speed](../changes/0021-test-speed/) | `make test` back under 2 minutes in CI, and kept there | ✅ done |
 | [0022-check-pr](../changes/0022-check-pr/) | Workflow-only PRs skip the game tests | ✅ done |
 | [0023-check-docs](../changes/0023-check-docs/) | Documents-only PRs run the core tests | ✅ done |
+| [0027-machine-validator](../changes/0027-machine-validator/) | A machine can check that it is put together properly: room, slots and power | planned |
 
 ## M4: Power and diagnosis · `draft`
 
@@ -125,6 +128,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - More fault kinds for M2's loop to draw on.
 - Fault grades: an easy grade with a visible clue on the part (such as a burnt chip) and a hard grade with a hidden fault in one chip that only measuring finds (Kieron, 15 Dec 2026).
 - A dead-fan fault: the machine runs without its whirr, and the player finds and replaces the fan ([adjustment 0009](roadmap/adjustments/0009-power-state-visible.md)).
+- Exact highlighting: the hovered part alone is coloured, with no bleed onto the parts beside it, through a general list of highlights, each with its own colour, that later changes use to point out slots and parts ([adjustment 0021](roadmap/adjustments/0021-general-highlights.md)).
 
 **Exit criteria**
 <!-- To be agreed before the milestone is. -->
@@ -133,6 +137,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 
 | Change | Summary | Status |
 |---|---|---|
+| [0025-general-highlights](../changes/0025-general-highlights/) | Highlight exactly the part, and anything the game points out | planned |
 
 ## M5: Configuration puzzles · `draft`
 
