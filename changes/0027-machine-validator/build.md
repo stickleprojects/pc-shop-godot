@@ -135,7 +135,11 @@ Copy into the PR body.
 - AC16: `PartPieceTests`, `GlbBoundsTests` (node box and remainder), `CollisionRuleTests`: pass.
 - Full `make check`, the verifier and CI: still to run (orchestrator).
 
-**Descopes (approved):** no check of parts against the case's walls and holes (they are not simple boxes): a part sticking out of the case's box is a note (R10); 0026's drive cage joins `containers` when it is added; the game's own catalogue does not check a piece's node (see Result (M5)).
+**Descope: needs approval**
+- AC16 requires: "the catalogue refuses, with the part's id and the key named, a piece whose node is missing from the part's model". Delivered: the catalogue refuses it when it is given a models function. `tools/MachineCheck` gives one, so `make check-machines`, `make check` and CI cover every shipped part. The game's `ShopLoader.Catalogue` does not give one: it would need run-time `.glb` reading at every start, and the game loads only shipped parts today. Not approved yet. Recommendation: approve.
+- The drive cage and `containers`: 0026's cage must join `containers` when it is added (until then a part through the cage is only a note). This is a note in plan.md (*The container limit*, in the plan approved on 18 Dec 2026), not a separate approval by Kieron. Recommendation: approve.
+
+**Descopes (approved):** no check of parts against the case's walls and holes (they are not simple boxes): a part sticking out of the case's box is a note (R10). Approved: Kieron, 17 Dec 2026 (plan.md, *Descopes*; relayed by the PO session): "we need to ensure nothing pokes through a wall in the case (a hole is fine), we can defer this for now if its too large, and ensure we create valid pcs and rely on in-game colliders to prevent someone breaking this rule during play."
 
 **Plan changes** (spec and plan amended on this branch; each word for word):
 
