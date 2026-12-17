@@ -362,6 +362,34 @@ clock_guard_catches_a_missing_call() {
   grep -q 'PowerTest' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
 }
 
+# 0021 M3: the start-states guard fails for a suite that plays to a state and is not listed, and for a listed suite that no longer does.
+start_states_guard_catches_both_ways() {
+  local t="$tmp/start" out
+  mkdir -p "$t/tests/Game/Support" "$t/tests/Game/Frames" "$t/changes/0021-test-speed"
+  cp "$root/changes/0021-test-speed/start-states.md" "$t/changes/0021-test-speed/"
+  cp "$root"/tests/Game/Frames/*.cs "$t/tests/Game/Frames/"
+  cp "$root"/tests/Game/*.cs "$t/tests/Game/"
+  out="$(START_ROOT="$t" "$root/tools/tests/start_states_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
+  printf 'namespace X { class NewTest { void A() { UndoBracketScrew(null); } } }\n' >"$t/tests/Game/NewTest.cs"
+  if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "an unlisted suite was not caught"; return 1; fi
+  grep -q 'NewTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
+  rm "$t/tests/Game/NewTest.cs" "$t/tests/Game/StockTest.cs"
+  if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "a listed suite with no call was not caught"; return 1; fi
+  grep -q 'StockTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
+}
+
+# 0021 M3: the test-job guard fails when a test outside FirstJob and Frames names the shipped first job.
+test_job_guard_catches_a_named_file() {
+  local t="$tmp/job" out
+  mkdir -p "$t/tests/Game/Fixtures" "$t/tests/Game/FirstJob"
+  : >"$t/tests/Game/Fixtures/test_job.json"
+  printf 'var p = ShopLoader.DefaultDataPath;\n' >"$t/tests/Game/FirstJob/Ok.cs"
+  out="$(JOB_ROOT="$t" "$root/tools/tests/test_job_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
+  printf 'var p = "res://data/first_job.json";\n' >"$t/tests/Game/Bad.cs"
+  if JOB_ROOT="$t" "$root/tools/tests/test_job_guard_test.sh" >"$t/out" 2>&1; then echo "a named shipped file was not caught"; return 1; fi
+  grep -q 'Bad.cs' "$t/out" || { echo "message does not name the file: $(cat "$t/out")"; return 1; }
+}
+
 run_case() {
   local out
   out="$("$1" 2>&1)"
@@ -409,6 +437,12 @@ report group_banners "$("$root/tools/tests/group_test.sh" >"$tmp/group.out" 2>&1
 
 report clock_guard "$("$root/tools/tests/clock_guard_test.sh" >"$tmp/clock_guard.out" 2>&1; echo $?)" "$(cat "$tmp/clock_guard.out")"
 run_case clock_guard_catches_a_missing_call
+
+report start_states_guard "$("$root/tools/tests/start_states_test.sh" >"$tmp/start_states.out" 2>&1; echo $?)" "$(cat "$tmp/start_states.out")"
+run_case start_states_guard_catches_both_ways
+
+report test_job_guard "$("$root/tools/tests/test_job_guard_test.sh" >"$tmp/test_job.out" 2>&1; echo $?)" "$(cat "$tmp/test_job.out")"
+run_case test_job_guard_catches_a_named_file
 
 report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
 
