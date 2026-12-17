@@ -20,3 +20,7 @@ A computer power supply is a metal box with a mains socket, a fan, a rating labe
 7. The mains inlet on the back, with its three pins (seen from behind through the hole in the case's back panel).
 
 The check on pictures is in `changes/0026-real-inside/ac27/power_supply/`.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

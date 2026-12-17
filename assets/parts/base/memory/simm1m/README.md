@@ -20,3 +20,7 @@ A 30-pin memory module is a thin green card with a row of gold contacts along it
 6. It stands in a long dark socket of the board, four modules side by side.
 
 The check on pictures is in `changes/0026-real-inside/ac27/memory/`.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

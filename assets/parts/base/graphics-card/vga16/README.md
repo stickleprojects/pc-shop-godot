@@ -10,3 +10,7 @@ An ISA VGA graphics card: a green board with a large black graphics chip, memory
 ## What makes it recognisable (stereotype)
 
 A graphics card is a board with a steel bracket at one end, a big chip and its memory chips, standing upright in an expansion socket (Wikipedia, *Video card*, https://en.wikipedia.org/wiki/Video_card). Its check on pictures was done before this change; it is checked again in M4 if its look changes.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

@@ -10,3 +10,7 @@ A case fan of the 80 mm class: a still grille with two crossed blade bars and a 
 ## What makes it recognisable (stereotype)
 
 A fan is a round grille over a hub and blades (Wikipedia, *Computer fan*, above). Its check on pictures is part of the power supply's check in change 0026, M4.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

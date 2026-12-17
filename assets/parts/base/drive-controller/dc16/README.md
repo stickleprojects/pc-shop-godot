@@ -21,3 +21,7 @@ A drive controller (multi-I/O) card is a short expansion card with a steel brack
 7. Blue capacitors and a small steel crystal can.
 
 The check on pictures is in `changes/0026-real-inside/ac27/drive_controller/`.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

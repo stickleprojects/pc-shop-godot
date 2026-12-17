@@ -22,3 +22,7 @@ A 3.5-inch floppy drive is a low, flat box whose front is a small bezel with a w
 6. At the rear, a dark 34-pin header with gold pins and the small 4-pin power plug.
 
 The check on pictures (the front view too) is in `changes/0026-real-inside/ac27/floppy_drive/`.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

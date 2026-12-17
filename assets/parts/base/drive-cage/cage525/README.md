@@ -20,3 +20,7 @@ A drive cage or bracket is a plain bent-steel frame, as the bay mounting bracket
 6. Open on the front, with the drive standing inside it, so the cage reads as a frame round a drive.
 
 The check on pictures is in `changes/0026-real-inside/ac27/drive_cage/`.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

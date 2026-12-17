@@ -24,3 +24,7 @@ A PC motherboard is a green printed circuit board covered in sockets, black chip
 8. Blue and dark capacitors and a metal crystal can.
 
 The check on pictures is in `changes/0026-real-inside/ac27/motherboard/`.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

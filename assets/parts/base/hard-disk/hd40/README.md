@@ -19,3 +19,7 @@ A 3.5-inch hard disk is a flat, closed steel box: a lid with a paper label, scre
 5. A flat steel box shape, 3.5-inch size, standing in its cage.
 
 The check on pictures is in `changes/0026-real-inside/ac27/hard_disk/`.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

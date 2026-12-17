@@ -19,3 +19,7 @@ A processor is the biggest and most prominent chip on the board: a square black 
 6. It stands on a pale metal square socket pad of the board, towards the back of the board where it shows from the front.
 
 The check on pictures is in `changes/0026-real-inside/ac27/cpu/`.
+
+## Credits
+
+Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.
