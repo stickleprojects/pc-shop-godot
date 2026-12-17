@@ -46,9 +46,12 @@ and room for 16 boxes, so it can't show several highlights at once, or in differ
    Several parts can be outlined or tinted at once, each in its own colours. Later changes set them for their own reasons without
    redoing this: selecting a part (purple, Kieron's example, perhaps as a tint), the slots a held part fits, a tutorial pointing at
    "this one is the hard disk", perhaps a faulty part in an easy-grade job.
-4. **Built in pieces, as parts are developed.** This change gives parts their outline and tint, and moves hover onto them. Lighting up slots
-   comes with the change that brings refitting. A slot is only a named point with nothing to draw, so it needs a ghost of the part or
-   the slot's own mesh. Tutorial highlights come with tutorials.
+4. **Built in pieces, as parts are developed.** This change gives parts their outline and tint, and moves hover onto them. Anything
+   with a tagged mesh can be outlined and tinted the same way, physical slots included: the ISA socket ("ISA slot") or a drive bay.
+   Nothing here rules that out. What comes later is the game logic that uses it, such as lighting up the slots a held part fits, with
+   the change that brings refitting, or tutorial highlights with tutorials. A slot that is only a named point, with no mesh, needs
+   something drawn there first, which that change decides. Kieron, 17 Dec 2026: "there's nothing inherent in this change that
+   precludes the physical slots from having highlights", though not every model is given them here.
 5. **The outline and tint belong to the part.** Kieron suggested moving the highlight logic into the part itself, since everything that can be
    highlighted will become a part. Their state is the part's, and the part knows its own meshes. Until the dressing on the case (the
    sticker, the slot covers and so on) has become parts, each labelled piece of dressing has an outline and a tint in the same way.
