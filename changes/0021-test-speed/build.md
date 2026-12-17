@@ -36,7 +36,7 @@ One milestone per plan milestone (plan.md, Steps). Subagent tiers per plan.md: `
 
 ### M2. Clock trial
 
-- **Status:** todo
+- **Status:** done (see session log, 17 Dec 2026, ClockTest 2 + 11 kept-at-1x tests pass; clock guard in tools tests)
 - **Goal:** `SceneRunners.Load` takes a clock factor (default 1), `TestClock.Fast` and `TestClock.AssertNormal()`, the default-clock test, and `trial.md` with times saved and the tests kept at 1x.
 - **Plan steps:** M2
 - **Acceptance criteria:** AC7, AC8, AC17 (partial: default clock)
@@ -45,7 +45,7 @@ One milestone per plan milestone (plan.md, Steps). Subagent tiers per plan.md: `
   - `make lint`, `make validate`, `make test-tools`
   - filtered slow suites at several factors through `heavy` (numbers in `trial.md`); the duration tests pass
   - the guard that every "kept at 1x" test calls `TestClock.AssertNormal()`
-- **Notes:** If the numbers show 2 min cannot be reached without dropping checks: stop and tell Kieron.
+- **Notes:** Trial in `trial.md`: 4x chosen (set A 175 s to 77 s, set B 222 s to 89 s); clock alone gives about 180 s on the laptop, so M3 and M4 must cut about 40% more; not a stop. Real-`Stopwatch` waits do not speed up (PowerLights stays 25 s): scale them in M4. If the numbers show 2 min cannot be reached without dropping checks: stop and tell Kieron.
 
 ### M3. Fixed test job and start-state helpers
 
@@ -102,3 +102,4 @@ None.
 - 17 Dec 2026: build plan written (draft).
 - 17 Dec 2026: build plan approved by Kieron.
 - 17 Dec 2026: M1 built (tools, limits file, groups, test-job, baseline).
+- 17 Dec 2026: M2 built (clock factor, TestClock, ClockTest, kept-at-1x list and guard, trial.md).
