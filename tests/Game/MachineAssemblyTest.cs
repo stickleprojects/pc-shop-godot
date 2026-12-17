@@ -50,8 +50,8 @@ public class MachineAssemblyTest
     // Where the motherboard's plate and its socket stood in the case when the case's model held them, written out from today's model: the box in the case's own frame,
     // in metres, as Godot reads the model (Blender's y is Godot's -z). The card's origin stood at the old slot point (x -0.018, y 0.095, z 0.045 in Blender).
     // The board's mesh is the plate with what stands on it now (0026): the same footprint and underside as the old plate, 25 mm tall (the battery's top is the highest point).
-    private static readonly Aabb OldPlateBox = new(new Vector3(-0.22f, 0.037f, -0.20f), new Vector3(0.44f, 0.025f, 0.36f));
-    private static readonly Aabb OldSocketBox = new(new Vector3(-0.023f, 0.041f, -0.19f), new Vector3(0.010f, 0.008f, 0.19f));
+    private static readonly Aabb OldPlateBox = new(new Vector3(-0.22f, 0.037f, -0.20f), new Vector3(0.44f, 0.004f, 0.36f));
+    private static readonly Aabb OldSocketBox = new(new Vector3(-0.023f, 0.041f, -0.19f), new Vector3(0.110f, 0.008f, 0.19f)); // the row of six sockets, the first where the one stood
     private static readonly Vector3 OldCardOrigin = new(-0.018f, 0.045f, -0.095f);
 
     // Where the disk (its cage included) stood in the case when the case's model held it, written out from today's model: the box in the case's own frame, in metres,
@@ -60,8 +60,8 @@ public class MachineAssemblyTest
 
     // Where the power supply (the box, its inlet's shroud and its pins) and the fan stood in the case when the case's model held them, written out from today's
     // model: the box in the case's own frame, in metres, as Godot reads the model (Blender's y is Godot's -z). Not read from the new files.
-    private static readonly Aabb OldPowerSupplyBox = new(new Vector3(0.079f, 0.041f, -0.2115f), new Vector3(0.172f, 0.085f, 0.1495f));
-    private static readonly Aabb OldFanBox = new(new Vector3(0.251f, 0.0495f, -0.16625f), new Vector3(0.007f, 0.068f, 0.068f));
+    private static readonly Aabb OldPowerSupplyBox = new(new Vector3(0.0784f, 0.0635f, -0.2115f), new Vector3(0.1746f, 0.0862f, 0.1985f));
+    private static readonly Aabb OldFanBox = new(new Vector3(0.251f, 0.072f, -0.16625f), new Vector3(0.007f, 0.068f, 0.068f));
 
     private static Node3D Fitted(ISceneRunner runner, string id = DiskId) =>
         BenchOf(runner).FittedParts.Single(node => node.SceneFilePath == MachineAssembly.ModelPath(id));

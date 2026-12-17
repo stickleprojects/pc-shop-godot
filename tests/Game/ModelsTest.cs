@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using GdUnit4;
 using Godot;
 using PcShop.Core;
@@ -198,18 +199,17 @@ public class ModelsTest
         AssertThat(controllerMesh).IsNotNull();
     }
 
-    // Chosen, not derived: the board's plate was one colour; with its sockets, chips, battery, connectors and capacitors it has at least this many (the plate, sockets, chips,
-    // pins, labels, metal, capacitors, the battery and the contacts: nine).
+    // Chosen, not derived: the board's plate was one colour; with its sockets, chips, battery, connectors and capacitors (each a piece of its own, a node with its own meshes)
+    // it has at least this many surfaces over all its meshes (the plate, sockets, chips, pins, labels, metal, capacitors, the battery and the contacts: nine).
     private const int BoardSurfacesAtLeast = 9;
-    private const int BoardLabels = 2; // the board itself and its ISA socket
+    private const int BoardLabels = 14; // the board itself, the ISA and memory sockets, the CPU socket, and the ten chips, capacitors and connectors drawn as pieces
 
     [TestCase]
-    public void The_board_model_has_chips_and_connectors_and_still_has_its_one_isa_socket_node()
+    public void The_board_model_has_chips_and_connectors_each_a_labelled_node_and_still_its_isa_socket_node()
     {
         var board = Load(MachineAssembly.ModelPath("base/motherboard/mb386"));
         var labels = LabelsIn(board);
-        var mesh = Nodes.Find<MeshInstance3D>(board, "motherboard");
-        var surfaces = mesh.Mesh.GetSurfaceCount();
+        var surfaces = Nodes.FindAll<MeshInstance3D>(board, "*").Sum(mesh => mesh.Mesh.GetSurfaceCount());
         board.Free();
         AssertThat(surfaces).IsGreaterEqual(BoardSurfacesAtLeast);
         AssertThat(labels.Count).IsEqual(BoardLabels);
