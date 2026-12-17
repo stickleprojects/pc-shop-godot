@@ -126,10 +126,16 @@ fps:
 	dotnet build PcShop.csproj -c Debug
 	tools/fps.sh
 
+# The game in a real window for a playtest, with no faults in the job so that it can be handed back at once;
+# `make play JOB=<file>` plays that job file instead. Exclusive, like fps: tools/play.sh takes the CPU lock and the quiet marker.
+play:
+	dotnet build PcShop.csproj -c Debug
+	JOB="$(JOB)" tools/play.sh
+
 # make test is groups 1 to 3 (the 2 minutes); each prints a banner and its time (tools/group.sh).
 test:
 	tools/group.sh "group 1: engine (rules, faults, job logic and their speed)" $(MAKE) coverage
-	tools/group.sh "groups 2 and 3: Godot, and Godot with the engine" $(MAKE) test-game tools/models tools/make_models_blend.py assets/parts
+	tools/group.sh "groups 2 and 3: Godot, and Godot with the engine" $(MAKE) test-game
 
 validate:
 	@$(SDLC) check
