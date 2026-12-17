@@ -10,7 +10,8 @@ namespace PcShop.Core;
 /// <param name="Slots">The slots the part itself has, where other parts go in it; none for most parts.</param>
 /// <param name="Price">What the part costs in pounds, when it can be bought; null otherwise.</param>
 /// <param name="Words">The texts its kind requires, by name: a graphics card's <c>cardKind</c>.</param>
-public sealed record Part(string Id, string Name, string? Fits, IReadOnlyDictionary<string, double> Facts, IReadOnlyList<PartSlot> Slots, int? Price = null, IReadOnlyDictionary<string, string>? Words = null)
+/// <param name="Power">What the part draws or supplies on each rail, with the source of each figure; null when it gives none. Nothing in play reads it yet.</param>
+public sealed record Part(string Id, string Name, string? Fits, IReadOnlyDictionary<string, double> Facts, IReadOnlyList<PartSlot> Slots, int? Price = null, IReadOnlyDictionary<string, string>? Words = null, PartPower? Power = null)
 {
     /// <summary>The texts its kind requires, by name; empty for a kind with none.</summary>
     public IReadOnlyDictionary<string, string> TextFacts => Words ?? new Dictionary<string, string>();

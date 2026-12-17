@@ -15,6 +15,7 @@ public sealed class PartCatalogue
     private const string FitsKey = "fits";
     private const string PriceKey = "price";
     private const string SlotsKey = "slots";
+    private const string PowerKey = "power";
     private const string PointKey = "point";
     private const string TakesKey = "takes";
 
@@ -53,8 +54,9 @@ public sealed class PartCatalogue
             int? price = json.Has(PriceKey) ? json.PositiveWholeNumber(PriceKey) : null;
             var (facts, words) = PartKinds.ReadFacts(kind, json);
             var slots = json.Has(SlotsKey) ? ReadSlots(json) : [];
+            var power = json.Has(PowerKey) ? PartPower.Read(json.Object(PowerKey)) : null;
             json.End();
-            return ModelDataResult<Part>.Ok(new Part(id, name, fits, facts, slots, price, words));
+            return ModelDataResult<Part>.Ok(new Part(id, name, fits, facts, slots, price, words, power));
         }
         catch (ShopDataException e)
         {
