@@ -11,7 +11,9 @@
 
 ## Questions before approval
 
-None. Settled: starting before 0027 merges was decided by Kieron (18 Dec 2026, "yes, start 0026 now"; recorded under Deviations). The parts that wait for 0027 on main (the `containers` entry for the cage, slot types in `data/machine_rules.json`, AC21/AC26 validator runs, tests using `GlbBounds`) follow from it: done after merging main in, with 0027's tests that expect disk and cage as one part.
+None.
+
+Settled: starting before 0027 merges was decided by Kieron (18 Dec 2026, "yes, start 0026 now"; recorded under Deviations). The parts that wait for 0027 on main (the `containers` entry for the cage, slot types in `data/machine_rules.json`, AC21/AC26 validator runs, tests using `GlbBounds`) follow from it: done after merging main in, with 0027's tests that expect disk and cage as one part.
 
 ## Milestones
 
