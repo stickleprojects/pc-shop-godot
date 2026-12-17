@@ -48,6 +48,17 @@ public class MachineCheckTests
     }
 
     [Fact]
+    public void A_machine_with_a_dead_graphics_card_but_put_together_properly_has_no_problems()
+    {
+        var machine = Machine();
+        var dead = machine.Parts[0].Parts[0] with { Faults = [new DeadCardFault()] };
+        var board = machine.Parts[0] with { Parts = [dead] };
+        var broken = machine with { Parts = [board, machine.Parts[1]] };
+        Assert.IsType<DeadCardFault>(Assert.Single(broken.Parts[0].Parts[0].Faults));
+        Assert.Empty(broken.Problems(Conditions(GoodModels())));
+    }
+
+    [Fact]
     public void A_part_in_no_machine_is_not_reported()
     {
         var loose = Fitted(Plain(CardId, DriveSlotType), CardSlot);

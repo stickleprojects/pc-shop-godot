@@ -72,7 +72,7 @@ None.
 
 ### M4. Power
 
-- **Status:** todo
+- **Status:** done (see Result)
 - **Goal:** A supply that can't carry what is fitted is reported, per rail; a fix and a second ask clears it.
 - **Plan steps:** M4
 - **Acceptance criteria:** AC7, AC8, AC9
@@ -83,6 +83,9 @@ None.
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter "FullyQualifiedName~PowerRuleTests|FullyQualifiedName~MachineCheckTests"`
   - `make check-machines`
 - **Notes:** 0019 is merged: read the real `PartPower` first and follow it; note any difference from the plan's sketch. Parts with no power figure draw nothing, with no extra rule, note or output (Kieron, 17 Dec 2026, via the plan).
+
+- **Result (M4, 2026-12-18):** `make lint` passes; `make coverage`: core 1227 tests, 99.84% lines, 98.08% branches; analyzers unchanged. Filtered suites PowerRuleTests (8), MachineCheckTests, MachineProblemTextTests, MachineReportTests pass. `PowerRule` (registered in `MachineConditions.Standard`) applies to a part holding a supply (from `Part.Power.Supplies`, no switch on kind); per rail in `PartPower.Rails` order it sums each part's own draw plus that of the parts in it against the supplies' amps, one error per overdrawn rail, named by the supply and its place. The real merged `PartPower` (Draws/Supplies per rail, `PowerFigure.Amps`) matches the plan's sketch. The shipped first job's power passes (hd40 + vga16 against abc1; no power finding in the `make check-machines` output). `make check-machines` and `make test-tools` (2 cases) are still red only for M3's board overlap errors. One existing test (`PartPowerTests.Nothing_in_src_reads_the_figures...`) now lists `PowerRule.cs` among the files allowed to read the figures: it was written for the time before the validator existed.
+
 
 ### M5. Documents, the full check and the PR
 

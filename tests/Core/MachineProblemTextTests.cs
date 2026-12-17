@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Xunit;
 using static PcShop.Core.Tests.MachineTestData;
 
@@ -46,4 +47,20 @@ public class MachineProblemTextTests
         models.Remove(DriveId);
         Assert.Contains($"error: {Drive} has no model (model.glb) to measure", Printed(models, Machine()));
     }
+
+    [Fact]
+    public void A_rail_drawn_over_the_supply_is_printed_with_the_supply_the_rail_and_both_currents()
+    {
+        const string supply = "test/power-supply/box";
+        var source = new Dictionary<string, PowerFigure> { ["+5V"] = new(1, "sheet") };
+        var drawn = new Dictionary<string, PowerFigure> { ["+5V"] = new(PowerOver, "sheet") };
+        var power = Fitted(Plain(supply, null) with { Power = new PartPower(new Dictionary<string, PowerFigure>(), source) }, "slot.supply");
+        var board = Fitted(Plain(BoardId, null) with { Power = new PartPower(drawn, new Dictionary<string, PowerFigure>()) }, BoardSlot);
+        var machine = Fitted(Plain(CaseId, null), string.Empty, power, board);
+        Assert.Equal(
+            string.Join(Environment.NewLine, "machine: 1 error, 0 notes", $"error: {supply} (in slot.supply of {CaseId}) cannot carry what is fitted on +5V: 3.00 A drawn against 1.00 A supplied"),
+            MachineReport.Of("machine", machine.Problems(Conditions(GoodModels())).Where(problem => problem.Kind == PowerRule.Kind).ToList()).Text);
+    }
+
+    private const double PowerOver = 3;
 }
