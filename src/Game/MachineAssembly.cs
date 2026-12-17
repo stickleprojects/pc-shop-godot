@@ -126,6 +126,8 @@ public sealed class MachineAssembly
     // the slot's point; then does the same for the parts in the part's own slots, with the part's node as the owner.
     private static void Fit(Node3D owner, IReadOnlyDictionary<string, string> takes, IEnumerable<FittedPart> parts, List<Node3D> placed)
     {
+        // the owner's own points, taken before any part hangs under it: a part's model can have a point named like one of the owner's, and a search made later would find that one first
+        var points = PointsOf(owner);
         foreach (var fitted in parts)
         {
             var part = fitted.Part;
@@ -133,13 +135,17 @@ public sealed class MachineAssembly
             var node = Instantiate(part);
             node.Name = part.Id.Replace(PartId.Separator, '_');
             Require(SlotProblem(part, node));
-            var point = owner.FindChild(ModelNames.ToGodotName(fitted.Slot), true, false) as Node3D
+            var point = points.GetValueOrDefault(ModelNames.ToGodotName(fitted.Slot))
                 ?? throw new InvalidOperationException($"{part.Id}: the model it goes in has no point '{fitted.Slot}'");
             point.AddChild(node);
             placed.Add(node);
             Fit(node, part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes), fitted.Parts, placed);
         }
     }
+
+    // The named points in a model, by name: the empties, which are plain Node3D nodes (a mesh is never a point).
+    private static Dictionary<string, Node3D> PointsOf(Node owner) =>
+        owner.FindChildren("*", string.Empty, true, false).OfType<Node3D>().Where(node => node is not VisualInstance3D).GroupBy(node => node.Name.ToString()).ToDictionary(group => group.Key, group => group.First());
 
     // Why the part does not go in its slot, or null when it does: the owner has no such slot, or the slot does not take it.
     private static string? Refusal(IReadOnlyDictionary<string, string> takes, FittedPart fitted)
