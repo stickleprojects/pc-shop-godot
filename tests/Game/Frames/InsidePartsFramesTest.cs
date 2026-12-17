@@ -277,7 +277,7 @@ public class InsidePartsFramesTest
     }
 
     [TestCase]
-    public async Task The_three_blank_covers_show_no_dark_slot()
+    public async Task The_two_blank_covers_show_no_dark_slot()
     {
         using var runner = SceneRunners.Load(MainScene);
         HideJobPanels(runner);
@@ -286,7 +286,7 @@ public class InsidePartsFramesTest
         var frame = await Capture(runner);
         Save(frame, "inside_parts_covers.png");
         var sampled = Sample(runner);
-        foreach (var name in new[] { "bay_525_upper", "bay_525_lower", "bay_35" })
+        foreach (var name in new[] { "bay_525_upper", "bay_525_lower" })
         {
             var seen = Visible(sampled, Nodes.Find<Node3D>(runner, name));
             AssertThat(seen.Count).OverrideFailureMessage($"{name} is not in view at the start view").IsGreater(0);

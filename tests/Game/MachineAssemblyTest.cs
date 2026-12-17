@@ -40,9 +40,10 @@ public class MachineAssemblyTest
     private const string CardId = "base/graphics-card/vga16";
     private const string CpuId = "base/cpu/c386";
     private const string MemoryId = "base/memory/simm1m";
+    private const string ControllerId = "base/drive-controller/dc16";
+    private const string FloppyId = "base/floppy-drive/fd35";
     private const string CardSlot = "slot.isa.1";
     private const string EmptyBay525 = "slot.bay_525_lower";
-    private const string EmptyBay35 = "slot.bay_35";
     private const string CaseId = "base/case/at-desktop";
     private const string UndeclaredSlot = "slot.bay_99";
 
@@ -129,7 +130,7 @@ public class MachineAssemblyTest
         AssertThat(fan.GetParent()).IsEqual(Nodes.Find<Node3D>(supply, ModelNames.ToGodotName(FanSlot)));
         AssertThat(bench.CaseBody.IsAncestorOf(fan)).IsTrue();
         AssertThat(bench.FittedParts.Select(node => node.SceneFilePath).ToList())
-            .IsEqual(new[] { MotherboardId, CpuId, MemoryId, MemoryId, MemoryId, MemoryId, CardId, PowerSupplyId, FanId, CageId, DiskId }.Select(MachineAssembly.ModelPath).ToList());
+            .IsEqual(new[] { MotherboardId, CpuId, MemoryId, MemoryId, MemoryId, MemoryId, CardId, ControllerId, PowerSupplyId, FanId, CageId, DiskId, FloppyId }.Select(MachineAssembly.ModelPath).ToList());
     }
 
     [TestCase]
@@ -214,7 +215,7 @@ public class MachineAssemblyTest
         // the case's own file lists a bay the model does not have
         var shipped = ShopLoader.Catalogue();
         var caseText = Godot.FileAccess.GetFileAsString("res://assets/parts/base/case/at-desktop/part.json")
-            .Replace("slot.bay_35", "slot.bay_9", StringComparison.Ordinal);
+            .Replace("slot.bay_525_lower", "slot.bay_9", StringComparison.Ordinal);
         var catalogue = new PartCatalogue(id => id == "base/case/at-desktop" ? caseText : Godot.FileAccess.GetFileAsString($"res://assets/parts/{id}/part.json"));
         var data = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopDataPath.TestJobFile), catalogue).Value;
         AssertThat(shipped).IsNotNull();

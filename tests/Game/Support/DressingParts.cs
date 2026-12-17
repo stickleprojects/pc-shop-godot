@@ -19,7 +19,6 @@ internal static class DressingParts
     {
         new Part("bay_525_upper", "Blank 5.25-inch cover"),
         new Part("bay_525_lower", "Blank 5.25-inch cover"),
-        new Part("bay_35", "Blank 3.5-inch cover"),
         new Part("power_led", "Power LED"),
         new Part("hard_disk_led", "Hard disk LED"),
         new Part("key_lock", "Key lock"),
@@ -40,6 +39,8 @@ internal static class DressingParts
         new Part("power_supply_fan", "Power supply fan"),
         new Part("drive_cage", "Drive cage"),
         new Part("hard_disk", "Hard disk"),
+        new Part("floppy_drive", "Floppy drive"),
+        new Part("drive_controller_card", "Drive controller card"),
         new Part("power_cable", "Power cable"),
         new Part("monitor", "Monitor"),
         new Part("screen", "Screen"),

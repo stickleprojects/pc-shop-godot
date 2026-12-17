@@ -80,7 +80,7 @@ public class RightClickTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = await ShowPart(runner, Nodes.Find<Node3D>(runner, "Cover"));
-        var body = await ShowPart(runner, Nodes.Find<Node3D>(runner, "bay_35"));
+        var body = await ShowPart(runner, Nodes.Find<Node3D>(runner, "bay_525_lower"));
         AssertThat(cover is not null && body is not null).IsTrue();
         var places = new[] { BenchPoints.EmptyBench, body!.Value };
         foreach (var tool in Enum.GetValues<Tool>())

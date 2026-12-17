@@ -74,7 +74,7 @@ in Godot (`ModelNames`). Extras keys keep their dots.
 | `label.close` | a named child of a viewable part (0018) | non-empty text | A name shown only in the hand view, so hovering on the bench still says "VGA card" for the whole card. |
 
 Labelled parts (a child mesh of the case unless noted): Blank 5.25-inch cover (`bay_525_upper`,
-`bay_525_lower`), Blank 3.5-inch cover (`bay_35`), Power LED (`power_led`), Hard disk LED (`hard_disk_led`), `key_lock`, `power_switch`, `reset_button`,
+`bay_525_lower`), Power LED (`power_led`), Hard disk LED (`hard_disk_led`), `key_lock`, `power_switch`, `reset_button`,
 `turbo_button`, `front_vents`, Power supply vents (`psu_vents`),
 Rating sticker (`psu_sticker`), Keyboard socket (`keyboard_socket`), Expansion slot covers
 (`slot_covers`), Card bracket connectors (`card_connectors`); and the roots `cover` ("Cover") and

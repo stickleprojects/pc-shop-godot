@@ -123,7 +123,6 @@ public class ModelsTest
         {
             ["bay_525_upper"] = "Blank 5.25-inch cover",
             ["bay_525_lower"] = "Blank 5.25-inch cover",
-            ["bay_35"] = "Blank 3.5-inch cover",
             ["power_led"] = "Power LED",
             ["hard_disk_led"] = "Hard disk LED",
             ["key_lock"] = "Key lock",
@@ -177,6 +176,26 @@ public class ModelsTest
         AssertThat(memoryLabels.Count).IsEqual(1);
         AssertThat(memoryLabels["memory"]).IsEqual("Memory module");
         AssertThat(memoryMesh).IsNotNull();
+    }
+
+    // 0026 M3: the floppy drive and the drive controller card are their own models, each one labelled mesh (the card's bracket is an unlabelled child, as the graphics card's is).
+    [TestCase]
+    public void The_floppy_drive_and_the_controller_card_models_are_labelled_meshes()
+    {
+        var floppy = Load(MachineAssembly.ModelPath("base/floppy-drive/fd35"));
+        var floppyLabels = LabelsIn(floppy);
+        var floppyMesh = Nodes.Find<MeshInstance3D>(floppy, "floppy_drive");
+        floppy.Free();
+        AssertThat(floppyLabels.Count).IsEqual(1);
+        AssertThat(floppyLabels["floppy_drive"]).IsEqual("Floppy drive");
+        AssertThat(floppyMesh).IsNotNull();
+        var controller = Load(MachineAssembly.ModelPath("base/drive-controller/dc16"));
+        var controllerLabels = LabelsIn(controller);
+        var controllerMesh = Nodes.Find<MeshInstance3D>(controller, "drive_controller_card");
+        controller.Free();
+        AssertThat(controllerLabels.Count).IsEqual(1);
+        AssertThat(controllerLabels["drive_controller_card"]).IsEqual("Drive controller card");
+        AssertThat(controllerMesh).IsNotNull();
     }
 
     // Chosen, not derived: the board's plate was one colour; with its sockets, chips, battery, connectors and capacitors it has at least this many (the plate, sockets, chips,

@@ -31,7 +31,6 @@ public class DocumentedPartsTests
     [InlineData("docs/model-data.md", "Power supply fan")]
     [InlineData("docs/model-data.md", "Hard disk")]
     [InlineData("docs/model-data.md", "Blank 5.25-inch cover")]
-    [InlineData("docs/model-data.md", "Blank 3.5-inch cover")]
     public void Document_names_the_part(string file, string part)
     {
         Assert.Contains(part, Read(file), StringComparison.Ordinal);

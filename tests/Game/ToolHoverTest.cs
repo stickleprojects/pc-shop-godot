@@ -119,7 +119,7 @@ public class ToolHoverTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
 
-        foreach (var name in new[] { "Cover", "bay_525_upper", "bay_35", "front_vents", "psu_sticker", "keyboard_socket" })
+        foreach (var name in new[] { "Cover", "bay_525_upper", "bay_525_lower", "front_vents", "psu_sticker", "keyboard_socket" })
         {
             var at = await ShowPart(runner, Named(runner, name));
             AssertThat(at is not null).OverrideFailureMessage($"no view shows {name}").IsTrue();
@@ -334,7 +334,7 @@ public class ToolHoverTest
             Things.KindOf(BenchOf(runner).SlotCard),
             Things.KindOf(BenchOf(runner).BracketScrew.Screw),
             Things.KindOf(Named(runner, PowerSwitch.PartName)),
-            Things.KindOf(Named(runner, "bay_35")),
+            Things.KindOf(Named(runner, "bay_525_lower")),
             Things.KindOf(BenchOf(runner).PartsBox),
         };
         AssertThat(kinds).ContainsExactly(ThingKind.Screw, ThingKind.ScrewHole, ThingKind.Cover, ThingKind.Card, ThingKind.Screw, ThingKind.PowerSwitch, ThingKind.Dressing, ThingKind.PartsBox);

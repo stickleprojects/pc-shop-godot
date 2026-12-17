@@ -30,6 +30,8 @@ public class InsidePartsTest
         ("hard_disk", "Hard disk"),
         ("cpu", "CPU"),
         ("memory", "Memory module"),
+        ("floppy_drive", "Floppy drive"),
+        ("drive_controller_card", "Drive controller card"),
     };
 
     // The parts that are the case's own, and the loose prop on the bench: hover and look-only cover both (AC32).
@@ -267,7 +269,7 @@ public class InsidePartsTest
         var seconds = post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds);
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.EndsWith("C:\\>", StringComparison.Ordinal), TestTimings.Beyond(seconds), "the prompt");
         var text = bench.MonitorDisplay.Text;
-        string[] today = { "Millbrook System ROM v1.04", "Keyboard ... found", "Fixed disk 0 ... 40 MB", "Video ... VGA found" };
+        string[] today = { "Millbrook System ROM v1.04", "Keyboard ... found", "Fixed disk 0 ... 40 MB", "Floppy drive 0 ... 1440 KB", "Video ... VGA found" };
         var at = 0;
         foreach (var line in today)
         {
@@ -277,6 +279,7 @@ public class InsidePartsTest
         }
 
         AssertThat(text.Split('\n').Count(l => l.StartsWith("Fixed disk", StringComparison.Ordinal))).IsEqual(1);
+        AssertThat(text.Split('\n').Count(l => l.StartsWith("Floppy drive", StringComparison.Ordinal))).IsEqual(1);
     }
 
     [TestCase]

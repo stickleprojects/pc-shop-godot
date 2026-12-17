@@ -28,7 +28,6 @@ public class HoverTest
     {
         ("bay_525_upper", "Blank 5.25-inch cover"),
         ("bay_525_lower", "Blank 5.25-inch cover"),
-        ("bay_35", "Blank 3.5-inch cover"),
         ("power_led", "Power LED"),
         ("hard_disk_led", "Hard disk LED"),
         ("key_lock", "Key lock"),
