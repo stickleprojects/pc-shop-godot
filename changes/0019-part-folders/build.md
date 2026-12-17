@@ -100,6 +100,9 @@ Parts move into folders a few at a time, and **the game plays from start to fini
 - **Demo:** `make blend`, then open `build/models.blend` to see every model.
 - **Done when:** `make lint`, `make validate`, `make test-tools`, `heavy make blend`, `heavy make models-check`, the filtered model suites and `UnchangedLookFramesTest`
 - **Notes:**
+  - **Added by Kieron, 17 Dec 2026** ("yes add both of those steps"), after M3's slow frame run was traced to a busy laptop, for more margin under the frame suites' 180 s limit:
+    1. `PartPicker` keeps its list of pickable meshes instead of walking both pick roots on every pick (about 30% of a pick, and the hover pick runs every frame), refreshing it whenever meshes are added or removed under the roots. A test shows a mesh added or removed is picked or not, at once.
+    2. `InsidePartsFramesTest` samples each view once and reuses that result for every part it checks, with no check weakened. The suite is timed alone before and after, with the load given.
 
 ### M5. Swap test with a second library
 
@@ -144,6 +147,8 @@ The test runs listed under Done when are approved (Kieron, 17 Dec 2026). `make f
 - **`make play` added** (not in the plan): builds and opens the game for a playtest, with no faults in the job, or on any job file with `JOB=<file>`. Kieron, 17 Dec 2026, after playing M1: "for future tests we adjust the job to have no faults so i can just zip through it", and "maybe add a startup param for the job config file". Tooling only; nothing in `src/`. Tested by `tools/tests/play_test.sh`. Engineer decides: no.
 
 - **The second fan on the back of the case is deleted** (issue #98, not in the plan). Kieron, 17 Dec 2026, after playing M2: "whilst you have the bonnet up please delete the extra fan on the back of the case (we have a bug for it)". It is the one other visible change against R9's "as before", with the "Motherboard" name. The failing test came first (`c1ee9dd`). Only the `behind` baseline frame was recorded again; the other three still match `main`'s. Moving the fan's sound to a future CPU fan, which #98 raises, is not part of this. Engineer decides: yes, under `## Plan changes` in the PR, which also says `Fixes #98`.
+
+- **M4 also speeds up picking and `InsidePartsFramesTest`** (not in the plan): see M4's notes. Kieron, 17 Dec 2026: "yes add both of those steps". Engineer decides: no.
 
 ## Flaky tests
 
