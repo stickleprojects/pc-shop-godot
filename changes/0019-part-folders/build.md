@@ -79,6 +79,8 @@ Parts move into folders a few at a time, and **the game plays from start to fini
 - **Demo:** the first job plays as before, and the bare board shows "Motherboard" on hover.
 - **Done when:** as M1, with the card and hover suites
 - **Notes:** The largest milestone, and the one most affected by 0021's test job.
+  - **Taking in 0021 (#109), from a trial merge on 17 Dec 2026 (compiled, tests not run):** `Makefile` conflicts in two lines (keep both sides) and `ShopDataPath.cs` in one (keep the test job, with `ShopLoader.Catalogue()`). `CaptionsCoverageTests`, `EngineSpeedTests` and `FullLoopTest` need the catalogue passed to `ShopData.Parse`; `MachineAssemblyTest` calls `ShopDataPath.TestJob()` in place of `Shipped()`. `tests/Game/Fixtures/test_job.json` is converted together with `data/first_job.json`.
+  - **0021's guards, from its session:** the list in `start-states.md` may only shrink, so new tests reach a state with the `StartAt` helpers; new in-engine tests load with `SceneRunners.Load(scene, TestClock.Fast)` unless they measure real time; renaming a test named in `kept_at_normal_clock.txt`, `repeats.md` or `coverage-table.md` means updating that list; every time limit lives in `tests/time_limits.json` (`make_test` 240 s, `engine_speed` 10 s).
 
 ### M4. The props, and `models.blend` leaves git
 
