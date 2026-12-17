@@ -33,6 +33,19 @@ public class PartPicturesTest
         (0, 25, 5),
     ];
 
+    // Chosen, not derived: the views for a part that stands low on the board and hides behind the front panel and the drives from the level views
+    // (the CPU, the memory): all four from above, each a turn and a tilt that are inside the player's limits. Chosen with PART_PICTURES_VIEWS=above.
+    private static readonly (double Turn, double Tilt, int ZoomSteps)[] ViewsFromAbove =
+    [
+        (0, 25, 5),
+        (30, 25, 4),
+        (-30, 25, 4),
+        (0, 40, 3),
+    ];
+
+    private const string ViewsVariable = "PART_PICTURES_VIEWS";
+    private const string AboveViews = "above";
+
     // Chosen, not derived: the number each view's file carries, in a shuffled order, so a name says nothing about the view or the part.
     private static readonly int[] FileNumbers = [3, 1, 4, 2];
 
@@ -58,9 +71,10 @@ public class PartPicturesTest
         var outlines = Nodes.Find<Outlines>(runner, "Outlines");
         outlines.SetHighlight(part);
         var mapping = new StringBuilder($"part {id}\n");
-        for (var i = 0; i < Views.Length; i++)
+        var views = System.Environment.GetEnvironmentVariable(ViewsVariable) == AboveViews ? ViewsFromAbove : Views;
+        for (var i = 0; i < views.Length; i++)
         {
-            var (turn, tilt, zoom) = Views[i];
+            var (turn, tilt, zoom) = views[i];
             var view = camera.View ?? throw new InvalidOperationException("the camera has no view");
             var elevation = view.Elevation;
             view.Turn(turn);

@@ -16,6 +16,6 @@ A processor is the biggest and most prominent chip on the board: a square black 
 3. A pale pin-1 dot in one corner.
 4. A row of 33 thin metal leads out of each of the four sides.
 5. A bumper at each corner.
-6. It stands on a dark square socket pad of the board.
+6. It stands on a pale metal square socket pad of the board, towards the back of the board where it shows from the front.
 
 The check on pictures is in `changes/0026-real-inside/ac27/cpu/`.

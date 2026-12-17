@@ -44,7 +44,7 @@ ISA_COUNT = 6
 ISA_PITCH = 0.020  # 0.8 in between ISA sockets (Intel ISA Bus Specification 2.01, section 12.2); the other sockets stand on the +x side of the first, the card's side
 
 # The processor socket: a square dark pad that the chip stands on. Its slot point is on its top, where the chip's underside goes.
-CPU_CENTRE = (-0.12, 0.05)
+CPU_CENTRE = (-0.07, 0.10)  # towards the back, where the front panel does not hide it from a player's usual views
 CPU_PAD = 0.036
 CPU_PAD_HEIGHT = 0.004
 
@@ -83,7 +83,7 @@ def _draw_board_details(b: Builder) -> None:
     crystal, the capacitors, the battery, the keyboard and power connectors and the speaker header."""
     for i in range(1, ISA_COUNT):
         b.box((ISA_X + i * ISA_PITCH, ISA_Y, TOP + ISA_HEIGHT / 2), (ISA_WIDTH, ISA_LENGTH, ISA_HEIGHT), "case", ("-z",))
-    b.box((CPU_CENTRE[0], CPU_CENTRE[1], TOP + CPU_PAD_HEIGHT / 2), (CPU_PAD, CPU_PAD, CPU_PAD_HEIGHT), "case_dark", ("-z",))
+    b.box((CPU_CENTRE[0], CPU_CENTRE[1], TOP + CPU_PAD_HEIGHT / 2), (CPU_PAD, CPU_PAD, CPU_PAD_HEIGHT), "steel", ("-z",))
     for i in range(MEMORY_COUNT):
         b.box((MEMORY_X, MEMORY_Y0 + i * MEMORY_PITCH, TOP + MEMORY_SOCKET[2] / 2), MEMORY_SOCKET, "case_dark", ("-z",))
     # the support chips: two ROMs behind the CPU, a large square chip, and a column of smaller ones beside the ISA row
@@ -94,7 +94,7 @@ def _draw_board_details(b: Builder) -> None:
         _chip_dip(b, (0.14, -0.06 + i * 0.03), (0.026, 0.010))
     # the crystal can and capacitors
     b.box((-0.07, 0.02, TOP + 0.003), (0.012, 0.006, 0.006), "steel", ("-z",))
-    for i, (cx, cy) in enumerate([(-0.07, 0.07), (-0.05, 0.07), (-0.07, 0.09), (-0.05, 0.09), (-0.19, 0.05), (-0.19, 0.075)]):
+    for i, (cx, cy) in enumerate([(-0.04, -0.05), (-0.02, -0.05), (-0.04, -0.07), (-0.02, -0.07), (-0.19, 0.05), (-0.19, 0.075)]):
         b.cylinder_z((cx, cy, TOP + 0.005), 0.0045, 0.010, 8, "cap_blue" if i % 2 == 0 else "steel_dark")
     # the battery: a blue barrel lying across the board, in a dark holder, near the back
     b.box((0.12, 0.17, TOP + 0.0045), (0.060, 0.018, 0.009), "case_dark", ("-z",))
