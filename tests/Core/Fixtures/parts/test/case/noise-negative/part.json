@@ -1,0 +1,1 @@
+{ "name": "Case", "noiseReductionDb": -2, "slots": [{ "point": "slot.motherboard", "takes": "motherboard" }, { "point": "slot.power_supply", "takes": "power-supply" }, { "point": "slot.bay_525_upper", "takes": "drive-5.25" }] }

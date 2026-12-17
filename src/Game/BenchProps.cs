@@ -12,10 +12,8 @@ public static class BenchProps
     /// <summary>The group the bracket screw is in: apart from the case's own screws, which the cover's count and the tray follow.</summary>
     public const string BracketScrewGroup = "bracket_screws";
 
-    private const string CardPath = "res://assets/models/vga_card.glb";
     private const string MonitorPath = "res://assets/models/monitor.glb";
     private const string ScrewPath = "res://assets/models/screw_m3.glb";
-    private const string SlotPoint = "slot.isa.1";
     private const string BracketScrewPoint = "screw.bracket";
     private const string MonitorPlace = "place.monitor";
     private const string LooseCardPlace = "place.loose_card";
@@ -25,28 +23,24 @@ public static class BenchProps
     private const string PartsBoxPath = "res://assets/models/parts_box.glb";
 
     /// <summary>
-    /// Puts a card model in the case's ISA slot, with a screw model in its bracket screw's place; returns the card and the screw.
+    /// Puts a screw model in the place of the bracket screw of <paramref name="card"/>, the card the assembly fitted in the motherboard's slot; returns the screw.
     /// The screw's node is named like a case screw's (<c>Screw</c>), which is how its empty hole finds it.
     /// </summary>
-    public static (Node3D Card, Node3D Screw) FitCard(Node3D caseBody)
+    public static Node3D FitBracketScrew(Node3D card)
     {
-        var slot = Point(caseBody, SlotPoint);
-        var card = NewCard("SlotCard");
-        slot.AddChild(card);
+        card.Name = "SlotCard";
+        card.AddToGroup(Things.CardGroup);
         var screw = GD.Load<PackedScene>(ScrewPath).Instantiate<Node3D>();
         screw.Name = "Screw";
         screw.AddToGroup(BracketScrewGroup);
         Point(card, BracketScrewPoint).AddChild(screw);
-        return (card, screw);
+        return screw;
     }
 
-    /// <summary>The bench's named point where a card stands in the slot, in the world.</summary>
-    public static Node3D SlotPointOf(Node3D caseBody) => Point(caseBody, SlotPoint);
-
     /// <summary>Puts a card model on <paramref name="stage"/>, hidden until a card is carried: the card the player has lifted and moves about.</summary>
-    public static Node3D PlaceCarriedCard(Node3D stage)
+    public static Node3D PlaceCarriedCard(Node3D stage, string cardModel)
     {
-        var card = NewCard("CarriedCard");
+        var card = NewCard(cardModel, "CarriedCard");
         stage.AddChild(card);
         card.Visible = false;
         return card;
@@ -73,9 +67,9 @@ public static class BenchProps
     }
 
     /// <summary>Puts a card model on <paramref name="stage"/> at the bench's rest place, hidden until a card rests there.</summary>
-    public static Node3D PlaceRestCard(Node3D benchModel, Node3D stage)
+    public static Node3D PlaceRestCard(Node3D benchModel, Node3D stage, string cardModel)
     {
-        var card = NewCard("RestCard");
+        var card = NewCard(cardModel, "RestCard");
         stage.AddChild(card);
         card.GlobalTransform = Point(benchModel, LooseCardPlace).GlobalTransform;
         card.Visible = false;
@@ -93,10 +87,10 @@ public static class BenchProps
         return box;
     }
 
-    /// <summary>A card model, in the <see cref="Things.CardGroup"/> group, not yet put anywhere.</summary>
-    public static Node3D NewCard(string name)
+    /// <summary>A card model (the graphics card part's own, <paramref name="cardModel"/>), in the <see cref="Things.CardGroup"/> group, not yet put anywhere.</summary>
+    public static Node3D NewCard(string cardModel, string name)
     {
-        var card = GD.Load<PackedScene>(CardPath).Instantiate<Node3D>();
+        var card = GD.Load<PackedScene>(cardModel).Instantiate<Node3D>();
         card.Name = name;
         card.AddToGroup(Things.CardGroup);
         return card;

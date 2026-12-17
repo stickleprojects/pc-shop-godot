@@ -33,10 +33,11 @@ hits="$(find "$root/scenes" -maxdepth 1 -type f 2>/dev/null | grep -iE 'counter|
 
 # 2. No literal for the data's values.
 data="$root/data/first_job.json"
-values="$(python3 -I - "$data" <<'PY'
+price="$root/assets/parts/base/graphics-card/vga16/part.json" # the card's price is in its own part file now (0019)
+values="$(python3 -I - "$data" "$price" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
-for n in (d["money"]["start"], d["money"]["pay"], d["card"]["price"]):
+for n in (d["money"]["start"], d["money"]["pay"], json.load(open(sys.argv[2], encoding="utf-8"))["price"]):
     print("number", n)
 print("text", d["post"]["prompt"])
 for n in (d["beeps"]["longMs"], d["beeps"]["shortMs"], d["beeps"]["gapMs"]):

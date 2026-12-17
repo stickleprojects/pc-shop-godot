@@ -29,8 +29,15 @@ import json
 import sys
 
 real, easy = (json.load(open(path, encoding="utf-8")) for path in sys.argv[1:])
-faults = real["machine"]["card"].pop("faults")
-print(bool(faults) and easy["machine"]["card"].pop("faults") == [] and real == easy)
+
+
+def card(job):
+    """The graphics card's entry: the motherboard's ISA slot in the case's tree (machine.build)."""
+    return job["machine"]["build"]["slots"]["slot.motherboard"]["slots"]["slot.isa.1"]
+
+
+faults = card(real).pop("faults")
+print(bool(faults) and card(easy).pop("faults") == [] and real == easy)
 PY
 )" True
 check "the game is pointed at that job" "$(grep -cF "shop/data_path=\"$(realpath "$tmp/game")/build/playtest_job.json\"" "$seen/override.cfg")" 1

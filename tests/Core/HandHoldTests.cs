@@ -15,7 +15,8 @@ public class HandHoldTests
     private const double Fov = 40;
 
     // The card model and its burnt patch (AC6): the camera's field of view is the scene's own, and the picture the game's 640x480.
-    private const string CardModel = "vga_card";
+    private const string CardPart = "base/graphics-card/vga16";
+    private const string CardModel = "vga_card"; // the card model's own root node
     private const string BurntPatchMesh = "scorch";
     private const string SootMesh = "scorch_soot";
     private const string CardScene = "scenes/main.tscn";
@@ -370,7 +371,7 @@ public class HandHoldTests
     [Fact]
     public void At_the_nearest_the_cards_burnt_patch_is_at_least_sixty_pixels_wide_in_the_640x480_picture()
     {
-        using var card = GlbModel.Open(CardModel);
+        using var card = GlbModel.OpenPart(CardPart);
         var patch = card.NodeBounds(BurntPatchMesh).Size;
         var width = Math.Max(Math.Max(patch.X, patch.Y), patch.Z);
         var fov = SceneFov();
@@ -388,7 +389,7 @@ public class HandHoldTests
     [Fact]
     public void The_burnt_patch_that_AC6_measures_is_the_burn_on_the_chip_and_the_soot_round_it_is_a_mesh_of_its_own_on_the_board()
     {
-        using var card = GlbModel.Open(CardModel);
+        using var card = GlbModel.OpenPart(CardPart);
         var burn = card.NodeBounds(BurntPatchMesh);
         var soot = card.NodeBounds(SootMesh);
 

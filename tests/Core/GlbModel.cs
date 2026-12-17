@@ -74,6 +74,16 @@ internal sealed class GlbModel : IDisposable
         return new GlbModel(JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, JsonOffset, length)));
     }
 
+    /// <summary>Opens the model of a part in its own folder, <c>assets/parts/&lt;id&gt;/model.glb</c>.</summary>
+    /// <param name="partId">The part's id (<c>base/graphics-card/vga16</c>).</param>
+    /// <returns>The model; the caller disposes it.</returns>
+    public static GlbModel OpenPart(string partId)
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), "assets", "parts", partId.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb"));
+        var length = (int)BitConverter.ToUInt32(bytes, JsonLengthOffset);
+        return new GlbModel(JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, JsonOffset, length)));
+    }
+
     /// <inheritdoc />
     public void Dispose() => _json.Dispose();
 

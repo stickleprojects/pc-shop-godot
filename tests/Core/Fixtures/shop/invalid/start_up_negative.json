@@ -4,18 +4,7 @@
     "name": "386 AT",
     "year": 1989,
     "startUpSeconds": -1,
-    "case": "slim-tower",
-    "powerSupply": { "part": "base/power-supply/abc1", "slot": "slot.power_supply", "slots": { "slot.fan": { "part": "test/fan/quiet" } } },
-    "drives": [{ "part": "base/hard-disk/hd40", "slot": "slot.bay_525_upper" }],
-    "card": { "kind": "vga", "faults": ["dead-card"] }
-  },
-  "caseModels": {
-    "slim-tower": {
-      "noiseReductionDb": 4, "slots": { "slot.power_supply": "power-supply", "slot.bay_525_upper": "drive-5.25" }
-    },
-    "at-desktop": {
-      "noiseReductionDb": 2.5, "slots": { "slot.power_supply": "power-supply", "slot.bay_525_upper": "drive-5.25" }
-    }
+    "build": { "part": "test/case/slim-tower", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.isa.1": { "part": "base/graphics-card/vga16", "faults": ["dead-card"] } } }, "slot.power_supply": { "part": "base/power-supply/abc1", "slots": {"slot.fan": {"part": "test/fan/quiet"}} }, "slot.bay_525_upper": { "part": "base/hard-disk/hd40" } } }
   },
   "complaint": "won't show a picture",
   "notDoneReplies": { "notWorking": ["No good."], "leftUndone": ["Not finished."] },
@@ -29,10 +18,7 @@
     "start": 80,
     "pay": 200
   },
-  "card": {
-    "name": "VGA card",
-    "price": 60
-  },
+  "stock": "base/graphics-card/vga16",
   "beeps": {
     "longMs": 600,
     "shortMs": 180,

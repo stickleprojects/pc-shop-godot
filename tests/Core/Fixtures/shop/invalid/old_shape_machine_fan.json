@@ -4,13 +4,8 @@
     "name": "386 AT",
     "year": 1989,
     "startUpSeconds": 1,
-    "case": "at-desktop",
-    "fan": "psu-fan"
-  },
-  "caseModels": {
-    "at-desktop": {
-      "noiseReductionDb": 4.5, "slots": { "slot.power_supply": "power-supply", "slot.bay_525_upper": "drive-5.25" }
-    }
+    "fan": "psu-fan",
+    "build": { "part": "base/case/at-desktop" }
   },
   "complaint": "won't show a picture",
   "notDoneReplies": {
@@ -55,10 +50,7 @@
     "start": 50,
     "pay": 120
   },
-  "card": {
-    "name": "VGA card",
-    "price": 45
-  },
+  "stock": "base/graphics-card/vga16",
   "beeps": {
     "longMs": 600,
     "shortMs": 180,

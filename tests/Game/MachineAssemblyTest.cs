@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
@@ -29,6 +30,20 @@ public class MachineAssemblyTest
     private const string FanId = "base/fan/f80";
     private const string FanSlot = "slot.fan";
     private const string FanNode = "power_supply_fan";
+    private const string MotherboardId = "base/motherboard/mb386";
+    private const string MotherboardSlot = "slot.motherboard";
+    private const string MotherboardNode = "motherboard";
+    private const string SocketNode = "isa_slot";
+    private const string CardId = "base/graphics-card/vga16";
+    private const string CardSlot = "slot.isa.1";
+    private const string EmptyBay525 = "slot.bay_525_lower";
+    private const string EmptyBay35 = "slot.bay_35";
+
+    // Where the motherboard's plate and its socket stood in the case when the case's model held them, written out from today's model: the box in the case's own frame,
+    // in metres, as Godot reads the model (Blender's y is Godot's -z). The card's origin stood at the old slot point (x -0.018, y 0.095, z 0.045 in Blender).
+    private static readonly Aabb OldPlateBox = new(new Vector3(-0.22f, 0.037f, -0.20f), new Vector3(0.44f, 0.004f, 0.36f));
+    private static readonly Aabb OldSocketBox = new(new Vector3(-0.023f, 0.041f, -0.19f), new Vector3(0.010f, 0.008f, 0.19f));
+    private static readonly Vector3 OldCardOrigin = new(-0.018f, 0.045f, -0.095f);
 
     // Where the disk (its cage included) stood in the case when the case's model held it, written out from today's model: the box in the case's own frame, in metres,
     // as Godot reads the model (Blender's y is Godot's -z). Not read from the new files.
@@ -66,7 +81,7 @@ public class MachineAssemblyTest
         AssertThat(node.SceneFilePath).IsEqual(MachineAssembly.ModelPath(DiskId));
         AssertThat(node.GetParent()).IsEqual(slot);
         AssertThat(bench.CaseBody.IsAncestorOf(node)).IsTrue();
-        AssertThat(bench.Shop.Data.Parts.FittedParts.Select(f => f.Part.Id).ToList()).IsEqual(new[] { PowerSupplyId, DiskId }.ToList());
+        AssertThat(bench.Shop.Data.Parts.Build.Parts.Select(f => f.Part.Id).ToList()).IsEqual(new[] { MotherboardId, PowerSupplyId, DiskId }.ToList());
     }
 
     // AC5, AC10: all three parts are placed by the one method, each from its own model; the fan stands in the power supply's own slot, which is a point in the
@@ -85,7 +100,7 @@ public class MachineAssemblyTest
         AssertThat(fan.GetParent()).IsEqual(Nodes.Find<Node3D>(supply, ModelNames.ToGodotName(FanSlot)));
         AssertThat(bench.CaseBody.IsAncestorOf(fan)).IsTrue();
         AssertThat(bench.FittedParts.Select(node => node.SceneFilePath).ToList())
-            .IsEqual(new[] { PowerSupplyId, FanId, DiskId }.Select(MachineAssembly.ModelPath).ToList());
+            .IsEqual(new[] { MotherboardId, CardId, PowerSupplyId, FanId, DiskId }.Select(MachineAssembly.ModelPath).ToList());
     }
 
     [TestCase]
@@ -127,7 +142,7 @@ public class MachineAssemblyTest
     {
         using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        var parts = BenchOf(runner).Shop.Data.Parts.FittedParts;
+        var parts = BenchOf(runner).Shop.Data.Parts.Build.Parts.Where(f => f.Part.Id == PowerSupplyId).ToList();
         var supplyLabel = ModelData.ParseLabel(ModelExtras.Of(Nodes.Find<MeshInstance3D>(Fitted(runner, PowerSupplyId), PowerSupplyNode)));
         var fanLabel = ModelData.ParseLabel(ModelExtras.Of(Nodes.Find<MeshInstance3D>(Fitted(runner, FanId), FanNode)));
         AssertThat(supplyLabel.Value).IsEqual("Power supply");
@@ -139,7 +154,7 @@ public class MachineAssemblyTest
     [TestCase]
     public void The_power_supplys_own_model_has_exactly_the_slot_point_its_data_lists()
     {
-        var part = ShopDataPath.TestJob().Parts.FittedParts[0].Part;
+        var part = ShopDataPath.TestJob().Parts.Build.Parts.Single(f => f.Part.Id == PowerSupplyId).Part;
         var scene = GD.Load<PackedScene>(MachineAssembly.ModelPath(PowerSupplyId)).Instantiate();
         var names = Nodes.FindAll<Node>(scene, "*", atLeast: 0).Select(n => n.Name.ToString()).ToList();
         scene.Free();
@@ -191,7 +206,7 @@ public class MachineAssemblyTest
         var label = ModelData.ParseLabel(ModelExtras.Of(mesh));
         AssertThat(label.IsValid).IsTrue();
         AssertThat(label.Value).IsEqual("Hard disk");
-        AssertThat(BenchOf(runner).Shop.Data.Parts.FittedParts.Single(f => f.Part.Id == DiskId).Part.Name).IsEqual(label.Value);
+        AssertThat(BenchOf(runner).Shop.Data.Parts.Build.Parts.Single(f => f.Part.Id == DiskId).Part.Name).IsEqual(label.Value);
     }
 
     [TestCase]
@@ -204,10 +219,15 @@ public class MachineAssemblyTest
     }
 
     [TestCase]
-    public void A_slot_in_the_data_that_the_case_model_has_no_point_for_is_refused_with_its_name()
+    public void A_slot_in_the_cases_data_that_the_case_model_has_no_point_for_is_refused_with_its_name()
     {
-        using var fixture = ShopDataPath.Use("res://tests/Game/Fixtures/bay_missing_in_model_shop.json");
-        var data = ShopLoader.Load();
+        // the case's own file lists a bay the model does not have
+        var shipped = ShopLoader.Catalogue();
+        var caseText = Godot.FileAccess.GetFileAsString("res://assets/parts/base/case/at-desktop/part.json")
+            .Replace("slot.bay_35", "slot.bay_9", StringComparison.Ordinal);
+        var catalogue = new PartCatalogue(id => id == "base/case/at-desktop" ? caseText : Godot.FileAccess.GetFileAsString($"res://assets/parts/{id}/part.json"));
+        var data = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopDataPath.TestJobFile), catalogue).Value;
+        AssertThat(shipped).IsNotNull();
         var scene = GD.Load<PackedScene>(CasePath).Instantiate<Node3D>();
         var body = Nodes.Find<Node3D>(scene, "case_at_desktop");
         var message = string.Empty;
@@ -223,6 +243,86 @@ public class MachineAssemblyTest
         scene.Free();
         AssertThat(message).OverrideFailureMessage("the case without the slot point was accepted").Contains("slot.bay_9");
         AssertThat(message).Contains("at-desktop");
+    }
+
+    // AC5, AC8, AC10: the motherboard is in the case's slot from its own model, the card in the motherboard's own slot, each where it always stood.
+    [TestCase]
+    public async Task The_motherboard_is_in_the_cases_slot_and_the_card_in_the_motherboards_slot_each_from_its_own_model_where_they_stood()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var bench = BenchOf(runner);
+        var board = Fitted(runner, MotherboardId);
+        AssertThat(board.GetParent()).IsEqual(Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName(MotherboardSlot)));
+        var card = bench.SlotCard;
+        AssertThat(card.GetParent()).IsEqual(Nodes.Find<Node3D>(board, ModelNames.ToGodotName(CardSlot)));
+        AssertThat(card.SceneFilePath).IsEqual(MachineAssembly.ModelPath(CardId));
+        AssertBox(InCase(runner, MotherboardId, MotherboardNode), OldPlateBox);
+        AssertBox(InCase(runner, MotherboardId, SocketNode), OldSocketBox);
+        var origin = bench.CaseBody.GlobalTransform.AffineInverse() * card.GlobalPosition;
+        AssertThat(origin).IsEqualApprox(OldCardOrigin, new Vector3(Tolerances.Placed, Tolerances.Placed, Tolerances.Placed));
+    }
+
+    [TestCase]
+    public void The_case_model_no_longer_holds_the_motherboard_its_socket_or_the_old_points_and_has_all_five_slot_points()
+    {
+        var scene = GD.Load<PackedScene>(CasePath).Instantiate();
+        var names = Nodes.FindAll<Node>(scene, "*", atLeast: 0).Select(n => n.Name.ToString()).ToList();
+        scene.Free();
+        AssertThat(names.Contains(SocketNode)).OverrideFailureMessage("the case's model still holds the ISA socket").IsFalse();
+        AssertThat(names.Contains(ModelNames.ToGodotName(CardSlot))).OverrideFailureMessage("the card's slot is still in the case's model").IsFalse();
+        foreach (var old in new[] { "bay_lower", "floppy" })
+        {
+            AssertThat(names.Contains(old)).OverrideFailureMessage($"the old unused point {old} is still in the model").IsFalse();
+        }
+
+        foreach (var slot in new[] { MotherboardSlot, PowerSupplySlot, SlotName, EmptyBay525, EmptyBay35 })
+        {
+            AssertThat(names.Contains(ModelNames.ToGodotName(slot))).OverrideFailureMessage($"the case's model has no point {slot}").IsTrue();
+        }
+    }
+
+    [TestCase]
+    public void The_motherboards_own_model_has_exactly_the_slot_point_its_data_lists_and_the_card_has_none()
+    {
+        var board = ShopDataPath.TestJob().Parts.Build.Parts.Single(f => f.Part.Id == MotherboardId).Part;
+        var points = board.Slots.Select(slot => slot.Point).ToList();
+        AssertThat(points).IsEqual(new List<string> { CardSlot });
+        foreach (var (id, expected) in new[] { (MotherboardId, points), (CardId, new List<string>()) })
+        {
+            var scene = GD.Load<PackedScene>(MachineAssembly.ModelPath(id)).Instantiate();
+            var names = Nodes.FindAll<Node>(scene, "*", atLeast: 0).Select(n => n.Name.ToString()).ToList();
+            scene.Free();
+            AssertThat(SlotPoints.MissingFromModel(id, expected, names)).IsNull();
+            AssertThat(SlotPoints.MissingFromData(id, expected, names)).IsNull();
+        }
+    }
+
+    // AC10: a card is refused by every drive bay, by the one rule that places every part.
+    [TestCase]
+    public void The_slot_rule_refuses_the_card_at_all_three_drive_bays_and_takes_it_at_the_motherboards_slot()
+    {
+        var data = ShopDataPath.TestJob();
+        var card = data.Parts.CardPart;
+        foreach (var bay in new[] { SlotName, EmptyBay525, EmptyBay35 })
+        {
+            AssertThat(SlotFit.Refusal(data.CaseModel.Slots[bay], card)).OverrideFailureMessage($"the card was accepted at {bay}").IsNotNull();
+        }
+
+        AssertThat(SlotFit.Refusal(data.Parts.Build.Parts[0].Part.Slots.Single().Takes, card)).IsNull();
+    }
+
+    // R9: the hover names: the bare board is called Motherboard, and the part's own file says the same.
+    [TestCase]
+    public async Task The_motherboard_and_the_card_are_called_what_their_part_files_say()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var board = ModelData.ParseLabel(ModelExtras.Of(Nodes.Find<MeshInstance3D>(Fitted(runner, MotherboardId), MotherboardNode)));
+        AssertThat(board.Value).IsEqual("Motherboard");
+        var parts = BenchOf(runner).Shop.Data.Parts;
+        AssertThat(parts.Build.Parts[0].Part.Name).IsEqual(board.Value);
+        AssertThat(parts.CardPart.Name).IsEqual("VGA card");
     }
 
     [TestCase]

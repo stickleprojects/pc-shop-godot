@@ -135,7 +135,6 @@ public class ModelsTest
             ["keyboard_socket"] = "Keyboard socket",
             ["slot_covers"] = "Expansion slot covers",
             ["card_connectors"] = "Card bracket connectors",
-            ["isa_slot"] = "ISA slot",
             ["badge_386"] = "386 AT badge",
         };
         AssertThat(labels.Count).IsEqual(expected.Count);

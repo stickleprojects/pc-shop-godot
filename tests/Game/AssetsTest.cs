@@ -16,7 +16,8 @@ public class AssetsTest
     private const string Models = "res://assets/models/";
     private const string CasePath = Models + "case_at_desktop.glb";
     private const string BenchPath = Models + "bench.glb";
-    private const string CardPath = Models + "vga_card.glb";
+    private static readonly string MotherboardPath = MachineAssembly.ModelPath("base/motherboard/mb386");
+    private static readonly string CardPath = MachineAssembly.ModelPath("base/graphics-card/vga16");
     private const string PartsBoxPath = Models + "parts_box.glb";
     private const string ModelsBlendPath = Models + "models.blend";
     private const string MonitorPath = Models + "monitor.glb";
@@ -55,12 +56,14 @@ public class AssetsTest
     public void The_case_has_the_slot_its_point_the_badge_and_the_red_rocker()
     {
         var scene = Load(CasePath);
-        var slotPoint = Nodes.Find<Node3D>(scene, ModelNames.ToGodotName("slot.isa.1"));
-        var slot = Nodes.Find<MeshInstance3D>(scene, "isa_slot");
+        var board = Load(MotherboardPath);
+        var slotPoint = Nodes.Find<Node3D>(board, ModelNames.ToGodotName("slot.isa.1"));
+        var slot = Nodes.Find<MeshInstance3D>(board, "isa_slot");
         var badge = Nodes.Find<MeshInstance3D>(scene, "badge_386");
         var rocker = Nodes.Find<MeshInstance3D>(scene, "power_switch");
         AssertThat(slotPoint).IsNotNull();
         AssertThat(ModelData.ParseLabel(ModelExtras.Of(slot)).Value).IsEqual("ISA slot");
+        board.Free();
         AssertThat(ModelData.ParseLabel(ModelExtras.Of(badge)).IsValid).IsTrue();
         AssertThat(ModelData.ParseLabel(ModelExtras.Of(rocker)).Value).IsEqual("Power switch");
         scene.Free();
@@ -69,10 +72,10 @@ public class AssetsTest
     [TestCase]
     public void The_cards_point_is_down_inside_the_slot_so_the_card_stands_seated_in_it()
     {
-        var scene = Load(CasePath);
+        var scene = Load(MotherboardPath);
         var slotPoint = Nodes.Find<Node3D>(scene, ModelNames.ToGodotName("slot.isa.1"));
         var slot = Nodes.Find<MeshInstance3D>(scene, "isa_slot");
-        // the scene is not in a tree, so positions are read in the case's own frame, where the slot mesh and its point both are
+        // the scene is not in a tree, so positions are read in the motherboard's own frame, where the slot mesh and its point both are
         var box = slot.Transform * slot.GetAabb();
         var depth = box.End.Y - slotPoint.Position.Y;
         var onTop = box.End.Y - box.Position.Y;
@@ -173,7 +176,7 @@ public class AssetsTest
     {
         var marked = Godot.DirAccess.GetFilesAt(Models).Where(file => file.EndsWith(".glb", System.StringComparison.Ordinal))
             .Where(file => ExtrasWith(Models + file, ModelData.HandViewKey).Count > 0).ToList();
-        AssertThat(marked).OverrideFailureMessage($"models marked viewable: {string.Join(", ", marked)}").IsEqual(new List<string> { "vga_card.glb" });
+        AssertThat(marked).OverrideFailureMessage($"models marked viewable: {string.Join(", ", marked)}").IsEmpty();
         AssertThat(ExtrasWith(CardPath, ModelData.HandViewKey).Select(n => n.Node).ToList()).IsEqual(new List<string> { "vga_card" });
 
         var close = ExtrasWith(CardPath, ModelData.LabelCloseKey);

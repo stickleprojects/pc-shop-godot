@@ -32,6 +32,7 @@ internal static class DressingParts
         new Part("slot_covers", "Expansion slot covers"),
         new Part("card_connectors", "Card bracket connectors"),
         new Part("badge_386", "386 AT badge"),
+        new Part("motherboard", "Motherboard"),
         new Part("isa_slot", "ISA slot"),
         new Part("power_supply", "Power supply"),
         new Part("power_supply_fan", "Power supply fan"),

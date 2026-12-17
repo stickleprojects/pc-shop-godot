@@ -2,7 +2,7 @@
 
 The game reads positions, limits and names from the models, not from code. The props and the case are built by
 `tools/make_models_blend.py` into `assets/models/models.blend` and exported by `tools/export_gltf.py`
-to `.glb` files (committed). A part that has its own folder (0019: today the hard disk, the power supply and the fan) is built by its own
+to `.glb` files (committed). A part that has its own folder (0019: the hard disk, power supply, fan, motherboard and graphics card, and the case's data) is built by its own
 `build.py` into its `model.glb`, by `tools/build_parts.sh`. Both share the drawing code in `tools/models/shared.py`.
 `PcShop.Core.ModelData` validates the values below; each parser returns
 a value or an error that names the key.
@@ -10,7 +10,7 @@ a value or an error that names the key.
 ## Parts
 
 A machine part that has been moved into its own folder lives in `assets/parts/<library>/<kind>/<model>/`, and its id is
-`<library>/<kind>/<model>` (`base/hard-disk/hd40`, `base/power-supply/abc1`, `base/fan/f80`; each name is lower-case letters and digits with single hyphens). The game's own library is
+`<library>/<kind>/<model>` (`base/hard-disk/hd40`, `base/power-supply/abc1`, `base/fan/f80`, `base/motherboard/mb386`, `base/graphics-card/vga16`, `base/case/at-desktop`; each name is lower-case letters and digits with single hyphens). The game's own library is
 `base`. The folder holds:
 
 | File | What |
@@ -25,12 +25,15 @@ A machine part that has been moved into its own folder lives in `assets/parts/<l
 | Key | Value | Meaning |
 |---|---|---|
 | `name` | non-empty text | What the player sees: the part's hover name (`Hard disk`). The model's `label` says the same. |
-| `fits` | non-empty text | The kind of slot the part goes in (`drive-5.25`). A slot takes a part when the slot's kind and this are the same (`PcShop.Core.SlotFit`). |
+| `fits` | non-empty text | The kind of slot the part goes in (`drive-5.25`). A slot takes a part when the slot's kind and this are the same (`PcShop.Core.SlotFit`). Required for every part but a case, which is the thing the others are fitted into and fits nowhere. |
+| `price` | whole number, more than 0, optional | What the part costs in pounds when the shop sells it: the graphics card's is the stock panel's price. |
 | `slots` | list of at least one `{ "point", "takes" }`, optional | The part's own slots, where other parts go in it. `point` is the slot's name, starts with `slot.` and is the name of a point in the part's model (`slot.fan`); a name is used once. `takes` is the kind of slot it is: a part goes in when its `fits` says the same. Most parts have none. |
 | `megabytes` | whole number, more than 0 | A hard disk only (the kind `hard-disk` in the id): how much it holds. The start-up text shows it. |
+| `noiseReductionDb` | number, 0 or more | A case only (the kind `case`): how many decibels quieter the fan is with the cover on than with it off. |
+| `cardKind` | text, `vga` | A graphics card only (the kind `graphics-card`): which kind of card it is. A kind the game does not know is an error. |
 | `volumeDb` | number, 0 or more | A fan only (the kind `fan`): how loud it is with the case's cover off, in decibels relative to `assets/sounds/fan.wav` as it is (`0` plays the file unchanged, `2.5` is 2.5 dB louder). With the cover on, the case's noise reduction is taken off it (`PcShop.Core.FanLevel`). |
 
-A part of a kind the game does not know has only `name`, `fits` and perhaps `slots`. Prices and power figures come in later milestones of 0019. A part's slots are read from its `part.json`, checked against the slot points in its model in both directions (`PcShop.Core.SlotPoints`), and filled by the same one method at every depth (`PcShop.Game.MachineAssembly`): the power supply goes in the case's `slot.power_supply`, and the fan in the power supply's own `slot.fan`. The slots the case itself offers stay in the job's `caseModels.<id>.slots` until the case is a part (`docs/shop-data.md`).
+A part of a kind the game does not know has only `name`, `fits`, perhaps `price` and `slots`. Power figures come in a later milestone of 0019. A part's slots are read from its `part.json`, checked against the slot points in its model in both directions (`PcShop.Core.SlotPoints`), and filled by the same one method at every depth (`PcShop.Game.MachineAssembly`): the power supply goes in the case's `slot.power_supply`, and the fan in the power supply's own `slot.fan`. The slots the case itself offers stay in the job's `caseModels.<id>.slots` until the case is a part (`docs/shop-data.md`).
 
 **Which way a slot faces.** A slot's point is where the fitted part's origin goes, with the point's own turn: its up axis (+Z in Blender, +Y in
 Godot) points the way the part comes out. For a drive bay that is out of the front of the case, so a part for it is drawn with its up axis out of
@@ -43,6 +46,12 @@ its front. The part is parented to the point, so it stands at the point's whole 
 **The hard disk** (`base/hard-disk/hd40`, label "Hard disk"): a 3.5-inch steel disk, 0.100 x 0.146 x 0.034 m, with its label strip and gold
 connector end, in a plain 5.25-inch cage (the rest of the description of the cage is under 0017 below); its origin is the middle of the disk and its up
 axis points out of the front. It fits `drive-5.25`, because the cage's side plates reach down to the motherboard.
+
+**The motherboard** (`base/motherboard/mb386`, label "Motherboard"): a plain green plate 0.44 x 0.36 x 0.004 m with one long pale ISA socket (its own labelled part `isa_slot`, "ISA slot"); its origin is the middle of the plate and its up axis points up, as the case's `slot.motherboard` does. It fits `motherboard` and has one slot, `slot.isa.1` (`isa`), on the socket's top, not turned (up is up), where a card's origin goes. The bare board shows "Motherboard" on hover, and only the board is highlighted, not the socket or the card on it.
+
+**The graphics card** (`base/graphics-card/vga16`, label "VGA card", price 45, `cardKind` `vga`): the ISA VGA card, with its bracket, memory chips and the maker sticker; its origin is the middle of its board's lower edge and its up axis points up, as the motherboard's `slot.isa.1` does. It fits `isa` and has no slots of its own: `screw.bracket` is a point on its bracket, not a slot (a slot name starts with `slot.`).
+
+**The case** (`base/case/at-desktop`): its `part.json` has `noiseReductionDb` 4.5 and five slots: `slot.motherboard` (`motherboard`), `slot.power_supply` (`power-supply`), `slot.bay_525_upper` and `slot.bay_525_lower` (`drive-5.25`) and `slot.bay_35` (`drive-3.5`); each is a point in its model. It has no `fits`.
 
 Blender custom properties export as glTF extras, and Godot imports them as the node's `extras`
 metadata. Godot allows no dots in node names, so `screw.M3.01` in Blender is the node `screw_M3_01`
@@ -72,10 +81,9 @@ bracket, and under the cover's inner top (0.156 m). The cover's right wall has a
 
 Added for 0006 (the first customer), all in the same files:
 
-- On the case: `isa_slot` ("ISA slot"), the one slot on the motherboard (the motherboard is a plate in the case body, with no
-  label); `badge_386` ("386 AT badge"), a pixel-lettered plate on the front. The game's machine name matches the badge.
+- On the motherboard (0019: its own part, `base/motherboard/mb386`): `isa_slot` ("ISA slot"), the one slot on the board. On the case: `badge_386` ("386 AT badge"), a pixel-lettered plate on the front. The game's machine name matches the badge.
   `power_switch` is now a big red rocker (the same node and label).
-- `vga_card` ("VGA card", its own model and `.glb`): a green board with a large black graphics chip, six black memory
+- `vga_card` ("VGA card", the graphics card part's model, `assets/parts/base/graphics-card/vga16/model.glb`): a green board with a large black graphics chip, six black memory
   chips, a crystal can, four capacitors, silkscreen lines, gold edge-connector fingers and a maker sticker (the invented
   maker name ZELTRA, no real brand), and a bracket plate at the back with a video connector and a flange. Named child
   meshes: `gpu_chip`, `edge_fingers`, `maker_sticker`, and `scorch`, a burnt patch on the graphics chip that the game
@@ -101,12 +109,14 @@ Added for 0008 (the parts box):
 | Node (Blender name) | On | Meaning |
 |---|---|---|
 | `screw.M3.01` to `screw.M3.05` | `case_at_desktop` | Where each screw sits (the screw model's origin goes there). |
-| `bay_lower`, `floppy` | `case_at_desktop` | Attachment points for later changes. (`bay_upper` and `psu_fan` are gone: `slot.bay_525_upper` and, on the power supply, `slot.fan` took their places.) |
-| `slot.bay_525_upper` | `case_at_desktop` | The slot for a 5.25-inch drive, the upper bay (`drive-5.25`, declared in the job's `caseModels.<id>.slots`, `docs/shop-data.md`). Where the fitted part's origin goes: the middle of the hard disk, behind the bezel. Its up axis points out of the front of the case (see Which way a slot faces), so the point is turned a quarter turn about x. The game finds it by this name (in Godot, `slot_bay_525_upper`), and `PcShop.Core.SlotPoints` checks that every slot the data declares is a point in the model. |
-| `slot.power_supply` | `case_at_desktop` | The slot for the power supply (`power-supply`, declared in the job's `caseModels.<id>.slots`). Where the fitted part's origin goes: the middle of the power supply's box, at the back right against the back panel. Not turned: its up axis is the case's. |
+| `slot.bay_525_lower` | `case_at_desktop` | The slot for a second 5.25-inch drive (`drive-5.25`, declared in the case's `part.json`), empty in the first job. Where the fitted part's origin goes: under the upper bay's, its up axis out of the front like the upper bay's. (The old `bay_lower` is gone.) |
+| `slot.bay_35` | `case_at_desktop` | The slot for a 3.5-inch drive (`drive-3.5`), empty in the first job: behind the blank 3.5-inch cover on the front left, its up axis out of the front. (The old `floppy` is gone.) |
+| `slot.motherboard` | `case_at_desktop` | The slot for the motherboard (`motherboard`, declared in the case's `part.json`). Where the fitted part's origin goes: the middle of the board's plate, on the base. Not turned: its up axis is up. |
+| `slot.bay_525_upper` | `case_at_desktop` | The slot for a 5.25-inch drive, the upper bay (`drive-5.25`, declared in the case's `part.json`). Where the fitted part's origin goes: the middle of the hard disk, behind the bezel. Its up axis points out of the front of the case (see Which way a slot faces), so the point is turned a quarter turn about x. The game finds it by this name (in Godot, `slot_bay_525_upper`), and `PcShop.Core.SlotPoints` checks that every slot the data declares is a point in the model. |
+| `slot.power_supply` | `case_at_desktop` | The slot for the power supply (`power-supply`, declared in the case's `part.json`). Where the fitted part's origin goes: the middle of the power supply's box, at the back right against the back panel. Not turned: its up axis is the case's. |
 | `slot.fan` | `power_supply` (in the power supply's own model, `assets/parts/base/power-supply/abc1/model.glb`) | The slot for the power supply's fan (`fan`, declared in the power supply's `part.json`). Where the fan's origin goes: the middle of the power supply's right side face, turned a quarter turn about y so that its up axis points out of the side (+x in the case's frame), towards the cover's wall with its round opening. |
-| `slot.isa.1` | `case_at_desktop` | Where the VGA card's origin goes when it is seated, a few millimetres below the top of the ISA slot so the card's lower edge stands inside it (the card is aligned with the slot's front-to-back axis). The slot is a pale socket, so it shows against the board and in the card's shadow. |
-| `screw.bracket` | `vga_card` | Where the bracket screw sits, on the bracket's outer face under the cover's lip (the screw model's origin goes there, like `screw.M3.01`). Its position is in the card's own frame, so it follows the card. |
+| `slot.isa.1` | `motherboard` (in the motherboard's own model, `assets/parts/base/motherboard/mb386/model.glb`) | Where the VGA card's origin goes when it is seated, a few millimetres below the top of the ISA slot so the card's lower edge stands inside it (the card is aligned with the slot's front-to-back axis). The slot is a pale socket, so it shows against the board and in the card's shadow. |
+| `screw.bracket` | `vga_card` (in the card's own model, `assets/parts/base/graphics-card/vga16/model.glb`) | Where the bracket screw sits, on the bracket's outer face under the cover's lip (the screw model's origin goes there, like `screw.M3.01`). Its position is in the card's own frame, so it follows the card. |
 | `place.monitor` | `bench` | Where the monitor's origin goes: behind the case and a little to its left, clear of it at any yaw and away from the cover's background place on the right, so the eye at the start view sees the whole screen above the case. The empty is turned a little to face the eye and scaled up (`MONITOR_SCALE` in `tools/make_models_blend.py`), so the POST text is at least 8 px tall at 640x480; the game puts the monitor at the point's whole transform. |
 | `place.parts_box` | `bench` | Where the parts box's origin goes: to the right of and behind the rest card, its long side front to back, with its nearest point 0.69 m from the turntable's axis (clear of the cover's slide-off sweep, 0.68 m) and its far edge inside the bench top. |
 | `place.loose_card` | `bench` | The bench's one rest place (a card taken out of the machine goes to the parts box, so this holds only the bought card): where a loose card's origin goes to rest on the bench, lying flat (the empty's rotation turns the card on its side, chips and the bracket flange up), at the front right, clear of the case at any yaw and of the cover's place. |

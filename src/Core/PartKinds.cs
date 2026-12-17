@@ -14,19 +14,37 @@ public static class PartKinds
     /// <summary>A fan's fact: how loud it is with the case's cover off, in decibels relative to the fan's sound file as it is.</summary>
     public const string VolumeDb = "volumeDb";
 
-    /// <summary>Reads the facts <paramref name="kind"/> requires from the part's data; each is checked and named in its error.</summary>
-    internal static IReadOnlyDictionary<string, double> ReadFacts(string kind, ShopJson json)
+    /// <summary>A case's fact: how many decibels quieter a fan is with the cover on than with it off.</summary>
+    public const string NoiseReductionDb = "noiseReductionDb";
+
+    /// <summary>A graphics card's fact, a text: which kind of card it is (<see cref="CardKinds"/>).</summary>
+    public const string CardKindFact = "cardKind";
+
+    /// <summary>Reads the facts <paramref name="kind"/> requires from the part's data (the numbers, then the texts); each is checked and named in its error.</summary>
+    internal static (IReadOnlyDictionary<string, double> Numbers, IReadOnlyDictionary<string, string> Words) ReadFacts(string kind, ShopJson json)
     {
-        var facts = new Dictionary<string, double>();
+        var numbers = new Dictionary<string, double>();
+        var words = new Dictionary<string, string>();
         if (kind == HardDisk.KindId)
         {
-            facts[Megabytes] = json.PositiveWholeNumber(Megabytes);
+            numbers[Megabytes] = json.PositiveWholeNumber(Megabytes);
         }
         else if (kind == FanModel.KindId)
         {
-            facts[VolumeDb] = json.NonNegativeNumber(VolumeDb);
+            numbers[VolumeDb] = json.NonNegativeNumber(VolumeDb);
+        }
+        else if (kind == CaseModel.KindId)
+        {
+            numbers[NoiseReductionDb] = json.NonNegativeNumber(NoiseReductionDb);
+        }
+        else if (kind == CardKinds.GraphicsCardKindId)
+        {
+            var id = json.Text(CardKindFact);
+            words[CardKindFact] = CardKinds.FromId(id) is null
+                ? throw new ShopDataException($"'{json.Where(CardKindFact)}' names '{id}', which is not a card the game knows")
+                : id;
         }
 
-        return facts;
+        return (numbers, words);
     }
 }

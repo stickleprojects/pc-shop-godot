@@ -1,7 +1,6 @@
 {
   "customer": "Mrs Edna Fairweather",
-  "machine": { "name": "386 AT", "year": 1989, "startUpSeconds": 1, "case": "at-desktop", "powerSupply": { "part": "base/power-supply/abc1", "slot": "slot.power_supply", "slots": { "slot.fan": { "part": "base/fan/f80" } } }, "drives": [{ "kind": "hard-disk", "megabytes": 40 }], "card": { "kind": "vga", "faults": ["dead-card"] } },
-  "caseModels": { "at-desktop": { "noiseReductionDb": 4.5, "slots": { "slot.power_supply": "power-supply", "slot.bay_525_upper": "drive-5.25" } } },
+  "machine": { "name": "386 AT", "year": 1989, "startUpSeconds": 1, "build": { "part": "base/case/at-desktop", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386" }, "slot.power_supply": { "part": "base/power-supply/abc1", "slots": {"slot.fan": {"part": "base/fan/f80"}} }, "slot.bay_525_upper": { "part": "base/hard-disk/hd40" } } } },
   "complaint": "won't show a picture",
   "notDoneReplies": {
     "notWorking": [
@@ -27,7 +26,7 @@
     { "check": "cover-screws-in", "words": "5 cover screws in" }
   ],
   "money": { "start": 50, "pay": 120 },
-  "card": { "name": "VGA card", "price": 45 },
+  "stock": "base/graphics-card/vga16",
   "beeps": {
     "longMs": 600,
     "shortMs": 180,

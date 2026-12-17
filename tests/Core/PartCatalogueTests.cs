@@ -186,6 +186,80 @@ public class PartCatalogueTests
         Assert.Contains("missing 'megabytes'", TestParts.Catalogue.Find("test/hard-disk/mb-missing").Error, StringComparison.Ordinal);
     }
 
+    private const string CaseId = "test/case/c1";
+    private const string CardId = "test/graphics-card/g1";
+
+    private static PartCatalogue OfCase(string text) => new(id => id == CaseId ? text : null);
+
+    private static PartCatalogue OfCard(string text) => new(id => id == CardId ? text : null);
+
+    [Fact]
+    public void The_shipped_motherboard_card_and_case_have_their_names_fits_facts_price_and_slots()
+    {
+        const int ShippedCardPrice = 45; // today's card, written out here and not read from its file (0019 AC3)
+        const double ShippedNoiseReduction = 4.5; // today's case
+        var board = TestParts.Catalogue.Find("base/motherboard/mb386").Value;
+        Assert.Equal(("Motherboard", "motherboard"), (board.Name, board.Fits));
+        Assert.Equal([new PartSlot("slot.isa.1", "isa")], board.Slots);
+        var card = TestParts.Catalogue.Find("base/graphics-card/vga16").Value;
+        Assert.Equal(("VGA card", "isa", ShippedCardPrice), (card.Name, card.Fits, card.Price));
+        Assert.Equal("vga", card.TextFacts[PartKinds.CardKindFact]);
+        var shipped = TestParts.Catalogue.Find("base/case/at-desktop").Value;
+        Assert.Null(shipped.Fits);
+        Assert.Equal(ShippedNoiseReduction, shipped.Facts[PartKinds.NoiseReductionDb]);
+        Assert.Equal(
+            [
+                new PartSlot("slot.motherboard", "motherboard"),
+                new PartSlot("slot.power_supply", "power-supply"),
+                new PartSlot("slot.bay_525_upper", "drive-5.25"),
+                new PartSlot("slot.bay_525_lower", "drive-5.25"),
+                new PartSlot("slot.bay_35", "drive-3.5"),
+            ],
+            shipped.Slots);
+        Assert.Null(TestParts.Catalogue.Find(ShippedFanId).Value.Price);
+        Assert.Empty(TestParts.Catalogue.Find(ShippedFanId).Value.TextFacts);
+    }
+
+    [Theory]
+    [InlineData("{ \"name\": \"Card\", \"fits\": \"isa\", \"cardKind\": \"vga\", \"price\": 0 }", "'price' must be more than 0")]
+    [InlineData("{ \"name\": \"Card\", \"fits\": \"isa\", \"cardKind\": \"vga\", \"price\": 9.5 }", "'price' must be a whole number")]
+    [InlineData("{ \"name\": \"Card\", \"fits\": \"isa\" }", "missing 'cardKind'")]
+    [InlineData("{ \"name\": \"Card\", \"fits\": \"isa\", \"cardKind\": \"sound\" }", "'cardKind' names 'sound', which is not a card the game knows")]
+    [InlineData("{ \"name\": \"Card\", \"cardKind\": \"vga\" }", "missing 'fits'")]
+    public void Every_mistake_in_a_graphics_card_is_refused_with_the_part_id_first_and_the_fact_named(string text, string expected)
+    {
+        var result = OfCard(text).Find(CardId);
+        Assert.StartsWith(CardId + ": ", result.Error, StringComparison.Ordinal);
+        Assert.Contains(expected, result.Error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("{ \"name\": \"Case\" }", "missing 'noiseReductionDb'")]
+    [InlineData("{ \"name\": \"Case\", \"noiseReductionDb\": -1 }", "'noiseReductionDb' must be a number, 0 or more")]
+    [InlineData("{ \"name\": \"Case\", \"noiseReductionDb\": 1, \"fits\": 7 }", "'fits' must be a text")]
+    public void Every_mistake_in_a_case_is_refused_with_the_part_id_first_and_the_fact_named(string text, string expected)
+    {
+        var result = OfCase(text).Find(CaseId);
+        Assert.StartsWith(CaseId + ": ", result.Error, StringComparison.Ordinal);
+        Assert.Contains(expected, result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_case_may_say_what_it_fits_and_has_no_slots_when_it_lists_none()
+    {
+        var part = OfCase("{ \"name\": \"Case\", \"noiseReductionDb\": 1, \"fits\": \"rack\" }").Find(CaseId).Value;
+        Assert.Equal("rack", part.Fits);
+        Assert.Empty(part.Slots);
+    }
+
+    [Fact]
+    public void The_fixture_cards_and_cases_with_a_mistake_are_refused()
+    {
+        Assert.Contains("'price' must be more than 0", TestParts.Catalogue.Find("test/graphics-card/price-zero").Error, StringComparison.Ordinal);
+        Assert.Contains("missing 'noiseReductionDb'", TestParts.Catalogue.Find("test/case/noise-missing").Error, StringComparison.Ordinal);
+        Assert.Null(TestParts.Catalogue.Find("test/graphics-card/price-missing").Value.Price);
+    }
+
     [Fact]
     public void Every_shipped_part_folder_has_a_part_file_that_loads_and_a_model()
     {
@@ -196,6 +270,11 @@ public class PartCatalogueTests
             var folder = Path.GetDirectoryName(file)!;
             var id = Path.GetRelativePath(TestParts.Shipped, folder).Replace(Path.DirectorySeparatorChar, PartId.Separator);
             Assert.True(TestParts.Catalogue.Find(id).IsValid, id);
+            if (PartId.KindOf(id) == CaseModel.KindId)
+            {
+                continue; // the case's model and drawing move into its folder in the next step of 0019 M3
+            }
+
             Assert.True(File.Exists(Path.Combine(folder, "model.glb")), id + " has no model.glb");
             Assert.True(File.Exists(Path.Combine(folder, "build.py")), id + " has no build.py");
         }

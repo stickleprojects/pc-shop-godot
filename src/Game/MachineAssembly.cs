@@ -33,9 +33,11 @@ public static class MachineAssembly
         ArgumentNullException.ThrowIfNull(caseBody);
         ArgumentNullException.ThrowIfNull(data);
         var caseModel = data.CaseModel;
-        Require(SlotPoints.MissingFromModel(data.Machine.CaseId, caseModel.Slots.Keys, PointNames(caseBody)));
+        var casePart = data.Parts.Build.Part;
+        var slots = casePart.Slots.Select(slot => slot.Point).ToList();
+        Require(SlotPoints.MissingFromModel(casePart.Id, slots, PointNames(caseBody)));
         var placed = new List<Node3D>();
-        Fit(caseBody, caseModel.Slots, data.Parts.FittedParts, placed);
+        Fit(caseBody, caseModel.Slots, data.Parts.Build.Parts, placed);
         return placed;
     }
 

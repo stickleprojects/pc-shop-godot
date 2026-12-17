@@ -292,8 +292,9 @@ audio_fails_without_its_tools() {
 scope_test_catches_each_fault() {
   local t="$tmp/scope"
   rm -rf "$t"
-  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game/FirstJob" "$t/data"
+  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game/FirstJob" "$t/data" "$t/assets/parts/base/graphics-card/vga16"
   cp "$root/data/first_job.json" "$t/data/"
+  cp "$root/assets/parts/base/graphics-card/vga16/part.json" "$t/assets/parts/base/graphics-card/vga16/" # the card's price is read from its own file
   printf 'namespace X;\npublic class Border { void OrderedWork() { var b = Borderless; var s = list.OrderBy(x => x); } }\n' >"$t/src/Core/Clean.cs"
   printf 'namespace X;\n// the deadline, 50 and 120 are in a comment only\npublic class Diag : DiagnosticAnalyzer {}\n' >"$t/src/Analyzers/Roslyn.cs"
   printf 'class T {}\n' >"$t/tests/Game/FirstJob/FullLoopTest.cs"

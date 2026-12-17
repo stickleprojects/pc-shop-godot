@@ -12,6 +12,11 @@ public static class SlotFit
     {
         ArgumentNullException.ThrowIfNull(slotTakes);
         ArgumentNullException.ThrowIfNull(part);
+        if (part.Fits is null)
+        {
+            return $"the slot takes '{slotTakes}' and {part.Id} fits no slot";
+        }
+
         return slotTakes == part.Fits ? null : $"the slot takes '{slotTakes}' and {part.Id} fits '{part.Fits}'";
     }
 }
