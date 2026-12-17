@@ -42,7 +42,8 @@ LED_POWER_X = -0.115  # clear of the vents' edge (-0.1525) and 7 mm clear of the
 LED_DISK_X = -0.094  # clear of the key lock's edge (-0.044)
 BADGE_X, BADGE_Z = -0.1085, 0.135  # the badge's centre on the front, clear of the vents and the floppy slot
 PSU_FRONT_Y = 0.062
-PSU_CENTRE = (0.165, (PSU_FRONT_Y + PANEL_IN) / 2, MOTHERBOARD_TOP + 0.0425)
+PSU_LIFT = 0.0225  # the supply stands this far above the board's plate, on its standoffs: over the board's tallest part (the keyboard connector, 0.023 m), so the machine check finds no run-in
+PSU_CENTRE = (0.165, (PSU_FRONT_Y + PANEL_IN) / 2, MOTHERBOARD_TOP + PSU_LIFT + 0.0425)
 COVER_WALL = 0.006  # the cover's wall and top thickness
 COVER_INNER_X = 0.265 - COVER_WALL  # the right wall's inner face, 8 mm outside the power supply's side face (x = 0.251), so the fan stands clear of it
 FAN_HOLE_RADIUS = 0.030  # the round opening in that wall, a little smaller than the fan so the wall's edge frames it

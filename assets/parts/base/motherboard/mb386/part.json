@@ -2,23 +2,38 @@
   "name": "Motherboard",
   "fits": "motherboard",
   "pieces": [
-    {
-      "node": "isa_slot",
-      "name": "ISA slot",
-      "removable": false,
-      "slots": [{ "point": "slot.isa.1", "takes": "isa" }]
-    }
-  ],
-  "slots": [
-    { "point": "slot.cpu", "takes": "cpu-socket" },
-    { "point": "slot.memory.1", "takes": "memory-30pin" },
-    { "point": "slot.memory.2", "takes": "memory-30pin" },
-    { "point": "slot.memory.3", "takes": "memory-30pin" },
-    { "point": "slot.memory.4", "takes": "memory-30pin" },
-    { "point": "slot.isa.2", "takes": "isa" },
-    { "point": "slot.isa.3", "takes": "isa" },
-    { "point": "slot.isa.4", "takes": "isa" },
-    { "point": "slot.isa.5", "takes": "isa" },
-    { "point": "slot.isa.6", "takes": "isa" }
+    {"node": "cpu_socket", "name": "CPU socket", "removable": false,
+      "slots": [
+        {"point": "slot.cpu", "takes": "cpu-socket"}
+      ]
+    },
+    {"node": "memory_sockets", "name": "Memory sockets", "removable": false,
+      "slots": [
+        {"point": "slot.memory.1", "takes": "memory-30pin"},
+        {"point": "slot.memory.2", "takes": "memory-30pin"},
+        {"point": "slot.memory.3", "takes": "memory-30pin"},
+        {"point": "slot.memory.4", "takes": "memory-30pin"}
+      ]
+    },
+    {"node": "isa_slot", "name": "ISA slot", "removable": false,
+      "slots": [
+        {"point": "slot.isa.1", "takes": "isa"},
+        {"point": "slot.isa.2", "takes": "isa"},
+        {"point": "slot.isa.3", "takes": "isa"},
+        {"point": "slot.isa.4", "takes": "isa"},
+        {"point": "slot.isa.5", "takes": "isa"},
+        {"point": "slot.isa.6", "takes": "isa"}
+      ]
+    },
+    {"node": "rom_chips", "name": "ROM chips", "removable": false},
+    {"node": "large_chip", "name": "Support chip", "removable": false},
+    {"node": "chip_column", "name": "Support chips", "removable": false},
+    {"node": "crystal", "name": "Crystal", "removable": false},
+    {"node": "capacitors_centre", "name": "Capacitors", "removable": false},
+    {"node": "capacitors_side", "name": "More capacitors", "removable": false},
+    {"node": "battery", "name": "Battery", "removable": false},
+    {"node": "keyboard_connector", "name": "Keyboard connector", "removable": false},
+    {"node": "power_connectors", "name": "Power connectors", "removable": false},
+    {"node": "speaker_header", "name": "Speaker header", "removable": false}
   ]
 }

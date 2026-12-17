@@ -104,15 +104,16 @@ public class MachineCheckTests
     }
 
     [Fact]
-    public void The_shipped_jobs_hard_disk_has_the_one_larger_than_standard_note()
+    public void The_shipped_jobs_hard_disk_has_no_note_and_its_drive_cage_has_the_one_larger_than_standard_note()
     {
         var rules = MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "data", "machine_rules.json"))).Value;
         var conditions = MachineConditions.Standard(rules, id =>
             GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);
-        var problems = ShopTests.Shipped().Parts.Build.Problems(conditions).Where(found => found.Kind == SizeNoteRule.Kind && found.Part.StartsWith("base/hard-disk", StringComparison.Ordinal)).ToList();
-        var note = Assert.Single(problems);
+        var all = ShopTests.Shipped().Parts.Build.Problems(conditions).ToList();
+        Assert.DoesNotContain(all, found => found.Part.StartsWith("base/hard-disk", StringComparison.Ordinal));
+        var note = Assert.Single(all, found => found.Kind == SizeNoteRule.Kind && found.Part.StartsWith("base/drive-cage", StringComparison.Ordinal));
         Assert.Equal(Severity.Note, note.Severity);
-        Assert.Equal("base/hard-disk/hd40 (in slot.bay_525_upper of base/case/at-desktop)", note.Part);
+        Assert.Equal("base/drive-cage/cage525 (in slot.bay_525_upper of base/case/at-desktop)", note.Part);
         Assert.Equal(
             "is larger than the standard size for a 'drive-5.25' slot: its width is 0.150 m against 0.146 m, its height is 0.104 m against 0.041 m",
             note.Message);

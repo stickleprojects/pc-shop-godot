@@ -46,6 +46,17 @@ public class PartPieceTests
     }
 
     [Fact]
+    public void A_piece_with_no_slots_key_holds_nothing_and_adds_no_slot_to_its_part()
+    {
+        var part = Find(Board("""[{ "node": "socket", "name": "Chip", "removable": false }]""")).Value;
+        var piece = Assert.Single(part.Pieces);
+        Assert.Empty(piece.Slots);
+        Assert.Empty(part.Slots);
+        Assert.Null(part.PieceHolding(Point));
+        Assert.Equal([Piece], part.PieceNodes);
+    }
+
+    [Fact]
     public void A_piece_has_an_id_of_its_own_made_from_its_parents_and_a_kind_of_its_parents()
     {
         var part = Find(Board(OnePiece())).Value;
@@ -118,7 +129,7 @@ public class PartPieceTests
     [InlineData("""[{ "name": "S", "removable": false, "slots": [{ "point": "slot.card", "takes": "isa" }] }]""", "missing 'pieces[0].node'")]
     [InlineData("""[{ "node": "socket", "removable": false, "slots": [{ "point": "slot.card", "takes": "isa" }] }]""", "missing 'pieces[0].name'")]
     [InlineData("""[{ "node": "socket", "name": "S", "removable": false, "slots": [{ "point": "card", "takes": "isa" }] }]""", "'pieces[0].slots[0].point' is not a slot")]
-    [InlineData("""[{ "node": "socket", "name": "S", "removable": false }]""", "missing 'pieces[0].slots'")]
+    [InlineData("""[{ "node": "socket", "name": "S", "removable": false, "slots": [] }]""", "'pieces[0].slots' must hold at least one entry")]
     public void Every_other_mistake_in_a_piece_names_the_key(string pieces, string expected)
     {
         var result = Find(Board(pieces));
@@ -127,15 +138,24 @@ public class PartPieceTests
     }
 
     [Fact]
-    public void The_shipped_motherboards_isa_slot_is_a_piece_of_its_folder_and_its_node_is_in_its_model()
+    public void The_shipped_motherboards_sockets_are_pieces_of_its_folder_holding_its_slots_and_every_node_is_in_its_model()
     {
         var board = TestParts.Catalogue.Find("base/motherboard/mb386").Value;
-        var piece = Assert.Single(board.Pieces);
-        Assert.Equal(("isa_slot", "ISA slot"), (piece.Node, piece.Name));
-        Assert.Equal([new PartSlot("slot.isa.1", "isa")], piece.Slots);
         var model = GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, "base", "motherboard", "mb386", "model.glb")), board.Id).Value;
-        Assert.True(model.HasNode(piece.Node));
-        Assert.NotNull(model.Point("slot.isa.1"));
-        Assert.True(model.Without(board.PieceNodes).Size.Y < model.Size.Y);
+        var held = board.Pieces.Where(piece => piece.Slots.Count > 0).ToDictionary(piece => piece.Node);
+        Assert.Equal(["cpu_socket", "memory_sockets", "isa_slot"], board.Pieces.Where(piece => piece.Slots.Count > 0).Select(piece => piece.Node));
+        Assert.Equal("ISA slot", held["isa_slot"].Name);
+        Assert.Equal(Enumerable.Range(1, IsaSockets).Select(number => new PartSlot($"slot.isa.{number}", "isa")), held["isa_slot"].Slots);
+        Assert.Equal(Enumerable.Range(1, MemorySockets).Select(number => new PartSlot($"slot.memory.{number}", "memory-30pin")), held["memory_sockets"].Slots);
+        Assert.Equal([new PartSlot("slot.cpu", "cpu-socket")], held["cpu_socket"].Slots);
+        Assert.Empty(board.OwnSlots);
+        Assert.All(board.Pieces, piece => Assert.True(model.HasNode(piece.Node), piece.Node));
+        Assert.All(board.Slots, slot => Assert.NotNull(model.Point(slot.Point)));
+        // the board's own box is its plate: everything that stands above it is a piece of its own
+        Assert.True(model.Without(board.PieceNodes).Size.Y < PlateAndSocketsLimit);
     }
+
+    private const int IsaSockets = 6; // the row of ISA sockets on the board
+    private const int MemorySockets = 4; // the row of memory sockets
+    private const double PlateAndSocketsLimit = 0.005; // the plate is 4 mm thick
 }

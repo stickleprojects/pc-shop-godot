@@ -35,6 +35,7 @@ BUTTON_X, BUTTON_Z = 0.034, -0.0065  # lower right
 LED_SIZE = 0.0042
 LED_X, LED_Z = -0.034, -0.0065  # lower left
 HOLE_PITCH, HOLE_RISE, HOLE_RADIUS, HOLE_DEPTH, HOLE_SEGMENTS = 0.060, 0.006, 0.0022, 0.001, 8  # the mounting holes in each side: spacing, height above the base
+HOLE_STAND = 0.000005  # a hole's dark disc stands this far out of the side (5 micrometres, enough to show): the drive is no wider than its bay, which the machine check measures
 
 
 def build_floppy() -> bpy.types.Object:
@@ -49,7 +50,7 @@ def build_floppy() -> bpy.types.Object:
     d.box((cx, cy - DEPTH * 0.22, top + 0.0005), (WIDTH * 0.64, DEPTH * 0.40, 0.001), "steel_dark")
     for side in (-1, 1):
         for k in (-1, 1):
-            d.cylinder_x((cx + side * WIDTH / 2, cy + k * HOLE_PITCH / 2, cz - HEIGHT / 2 + HOLE_RISE), HOLE_RADIUS, HOLE_DEPTH, HOLE_SEGMENTS, "case_dark")
+            d.cylinder_x((cx + side * (WIDTH / 2 - HOLE_DEPTH / 2 + HOLE_STAND), cy + k * HOLE_PITCH / 2, cz - HEIGHT / 2 + HOLE_RISE), HOLE_RADIUS, HOLE_DEPTH, HOLE_SEGMENTS, "case_dark")
     # the connector end: the dark 34-pin header with its gold pins, and the 4-pin power plug beside it
     rear = cy + DEPTH / 2
     d.box((cx - 0.012, rear + 0.003, cz), (0.046, 0.006, 0.012), "case_dark", ("-y",))

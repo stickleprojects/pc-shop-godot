@@ -61,7 +61,7 @@ public class MachineRulesTests
         Assert.Equal("height", isa.Label(Measurements.Reach));
         Assert.Equal("length", isa.Label(Measurements.Length));
         Assert.Equal("width", isa.Label(Measurements.Width));
-        Assert.Equal(["case"], rules.Containers);
+        Assert.Equal(["case", "drive-cage"], rules.Containers);
         Assert.True(isa.SitIn > 0);
         Assert.False(string.IsNullOrWhiteSpace(rules.SlotType("power-supply")!.StandardSource));
         Assert.False(string.IsNullOrWhiteSpace(isa.StandardSource));

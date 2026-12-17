@@ -76,7 +76,7 @@ During the build, run only the suites named, filtered; `make lint` before a push
 
 - **The shipped models may not fit real standard sizes.** M1 measures them first. Being over the standard size is only a note. I stop and ask Kieron only for an error: a shipped part that can't go in its slot, or slots whose openings overlap; no part is excused without him.
 - **Slot point placement**: Core's boxes must equal where `MachineAssembly` puts the parts; the in-engine test in M3 guards it. Rotations other than multiples of 90° make a box conservative (larger); none are shipped.
-- **The container limit:** a part that sticks out through the case, or stands too tall for the cover, gets only a note (`RoomNoteRule`), not an error, because the case's box is not compared with what is in it. 0026's drive cage must join the `containers` list when it is added. The full check against the case's walls and holes needs real walls, not simple boxes: deferred (see Descopes).
+- **The container limit:** a part that sticks out through the case, or stands too tall for the cover, gets only a note (`RoomNoteRule`), not an error, because the case's box is not compared with what is in it. Until the drive cage is in `containers`, a part running into the disk-and-cage is an error, not a note. 0026's drive cage joins the `containers` list when it is added. The full check against the case's walls and holes needs real walls, not simple boxes: deferred (see Descopes).
 - **0019 M6 isn't merged**, so M4's input (the power figures) may differ; M1 to M3 do not need it.
 - Architecture decision needed: none; no ADR trigger met (ADR 0001 allowlist unchanged: `Aabb`, `Vector3`, `Transform3D` already on it) (no ADR).
 
