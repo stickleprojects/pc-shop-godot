@@ -258,11 +258,21 @@ public class MachineAssemblyTest
             var assembly = MachineAssembly.Place(turntable, data);
             var rules = MachineRules.Parse(Godot.FileAccess.GetFileAsString("res://data/machine_rules.json")).Value;
             var conditions = MachineConditions.Standard(rules, id => GlbBounds.Read(Godot.FileAccess.GetFileAsBytes(MachineAssembly.ModelPath(id)), id).Value);
-            var placed = PlacedPart.Of(data.Parts.Build, conditions).Skip(1).ToList();
+            var everything = PlacedPart.Of(data.Parts.Build, conditions).Skip(1).ToList();
+            var placed = everything.Where(part => !part.Part.Part.IsPiece).ToList();
             AssertThat(placed.Count).IsEqual(assembly.Parts.Count);
             for (var index = 0; index < placed.Count; index++)
             {
-                AssertBox(OwnBox(assembly.Parts[index], assembly.Parts, assembly.CaseModel), placed[index].Box);
+                AssertBox(OwnBox(assembly.Parts[index], assembly.Parts, assembly.CaseModel, placed[index].Part.Part.PieceNodes.ToList()), placed[index].Box);
+            }
+
+            // a piece is the node's own meshes, in the frame of the case model
+            foreach (var piece in everything.Where(part => part.Part.Part.IsPiece))
+            {
+                var parent = assembly.Parts[placed.IndexOf(piece.Holder!)];
+                var node = Nodes.FindAll<Node3D>(parent, piece.Part.Slot).Single();
+                var meshes = Nodes.FindAll<MeshInstance3D>(node, "*", atLeast: 0).Concat(node is MeshInstance3D own ? [own] : []).ToList();
+                AssertBox(meshes.Select(mesh => RelativeTo(mesh, assembly.CaseModel) * mesh.GetAabb()).Aggregate((so, far) => so.Merge(far)), piece.Box);
             }
         }
         finally
@@ -271,17 +281,30 @@ public class MachineAssemblyTest
         }
     }
 
-    // The box of the meshes of one part's node, not those under a part fitted in it, in the frame of <root>: from the nodes' own transforms, so no tree is needed.
-    private static Aabb OwnBox(Node3D part, IReadOnlyList<Node3D> parts, Node3D root)
+    // The box of the meshes of one part's node, not those under a part fitted in it nor those of its pieces (nodes called <pieces>), in the frame of <root>: from the nodes' own transforms, so no tree is needed.
+    private static Aabb OwnBox(Node3D part, IReadOnlyList<Node3D> parts, Node3D root, IReadOnlyList<string> pieces)
     {
         Aabb? box = null;
-        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(part, "*").Where(mesh => OwnedBy(mesh, part, parts)))
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(part, "*").Where(mesh => OwnedBy(mesh, part, parts) && !InPiece(mesh, part, pieces)))
         {
             var placed = RelativeTo(mesh, root) * mesh.GetAabb();
             box = box is { } so ? so.Merge(placed) : placed;
         }
 
         return box ?? throw new InvalidOperationException($"{part.Name} has no mesh");
+    }
+
+    private static bool InPiece(Node mesh, Node part, IReadOnlyList<string> pieces)
+    {
+        for (var at = mesh; at is not null && at != part; at = at.GetParent())
+        {
+            if (pieces.Contains(at.Name.ToString()))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool OwnedBy(Node mesh, Node part, IReadOnlyList<Node3D> parts)
