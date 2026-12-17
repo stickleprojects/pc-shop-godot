@@ -61,7 +61,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_screwdriver_outlines_and_names_a_screw()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
         var screw = Screws(runner)[0];
@@ -72,7 +72,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_screwdriver_outlines_and_names_an_empty_hole_it_can_refit()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeScrewsOut(runner);
         await ChooseScrewdriver(runner);
@@ -85,7 +85,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_screwdriver_leaves_an_empty_hole_alone_when_no_screw_can_go_into_it()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeScrewsOut(runner);
         var tray = HudOf(runner).Tray.Tray;
@@ -104,7 +104,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_screwdriver_outlines_and_names_the_power_switch()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
         var rocker = Named(runner, PowerSwitch.PartName);
@@ -115,7 +115,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_screwdriver_ignores_the_cover_a_card_the_bin_and_the_dressing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
 
@@ -141,9 +141,7 @@ public class ToolHoverTest
     // The case opened and its card out, so that the parts inside show (the ISA slot).
     private static async Task OpenTheCase(ISceneRunner runner)
     {
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        await BinTheSlotCard(runner);
+        await StartAt.DeadCardBinned(runner);
     }
 
     // A frame position where the eye sees the part, turning the case to find it.
@@ -158,7 +156,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_hand_outlines_and_names_every_dressing_part()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await OpenTheCase(runner);
         foreach (var part in DressingParts.All)
@@ -172,7 +170,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_screwdriver_ignores_every_dressing_part_the_hand_names_at_the_same_point()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await OpenTheCase(runner);
         foreach (var part in DressingParts.All)
@@ -192,7 +190,7 @@ public class ToolHoverTest
     [TestCase]
     public void The_list_of_dressing_parts_holds_every_labelled_dressing_node_in_the_scene()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var found = bench.PickRoots
             .SelectMany(root => Nodes.FindAll<Node3D>(root, "*", atLeast: 0))
@@ -208,7 +206,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_hand_outlines_and_names_the_cover_the_switch_the_bin_and_a_card()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = Named(runner, "Cover");
         await HoverOn(runner, cover);
@@ -244,7 +242,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_screwdriver_ignores_the_parts_box_and_a_card_lying_in_it()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
         await ChooseScrewdriver(runner);
@@ -260,7 +258,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_hand_outlines_and_names_the_parts_box_a_card_in_it_and_the_card_on_the_rest_place()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
         await ShowWholeBench(runner);
@@ -280,7 +278,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_hand_names_the_dressing_parts()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         foreach (var (name, label) in new[] { ("bay_525_upper", "Blank 5.25-inch cover"), ("front_vents", "Front vents"), ("psu_sticker", "Rating sticker") })
         {
@@ -293,7 +291,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task The_hand_does_not_outline_or_name_a_case_screw_or_the_bracket_screw()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var screw = Screws(runner)[0];
         var at = await ShowPart(runner, screw);
@@ -312,7 +310,7 @@ public class ToolHoverTest
     [TestCase]
     public async Task Putting_the_screwdriver_down_makes_the_hover_follow_the_hand_at_once()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
         var screw = Screws(runner)[0];
@@ -327,7 +325,7 @@ public class ToolHoverTest
     [TestCase]
     public void Every_kind_the_game_maps_a_node_to_is_a_known_kind()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var kinds = new List<ThingKind>
         {
             Things.KindOf(Screws(runner)[0]),

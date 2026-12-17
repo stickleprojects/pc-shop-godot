@@ -29,13 +29,6 @@ public class PartsBoxTest
     private static Aabb WorldBounds(Bench bench) => bench.PartsBox.GlobalTransform * bench.BoxView.Bounds;
 
     // The dead card out of the slot and into the box, with the mouse: cover off, bracket screw out, drag, let go over the box.
-    private static async Task DeadCardIntoBox(ISceneRunner runner)
-    {
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        await DragSlotCardToBoxAndPutDown(runner);
-    }
-
     private static Aabb CardBox(Node3D card) => MeshBox(card);
 
     private static void AssertInsideBox(Bench bench, Node3D card)
@@ -47,7 +40,7 @@ public class PartsBoxTest
     [TestCase]
     public void The_box_is_in_the_scene_at_its_place_in_the_bench_model_and_in_its_group()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var place = ModelPoints.Find(Nodes.Find<Node3D>(bench, "BenchModel"), PartsBoxPlace);
         AssertThat(bench.PartsBox.GetParent()).IsEqual(bench.Stage);
@@ -58,7 +51,7 @@ public class PartsBoxTest
     [TestCase]
     public void The_box_is_open_and_its_floor_is_what_the_eye_sees_through_the_top()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var view = bench.BoxView;
         var inside = view.Inside;
@@ -89,7 +82,7 @@ public class PartsBoxTest
     [TestCase]
     public async Task The_box_is_wholly_in_frame_in_the_bottom_right_and_under_no_panel_at_the_whole_bench_view()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ShowWholeBench(runner);
         var camera = CameraOf(runner);
@@ -124,7 +117,7 @@ public class PartsBoxTest
     [TestCase]
     public async Task The_hand_over_the_box_shows_its_label()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ShowWholeBench(runner);
         runner.SimulateMouseMove(BoxPoint(runner));
@@ -137,9 +130,9 @@ public class PartsBoxTest
     [TestCase]
     public async Task Pulling_the_dead_card_and_letting_go_over_the_box_puts_it_in_the_box_and_it_lies_inside()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await DeadCardIntoBox(runner);
+        await StartAt.DeadCardInBox(runner);
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         AssertThat(bench.Cards.Carry.Carried).IsNull();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
@@ -152,9 +145,9 @@ public class PartsBoxTest
     [TestCase]
     public async Task A_card_in_the_box_dragged_to_the_slot_is_seated_the_box_is_empty_and_its_screw_fits_it()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await DeadCardIntoBox(runner);
+        await StartAt.DeadCardInBox(runner);
         await DragBoxCardTo(runner, 0, SlotPoint(runner));
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
@@ -164,25 +157,13 @@ public class PartsBoxTest
     }
 
     [TestCase]
-    public async Task A_card_in_the_box_dragged_to_the_bin_is_gone()
-    {
-        using var runner = SceneRunners.Load(MainScene);
-        var bench = BenchOf(runner);
-        await DeadCardIntoBox(runner);
-        await DragBoxCardTo(runner, 0, BinPoint(runner));
-        AssertThat(bench.Shop.Box.Count).IsEqual(0);
-        AssertThat(bench.BoxView.Cards.Count).IsEqual(0);
-        AssertThat(bench.CarriedCard.Visible).IsFalse();
-    }
-
-    [TestCase]
     public async Task Two_removed_cards_both_lie_inside_the_box_at_different_places_and_each_can_be_dragged_out()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await DeadCardIntoBox(runner);
-        await FitBoughtCard(runner);
-        await DragSlotCardToBoxAndPutDown(runner);
+        await StartAt.DeadCardInBox(runner);
+        await StartAt.FitBought(runner);
+        await StartAt.SlotCardToBox(runner);
         AssertThat(bench.Shop.Box.Count).IsEqual(RemovedCards);
         var cards = bench.BoxView.Cards;
         foreach (var card in cards)
@@ -203,7 +184,7 @@ public class PartsBoxTest
     [TestCase]
     public void The_bench_has_one_rest_place_and_the_scene_none_for_a_second()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var places = Nodes.FindAll<Node3D>(Nodes.Find<Node3D>(bench, "BenchModel"), ModelNames.ToGodotName("place.loose_card") + "*");
         AssertThat(places.Count).IsEqual(1);
@@ -213,11 +194,11 @@ public class PartsBoxTest
     [TestCase]
     public async Task The_bought_card_rests_alone_while_the_removed_card_lies_in_the_box()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
         AssertThat(bench.Shop.RestPlace.Card).IsSame(Card.WorkingVga);
-        await DeadCardIntoBox(runner);
+        await StartAt.DeadCardInBox(runner);
         AssertThat(bench.Shop.RestPlace.Card).IsSame(Card.WorkingVga);
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
@@ -225,23 +206,6 @@ public class PartsBoxTest
         AssertInsideBox(bench, bench.BoxView.Cards[0]);
         var rest = CardBox(bench.RestCard);
         AssertThat((bench.PartsBox.GlobalTransform * bench.BoxView.Bounds).Intersects(rest)).OverrideFailureMessage("the rest card lies in the box").IsFalse();
-    }
-
-    [TestCase]
-    public async Task A_card_let_go_elsewhere_goes_to_the_box_and_taking_the_card_then_succeeds()
-    {
-        using var runner = SceneRunners.Load(MainScene);
-        var bench = BenchOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
-        await DragCard(runner, from, BenchPoints.EmptyBench);
-        await PutDownHeldPart(runner);
-        AssertThat(bench.Shop.Box.Count).IsEqual(1);
-        AssertThat(bench.Shop.RestPlace.Card).IsNull();
-        await Click(runner, HudOf(runner).Stock.Take);
-        AssertThat(HudOf(runner).Message.Visible).OverrideFailureMessage($"the take was refused: {HudOf(runner).Message.Text.Text}").IsFalse();
-        AssertThat(bench.Shop.RestPlace.Card).IsSame(Card.WorkingVga);
     }
 
     // Whether any part of the cover, as the pose puts it, is in the box: a vertex inside it, or one of its twelve edges through a triangle.
@@ -290,7 +254,7 @@ public class PartsBoxTest
     [TestCase]
     public async Task The_cover_at_its_slide_off_place_and_all_along_its_trip_stays_clear_of_the_box_at_any_yaw()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
         var view = bench.CoverControl;

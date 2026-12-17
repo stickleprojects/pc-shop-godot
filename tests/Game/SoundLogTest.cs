@@ -42,7 +42,7 @@ public class SoundLogTest
     [TestCase]
     public void Nothing_is_logged_until_a_sound_is_asked_for()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         AssertThat(BenchOf(runner).Sound.Log.Entries.Count).IsEqual(0);
         AssertThat(BenchOf(runner).Sound.LastLine).IsEqual(string.Empty);
     }
@@ -50,7 +50,7 @@ public class SoundLogTest
     [TestCase]
     public void Every_sound_is_logged_with_no_audio_device_under_the_dummy_driver()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         AssertThat(DisplayServer.GetName()).OverrideFailureMessage("this suite runs headless, with no audio device").IsEqual("headless");
         AssertEachSoundIsLogged(BenchOf(runner));
     }
@@ -58,7 +58,7 @@ public class SoundLogTest
     [TestCase]
     public void Every_sound_is_logged_with_the_master_bus_muted()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var was = AudioServer.IsBusMute(MasterBus);
         try
         {
@@ -75,7 +75,7 @@ public class SoundLogTest
     [TestCase]
     public void Every_sound_is_logged_with_the_master_bus_volume_at_zero()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var was = AudioServer.GetBusVolumeLinear(MasterBus);
         try
         {
@@ -92,7 +92,7 @@ public class SoundLogTest
     [TestCase]
     public void Every_sound_is_logged_with_the_players_own_volume_at_zero()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         bench.Sound.Player.VolumeLinear = 0;
         AssertEachSoundIsLogged(bench);

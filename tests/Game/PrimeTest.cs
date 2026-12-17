@@ -27,7 +27,7 @@ public class PrimeTest
     [TestCase]
     public async Task The_face_tables_exist_before_the_first_pointer_event()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var picker = PickerOf(runner);
         var meshes = PickableMeshes(runner).Count;
         AssertThat(meshes).IsGreater(0);
@@ -39,7 +39,7 @@ public class PrimeTest
     [TestCase]
     public async Task The_load_frames_end_and_leave_nothing_highlighted()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var picker = PickerOf(runner);
         var meshes = PickableMeshes(runner);
         AssertThat(picker.Primed).IsFalse();
@@ -76,7 +76,7 @@ public class PrimeTest
     [TestCase]
     public async Task The_card_nodes_meshes_are_cached_shown_or_not_and_the_carried_card_can_be_picked_once_shown()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var picker = PickerOf(runner);
         var pickable = PickableMeshes(runner);
@@ -101,7 +101,7 @@ public class PrimeTest
     [TestCase]
     public async Task A_card_put_in_the_box_is_cached_and_nothing_on_the_bench_is_tinted_for_it()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var picker = PickerOf(runner);
         await Wait.Until(runner, () => picker.Primed, TestTimings.Slack, "the picker's load frames to end");

@@ -10,7 +10,7 @@ using static PcShop.Tests.BenchHelpers;
 using static PcShop.Tests.CardHelpers;
 using static PcShop.Tests.CoverHelpers;
 
-namespace PcShop.Tests;
+namespace PcShop.Tests.FirstJob;
 
 /// <summary>
 /// R11 (AC22): the whole loop through injected mouse events only, from the game's own start: accept; the power switch by the hand
@@ -40,7 +40,11 @@ public class FullLoopTest
     public async Task The_whole_loop_played_with_the_mouse_alone_ends_with_the_ticket_closed_and_the_pay_in_the_till()
     {
         // what the game must pay, from the data file itself and not from the running game
-        var shipped = ShopDataPath.Shipped();
+        // the real first job, named explicitly: every other in-engine test runs on the fixed test job (0021 R5)
+        using var real = ShopDataPath.Use(ShopLoader.DefaultDataPath);
+        AssertThat(ShopLoader.DataPath).OverrideFailureMessage("the first-job test must run on the shipped first job, not the test job").IsEqual("res://data/first_job.json");
+        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopLoader.DefaultDataPath));
+        var shipped = parsed.IsValid ? parsed.Value : throw new InvalidOperationException(parsed.Error);
         using var runner = SceneRunners.Load(GameScene);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;

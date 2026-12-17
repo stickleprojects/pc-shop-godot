@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio audio-repeat fps coverage validate check check-pr check-docs
+.PHONY: setup fmt lint test-tools models-check test test-core test-game test-job frames audio audio-repeat fps coverage validate check check-pr check-docs
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -45,7 +45,7 @@ lint:
 	dotnet format whitespace . --folder --verify-no-changes --exclude $(FMT_EXCLUDE) .claude .idea
 	dotnet build PcShop.sln --no-restore
 	shellcheck tools/*.sh tools/tests/*.sh tools/release/*.sh
-	ruff check tools/tests tools/watch_pr.py
+	ruff check tools/tests tools/watch_pr.py tools/test_times.py tools/time_limits.py tools/coverage_table.py
 
 # The shell tooling's own tests (fetch_godot.sh, ci_packages.sh): plain bash, no network.
 test-tools:
@@ -72,12 +72,31 @@ coverage:
 # GdUnit4 only warns when a test leaves orphan nodes: tools/orphan_check.py reads the run's results (a TRX in
 # reports/) and fails the run, naming each such test. It runs even when the tests failed, so a leak is still named.
 GAME_TRX := reports/game.trx
+JOB_TRX := reports/job.trx
 FRAMES_TRX := reports/frames.trx
+# The time limits live in tests/time_limits.json and nowhere else (tools/time_limits.py reads them; 0021-test-speed).
+# tools/test_times.py lists the slowest tests and fails a run over its limit. A filtered run (FILTER=...) is a
+# part of the suite, so it only lists the slowest and checks no limit.
+# The groups: 2 and 3 (Godot; Godot with the engine) are test-game; group 4, the first job played from start to
+# finish (tests/Game/FirstJob), is test-job, outside make test and its 2 minutes; make check runs both.
+GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob
+JOB_FILTER := FullyQualifiedName~PcShop.Tests.FirstJob
 test-game:
 	dotnet build PcShop.csproj -c Debug
 	rm -f $(GAME_TRX)
-	status=0; dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings --logger "trx;LogFileName=$(abspath $(GAME_TRX))" --filter "$(if $(FILTER),$(FILTER),FullyQualifiedName!~PcShop.Tests.Frames)" || status=$$?; \
-	python3 -I tools/orphan_check.py $(GAME_TRX) || status=1; exit $$status
+	status=0; dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings --logger "trx;LogFileName=$(abspath $(GAME_TRX))" --filter "$(if $(FILTER),$(FILTER),$(GAME_FILTER))" || status=$$?; \
+	python3 -I tools/orphan_check.py $(GAME_TRX) || status=1; \
+	python3 -I tools/test_times.py $(GAME_TRX) $(if $(FILTER),,make_test) || status=1; exit $$status
+
+# Group 4: the first job, played with the mouse at the game's normal speed, within the make_test_job limit.
+# LIMITS=<file> reads the limits from another file (to see the run fail with the limit lowered).
+LIMITS ?= tests/time_limits.json
+test-job:
+	dotnet build PcShop.csproj -c Debug
+	rm -f $(JOB_TRX)
+	status=0; dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings --logger "trx;LogFileName=$(abspath $(JOB_TRX))" --filter "$(JOB_FILTER)" || status=$$?; \
+	python3 -I tools/orphan_check.py $(JOB_TRX) || status=1; \
+	python3 -I tools/test_times.py $(JOB_TRX) make_test_job --file $(LIMITS) || status=1; exit $$status
 
 # The frame suites: the same in-engine runner, but with a real renderer, OpenGL 3 on Mesa's software
 # GL (llvmpipe) inside an X display large enough for the biggest window (3x). Comparison frames go to
@@ -107,12 +126,24 @@ fps:
 	dotnet build PcShop.csproj -c Debug
 	tools/fps.sh
 
-test: coverage test-game
+# make test is groups 1 to 3 (the 2 minutes); each prints a banner and its time (tools/group.sh).
+test:
+	tools/group.sh "group 1: engine (rules, faults, job logic and their speed)" $(MAKE) coverage
+	tools/group.sh "groups 2 and 3: Godot, and Godot with the engine" $(MAKE) test-game
 
 validate:
 	@$(SDLC) check
 
-check: lint test-tools test frames audio validate exec-bits
+# Every part prints a banner and its time (tools/group.sh), so a long log shows which group is running.
+check:
+	tools/group.sh "lint" $(MAKE) lint
+	tools/group.sh "tools tests" $(MAKE) test-tools
+	tools/group.sh "tests: groups 1 to 3" $(MAKE) test
+	tools/group.sh "group 4: the first job, played start to finish" $(MAKE) test-job
+	tools/group.sh "frames" $(MAKE) frames
+	tools/group.sh "audio" $(MAKE) audio
+	tools/group.sh "validate" $(MAKE) validate
+	tools/group.sh "exec-bits" $(MAKE) exec-bits
 
 # What CI runs on a PR while the repo variable SDLC_PR_CHECK_TARGET is check-pr: the full check, or, when only
 # workflow files, pipeline files and documents changed, the checks that can fail on them (tools/pr_check.sh decides).
