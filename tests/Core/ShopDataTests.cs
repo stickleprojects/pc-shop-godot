@@ -317,7 +317,7 @@ public class ShopDataTests
     [InlineData("fan_part_missing", "missing 'machine.build.slots.slot.power_supply.slots.slot.fan.part'")]
     [InlineData("fan_part_unknown_in_slot", "base/fan/nope: there is no such part (no part.json for it) (named by 'machine.build.slots.slot.power_supply.slots.slot.fan.part')")]
     [InlineData("fan_slot_unknown", "base/fan/f80: 'machine.build.slots.slot.power_supply.slots.slot.fan2' names 'slot.fan2', which the part 'base/power-supply/abc1' does not have")]
-    [InlineData("fan_slot_wrong_kind", "base/hard-disk/hd40: does not fit 'slot.fan' ('machine.build.slots.slot.power_supply.slots.slot.fan'): the slot takes 'fan' and base/hard-disk/hd40 fits 'drive-5.25'")]
+    [InlineData("fan_slot_wrong_kind", "base/hard-disk/hd40: does not fit 'slot.fan' ('machine.build.slots.slot.power_supply.slots.slot.fan'): the slot takes 'fan' and base/hard-disk/hd40 fits 'drive-3.5'")]
     [InlineData("fan_unknown_key", "unknown key 'machine.build.slots.slot.power_supply.slots.slot.fan.rpm'")]
     [InlineData("unknown_case_model", "base/case/tower: there is no such part (no part.json for it) (named by 'machine.build.part')")]
     [InlineData("criteria_missing", "missing 'criteria'")]
@@ -344,7 +344,7 @@ public class ShopDataTests
     [InlineData("drive_part_bad_id", "'hd40' is not a part id")]
     [InlineData("drive_slot_unknown", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_9' names 'slot.bay_9', which the case 'base/case/at-desktop' does not have")]
     [InlineData("drive_slot_wrong_kind", "test/hard-disk/td35: does not fit 'slot.bay_525_upper' ('machine.build.slots.slot.bay_525_upper'): the slot takes 'drive-5.25' and test/hard-disk/td35 fits 'drive-3.5'")]
-    [InlineData("drive_slot_repeated", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_525_upper' names 'slot.bay_525_upper', which another part already fills")]
+    [InlineData("drive_slot_repeated", "base/drive-cage/cage525: 'machine.build.slots.slot.bay_525_upper' names 'slot.bay_525_upper', which another part already fills")]
     [InlineData("case_slot_not_a_slot", "test/case/slot-not-a-slot: 'slots[0].point' is not a slot: a slot's name starts with 'slot.' (named by 'machine.build.part')")]
     [InlineData("case_slot_takes_blank", "test/case/takes-blank: 'slots[0].takes' must not be empty (named by 'machine.build.part')")]
     [InlineData("card_kind_unknown", "test/graphics-card/kind-sound: 'cardKind' names 'sound', which is not a card the game knows (named by 'machine.build.slots.slot.motherboard.slots.slot.isa.1.part')")]
@@ -365,10 +365,10 @@ public class ShopDataTests
     [InlineData("case_not_a_case", "base/fan/f80: 'machine.build.part' is a fan, which is not a case the game knows")]
     [InlineData("case_with_no_slots", "base/motherboard/mb386: 'machine.build.slots.slot.motherboard' names 'slot.motherboard', which the case 'test/case/no-slots' does not have")]
     [InlineData("disk_missing", "base/case/at-desktop: 'machine.build.slots' must fill a slot with a hard disk part: the machine has no drive")]
-    [InlineData("drive_entry_old_kind", "unknown key 'machine.build.slots.slot.bay_525_upper.kind'")]
-    [InlineData("drive_entry_old_megabytes", "unknown key 'machine.build.slots.slot.bay_525_upper.megabytes'")]
-    [InlineData("drive_in_the_bay_for_3_5", "base/hard-disk/hd40: does not fit 'slot.bay_35' ('machine.build.slots.slot.bay_35'): the slot takes 'drive-3.5' and base/hard-disk/hd40 fits 'drive-5.25'")]
-    [InlineData("faults_on_a_disk", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_525_upper.faults' is for a graphics card, and this is a hard-disk: no fault of it is known to the game")]
+    [InlineData("drive_entry_old_kind", "unknown key 'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.kind'")]
+    [InlineData("drive_entry_old_megabytes", "unknown key 'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.megabytes'")]
+    [InlineData("drive_in_the_bay_for_3_5", "base/drive-cage/cage525: does not fit 'slot.bay_35' ('machine.build.slots.slot.bay_35'): the slot takes 'drive-3.5' and base/drive-cage/cage525 fits 'drive-5.25'")]
+    [InlineData("faults_on_a_disk", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.faults' is for a graphics card, and this is a hard-disk: no fault of it is known to the game")]
     [InlineData("motherboard_missing_slot_on_case", "base/motherboard/mb386: 'machine.build.slots.slot.mainboard' names 'slot.mainboard', which the case 'base/case/at-desktop' does not have")]
     [InlineData("old_card_name_and_price", "'card' is the old format: 'stock' names the part for sale, and its own file gives its name and price")]
     [InlineData("old_case_models", "'caseModels' is the old format: the case is a part, and its own file gives its slots and 'noiseReductionDb'")]
@@ -406,12 +406,16 @@ public class ShopDataTests
     public void The_shipped_job_names_the_hard_disk_part_and_its_slot_and_takes_its_size_from_the_part_file()
     {
         const int DiskMegabytes = 40;
-        var fitted = Shipped().Parts.Build.Parts.Single(f => f.Slot == "slot.bay_525_upper");
+        var cage = Shipped().Parts.Build.Parts.Single(f => f.Slot == "slot.bay_525_upper");
+        Assert.Equal("base/drive-cage/cage525", cage.Part.Id);
+        Assert.Equal("Drive cage", cage.Part.Name);
+        Assert.Equal("drive-5.25", Shipped().CaseModel.Slots[cage.Slot]);
+        var fitted = Assert.Single(cage.Parts);
         Assert.Equal("base/hard-disk/hd40", fitted.Part.Id);
-        Assert.Equal("slot.bay_525_upper", fitted.Slot);
+        Assert.Equal("slot.drive_35", fitted.Slot);
         Assert.Equal("Hard disk", fitted.Part.Name);
         Assert.Equal(DiskMegabytes, Shipped().Parts.Drives[0].Megabytes);
-        Assert.Equal("drive-5.25", Shipped().CaseModel.Slots[fitted.Slot]);
+        Assert.Equal("drive-3.5", Assert.Single(cage.Part.Slots).Takes);
     }
 
     [Fact]
@@ -420,7 +424,7 @@ public class ShopDataTests
         const double FanDecibels = 2.5; // today's fan, written out here and not read from its file (0019 AC3)
         var parts = Shipped().Parts;
         Assert.Equal("base/case/at-desktop", parts.Build.Part.Id);
-        Assert.Equal(["base/motherboard/mb386", "base/power-supply/abc1", "base/hard-disk/hd40"], parts.Build.Parts.Select(f => f.Part.Id));
+        Assert.Equal(["base/motherboard/mb386", "base/power-supply/abc1", "base/drive-cage/cage525"], parts.Build.Parts.Select(f => f.Part.Id));
         Assert.Equal(["slot.motherboard", "slot.power_supply", "slot.bay_525_upper"], parts.Build.Parts.Select(f => f.Slot));
         var board = parts.Build.Parts[0];
         var card = Assert.Single(board.Parts);

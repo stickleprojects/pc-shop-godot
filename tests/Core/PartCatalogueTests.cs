@@ -34,7 +34,7 @@ public class PartCatalogueTests
         Assert.Equal(ShippedDiskId, part.Id);
         Assert.Equal("hard-disk", part.Kind);
         Assert.Equal("Hard disk", part.Name);
-        Assert.Equal("drive-5.25", part.Fits);
+        Assert.Equal("drive-3.5", part.Fits);
         Assert.Equal(ShippedMegabytes, part.Facts[PartKinds.Megabytes]);
     }
 

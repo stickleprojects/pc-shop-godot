@@ -135,7 +135,7 @@ public class PartFoldersTests
         var data = ShopData.Parse(job, catalogue);
         Assert.True(data.IsValid, data.Error);
         Assert.Equal(caseId, data.Value.Parts.Build.Part.Id);
-        Assert.Contains(data.Value.Parts.Build.Parts, fitted => fitted.Slot == $"slot.drive_{bays}" && fitted.Part.Id == "base/hard-disk/hd40");
+        Assert.Contains(data.Value.Parts.Build.Parts, fitted => fitted.Slot == $"slot.drive_{bays}" && fitted.Part.Id == "base/drive-cage/cage525" && fitted.Parts.Any(disk => disk.Part.Id == "base/hard-disk/hd40"));
     }
 
     // AC20: nothing a player sees or a library names is a real brand or a real model number. The list is kept here, with the makers of the period.

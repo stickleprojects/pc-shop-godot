@@ -106,7 +106,7 @@ internal static class LibraryChecks
             problems.AddRange(new[] { SlotPoints.MissingFromModel(id, declared, points), SlotPoints.MissingFromData(id, declared, points) }.OfType<string>());
             foreach (var slot in part.Slots.Where(slot => glb.PointNames().Contains(slot.Point)))
             {
-                var direction = Direction(id, slot, glb.UpAxis(slot.Point));
+                var direction = Direction(id, slot, glb.UpAxis(slot.Point), part.Kind == CaseModel.KindId);
                 if (direction is not null)
                 {
                     problems.Add(direction);
@@ -117,12 +117,18 @@ internal static class LibraryChecks
         return problems;
     }
 
-    /// <summary>The error for a slot whose up axis <paramref name="up"/> is not the way its kind of slot faces, or null when it is.</summary>
-    public static string? Direction(string id, PartSlot slot, Vector3 up)
+    /// <summary>The error for a slot whose up axis <paramref name="up"/> is not the way its kind of slot faces, or null when it is. A drive slot of a part other than a case (a drive cage) faces up, the way every part's own frame does.</summary>
+    public static string? Direction(string id, PartSlot slot, Vector3 up, bool inACase = true)
     {
         if (!Faces.TryGetValue(slot.Takes, out var expected))
         {
             return $"{id}: the slot '{slot.Point}' takes '{slot.Takes}', which has no direction in the rule (docs/parts.md)";
+        }
+
+        // A drive's front is +Z in the case's frame; a part's own frame is drawn facing +Y, so the slot of a drive cage (not a case) points up.
+        if (!inACase && expected == Front)
+        {
+            expected = Up;
         }
 
         return up.Dot(expected) >= SameDirection ? null : $"{id}: the slot '{slot.Point}' ({slot.Takes}) has its up axis at {up}, but it must point {expected}";
