@@ -4,7 +4,7 @@ Spec: ./spec.md
 
 ## Approach
 
-A machine is the tree of fitted parts that 0019 builds (`FittedPart`). The check is a walk over that tree: at each part, every rule in a list is asked for its problems, then the walk goes on to the parts fitted in it. A rule is one small class with one method, `Problems(part, conditions)`, returning `MachineProblem`s (part, kind, message). A new kind of problem is a new rule added to the list; no existing rule or part type changes (R13). Nothing is stored: the walk is recomputed on every call, so fitting a bigger supply and asking again simply leaves the problem out (R8). Only the job's `faults` (a dead chip) stay on the part.
+A machine is the tree of fitted parts that 0019 builds (`FittedPart`). The check starts on the part: `FittedPart.Problems(conditions)` applies the rules to itself, then asks each part fitted in it the same, so the case asked for its problems asks the board, which asks its card (R2). The `conditions` (the rules file's data, and what the part is told about its surroundings, such as the supply at the level above) are passed down; a rule is one small class with one method, `Problems(part, conditions)`, returning `MachineProblem`s (part, kind, message). A new kind of problem is a new rule in the list the conditions carry; no existing rule or part type changes (R13). Nothing is stored: every call works the answer out again, so fitting a bigger supply and asking again simply leaves the problem out (R8). Only the job's `faults` (a dead chip) stay on the part.
 
 Built so that **milestone 1 already works end to end**: `make check-machines` runs on the first job's real machine and reports a real problem. Each later milestone adds one rule, usable when it is done.
 
@@ -18,10 +18,12 @@ Built so that **milestone 1 already works end to end**: `make check-machines` ru
 ## Steps
 
 **M1. The size check, end to end (the MVP).**
-1. Core: `GlbBounds`, `MachineProblem`, `IMachineRule`, `MachineCheck` (the walk), `SizeRule`, `KnownExceptions`, `MachineRules` (reads the rules file, errors name the key), `MachineReport` (text and exit code). Part ids in problems read like `base/hard-disk/hd40 (in slot.bay_525_upper of base/case/at-desktop)`.
+1. Core: `GlbBounds`, `MachineProblem`, `IMachineRule`, `FittedPart.Problems`, `SizeRule`, `KnownExceptions`, `MachineRules` (reads the rules file, errors name the key), `MachineReport` (text and exit code). Part ids in problems read like `base/hard-disk/hd40 (in slot.bay_525_upper of base/case/at-desktop)`.
 2. `data/machine_rules.json` with the standard sizes (measured against the shipped models first; real standards, with a source in a comment-key) and the one exception: `base/hard-disk/hd40`, size check only, reason "the cage reaches down through the empty lower bay (0026 splits it off)".
 3. `tools/MachineCheck/`, `make check-machines`, the line in `make check`, and `tools/tests/machine_check_test.sh` (shipped jobs exit 0 and print the exception; a fixture job with an oversize part exits non-zero and prints it).
 - **Demo:** `make check-machines` passes and prints the hard disk's exception; with the exception removed it fails on the disk.
+
+**How M1 grows:** M1 has the one rule, the rules file with sizes and exceptions, and the whole path (part asks its parts, report, command, `make check`). Each later milestone adds one rule class and its data keys, and nothing in M1 is rewritten. M1 leaves out on purpose: slot layout, collisions and power (so `conditions` carries only the rules and exceptions at first), the outside-folder option, and the documents.
 
 **M2. Slots.** `SlotLayoutRule`: two slots of one part overlap (their standard-size boxes intersect beyond the touch allowance), or face each other (opposite up axes, each box holding the other's point). One problem per pair. Also the outside-folder option: `--job <file> --parts <folder>`.
 
@@ -63,6 +65,7 @@ During the build, run only the suites named, filtered; `make lint` before a push
 
 - **The shipped models may not fit real standard sizes.** M1 measures them first. If a shipped part other than the hard disk is over, or the case's own slots overlap, I stop and ask Kieron whether to fix the model or set the standard to it; no new exception is added without him.
 - **Slot point placement**: Core's boxes must equal where `MachineAssembly` puts the parts; the in-engine test in M3 guards it. Rotations other than multiples of 90° make a box conservative (larger); none are shipped.
+- **The container limit:** a part that sticks out through the case is not reported, because the case's box is not compared with what is in it. 0026's drive cage must join the `containers` list when it is added.
 - **0019 M6 isn't merged**, so M4's input (the power figures) may differ; M1 to M3 do not need it.
 - Architecture decision needed: none; no ADR trigger met (ADR 0001 allowlist unchanged: `Aabb`, `Vector3`, `Transform3D` already on it) (no ADR).
 
