@@ -36,6 +36,8 @@ This document describes how the game models a PC: its parts, their faults, its p
 | Drive controller | ISA slot, which also powers it | Drive connections |
 | Hard disk, CD-ROM drive, floppy drive | Controller, +5 V, +12 V | Storage to start from |
 
+A piece (the motherboard's ISA slot) is a part of the tree with no id of its own: it is held in its parent's folder and is checked like any part, with a box of its own.
+
 Every part has a connection state (fitted or not, connected or not) as well as its faults.
 
 ## Faults
