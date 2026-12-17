@@ -1,0 +1,97 @@
+using System;
+using System.IO;
+using System.Linq;
+using Xunit;
+
+namespace PcShop.Core.Tests;
+
+/// <summary>
+/// AC14 and AC15 (change 0027): the README, docs/model-data.md and CLAUDE.md describe the machine check command, docs/pc-architecture.md states the rule that
+/// only lasting facts are stored and the rest is worked out when asked, and no rule of the check is written outside src/Core.
+/// </summary>
+public class DocumentedMachineCheckTests
+{
+    private static string Root()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+    }
+
+    private static string Read(string file) => File.ReadAllText(Path.Combine(Root(), file));
+
+    [Theory]
+    [InlineData("README.md")]
+    [InlineData("docs/model-data.md")]
+    [InlineData("CLAUDE.md")]
+    public void The_command_is_in_the_document(string file)
+    {
+        Assert.Contains("make check-machines", Read(file), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("README.md", "`--parts`")]
+    [InlineData("README.md", "`--job`")]
+    [InlineData("README.md", "**Errors**")]
+    [InlineData("README.md", "**Notes**")]
+    [InlineData("docs/model-data.md", "data/machine_rules.json")]
+    [InlineData("docs/model-data.md", "`touchAllowance`")]
+    [InlineData("docs/model-data.md", "`containers`")]
+    [InlineData("docs/model-data.md", "`slotTypes`")]
+    [InlineData("docs/model-data.md", "`opening`")]
+    [InlineData("docs/model-data.md", "`standard.sizes`")]
+    [InlineData("docs/model-data.md", "`standard.source`")]
+    [InlineData("docs/model-data.md", "`standard.starts`")]
+    [InlineData("docs/model-data.md", "`labels`")]
+    [InlineData("docs/model-data.md", "`sitIn`")]
+    public void The_document_describes_the_command_and_every_key_of_the_rules(string file, string text)
+    {
+        Assert.Contains(text, Read(file), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("**Only lasting facts are stored; the rest is worked out when asked.**")]
+    [InlineData("a dead chip stays on its part")]
+    public void The_architecture_states_the_rule_of_working_it_out_when_asked(string text)
+    {
+        Assert.Contains(text, Read("docs/pc-architecture.md"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_key_the_rules_file_reads_is_in_the_data_and_documented()
+    {
+        var model = Read("docs/model-data.md");
+        foreach (var key in new[] { "touchAllowance", "containers", "slotTypes", "opening", "standard", "sizes", "source", "starts", "labels", "sitIn" })
+        {
+            Assert.Contains(key, model, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void No_rule_of_the_check_is_written_outside_src_Core()
+    {
+        var rules = Directory.GetFiles(Path.Combine(Root(), "src", "Core"), "*Rule.cs")
+            .Select(Path.GetFileNameWithoutExtension)
+            .ToList();
+        Assert.Contains("OpeningRule", rules);
+        var outside = new[] { "src/Game", "tools" }
+            .Select(folder => Path.Combine(Root(), folder))
+            .SelectMany(folder => Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path =>
+            {
+                var text = File.ReadAllText(path);
+                return text.Contains(": IMachineRule", StringComparison.Ordinal)
+                    || text.Contains("IMachineRule>", StringComparison.Ordinal)
+                    || rules.Any(rule => text.Contains($"class {rule}", StringComparison.Ordinal) || text.Contains($"new {rule}(", StringComparison.Ordinal));
+            })
+            .Select(path => Path.GetRelativePath(Root(), path))
+            .ToList();
+        Assert.Empty(outside);
+    }
+}

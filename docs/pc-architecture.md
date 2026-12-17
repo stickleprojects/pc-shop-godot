@@ -36,7 +36,15 @@ This document describes how the game models a PC: its parts, their faults, its p
 | Drive controller | ISA slot, which also powers it | Drive connections |
 | Hard disk, CD-ROM drive, floppy drive | Controller, +5 V, +12 V | Storage to start from |
 
+A piece (the motherboard's ISA slot) is a part of the tree with no id of its own: it is held in its parent's folder and is checked like any part, with a box of its own.
+
 Every part has a connection state (fitted or not, connected or not) as well as its faults.
+
+## Problems and notes: worked out when asked
+
+A machine can be asked whether it is put together properly (`FittedPart.Problems`, change 0027; `make check-machines` asks every shipped job). Each part checks itself and asks the parts fitted in it, down the whole tree, and a rule is one small class (`IMachineRule`, in `src/Core`) that a new kind of problem adds to a list, with no change to the parts. A finding is an error (a part that cannot go in its slot, parts that run into each other, a power rail overdrawn) or a note (larger than standard, no room, sticking out of the case).
+
+**Only lasting facts are stored; the rest is worked out when asked.** A part stores what is true of it until the part is replaced: its data, what is fitted in it, and its faults (a dead chip stays on its part). Whether a machine has a problem is never stored on a part: it is worked out from the parts' figures and sizes each time it is asked, so fitting a bigger supply and asking again clears the overdraw, with no state to reset. A fault is not a problem either: a machine with a dead graphics card is put together properly, and its card is not listed.
 
 ## Faults
 

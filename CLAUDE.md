@@ -27,7 +27,8 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 | `make test-job` | Group 4: the first job played start to finish with the mouse (`tests/Game/FirstJob`), at the game's normal speed, within the `make_test_job` limit; part of `make check`, outside `make test` |
 | `make frames` | The frame suites (`tests/Game/Frames`): real rendering, OpenGL 3 on Mesa software GL under `xvfb-run` (a 2048x1536 display); comparison frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
 | `make play` | Builds and opens the game for a playtest, with no faults in the job so Kieron can go straight through it (`JOB=<file>` plays that job file as it is, e.g. `JOB=data/first_job.json`). Takes the CPU lock and the quiet marker itself |
-| `make check` | lint, test-tools, test, frames, audio, validate, exec-bits: the full check |
+| `make check-machines` | The machine check (change 0027): the machine of each shipped job (`data/*_job.json`) asked for its errors (a part that cannot go in its slot, slots that overlap or face each other, parts that run into each other, a power rail overdrawn: exit 1) and notes (larger than standard, no room, sticking out of the case: printed, exit 0). Rules in `src/Core`, numbers in `data/machine_rules.json`, sizes from each `model.glb`; `--job` and `--parts` take a folder outside the game (README, *The machine check*). Part of `make check` |
+| `make check` | lint, test-tools, test, frames, audio, machines, validate, exec-bits: the full check |
 | `make check-pr` | What CI runs on a PR once `SDLC_PR_CHECK_TARGET=check-pr` is set: the full check, but without the Godot, frame and audio tests when only workflow files, `.sdlc/`, `.claude/` and documents changed (README, *What CI runs*) |
 | `make check-docs` | validate and the core tests, some of which check the README and `docs/`: what CI runs on a documents-only PR once `SDLC_PR_DOCS_TARGET=check-docs` is set |
 | Make a release | Start the Release workflow by hand: Actions, Release, Run workflow, or `gh workflow run release.yml -f branch=<branch> -f prerelease=<true\|false> -f dry_run=<true\|false>` (README, *Making a release*). It only runs once it is on `main`. Never in ordinary CI |
@@ -70,9 +71,9 @@ In-engine tests are fast, and `make test` has to stay inside the limit in `tests
 ## Running tests
 
 Run tests deliberately, so that each run is worth its time (Kieron, 15 Dec 2026):
-- Before running tests, or before a push or PR that makes CI run them, tell Kieron which tests would run, what each could catch in this change and what is left out, and get his approval.
+- Before running tests locally, tell Kieron which tests would run, what each could catch in this change and what is left out, and get his approval. This rule is about local runs (an agent running `make check` or another full suite by habit); it never holds up opening or pushing a PR. Push and open PRs without asking (Kieron, 18 Dec 2026).
 - Match the tests to what the change touches. When a skill or plan calls for a full run that can't catch anything here, say so and suggest the smaller set.
-- Push only finished work whose relevant tests pass locally, with fixes batched into one push. Never push to CI to see what happens.
+- Push only finished work whose relevant tests pass locally, with fixes batched into one push. Never push to CI to see what happens (that is about unfinished work, not a reason to wait for approval).
 - Required checks still have to pass before a merge.
 
 ## The shared laptop

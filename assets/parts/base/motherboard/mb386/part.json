@@ -1,5 +1,12 @@
 {
   "name": "Motherboard",
   "fits": "motherboard",
-  "slots": [{ "point": "slot.isa.1", "takes": "isa" }]
+  "pieces": [
+    {
+      "node": "isa_slot",
+      "name": "ISA slot",
+      "removable": false,
+      "slots": [{ "point": "slot.isa.1", "takes": "isa" }]
+    }
+  ]
 }
