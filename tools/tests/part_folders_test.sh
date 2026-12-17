@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests the way the models are kept (0019 AC11 and AC13), with git only (no Blender):
 # - no .blend file is tracked, .gitignore covers them, and the old script (tools/make_models_blend.py) and exporter (tools/export_gltf.py) are gone;
-# - every folder with a build.py under assets/parts and assets/props has each .glb it makes (model.glb, and the case's cover.glb), each with its
+# - every folder with a build.py under assets/parts, assets/props and the test library (tests/Game/Fixtures/parts) has each .glb it makes (model.glb, and the case's cover.glb), each with its
 #   .import file, tracked; and every tracked .glb stands in a folder with a build.py;
 # - two branches that change the Python, data and model of two different parts merge without a conflict.
 # The faults are planted in a copy of the tracked files, in a temporary git repository, and each must be caught and named.
@@ -36,7 +36,7 @@ check_tree() {
         grep -qxF "$file" <<<"$tracked" || { echo "$file is not tracked, and $script makes it"; problems=1; }
       done
     done
-  done < <(grep -E '^assets/(parts/[^/]+/[^/]+/[^/]+|props/[^/]+)/build\.py$' <<<"$tracked")
+  done < <(grep -E '^(assets/parts|tests/Game/Fixtures/parts)/[^/]+/[^/]+/[^/]+/build\.py$|^assets/props/[^/]+/build\.py$' <<<"$tracked")
   while IFS= read -r glb; do
     grep -qxF "$(dirname "$glb")/build.py" <<<"$tracked" || { echo "$glb is a model outside any part's or prop's folder"; problems=1; }
   done < <(grep -E '\.glb$' <<<"$tracked")

@@ -51,10 +51,12 @@ lint:
 test-tools:
 	tools/tests/run.sh
 
-# The committed .glb files match what each part's and prop's build.py makes, byte for byte. Needs Blender, which CI
-# has not, so run it through heavy (`heavy make models-check`); tools/tests/models_check_test.sh tests the check.
+# The committed .glb files match what each part's and prop's build.py makes, byte for byte, in the shipped library and in the test library
+# (tests/Game/Fixtures/parts, which only tests use). Needs Blender, which CI has not, so run it through heavy (`heavy make models-check`);
+# tools/tests/models_check_test.sh tests the check.
 models-check:
 	tools/models_check.sh
+	tools/models_check.sh tests/Game/Fixtures/parts
 
 # Every part and prop drawn into one file, build/models.blend, to look at them together (`heavy make blend`). Never committed.
 blend:
