@@ -1,0 +1,99 @@
+# Build: A machine that can check itself
+
+- **Change:** `changes/0027-machine-validator/` ([spec](spec.md), [plan](plan.md))
+- **Branch:** `build/0027-machine-validator`
+- **Built against:** `origin/main` at `096e184` (18 Dec 2026)
+- **Coverage:** `make coverage` (core and analyzer xUnit suites): 90% lines, 80% branches each. Run with `make lint` before each push; the full `make check` once before the PR (CLAUDE.md, *Running tests*). The repo has no `make local-check`.
+- **First demo:** after M1: `make check-machines` runs on the first job's real machine, prints the hard disk's note and exits 0; a fixture job with a too-wide drive exits non-zero.
+- **Locked tests:** none
+- **Status:** draft, awaiting approval
+- **Approved:** not yet
+
+## Questions before approval
+
+1. **Local check.** The repo has no `make local-check`. Each milestone's Done when names `make lint`, `make coverage` and the filtered suites for that milestone instead, as CLAUDE.md's *Running tests* and the plan's Verification say. The full `make check` runs once, in M5, through `heavy`. Recommendation: approve as written. Each run still needs Kieron's go-ahead (CLAUDE.md), which the PO session relays.
+
+## Milestones
+
+### M1. The size check, end to end (the MVP)
+
+- **Status:** todo
+- **Goal:** `make check-machines` checks the first job's real machine for parts that don't fit their slots, and prints the notes.
+- **Plan steps:** M1 steps 1–3
+- **Acceptance criteria:** AC1, AC2, AC3 (size texts), AC4, AC11, AC12 (partial: shipped jobs and the fixture; the outside-folder option is M2), AC13, AC14 (partial)
+- **Demo:** `make check-machines` passes and prints the hard disk's note; the fixture job with a too-wide drive fails with the problem named. (Tell the PO session the command when it works.)
+- **Done when:**
+  - `make lint`
+  - `make coverage`
+  - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter "FullyQualifiedName~MachineCheckTests|FullyQualifiedName~OpeningRuleTests|FullyQualifiedName~SizeNoteRuleTests|FullyQualifiedName~GlbBoundsTests|FullyQualifiedName~MachineProblemTextTests"`
+  - `make check-machines`
+  - `make test-tools`
+- **Notes:** A shipped part that can't go in its slot stops the build: ask Kieron through the PO session.
+
+### M2. Slots
+
+- **Status:** todo
+- **Goal:** Slots of one part that overlap or face each other are reported, and `--job <file> --parts <folder>` checks a folder outside the repo.
+- **Plan steps:** M2
+- **Acceptance criteria:** AC5, AC12 (outside-folder part)
+- **Demo:** `make check-machines` reports an overlapping-slot fixture; the outside-folder option runs.
+- **Done when:**
+  - `make lint`
+  - `make coverage`
+  - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~SlotLayoutRuleTests`
+  - `make check-machines` and `make test-tools`
+- **Notes:** Shipped slots whose openings overlap stop the build: ask Kieron through the PO session.
+
+### M3. Room
+
+- **Status:** todo
+- **Goal:** Parts that hit each other are an error; the room notes are printed; the engine's placement agrees with Core's boxes.
+- **Plan steps:** M3
+- **Acceptance criteria:** AC6, AC10, AC13 (if not done), AC4 (room note)
+- **Demo:** a second drive in the lower bay fails; a double-length card reaching the drive cage fails; a tight case prints a note.
+- **Done when:**
+  - `make lint`
+  - `make coverage`
+  - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter "FullyQualifiedName~CollisionRuleTests|FullyQualifiedName~RoomNoteRuleTests|FullyQualifiedName~HardDiskNoteTests"`
+  - `make test-game FILTER=MachineAssemblyTest` through `~/.local/bin/heavy`, after Kieron's OK
+  - `make check-machines`
+- **Notes:** Also deletes `A_card_in_a_drive_bay_is_refused_with_the_part_and_the_bay_named` from `tests/Game/MachineAssemblyTest.cs` (ShopDataTests `card_in_a_drive_bay` proves it; review rule 9), as the PO session asked.
+
+### M4. Power
+
+- **Status:** todo
+- **Goal:** A supply that can't carry what is fitted is reported, per rail; a fix and a second ask clears it.
+- **Plan steps:** M4
+- **Acceptance criteria:** AC7, AC8, AC9
+- **Demo:** an overdrawn fixture job fails naming the rail; with a bigger supply it passes.
+- **Done when:**
+  - `make lint`
+  - `make coverage`
+  - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter "FullyQualifiedName~PowerRuleTests|FullyQualifiedName~MachineCheckTests"`
+  - `make check-machines`
+- **Notes:** 0019 is merged: read the real `PartPower` first and follow it; note any difference from the plan's sketch. Parts with no power figure draw nothing, with no extra rule, note or output (Kieron, 17 Dec 2026, via the plan).
+
+### M5. Documents, the full check and the PR
+
+- **Status:** todo
+- **Goal:** The command and the rule are documented and tested; the change is verified and the PR is open.
+- **Plan steps:** M5
+- **Acceptance criteria:** AC14 (rest), AC15, and every criterion's final check
+- **Demo:** the README, `docs/model-data.md`, `CLAUDE.md` and `docs/pc-architecture.md` describe the command and rules.
+- **Done when:**
+  - `make check-docs`
+  - the full `make check`, once, through `heavy`, after Kieron's OK
+  - the `sdlc-verifier` subagent on `changes/0027-machine-validator`, then the PR
+- **Notes:** Mark the change done (`make sync-changes`) and the roadmap row, as the sdlc-build skill says.
+
+## Deviations from the plan
+
+None yet.
+
+## Flaky tests
+
+None.
+
+## Session log
+
+- 2026-12-18: wrote the draft build plan.
