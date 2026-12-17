@@ -1,0 +1,6 @@
+{
+  "name": "VGA card",
+  "fits": "isa",
+  "price": 45,
+  "cardKind": "vga"
+}

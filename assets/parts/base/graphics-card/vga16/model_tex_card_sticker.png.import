@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4nawjjjmfaub"
-path="res://.godot/imported/vga_card_tex_card_sticker.png-94f2ca1698030f9c9903ac99789cd343.ctex"
+uid="uid://xvoqddmdjpau"
+path="res://.godot/imported/model_tex_card_sticker.png-1e576225b7f4846c3448c5da89b36c0d.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/models/vga_card_tex_card_sticker.png"
-dest_files=["res://.godot/imported/vga_card_tex_card_sticker.png-94f2ca1698030f9c9903ac99789cd343.ctex"]
+source_file="res://assets/parts/base/graphics-card/vga16/model_tex_card_sticker.png"
+dest_files=["res://.godot/imported/model_tex_card_sticker.png-1e576225b7f4846c3448c5da89b36c0d.ctex"]
 
 [params]
 

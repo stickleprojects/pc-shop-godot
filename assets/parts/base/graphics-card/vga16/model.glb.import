@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ieylvf56t4b7"
-path="res://.godot/imported/vga_card.glb-53b7433007e582625b2909ad8e3da607.scn"
+uid="uid://i2vinuta6j25"
+path="res://.godot/imported/model.glb-434b5e4abf3e2aa8222dc7cf807da082.scn"
 
 [deps]
 
-source_file="res://assets/models/vga_card.glb"
-dest_files=["res://.godot/imported/vga_card.glb-53b7433007e582625b2909ad8e3da607.scn"]
+source_file="res://assets/parts/base/graphics-card/vga16/model.glb"
+dest_files=["res://.godot/imported/model.glb-434b5e4abf3e2aa8222dc7cf807da082.scn"]
 
 [params]
 

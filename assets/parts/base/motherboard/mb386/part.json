@@ -1,0 +1,5 @@
+{
+  "name": "Motherboard",
+  "fits": "motherboard",
+  "slots": [{ "point": "slot.isa.1", "takes": "isa" }]
+}
