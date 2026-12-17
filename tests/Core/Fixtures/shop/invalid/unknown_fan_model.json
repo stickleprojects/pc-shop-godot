@@ -5,24 +5,16 @@
     "year": 1989,
     "startUpSeconds": 2.5,
     "case": "slim-tower",
-    "powerSupply": { "fan": "jet-fan" },
+    "powerSupply": { "part": "base/power-supply/abc1", "slot": "slot.power_supply", "slots": { "slot.fan": { "part": "base/fan/jet" } } },
     "drives": [{ "part": "base/hard-disk/hd40", "slot": "slot.bay_525_upper" }],
     "card": { "kind": "vga", "faults": ["dead-card"] }
   },
   "caseModels": {
     "slim-tower": {
-      "noiseReductionDb": 4, "slots": { "slot.bay_525_upper": "drive-5.25" }
+      "noiseReductionDb": 4, "slots": { "slot.power_supply": "power-supply", "slot.bay_525_upper": "drive-5.25" }
     },
     "at-desktop": {
-      "noiseReductionDb": 2.5, "slots": { "slot.bay_525_upper": "drive-5.25" }
-    }
-  },
-  "fanModels": {
-    "quiet-fan": {
-      "volumeDb": 1.5
-    },
-    "psu-fan": {
-      "volumeDb": 2.5
+      "noiseReductionDb": 2.5, "slots": { "slot.power_supply": "power-supply", "slot.bay_525_upper": "drive-5.25" }
     }
   },
   "complaint": "won't show a picture",

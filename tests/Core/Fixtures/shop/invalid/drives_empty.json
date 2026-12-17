@@ -5,9 +5,7 @@
     "year": 1989,
     "startUpSeconds": 1,
     "case": "at-desktop",
-    "powerSupply": {
-      "fan": "psu-fan"
-    },
+    "powerSupply": { "part": "base/power-supply/abc1", "slot": "slot.power_supply", "slots": { "slot.fan": { "part": "base/fan/f80" } } },
     "drives": [],
     "card": {
       "kind": "vga",
@@ -18,12 +16,7 @@
   },
   "caseModels": {
     "at-desktop": {
-      "noiseReductionDb": 4.5, "slots": { "slot.bay_525_upper": "drive-5.25" }
-    }
-  },
-  "fanModels": {
-    "psu-fan": {
-      "volumeDb": 2.5
+      "noiseReductionDb": 4.5, "slots": { "slot.power_supply": "power-supply", "slot.bay_525_upper": "drive-5.25" }
     }
   },
   "complaint": "won't show a picture",

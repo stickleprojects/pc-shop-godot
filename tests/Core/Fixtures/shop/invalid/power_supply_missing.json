@@ -20,12 +20,7 @@
   },
   "caseModels": {
     "at-desktop": {
-      "noiseReductionDb": 4.5, "slots": { "slot.bay_525_upper": "drive-5.25" }
-    }
-  },
-  "fanModels": {
-    "psu-fan": {
-      "volumeDb": 2.5
+      "noiseReductionDb": 4.5, "slots": { "slot.power_supply": "power-supply", "slot.bay_525_upper": "drive-5.25" }
     }
   },
   "complaint": "won't show a picture",

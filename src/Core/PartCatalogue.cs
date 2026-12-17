@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 
 namespace PcShop.Core;
@@ -11,6 +13,9 @@ public sealed class PartCatalogue
 {
     private const string NameKey = "name";
     private const string FitsKey = "fits";
+    private const string SlotsKey = "slots";
+    private const string PointKey = "point";
+    private const string TakesKey = "takes";
 
     private readonly Func<string, string?> _read;
 
@@ -44,8 +49,9 @@ public sealed class PartCatalogue
             var name = json.Text(NameKey);
             var fits = json.Text(FitsKey);
             var facts = PartKinds.ReadFacts(PartId.KindOf(id), json);
+            var slots = json.Has(SlotsKey) ? ReadSlots(json) : [];
             json.End();
-            return ModelDataResult<Part>.Ok(new Part(id, name, fits, facts));
+            return ModelDataResult<Part>.Ok(new Part(id, name, fits, facts, slots));
         }
         catch (ShopDataException e)
         {
@@ -55,5 +61,29 @@ public sealed class PartCatalogue
         {
             return ModelDataResult<Part>.Fail($"{id}: the part's data is not valid JSON: {e.Message}");
         }
+    }
+
+    // The part's own slots, each a named point and the kind of part it takes; a point is named once and starts with the slot prefix.
+    private static List<PartSlot> ReadSlots(ShopJson json)
+    {
+        var slots = new List<PartSlot>();
+        foreach (var entry in json.Objects(SlotsKey))
+        {
+            var point = entry.Text(PointKey);
+            if (!point.StartsWith(SlotPoints.Prefix, StringComparison.Ordinal))
+            {
+                throw new ShopDataException($"'{entry.Where(PointKey)}' is not a slot: a slot's name starts with '{SlotPoints.Prefix}'");
+            }
+
+            if (slots.Any(slot => slot.Point == point))
+            {
+                throw new ShopDataException($"'{entry.Where(PointKey)}' names '{point}' twice");
+            }
+
+            slots.Add(new PartSlot(point, entry.Text(TakesKey)));
+            entry.End();
+        }
+
+        return slots;
     }
 }

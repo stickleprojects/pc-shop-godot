@@ -49,7 +49,7 @@ public class ShopDataTests
     {
         const int DiskMegabytes = 40;
         var parts = Shipped().Parts;
-        Assert.Equal(new PowerSupply("psu-fan"), parts.PowerSupply);
+        Assert.Equal(new PowerSupply(TestMachines.ShippedFanId), parts.PowerSupply);
         Assert.Equal([new HardDisk(DiskMegabytes)], parts.Drives);
         Assert.Equal(CardKind.Vga, parts.Card.Kind);
         Assert.Equal(StageAnswer.Dead, parts.Card.Answer());
@@ -61,7 +61,7 @@ public class ShopDataTests
     {
         var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
         var machine = Shop.Open(alt).Machine;
-        Assert.Equal(new PowerSupply("quiet-fan"), machine.PowerSupply);
+        Assert.Equal(new PowerSupply("test/fan/quiet"), machine.PowerSupply);
         Assert.Equal(alt.Parts.Drives, machine.Drives);
         Assert.True(machine.Slot.Card!.IsWorking);
     }
@@ -129,7 +129,7 @@ public class ShopDataTests
     {
         var docs = Read("docs", "shop-data.md");
         Assert.All(
-            new[] { "machine.powerSupply.fan", "machine.drives", "machine.drives[].part", "machine.drives[].slot", "caseModels.<id>.slots", "machine.card.kind", "machine.card.faults", "{disk}", "{mb}" },
+            new[] { "machine.powerSupply.part", "machine.powerSupply.slot", "machine.powerSupply.slots", "machine.drives", "machine.drives[].part", "machine.drives[].slot", "caseModels.<id>.slots", "machine.card.kind", "machine.card.faults", "{disk}", "{mb}" },
             key => Assert.Contains(key, docs, StringComparison.Ordinal));
     }
 
@@ -185,14 +185,13 @@ public class ShopDataTests
     }
 
     [Fact]
-    public void Every_shipped_fan_and_case_model_has_its_value_and_the_machine_uses_models_that_exist()
+    public void The_shipped_fan_and_case_model_have_their_value_and_the_machine_uses_models_that_exist()
     {
+        const double ShippedFanDecibels = 2.5; // today's fan, written out here and not read from its file (0019 AC3)
         var data = Shipped();
-        Assert.NotEmpty(data.FanModels);
         Assert.NotEmpty(data.CaseModels);
-        Assert.All(data.FanModels.Values, fan => Assert.True(fan.VolumeDecibels >= 0));
+        Assert.Equal(ShippedFanDecibels, data.FanModel.VolumeDecibels);
         Assert.All(data.CaseModels.Values, model => Assert.True(model.NoiseReductionDecibels >= 0));
-        Assert.Same(data.FanModels[data.Parts.PowerSupply.FanId], data.FanModel);
         Assert.Same(data.CaseModels[data.Machine.CaseId], data.CaseModel);
     }
 
@@ -299,11 +298,28 @@ public class ShopDataTests
     [InlineData("sound_caption_blank", "'sounds.click.caption' must not be empty")]
     [InlineData("start_up_missing", "missing 'machine.startUpSeconds'")]
     [InlineData("start_up_negative", "'machine.startUpSeconds' must be a number, 0 or more")]
-    [InlineData("fan_volume_missing", "missing 'fanModels.quiet-fan.volumeDb'")]
-    [InlineData("fan_volume_negative", "'fanModels.quiet-fan.volumeDb' must be a number, 0 or more")]
+    [InlineData("fan_volume_missing", "test/fan/vol-missing: missing 'volumeDb' (named by 'machine.powerSupply.slots.slot.fan.part')")]
+    [InlineData("fan_volume_negative", "test/fan/vol-negative: 'volumeDb' must be a number, 0 or more (named by 'machine.powerSupply.slots.slot.fan.part')")]
     [InlineData("noise_reduction_missing", "missing 'caseModels.slim-tower.noiseReductionDb'")]
     [InlineData("noise_reduction_negative", "'caseModels.slim-tower.noiseReductionDb' must be a number, 0 or more")]
-    [InlineData("unknown_fan_model", "'machine.powerSupply.fan' names 'jet-fan', which 'fanModels' does not have")]
+    [InlineData("unknown_fan_model", "base/fan/jet: there is no such part (no part.json for it) (named by 'machine.powerSupply.slots.slot.fan.part')")]
+    [InlineData("power_supply_old_fan", "'machine.powerSupply.fan' is the old format")]
+    [InlineData("fan_models_old", "'fanModels' is the old format")]
+    [InlineData("power_supply_part_missing", "missing 'machine.powerSupply.part'")]
+    [InlineData("power_supply_part_unknown", "base/power-supply/nope: there is no such part (no part.json for it) (named by 'machine.powerSupply.part')")]
+    [InlineData("power_supply_part_bad_id", "'abc1' is not a part id")]
+    [InlineData("power_supply_slot_missing", "missing 'machine.powerSupply.slot'")]
+    [InlineData("power_supply_slot_unknown", "base/power-supply/abc1: 'machine.powerSupply.slot' names 'slot.psu', which the case 'at-desktop' does not have")]
+    [InlineData("power_supply_slot_wrong_kind", "base/power-supply/abc1: does not fit 'slot.bay_525_upper' ('machine.powerSupply.slot'): the slot takes 'drive-5.25' and base/power-supply/abc1 fits 'power-supply'")]
+    [InlineData("power_supply_not_a_power_supply", "base/fan/f80: 'machine.powerSupply.part' is a fan, which is not a power supply the game knows")]
+    [InlineData("power_supply_unknown_key", "unknown key 'machine.powerSupply.watts'")]
+    [InlineData("fan_missing", "base/power-supply/abc1: it has no fan: 'machine.powerSupply.slots' must fill a slot with a fan part")]
+    [InlineData("fan_slots_empty", "base/power-supply/abc1: it has no fan")]
+    [InlineData("fan_part_missing", "missing 'machine.powerSupply.slots.slot.fan.part'")]
+    [InlineData("fan_part_unknown_in_slot", "base/fan/nope: there is no such part (no part.json for it) (named by 'machine.powerSupply.slots.slot.fan.part')")]
+    [InlineData("fan_slot_unknown", "base/fan/f80: 'machine.powerSupply.slots.slot.fan2' names 'slot.fan2', which the part 'base/power-supply/abc1' does not have")]
+    [InlineData("fan_slot_wrong_kind", "base/hard-disk/hd40: does not fit 'slot.fan' ('machine.powerSupply.slots.slot.fan'): the slot takes 'fan' and base/hard-disk/hd40 fits 'drive-5.25'")]
+    [InlineData("fan_unknown_key", "unknown key 'machine.powerSupply.slots.slot.fan.rpm'")]
     [InlineData("unknown_case_model", "'machine.case' names 'tower', which 'caseModels' does not have")]
     [InlineData("criteria_missing", "missing 'criteria'")]
     [InlineData("criteria_empty", "'criteria' must hold at least one entry")]
@@ -336,7 +352,7 @@ public class ShopDataTests
     [InlineData("drive_part_bad_id", "'hd40' is not a part id")]
     [InlineData("drive_slot_unknown", "base/hard-disk/hd40: 'machine.drives[0].slot' names 'slot.bay_9', which the case 'at-desktop' does not have")]
     [InlineData("drive_slot_wrong_kind", "test/hard-disk/td35: does not fit 'slot.bay_525_upper' ('machine.drives[0].slot'): the slot takes 'drive-5.25' and test/hard-disk/td35 fits 'drive-3.5'")]
-    [InlineData("drive_slot_repeated", "base/hard-disk/hd40: 'machine.drives[1].slot' names 'slot.bay_525_upper', which another drive already fills")]
+    [InlineData("drive_slot_repeated", "base/hard-disk/hd40: 'machine.drives[1].slot' names 'slot.bay_525_upper', which another part already fills")]
     [InlineData("case_slots_missing", "missing 'caseModels.at-desktop.slots'")]
     [InlineData("case_slot_not_a_slot", "'caseModels.at-desktop.slots.bay_525_upper' is not a slot: a slot's name starts with 'slot.'")]
     [InlineData("case_slot_takes_blank", "'caseModels.at-desktop.slots.slot.bay_525_upper' must not be empty")]
@@ -371,12 +387,41 @@ public class ShopDataTests
     public void The_shipped_job_names_the_hard_disk_part_and_its_slot_and_takes_its_size_from_the_part_file()
     {
         const int DiskMegabytes = 40;
-        var fitted = Assert.Single(Shipped().Parts.FittedParts);
+        var fitted = Shipped().Parts.FittedParts[1];
         Assert.Equal("base/hard-disk/hd40", fitted.Part.Id);
         Assert.Equal("slot.bay_525_upper", fitted.Slot);
         Assert.Equal("Hard disk", fitted.Part.Name);
         Assert.Equal(DiskMegabytes, Shipped().Parts.Drives[0].Megabytes);
         Assert.Equal("drive-5.25", Shipped().CaseModel.Slots[fitted.Slot]);
+    }
+
+    [Fact]
+    public void The_shipped_job_names_the_power_supply_in_its_slot_with_the_fan_in_the_power_supplys_own_slot()
+    {
+        const double FanDecibels = 2.5; // today's fan, written out here and not read from its file (0019 AC3)
+        var parts = Shipped().Parts;
+        Assert.Equal(["base/power-supply/abc1", "base/hard-disk/hd40"], parts.FittedParts.Select(f => f.Part.Id));
+        var supply = parts.FittedParts[0];
+        Assert.Equal("base/power-supply/abc1", supply.Part.Id);
+        Assert.Equal("slot.power_supply", supply.Slot);
+        Assert.Equal("power-supply", Shipped().CaseModel.Slots[supply.Slot]);
+        var fan = Assert.Single(supply.Parts);
+        Assert.Equal("base/fan/f80", fan.Part.Id);
+        Assert.Equal("slot.fan", fan.Slot);
+        Assert.Equal("fan", Assert.Single(supply.Part.Slots).Takes);
+        Assert.Empty(fan.Parts);
+        Assert.Equal(new PowerSupply(fan.Part.Id), parts.PowerSupply);
+        Assert.Equal(FanDecibels, Shipped().FanModel.VolumeDecibels);
+    }
+
+    [Fact]
+    public void The_shipped_job_holds_no_fact_of_the_power_supply_or_its_fan()
+    {
+        // 0019 R3: the job names the parts and their slots; the fan's volume, names and fits are in their own files
+        var job = Read("data", "first_job.json");
+        Assert.DoesNotContain("volumeDb", job, StringComparison.Ordinal);
+        Assert.DoesNotContain("fanModels", job, StringComparison.Ordinal);
+        Assert.DoesNotContain("psu-fan", job, StringComparison.Ordinal);
     }
 
     [Fact]

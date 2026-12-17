@@ -9,7 +9,7 @@ internal static class TestMachines
     public const int ShippedDiskMegabytes = 40;
 
     /// <summary>The id of the shipped machine's fan.</summary>
-    public const string ShippedFanId = "psu-fan";
+    public const string ShippedFanId = "base/fan/f80";
 
     /// <summary>The shipped machine's drives: one hard disk.</summary>
     public static IReadOnlyList<HardDisk> OneDisk { get; } = [new HardDisk(ShippedDiskMegabytes)];

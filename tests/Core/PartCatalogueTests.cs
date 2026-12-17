@@ -11,7 +11,19 @@ public class PartCatalogueTests
     private const string ShippedDiskId = "base/hard-disk/hd40";
     private const int ShippedMegabytes = 40; // today's disk, written out here and not read from the file (0019 AC3)
 
+    private const string PowerSupplyId = "test/power-supply/p1";
+    private const string FanId = "test/fan/f1";
+    private const string ShippedFanId = "base/fan/f80";
+    private const string ShippedPowerSupplyId = "base/power-supply/abc1";
+    private const double ShippedFanDecibels = 2.5; // today's fan, written out here and not read from its file (0019 AC3)
+    private const double QuietFanDecibels = 1.5; // the fixture fan test/fan/quiet: quieter than the shipped one
+
     private static PartCatalogue Of(string text) => new(id => id == DiskId ? text : null);
+
+    private static PartCatalogue OfPowerSupply(string slots) =>
+        new(id => id == PowerSupplyId ? $"{{ \"name\": \"Supply\", \"fits\": \"power-supply\", \"slots\": {slots} }}" : null);
+
+    private static PartCatalogue OfFan(string facts) => new(id => id == FanId ? $"{{ \"name\": \"Fan\", \"fits\": \"fan\"{facts} }}" : null);
 
     private static string Disk(string facts = "\"megabytes\": 40") => $"{{ \"name\": \"Disk\", \"fits\": \"drive-5.25\", {facts} }}";
 
@@ -24,6 +36,28 @@ public class PartCatalogueTests
         Assert.Equal("Hard disk", part.Name);
         Assert.Equal("drive-5.25", part.Fits);
         Assert.Equal(ShippedMegabytes, part.Facts[PartKinds.Megabytes]);
+    }
+
+    [Fact]
+    public void The_shipped_fan_has_its_name_its_fit_and_its_volume()
+    {
+        var part = TestParts.Catalogue.Find(ShippedFanId).Value;
+        Assert.Equal("fan", part.Kind);
+        Assert.Equal("Power supply fan", part.Name);
+        Assert.Equal("fan", part.Fits);
+        Assert.Equal(ShippedFanDecibels, part.Facts[PartKinds.VolumeDb]);
+        Assert.Empty(part.Slots);
+    }
+
+    [Fact]
+    public void The_shipped_power_supply_has_its_name_its_fit_and_a_slot_for_its_fan()
+    {
+        var part = TestParts.Catalogue.Find(ShippedPowerSupplyId).Value;
+        Assert.Equal("power-supply", part.Kind);
+        Assert.Equal("Power supply", part.Name);
+        Assert.Equal("power-supply", part.Fits);
+        Assert.Empty(part.Facts);
+        Assert.Equal([new PartSlot("slot.fan", "fan")], part.Slots);
     }
 
     [Fact]
@@ -80,6 +114,69 @@ public class PartCatalogueTests
         Assert.False(result.IsValid);
         Assert.StartsWith(DiskId + ": ", result.Error, StringComparison.Ordinal);
         Assert.Contains(expected, result.Error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("", "missing 'volumeDb'")]
+    [InlineData(", \"volumeDb\": -1", "'volumeDb' must be a number, 0 or more")]
+    [InlineData(", \"volumeDb\": \"loud\"", "'volumeDb' must be a number")]
+    [InlineData(", \"volumeDb\": 2, \"rpm\": 3000", "unknown key 'rpm'")]
+    public void Every_mistake_in_a_fan_is_refused_with_the_part_id_first_and_the_fact_named(string facts, string expected)
+    {
+        var result = OfFan(facts).Find(FanId);
+        Assert.False(result.IsValid);
+        Assert.StartsWith(FanId + ": ", result.Error, StringComparison.Ordinal);
+        Assert.Contains(expected, result.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_fan_may_say_its_volume_is_zero()
+    {
+        Assert.Equal(0, OfFan(", \"volumeDb\": 0").Find(FanId).Value.Facts[PartKinds.VolumeDb]);
+    }
+
+    [Theory]
+    [InlineData("[{ \"point\": \"slot.fan\", \"takes\": \"fan\" }]", true)]
+    [InlineData("[{ \"point\": \"slot.a\", \"takes\": \"fan\" }, { \"point\": \"slot.b\", \"takes\": \"fan\" }]", true)]
+    [InlineData("[]", false)]
+    [InlineData("{}", false)]
+    [InlineData("[{ \"takes\": \"fan\" }]", false)]
+    [InlineData("[{ \"point\": \"slot.fan\" }]", false)]
+    [InlineData("[{ \"point\": \"fan\", \"takes\": \"fan\" }]", false)]
+    [InlineData("[{ \"point\": \"slot.fan\", \"takes\": \"\" }]", false)]
+    [InlineData("[{ \"point\": \"slot.fan\", \"takes\": \"fan\", \"size\": 3 }]", false)]
+    [InlineData("[{ \"point\": \"slot.fan\", \"takes\": \"fan\" }, { \"point\": \"slot.fan\", \"takes\": \"fan\" }]", false)]
+    public void A_parts_slots_are_read_or_refused_with_the_part_id_first(string slots, bool valid)
+    {
+        var result = OfPowerSupply(slots).Find(PowerSupplyId);
+        Assert.Equal(valid, result.IsValid);
+        if (!valid)
+        {
+            Assert.StartsWith(PowerSupplyId + ": ", result.Error, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("[{ \"takes\": \"fan\" }]", "missing 'slots[0].point'")]
+    [InlineData("[{ \"point\": \"slot.fan\" }]", "missing 'slots[0].takes'")]
+    [InlineData("[{ \"point\": \"fan\", \"takes\": \"fan\" }]", "'slots[0].point' is not a slot: a slot's name starts with 'slot.'")]
+    [InlineData("[{ \"point\": \"slot.fan\", \"takes\": \"\" }]", "'slots[0].takes' must not be empty")]
+    [InlineData("[{ \"point\": \"slot.fan\", \"takes\": \"fan\", \"size\": 3 }]", "unknown key 'slots[0].size'")]
+    [InlineData("[{ \"point\": \"slot.fan\", \"takes\": \"fan\" }, { \"point\": \"slot.fan\", \"takes\": \"fan\" }]", "'slots[1].point' names 'slot.fan' twice")]
+    [InlineData("[]", "'slots' must hold at least one entry")]
+    [InlineData("{}", "'slots' must be a list of objects")]
+    public void Every_mistake_in_a_parts_slots_names_the_key(string slots, string expected)
+    {
+        Assert.Contains(expected, OfPowerSupply(slots).Find(PowerSupplyId).Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_fixture_fans_with_a_bad_volume_are_refused()
+    {
+        Assert.Contains("missing 'volumeDb'", TestParts.Catalogue.Find("test/fan/vol-missing").Error, StringComparison.Ordinal);
+        Assert.Contains("'volumeDb' must be a number, 0 or more", TestParts.Catalogue.Find("test/fan/vol-negative").Error, StringComparison.Ordinal);
+        Assert.Contains("'volumeDb' must be a number", TestParts.Catalogue.Find("test/fan/vol-text").Error, StringComparison.Ordinal);
+        Assert.Equal(QuietFanDecibels, TestParts.Catalogue.Find("test/fan/quiet").Value.Facts[PartKinds.VolumeDb]);
     }
 
     [Fact]
