@@ -26,7 +26,6 @@ internal static class DressingParts
         new Part("reset_button", "Reset button"),
         new Part("turbo_button", "Turbo button"),
         new Part("front_vents", "Front vents"),
-        new Part("psu_fan_grille", "Power supply fan"),
         new Part("psu_vents", "Power supply vents"),
         new Part("psu_sticker", "Rating sticker"),
         new Part("keyboard_socket", "Keyboard socket"),
