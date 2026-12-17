@@ -94,6 +94,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Process tooling: PRs that change only workflow or pipeline files skip the game tests ([adjustment 0018](roadmap/adjustments/0018-check-pr.md)).
 - Process tooling: PRs that change only documents run the core tests too, because some of them check documents ([adjustment 0019](roadmap/adjustments/0019-check-docs.md)).
 - Process tooling: the PO agent gets its own GitHub App, so its PR opinions and requested changes show under their own name ([adjustment 0020](roadmap/adjustments/0020-po-app-identity.md)).
+- A test bench for single parts: one command makes a report on a part alone and in place, so a part's PR needs no playthrough ([adjustment 0023](roadmap/adjustments/0023-part-test-bench.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -116,6 +117,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0022-check-pr](../changes/0022-check-pr/) | Workflow-only PRs skip the game tests | ✅ done |
 | [0023-check-docs](../changes/0023-check-docs/) | Documents-only PRs run the core tests | ✅ done |
 | [0027-machine-validator](../changes/0027-machine-validator/) | A machine can check that it is put together properly: room, slots and power | planned |
+| [0028-part-test-bench](../changes/0028-part-test-bench/) | A report on one part, alone and in place: pictures, size against slot, plugs, power, start-up answers | planned |
 
 ## M4: Power and diagnosis · `draft`
 
