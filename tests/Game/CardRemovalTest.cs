@@ -17,7 +17,7 @@ public class CardRemovalTest
     [TestCase]
     public async Task The_screwdriver_undoes_the_bracket_screw_into_the_tray_and_the_cases_screws_do_not_count_it()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         var caseScrews = HudOf(runner).Tray.Tray.Count;
@@ -32,7 +32,7 @@ public class CardRemovalTest
     [TestCase]
     public async Task Dragging_the_card_up_before_the_screw_is_out_leaves_it_in_its_slot()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
@@ -45,7 +45,7 @@ public class CardRemovalTest
     [TestCase]
     public async Task Dragging_the_card_up_lifts_it_out_of_the_slot_and_it_follows_the_pointer()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);
@@ -68,7 +68,7 @@ public class CardRemovalTest
     [TestCase]
     public async Task Dropping_the_lifted_dead_card_on_the_bin_removes_it_from_the_bench()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);
@@ -83,7 +83,7 @@ public class CardRemovalTest
     [TestCase]
     public async Task Dropping_the_lifted_card_elsewhere_puts_it_in_the_box_and_the_dead_card_shows_its_scorch()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         await UndoBracketScrew(runner);

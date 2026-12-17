@@ -62,7 +62,7 @@ public class StartViewTest
     [TestCase]
     public async Task The_test_scene_that_accepts_at_once_starts_at_the_start_view_with_no_move()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         var view = CameraOf(runner).View!;
         var start = StartViewOf(runner);

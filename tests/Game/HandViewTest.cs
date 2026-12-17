@@ -166,7 +166,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_click_with_the_hand_on_the_card_on_the_bench_holds_it_in_the_middle_larger_than_on_the_bench_with_the_bench_blurred()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
@@ -202,7 +202,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_click_with_the_hand_on_a_card_in_the_parts_box_holds_it()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         bench.Shop.Box.Put(Card.DeadVga);
@@ -221,7 +221,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_click_on_the_blurred_background_puts_the_card_back_where_it_was_unchanged()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         var body = await HoldBoughtCard(runner);
@@ -242,7 +242,7 @@ public class HandViewTest
     [TestCase]
     public async Task Esc_puts_the_card_back_without_opening_the_menu_and_the_next_Esc_opens_it()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         var menu = Nodes.Find<PauseMenu>(runner, "PauseMenu");
@@ -270,7 +270,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_drag_that_starts_on_the_background_does_not_put_the_card_down()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var hand = HandViewOf(runner);
         await HoldBoughtCard(runner);
 
@@ -282,7 +282,7 @@ public class HandViewTest
     [TestCase]
     public async Task While_a_card_is_held_a_left_drag_does_not_turn_the_case()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await HoldBoughtCard(runner);
         var camera = CameraOf(runner);
         var before = camera.GlobalTransform;
@@ -296,7 +296,7 @@ public class HandViewTest
     [TestCase]
     public async Task While_a_card_is_held_a_click_where_the_power_switch_is_does_not_switch_on_and_does_once_it_is_put_down()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var machine = bench.Shop.Machine;
         var rocker = Nodes.Find<Node3D>(bench.CaseBody, PowerSwitch.PartName);
@@ -317,7 +317,7 @@ public class HandViewTest
     [TestCase]
     public async Task While_a_card_is_held_the_machine_runs_on_its_fan_plays_its_checks_run_and_its_beep_sounds()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var machine = bench.Shop.Machine;
         FitWorkingCard(machine);
@@ -337,7 +337,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_card_pulled_from_the_slot_and_let_go_over_the_box_is_held_at_once_and_stays_in_the_box_when_put_down()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         await TakeCoverOff(runner);
@@ -361,7 +361,7 @@ public class HandViewTest
     [TestCase("a pull out of the slot")]
     public async Task The_card_is_at_its_full_held_size_and_place_from_the_first_frame_with_no_lift(string how)
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         var poses = new System.Collections.Generic.List<(Transform3D Card, Transform3D Eye)>();
@@ -428,7 +428,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_card_pulled_from_the_slot_and_let_go_elsewhere_goes_to_the_box_and_is_held_at_once()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         await TakeCoverOff(runner);
@@ -445,7 +445,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_card_dragged_out_of_the_box_to_the_bin_opens_nothing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         bench.Shop.Box.Put(Card.DeadVga);
@@ -459,7 +459,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_click_on_the_card_in_its_slot_holds_nothing_and_says_it_has_to_come_out_first()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         await TakeCoverOff(runner);
@@ -475,7 +475,7 @@ public class HandViewTest
     [TestCase]
     public async Task With_the_screwdriver_chosen_a_click_on_a_loose_card_holds_nothing_and_shows_the_tool_in_hand_message()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var hand = HandViewOf(runner);
         var at = await BoughtCardPoint(runner);
         await ChooseScrewdriver(runner);
@@ -489,7 +489,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_plain_part_that_is_not_a_card_but_has_hand_view_is_held_through_the_same_view()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
@@ -532,7 +532,7 @@ public class HandViewTest
     [TestCase]
     public async Task Left_drags_on_the_background_turn_the_held_card_so_that_its_chip_side_contacts_bracket_and_back_each_face_the_camera()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var hand = HandViewOf(runner);
         await HoldBoughtCard(runner);
         AssertFaces(hand, ChipSide, "chip side, as it comes up,");
@@ -555,7 +555,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_left_drag_that_starts_on_the_card_turns_it_and_does_not_put_it_down()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var hand = HandViewOf(runner);
         await HoldBoughtCard(runner);
         var middle = new Rect2(Vector2.Zero, TestFrames.Size).GetCenter();
@@ -570,7 +570,7 @@ public class HandViewTest
     [TestCase]
     public async Task Q_rolls_the_held_card_counterclockwise_and_E_clockwise_for_as_long_as_they_are_held_and_the_bench_does_not_move()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var hand = HandViewOf(runner);
         var camera = CameraOf(runner);
         await HoldBoughtCard(runner);
@@ -600,7 +600,7 @@ public class HandViewTest
     [TestCase]
     public async Task A_right_drag_to_the_side_rolls_the_held_card_and_Z_brings_back_how_it_came_up()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var hand = HandViewOf(runner);
         await HoldBoughtCard(runner);
         var turn = hand.Pivot.Basis;
@@ -624,7 +624,7 @@ public class HandViewTest
     [TestCase]
     public async Task While_a_card_is_dragged_out_of_its_slot_only_that_card_is_highlighted_whatever_the_pointer_passes_over()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var picker = PickerOf(runner);
         await TakeCoverOff(runner);
@@ -653,7 +653,7 @@ public class HandViewTest
     [TestCase]
     public async Task The_wheel_plus_and_minus_and_a_right_drag_each_bring_the_held_card_nearer_and_further_and_the_bench_stays_as_it_was()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var hand = HandViewOf(runner);
         var view = CameraOf(runner).View!;
         await HoldBoughtCard(runner);
@@ -684,7 +684,7 @@ public class HandViewTest
     [TestCase]
     public async Task From_where_it_comes_up_the_wheel_takes_the_card_further_and_at_the_furthest_it_is_still_larger_than_in_the_bench_s_start_view()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
@@ -717,7 +717,7 @@ public class HandViewTest
     [TestCase]
     public async Task Putting_the_card_down_after_turning_and_zooming_leaves_the_original_exactly_as_it_was()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         var body = await HoldBoughtCard(runner);
@@ -739,7 +739,7 @@ public class HandViewTest
     [TestCase]
     public async Task Hovering_the_held_cards_chip_and_contacts_names_them_in_the_hud_label_and_outlines_them_without_a_tint()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var hand = HandViewOf(runner);
         await HoldBoughtCard(runner);
         var held = hand.Held!;
@@ -766,7 +766,7 @@ public class HandViewTest
     [TestCase]
     public async Task On_the_bench_the_card_is_named_as_a_whole_even_where_its_parts_have_close_names()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -809,7 +809,7 @@ public class HandViewTest
     [TestCase]
     public async Task Hovering_each_memory_chip_of_the_held_card_names_it_a_memory_chip()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await HoldBoughtCard(runner);
         var chips = Nodes.FindAll<MeshInstance3D>(HandViewOf(runner).Held!, MemoryChipPattern);
         AssertThat(chips.Count).OverrideFailureMessage("the card has not got its six memory chips as meshes of their own").IsEqual(MemoryChips);
@@ -823,7 +823,7 @@ public class HandViewTest
     [TestCase]
     public async Task Hovering_the_burnt_patch_of_the_held_dead_card_names_the_graphics_chip_under_it_and_nothing_says_burnt()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await HoldDeadCard(runner);
         var scorch = Nodes.Find<MeshInstance3D>(HandViewOf(runner).Held!, ScorchName);
         AssertThat(scorch.Visible).OverrideFailureMessage("the dead card's patch is not drawn").IsTrue();
@@ -836,7 +836,7 @@ public class HandViewTest
     [TestCase]
     public async Task Hovering_the_soot_beside_the_chip_of_the_held_dead_card_names_the_graphics_chip_and_the_working_card_has_no_soot_drawn()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await HoldDeadCard(runner);
         var hand = HandViewOf(runner);
         var soot = Nodes.Find<MeshInstance3D>(hand.Held!, SootName);
@@ -865,7 +865,7 @@ public class HandViewTest
     [TestCase]
     public async Task No_label_on_screen_in_the_hand_view_says_burnt_or_dead_over_every_part_of_the_dead_and_the_working_card()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var hand = HandViewOf(runner);
         foreach (var hold in new System.Func<ISceneRunner, Task<Node3D>>[] { HoldDeadCard, HoldBoughtCard })
         {
@@ -926,7 +926,7 @@ public class HandViewTest
     [TestCase(PartPlace.Box)]
     public async Task Picking_a_card_up_turning_zooming_and_putting_it_down_leaves_the_shop_s_money_cards_box_slot_and_machine_as_they_were(PartPlace from)
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
         // one card on the bench and one in the box, read before either is picked up
@@ -976,7 +976,7 @@ public class HandViewTest
     [TestCase]
     public async Task While_a_card_is_held_a_click_where_a_hidden_panel_s_button_is_does_not_press_it_and_does_once_it_is_put_down()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         // read once the panels have been laid out: before that the button is not yet where the player sees it
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -990,7 +990,7 @@ public class HandViewTest
     [TestCase]
     public async Task While_a_card_is_held_a_drag_that_starts_where_the_cover_is_does_not_move_or_shake_it_and_does_once_it_is_put_down()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var cover = bench.CoverControl;
         await Click(runner, HudOf(runner).Stock.Take);
@@ -1034,7 +1034,7 @@ public class HandViewTest
     [TestCase("a card from the box back to the box")]
     public async Task No_other_drag_than_one_that_pulls_the_card_into_the_box_opens_the_hand_view(string drag)
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var slot = bench.Shop.Machine.Slot;
         await TakeCoverOff(runner);

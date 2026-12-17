@@ -22,7 +22,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task Esc_opens_the_menu_with_Resume_and_Quit_and_pauses()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -48,7 +48,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task A_second_Esc_closes_the_menu_and_unpauses()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -70,7 +70,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task Resume_closes_the_menu_and_unpauses()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -90,7 +90,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task Quit_asks_the_tree_to_quit()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -111,7 +111,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task Esc_leaves_the_tool_in_hand()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -161,8 +161,7 @@ public class PauseMenuTest
     // Lets this much game time of wall clock go by, with nothing to see happen: the paused game must not move in it.
     private static async Task PassTime(ISceneRunner runner, double seconds, string what)
     {
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        await Wait.Until(runner, () => clock.Elapsed.TotalSeconds >= seconds, TestTimings.Beyond(seconds), what);
+        await Wait.ForGameSeconds(runner, seconds, what);
     }
 
     // Chosen, not derived: the share of the start-up delay that has gone by when Esc is pressed in the delay test.
@@ -171,7 +170,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task Esc_during_the_start_up_delay_freezes_it_with_the_power_on_and_a_second_Esc_carries_on_with_only_the_rest()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         var bench = BenchOf(runner);
         var machine = bench.Shop.Machine;
@@ -220,7 +219,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task Esc_during_the_memory_count_freezes_the_count_and_a_second_Esc_carries_on_from_that_number()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         var bench = BenchOf(runner);
         var post = bench.Shop.Data.Post;

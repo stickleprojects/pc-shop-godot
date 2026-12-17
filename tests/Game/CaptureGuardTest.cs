@@ -20,7 +20,7 @@ public class CaptureGuardTest
     public async Task Capturing_a_frame_headless_fails_at_once_naming_make_frames()
     {
         AssertThat(DisplayServer.GetName()).IsEqual(FrameHelpers.HeadlessDisplay);
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         InvalidOperationException? thrown = null;
         try
         {

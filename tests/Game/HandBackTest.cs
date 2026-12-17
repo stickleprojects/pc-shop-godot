@@ -51,7 +51,7 @@ public class HandBackTest
     [TestCase]
     public async Task Handing_back_a_booted_machine_pays_the_job_closes_the_ticket_and_cannot_be_done_twice()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var hud = HudOf(runner);
@@ -92,7 +92,7 @@ public class HandBackTest
     [TestCase]
     public async Task A_working_card_fitted_but_never_powered_on_since_is_refused_as_not_working_and_the_marks_say_what_is_missing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
         await SwapCard(runner);
@@ -114,7 +114,7 @@ public class HandBackTest
     [TestCase]
     public async Task During_the_first_start_up_delay_the_button_is_refused_and_after_the_checks_it_pays()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
         var money = bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price;
@@ -137,7 +137,7 @@ public class HandBackTest
     [TestCase]
     public async Task A_machine_that_booted_earlier_is_handed_back_during_a_later_delay()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
         await FixAndBoot(runner);
@@ -155,7 +155,7 @@ public class HandBackTest
     [TestCase]
     public async Task A_booted_machine_with_the_cover_off_is_refused_with_a_reply_for_something_left_undone_then_paid_once_the_case_is_closed()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
         var money = bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price;
@@ -193,7 +193,7 @@ public class HandBackTest
     [TestCase]
     public async Task R9_a_working_card_left_unscrewed_in_a_closed_case_is_refused_with_a_left_undone_reply_and_nothing_is_paid()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
         await SeatAndBoot(runner);
@@ -214,7 +214,7 @@ public class HandBackTest
     [TestCase]
     public async Task R10_a_card_tested_then_screwed_in_with_the_mouse_is_handed_back_and_paid_without_a_not_working_reply()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
         await SeatAndBoot(runner);
@@ -231,7 +231,7 @@ public class HandBackTest
     [TestCase]
     public async Task No_criterion_is_marked_on_a_new_ticket_and_none_after_the_fix_the_boot_and_closing_the_case_until_Hand_back_is_pressed()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var ticket = HudOf(runner).Ticket;
         AssertThat(ticket.Marks.Count).IsEqual(BenchOf(runner).Shop.Data.Criteria.Count);
         AssertThat(ticket.Marks.All(mark => mark.Mark == CriterionMark.NotChecked)).IsTrue();
@@ -243,7 +243,7 @@ public class HandBackTest
     [TestCase]
     public async Task After_a_refused_press_each_line_shows_a_tick_or_a_cross_and_the_marks_stay_as_they_are_when_the_machine_then_changes()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var ticket = HudOf(runner).Ticket;
         await FixAndBoot(runner);
         await Press(runner);
@@ -263,7 +263,7 @@ public class HandBackTest
     [TestCase]
     public async Task What_the_bench_tells_Core_about_the_case_follows_the_cover_and_its_screws()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var screws = bench.CaseClosureNow().ScrewCount;
         AssertThat(screws).IsEqual(BenchPoints.ScrewsOnCase);

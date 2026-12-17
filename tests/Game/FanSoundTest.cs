@@ -40,7 +40,7 @@ public class FanSoundTest
     [TestCase]
     public async Task The_fan_plays_after_power_on_and_stops_after_power_off()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var sound = BenchOf(runner).Sound;
         AssertThat(sound.Fan.Playing).OverrideFailureMessage("silent at first").IsFalse();
         await ClickPowerSwitch(runner);
@@ -52,7 +52,7 @@ public class FanSoundTest
     [TestCase]
     public async Task Esc_stops_the_whirr_and_a_second_Esc_starts_it_again_while_the_power_is_on()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         var sound = BenchOf(runner).Sound;
         try
@@ -75,7 +75,7 @@ public class FanSoundTest
     [TestCase]
     public async Task Pausing_with_the_power_off_leaves_the_fan_silent_after_the_resume()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         var sound = BenchOf(runner).Sound;
         try
@@ -93,7 +93,7 @@ public class FanSoundTest
     [TestCase]
     public async Task A_beep_and_a_click_leave_the_whirr_playing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var sound = BenchOf(runner).Sound;
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
@@ -106,7 +106,7 @@ public class FanSoundTest
     [TestCase]
     public async Task The_whirr_raises_no_caption_and_adds_no_log_entry_of_its_own()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var captions = HudOf(runner).Captions;
         bench.Sound.SetFan(true);
@@ -122,7 +122,7 @@ public class FanSoundTest
     [TestCase]
     public async Task Power_on_logs_only_the_beep_and_shows_only_its_caption()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
@@ -134,7 +134,7 @@ public class FanSoundTest
     [TestCase]
     public void The_whirr_asked_for_twice_is_not_started_again()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var sound = BenchOf(runner).Sound;
         sound.SetFan(true);
         var first = sound.Fan.GetPlaybackPosition();
@@ -170,7 +170,7 @@ public class FanSoundTest
     [TestCase]
     public async Task The_fan_level_follows_the_cover_the_moment_it_moves_and_the_whirr_is_never_restarted()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var sound = bench.Sound;
         var cover = CoverOf(runner);
@@ -220,7 +220,7 @@ public class FanSoundTest
     [TestCase]
     public void The_fan_level_is_set_at_the_start_from_the_data_with_the_cover_on()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         AssertThat(bench.Sound.Fan.VolumeDb).IsEqualApprox((float)FanLevel.Decibels(bench.Shop.Data, coverClosed: true), Tolerances.Computed);
     }
@@ -229,7 +229,7 @@ public class FanSoundTest
     [TestCase]
     public void The_fan_level_is_plus_2_5_db_with_the_cover_off_and_minus_2_db_with_it_on()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var data = BenchOf(runner).Shop.Data;
         AssertThat((float)FanLevel.Decibels(data, coverClosed: false)).IsEqualApprox(CoverOffDb, Tolerances.Computed);
         AssertThat((float)FanLevel.Decibels(data, coverClosed: true)).IsEqualApprox(CoverOnDb, Tolerances.Computed);

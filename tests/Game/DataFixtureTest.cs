@@ -48,7 +48,7 @@ public class DataFixtureTest
     public async Task The_ticket_the_money_and_the_stock_follow_the_fixture_through_buying_and_handing_back()
     {
         using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var hud = HudOf(runner);
@@ -75,7 +75,7 @@ public class DataFixtureTest
     public async Task The_dead_card_s_beep_follows_the_fixture_s_pattern_lengths_and_caption_in_the_sound_and_the_log()
     {
         using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.VideoFault);
@@ -92,7 +92,7 @@ public class DataFixtureTest
     public async Task A_good_boot_follows_the_fixture_s_pattern_the_weird_music_caption_exactly_and_the_fixture_s_post_screen()
     {
         using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.GoodBoot);

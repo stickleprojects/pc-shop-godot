@@ -16,7 +16,7 @@ public class PowerTest
     [TestCase]
     public async Task A_click_on_the_rocker_switches_on_with_the_cover_on_and_the_next_click_switches_off()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var machine = BenchOf(runner).Shop.Machine;
         AssertThat(machine.IsPoweredOn).IsFalse();
         await ClickPowerSwitch(runner);
@@ -28,7 +28,7 @@ public class PowerTest
     [TestCase]
     public async Task A_click_on_the_rocker_switches_on_with_the_cover_off_too()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeScrewsOut(runner);
         bench.CoverControl.State.Drag(bench.CoverControl.State.Travel, locked: false);
@@ -42,7 +42,7 @@ public class PowerTest
     [TestCase]
     public async Task With_the_screwdriver_chosen_a_click_on_the_rocker_switches_on_and_the_next_click_switches_off()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await ChooseScrewdriver(runner);
         var machine = BenchOf(runner).Shop.Machine;
         await ClickPowerSwitch(runner);
@@ -57,7 +57,7 @@ public class PowerTest
     [TestCase]
     public async Task A_click_on_empty_bench_does_not_switch_it_on()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await Drag(runner, MouseButton.Left, BenchPoints.EmptyBench, BenchPoints.EmptyBench);
         AssertThat(BenchOf(runner).Shop.Machine.IsPoweredOn).IsFalse();
     }
@@ -65,7 +65,7 @@ public class PowerTest
     [TestCase]
     public async Task Switching_off_blanks_a_booted_screen_and_a_new_boot_starts_the_screen_again()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         FitWorkingCard(bench.Shop.Machine);
         var post = bench.Shop.Data.Post;

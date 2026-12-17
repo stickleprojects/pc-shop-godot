@@ -51,16 +51,15 @@ public class BeepTest
         AssertThat(bench.Sound.Player.Playing).IsTrue();
         // the screen stays blank for as long as the whole POST screen would take
         var post = data.Post;
-        var clock = System.Diagnostics.Stopwatch.StartNew();
         var wholeScreen = post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds);
-        await Wait.Until(runner, () => clock.Elapsed.TotalSeconds >= wholeScreen, TestTimings.Beyond(wholeScreen), "the time a POST screen would take");
+        await Wait.ForGameSeconds(runner, wholeScreen, "the time a POST screen would take");
         AssertThat(bench.MonitorDisplay.Text).IsEqual(string.Empty);
     }
 
     [TestCase]
     public async Task The_working_card_boots_the_screen_in_order_with_one_short_beep()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.GoodBoot);
@@ -97,7 +96,7 @@ public class BeepTest
     [TestCase]
     public async Task With_captions_off_in_the_pause_menu_a_beep_still_logs_but_shows_no_caption()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var tree = runner.Scene().GetTree();
         try
@@ -127,7 +126,7 @@ public class BeepTest
     [TestCase]
     public async Task The_caption_goes_after_its_time()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var captions = HudOf(runner).Captions;
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
@@ -138,7 +137,7 @@ public class BeepTest
     [TestCase]
     public async Task Switching_off_sounds_nothing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);

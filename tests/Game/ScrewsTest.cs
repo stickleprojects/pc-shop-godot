@@ -75,7 +75,7 @@ public class ScrewsTest
     [TestCase]
     public async Task With_the_screwdriver_a_hold_turns_and_withdraws_the_screw_and_a_full_hold_drops_it_in_the_tray()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var (screw, at) = await ChooseAndFind(runner);
         var view = ViewOf(screw);
         var home = screw.Position;
@@ -113,7 +113,7 @@ public class ScrewsTest
     [TestCase]
     public async Task A_screw_that_comes_out_falls_from_its_hole_to_the_tray_and_is_counted_only_when_it_lands()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var screw = Screws(runner)[0];
         var view = ViewOf(screw);
@@ -148,7 +148,7 @@ public class ScrewsTest
     [TestCase]
     public async Task While_a_screw_is_falling_the_next_screw_can_start_and_the_count_follows_each_landing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var screws = Screws(runner);
         var tray = Hud(runner).Tray;
@@ -207,7 +207,7 @@ public class ScrewsTest
     [TestCase]
     public async Task While_a_screw_is_held_it_stays_highlighted_and_named_wherever_the_pointer_goes()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var (screw, at) = await ChooseAndFind(runner);
         var picker = PickerOf(runner);
         var hud = Hud(runner);
@@ -252,7 +252,7 @@ public class ScrewsTest
     [TestCase]
     public async Task With_no_tool_a_hold_on_a_screw_does_nothing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var screw = Screws(runner)[0];
         var at = await ShowScrew(runner, screw);
@@ -273,7 +273,7 @@ public class ScrewsTest
     [TestCase]
     public async Task DragEmptyTurns()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
         var camera = CameraOf(runner);
@@ -319,7 +319,7 @@ public class ScrewsTest
         AssertThat(points.Count).IsEqual(BenchPoints.ScrewsOnCase);
         AssertThat(points.Select(p => p.Name).First()).IsEqual(FirstPointName);
 
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         var screws = Screws(runner);
         AssertThat(screws.Count).IsEqual(BenchPoints.ScrewsOnCase);
