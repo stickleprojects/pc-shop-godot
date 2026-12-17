@@ -246,18 +246,66 @@ public class MachineAssemblyTest
         }
     }
 
-    // AC10: a card in a drive bay is refused, by the same rule that places every part: the job's data does not load, and the error names the part and the bay (so the machine is never placed with it;
-    // that the rule refuses each kind of slot is tested in core).
+    // 0027 M3 (AC6): the machine check compares boxes it works out from the models' data (PlacedPart), and the engine puts the parts where it puts them: they must agree, or the
+    // check would judge a machine that is not the one on the bench. Each part's box is its own meshes' (not those of the parts fitted in it), in the case model's frame.
     [TestCase]
-    public void A_card_in_a_drive_bay_is_refused_with_the_part_and_the_bay_named()
+    public void The_machine_checks_boxes_are_the_boxes_of_the_placed_nodes()
     {
-        var bay = $"\"{SlotName}\": {{ \"part\": \"{DiskId}\" }}";
-        var text = Godot.FileAccess.GetFileAsString(ShopDataPath.TestJobFile);
-        AssertThat(text.Contains(bay, StringComparison.Ordinal)).OverrideFailureMessage("the job file's disk bay is not the text this test replaces").IsTrue();
-        var result = ShopData.Parse(text.Replace(bay, $"\"{SlotName}\": {{ \"part\": \"{CardId}\" }}", StringComparison.Ordinal), ShopLoader.Catalogue());
-        AssertThat(result.IsValid).OverrideFailureMessage("the card was accepted in a drive bay").IsFalse();
-        AssertThat(result.Error).Contains(CardId);
-        AssertThat(result.Error).Contains(SlotName);
+        var data = ShopLoader.Load();
+        var turntable = new Node3D();
+        try
+        {
+            var assembly = MachineAssembly.Place(turntable, data);
+            var rules = MachineRules.Parse(Godot.FileAccess.GetFileAsString("res://data/machine_rules.json")).Value;
+            var conditions = MachineConditions.Standard(rules, id => GlbBounds.Read(Godot.FileAccess.GetFileAsBytes(MachineAssembly.ModelPath(id)), id).Value);
+            var placed = PlacedPart.Of(data.Parts.Build, conditions).Skip(1).ToList();
+            AssertThat(placed.Count).IsEqual(assembly.Parts.Count);
+            for (var index = 0; index < placed.Count; index++)
+            {
+                AssertBox(OwnBox(assembly.Parts[index], assembly.Parts, assembly.CaseModel), placed[index].Box);
+            }
+        }
+        finally
+        {
+            turntable.Free();
+        }
+    }
+
+    // The box of the meshes of one part's node, not those under a part fitted in it, in the frame of <root>: from the nodes' own transforms, so no tree is needed.
+    private static Aabb OwnBox(Node3D part, IReadOnlyList<Node3D> parts, Node3D root)
+    {
+        Aabb? box = null;
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(part, "*").Where(mesh => OwnedBy(mesh, part, parts)))
+        {
+            var placed = RelativeTo(mesh, root) * mesh.GetAabb();
+            box = box is { } so ? so.Merge(placed) : placed;
+        }
+
+        return box ?? throw new InvalidOperationException($"{part.Name} has no mesh");
+    }
+
+    private static bool OwnedBy(Node mesh, Node part, IReadOnlyList<Node3D> parts)
+    {
+        for (var at = mesh.GetParent(); at is not null && at != part; at = at.GetParent())
+        {
+            if (parts.Contains(at))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static Transform3D RelativeTo(Node3D node, Node3D root)
+    {
+        var transform = Transform3D.Identity;
+        for (Node? at = node; at is Node3D place && place != root; at = at.GetParent())
+        {
+            transform = place.Transform * transform;
+        }
+
+        return transform;
     }
 
     // R9: the hover names: the bare board is called Motherboard, and the part's own file says the same.

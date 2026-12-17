@@ -12,7 +12,7 @@ namespace PcShop.Core;
 /// <param name="Holder">The placed part it is fitted in; null for the root.</param>
 /// <param name="Origin">Where the part's own frame stands in the machine's space.</param>
 /// <param name="Box">The box of the part's model there (conservative where a turn is not a quarter turn).</param>
-internal sealed record PlacedPart(FittedPart Part, PlacedPart? Holder, Transform3D Origin, Aabb Box)
+public sealed record PlacedPart(FittedPart Part, PlacedPart? Holder, Transform3D Origin, Aabb Box)
 {
     /// <summary>Every part of the tree from <paramref name="root"/> down, placed; a part with no model, or fitted at a point its holder's model lacks, is left out with the parts in it (the opening rule reports it).</summary>
     public static IReadOnlyList<PlacedPart> Of(FittedPart root, MachineConditions conditions)
