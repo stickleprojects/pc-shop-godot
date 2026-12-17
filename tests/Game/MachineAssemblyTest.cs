@@ -21,6 +21,9 @@ namespace PcShop.Tests;
 public class MachineAssemblyTest
 {
     private const string DiskId = "base/hard-disk/hd40";
+    private const string CageId = "base/drive-cage/cage525";
+    private const string CageNode = "drive_cage";
+    private const string DiskSlotName = "slot.drive_35";
     private const string SlotName = "slot.bay_525_upper";
     private const string CasePath = "res://assets/parts/base/case/at-desktop/model.glb";
     private const string DiskNode = "hard_disk";
@@ -99,9 +102,11 @@ public class MachineAssemblyTest
         await runner.SimulateFrames(TestFrames.SettleFrames);
         var bench = BenchOf(runner);
         var node = Fitted(runner);
+        var cage = Fitted(runner, CageId);
         var slot = Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName(SlotName));
         AssertThat(node.SceneFilePath).IsEqual(MachineAssembly.ModelPath(DiskId));
-        AssertThat(node.GetParent()).IsEqual(slot);
+        AssertThat(cage.GetParent()).IsEqual(slot);
+        AssertThat(node.GetParent()).IsEqual(Nodes.Find<Node3D>(cage, ModelNames.ToGodotName(DiskSlotName)));
         AssertThat(bench.CaseBody.IsAncestorOf(node)).IsTrue();
     }
 
@@ -121,7 +126,7 @@ public class MachineAssemblyTest
         AssertThat(fan.GetParent()).IsEqual(Nodes.Find<Node3D>(supply, ModelNames.ToGodotName(FanSlot)));
         AssertThat(bench.CaseBody.IsAncestorOf(fan)).IsTrue();
         AssertThat(bench.FittedParts.Select(node => node.SceneFilePath).ToList())
-            .IsEqual(new[] { MotherboardId, CardId, PowerSupplyId, FanId, DiskId }.Select(MachineAssembly.ModelPath).ToList());
+            .IsEqual(new[] { MotherboardId, CardId, PowerSupplyId, FanId, CageId, DiskId }.Select(MachineAssembly.ModelPath).ToList());
     }
 
     [TestCase]
@@ -169,11 +174,23 @@ public class MachineAssemblyTest
     }
 
     [TestCase]
-    public async Task The_disk_with_its_cage_stands_where_it_stood_in_the_case_to_a_millimetre()
+    public async Task The_disk_and_its_cage_together_stand_where_they_stood_in_the_case_to_a_millimetre()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        AssertBox(InCase(runner, DiskId, DiskNode), OldDiskBox);
+        AssertBox(InCase(runner, DiskId, DiskNode).Merge(InCase(runner, CageId, CageNode)), OldDiskBox);
+    }
+
+    [TestCase]
+    public async Task The_cage_is_called_drive_cage_on_hover_and_the_part_file_says_the_same()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var mesh = Nodes.Find<MeshInstance3D>(Fitted(runner, CageId), CageNode);
+        var label = ModelData.ParseLabel(ModelExtras.Of(mesh));
+        AssertThat(label.IsValid).IsTrue();
+        AssertThat(label.Value).IsEqual("Drive cage");
+        AssertThat(BenchOf(runner).Shop.Data.Parts.Build.Parts.Single(f => f.Part.Id == CageId).Part.Name).IsEqual(label.Value);
     }
 
     [TestCase]
@@ -185,7 +202,7 @@ public class MachineAssemblyTest
         var label = ModelData.ParseLabel(ModelExtras.Of(mesh));
         AssertThat(label.IsValid).IsTrue();
         AssertThat(label.Value).IsEqual("Hard disk");
-        AssertThat(BenchOf(runner).Shop.Data.Parts.Build.Parts.Single(f => f.Part.Id == DiskId).Part.Name).IsEqual(label.Value);
+        AssertThat(BenchOf(runner).Shop.Data.Parts.Build.Parts.Single(f => f.Part.Id == CageId).Parts.Single().Part.Name).IsEqual(label.Value);
     }
 
     [TestCase]
@@ -251,7 +268,7 @@ public class MachineAssemblyTest
     [TestCase]
     public void A_card_in_a_drive_bay_is_refused_with_the_part_and_the_bay_named()
     {
-        var bay = $"\"{SlotName}\": {{ \"part\": \"{DiskId}\" }}";
+        var bay = $"\"{SlotName}\": {{ \"part\": \"{CageId}\", \"slots\": {{\"{DiskSlotName}\": {{\"part\": \"{DiskId}\"}}}} }}";
         var text = Godot.FileAccess.GetFileAsString(ShopDataPath.TestJobFile);
         AssertThat(text.Contains(bay, StringComparison.Ordinal)).OverrideFailureMessage("the job file's disk bay is not the text this test replaces").IsTrue();
         var result = ShopData.Parse(text.Replace(bay, $"\"{SlotName}\": {{ \"part\": \"{CardId}\" }}", StringComparison.Ordinal), ShopLoader.Catalogue());

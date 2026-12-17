@@ -67,6 +67,7 @@ public class ModelsTest
             "res://assets/props/bench/model.glb",
             "res://assets/props/power-cable/model.glb",
             MachineAssembly.ModelPath("base/hard-disk/hd40"),
+            MachineAssembly.ModelPath("base/drive-cage/cage525"),
             MachineAssembly.ModelPath("base/power-supply/abc1"),
             MachineAssembly.ModelPath("base/fan/f80"),
         })
@@ -144,7 +145,20 @@ public class ModelsTest
         }
     }
 
-    // 0019: the hard disk is its own model in its part's folder, named "Hard disk" on hover; its cage and disk are one mesh.
+    // 0026: the drive cage is its own model, named "Drive cage" on hover, and the hard disk its own, named "Hard disk"; each is one mesh.
+    [TestCase]
+    public void The_drive_cage_model_is_labelled_and_is_a_mesh()
+    {
+        var cage = Load(MachineAssembly.ModelPath("base/drive-cage/cage525"));
+        var labels = LabelsIn(cage);
+        var mesh = Nodes.Find<MeshInstance3D>(cage, "drive_cage");
+        cage.Free();
+        AssertThat(labels.Count).IsEqual(1);
+        AssertThat(labels["drive_cage"]).IsEqual("Drive cage");
+        AssertThat(mesh).IsNotNull();
+    }
+
+    // 0019: the hard disk is its own model in its part's folder, named "Hard disk" on hover.
     [TestCase]
     public void The_hard_disk_model_is_labelled_and_is_a_mesh()
     {

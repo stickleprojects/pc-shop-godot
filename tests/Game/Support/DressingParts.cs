@@ -36,6 +36,7 @@ internal static class DressingParts
         new Part("isa_slot", "ISA slot"),
         new Part("power_supply", "Power supply"),
         new Part("power_supply_fan", "Power supply fan"),
+        new Part("drive_cage", "Drive cage"),
         new Part("hard_disk", "Hard disk"),
         new Part("power_cable", "Power cable"),
         new Part("monitor", "Monitor"),

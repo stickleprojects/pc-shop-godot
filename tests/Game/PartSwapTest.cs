@@ -43,7 +43,7 @@ public class PartSwapTest
     private const float CoverOnDb = 1.5f;
 
     // Chosen, not derived: the parts the job fits (the board, the supply, its fan, the disk and the card), and the new disk's size, which the start-up text shows in place of the shipped 40.
-    private const int FittedCount = 5;
+    private const int FittedCount = 6;
     private const int NewDiskMegabytes = 120;
     private const string NewDiskLine = "Fixed disk 0 ... 120 MB";
     private const string ShippedDiskLine = "Fixed disk 0 ... 40 MB";
@@ -81,7 +81,8 @@ public class PartSwapTest
         AssertThat(Fitted(runner, SupplyId).GetParent().Name.ToString()).IsEqual("slot_power_supply");
         AssertThat(Fitted(runner, FanId).GetParent().Name.ToString()).IsEqual("slot_fan");
         AssertThat(Fitted(runner, FanId).GetParent().GetParent().GetParent()).IsEqual(Fitted(runner, SupplyId));
-        AssertThat(Fitted(runner, DiskId).GetParent().Name.ToString()).IsEqual("slot_bay_525_upper");
+        AssertThat(Fitted(runner, DiskId).GetParent().Name.ToString()).IsEqual("slot_drive_35");
+        AssertThat(Fitted(runner, "base/drive-cage/cage525").GetParent().Name.ToString()).IsEqual("slot_bay_525_upper");
         var shipped = new[] { "base/motherboard/mb386", "base/power-supply/abc1", "base/fan/f80", ShippedDiskId }.Select(MachineAssembly.ModelPath).ToList();
         var inTree = Nodes.FindAll<Node>(runner.Scene(), "*", atLeast: 0).Select(node => node.SceneFilePath).ToList();
         AssertThat(shipped.Any(inTree.Contains)).OverrideFailureMessage("a shipped part is still in the machine").IsFalse();
@@ -151,7 +152,7 @@ public class PartSwapTest
             await first.SimulateFrames(TestFrames.SettleFrames);
             firstParts = BenchOf(first).FittedParts.ToArray();
             AssertThat(Fitted(first, ShippedDiskId)).IsNotNull();
-            AssertThat(BenchOf(first).Shop.Data.Parts.Build.Parts.Select(f => f.Part.Id)).Contains(new[] { "base/motherboard/mb386", "base/power-supply/abc1", ShippedDiskId });
+            AssertThat(BenchOf(first).Shop.Data.Parts.Build.Parts.Select(f => f.Part.Id)).Contains(new[] { "base/motherboard/mb386", "base/power-supply/abc1", "base/drive-cage/cage525" });
             AssertThat(ShopLoader.PartsPaths.Count).OverrideFailureMessage("the test library is not shipped").IsEqual(1);
         }
 

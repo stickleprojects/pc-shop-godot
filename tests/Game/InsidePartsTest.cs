@@ -26,6 +26,7 @@ public class InsidePartsTest
     {
         ("power_supply", "Power supply"),
         ("power_supply_fan", "Power supply fan"),
+        ("drive_cage", "Drive cage"),
         ("hard_disk", "Hard disk"),
     };
 
@@ -86,14 +87,13 @@ public class InsidePartsTest
         AssertThat(cable.IsVisibleInTree()).IsTrue();
     }
 
-    // The hard disk's cage is a 5.25-inch one (Kieron, 16 Dec 2026): as wide as the bay covers on the front, on the same x. The disk's mesh holds
-    // the cage (its plates and the shelf), so its box is the cage's.
+    // The drive cage is a 5.25-inch one (Kieron, 16 Dec 2026): as wide as the bay covers on the front, on the same x.
     [TestCase]
-    public async Task The_disks_cage_is_as_wide_as_the_bay_and_on_the_same_x()
+    public async Task The_drive_cage_is_as_wide_as_the_bay_and_on_the_same_x()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
-        var disk = Nodes.Find<MeshInstance3D>(runner, "hard_disk");
+        var disk = Nodes.Find<MeshInstance3D>(runner, "drive_cage");
         var bay = Nodes.Find<MeshInstance3D>(runner, "bay_525_upper");
         var cage = disk.GlobalTransform * disk.GetAabb();
         var cover = bay.GlobalTransform * bay.GetAabb();
@@ -190,7 +190,7 @@ public class InsidePartsTest
             var at = await ShowPart(runner, part) ?? throw new InvalidOperationException($"no view shows {node}");
             await MoveTo(runner, at);
             var picker = PickerOf(runner);
-            AssertThat(picker.HoveredLabel).OverrideFailureMessage($"{node}: not named").IsEqual(label);
+            AssertThat(picker.HoveredLabel).OverrideFailureMessage($"{node}: not named, hovered {picker.HoveredLabel ?? "nothing"}").IsEqual(label);
             AssertThat(picker.HoveredPart is not null && Related(picker.HoveredPart, part)).OverrideFailureMessage($"{node}: the wrong part is hovered").IsTrue();
             AssertThat(HudOf(runner).LabelText.Text).IsEqual(label);
         }
