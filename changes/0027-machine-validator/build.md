@@ -158,9 +158,9 @@ Copy into the PR body.
 - **AC16**
   - Old text: (none: a new criterion)
   - New text: - AC16 (R2, R6, R11): Core tests show that a part's `pieces` are read from its `part.json` (a piece's node, name and slots, with `removable` false) and its slots are in the part's list of slots too; and that the catalogue refuses, with the part's id and the key named, a piece whose node is missing from the part's model, a point named twice (in one piece, in two pieces, or in both `slots` and a piece), a `removable` that is true (the error says it is not supported yet) or missing, and an unknown key.
-- **plan.md**: added "M3b. Pieces (finishes M3; Kieron, 18 Dec: option 1 with nested pieces)" before M4, with its four steps and tests, and an AC16 row in the Verification table.
+- **plan.md**: added "M3b. Pieces (finishes M3; Kieron, 18 Dec 2026 (his words, relayed by the PO session): "1, but enhance and support nested items in the same folder sharing the same parts file, this will ease the admin of non-removable parts")" before M4, with its four steps and tests, and an AC16 row in the Verification table.
 
-Kieron, 18 Dec: option 1 with nested pieces
+Kieron, 18 Dec 2026 (his words, relayed by the PO session): "1, but enhance and support nested items in the same folder sharing the same parts file, this will ease the admin of non-removable parts"
 
 **Sources caveat:** the standard size of an 8-bit ISA card (4.2 in by 13.13 in) is from a hobbyist page (`geekscomputer.blogspot.com`), the only source found with numbers (Wikipedia has none); the power supply's (150 mm by 86 mm by 140 mm) is from Wikipedia, *Power supply unit (computer)*. Both are only used for notes, never errors.
 
@@ -177,7 +177,7 @@ Kieron, 18 Dec: option 1 with nested pieces
 
 ### Plan changes
 
-Spec and plan amended on this branch (`SDLC_BUILD_AMENDS_PLAN` is on). Kieron, 18 Dec: option 1 with nested pieces. Each change, word for word:
+Spec and plan amended on this branch (`SDLC_BUILD_AMENDS_PLAN` is on). Kieron, 18 Dec 2026 (his words, relayed by the PO session): "1, but enhance and support nested items in the same folder sharing the same parts file, this will ease the admin of non-removable parts". Each change, word for word:
 
 - **R2**
   - Old text: - R2. Each part checks itself and asks the parts fitted in it to do the same, down the whole tree. Only the parts put together in a machine are checked; a part in no machine is not.
@@ -194,9 +194,9 @@ Spec and plan amended on this branch (`SDLC_BUILD_AMENDS_PLAN` is on). Kieron, 1
 - **AC16**
   - Old text: (none: a new criterion)
   - New text: - AC16 (R2, R6, R11): Core tests show that a part's `pieces` are read from its `part.json` (a piece's node, name and slots, with `removable` false) and its slots are in the part's list of slots too; and that the catalogue refuses, with the part's id and the key named, a piece whose node is missing from the part's model, a point named twice (in one piece, in two pieces, or in both `slots` and a piece), a `removable` that is true (the error says it is not supported yet) or missing, and an unknown key.
-- **plan.md**: added "M3b. Pieces (finishes M3; Kieron, 18 Dec: option 1 with nested pieces)" before M4, with its four steps and tests, and an AC16 row in the Verification table.
+- **plan.md**: added "M3b. Pieces (finishes M3; Kieron, 18 Dec 2026 (his words, relayed by the PO session): "1, but enhance and support nested items in the same folder sharing the same parts file, this will ease the admin of non-removable parts")" before M4, with its four steps and tests, and an AC16 row in the Verification table.
 
-Kieron, 18 Dec: option 1 with nested pieces
+Kieron, 18 Dec 2026 (his words, relayed by the PO session): "1, but enhance and support nested items in the same folder sharing the same parts file, this will ease the admin of non-removable parts"
 
 ## Flaky tests
 
