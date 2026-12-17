@@ -397,7 +397,9 @@ class Builder:
     def turn(self, matrix: Matrix) -> None:
         """Moves everything drawn so far by `matrix` (a rotation and a shift), before the mesh is finished: a part drawn in the frame it
         stands in, in its case, is turned into its own frame, the one its slot point gives it. The faces are made triangles first: a
-        rectangle's two diagonals are equally good, and which one is picked must not depend on the rounding of the turn."""
+        rectangle's two diagonals are equally good, and which one is picked must not depend on the rounding of the turn. The faces' directions are
+        settled first, as `finish` does before it triangulates, so that a round cap is cut into the same triangles as in the frame it was drawn in."""
+        bmesh.ops.recalc_face_normals(self.bm, faces=[f for f in self.bm.faces if f not in self.flats])
         bmesh.ops.triangulate(self.bm, faces=self.bm.faces[:])
         bmesh.ops.transform(self.bm, matrix=matrix, verts=self.bm.verts)
 
@@ -480,6 +482,42 @@ def material(ramp: str) -> bpy.types.Material:
 
 
 
+# The IEC 60320 C14 mains inlet, an AT-standard size every model that draws one shares (the power supply's inlet, the case's hole, the cable's plugs).
+INLET_SIZE = (0.034, 0.024)  # the shroud's outer width and height
+INLET_CHAMFER = 0.006  # the two lower corners cut off
+INLET_WALL = 0.0025  # the shroud's wall
+
+
+def c14_outline(
+    cx: float, cz: float, width: float, height: float, chamfer: float
+) -> list[tuple[float, float]]:
+    """The IEC 60320 C14 outline (x, z points): a rectangle with its two lower corners cut off, centred at (cx, cz)."""
+    w, h = width / 2, height / 2
+    return [
+        (cx - w, cz + h),
+        (cx + w, cz + h),
+        (cx + w, cz - h + chamfer),
+        (cx + w - chamfer, cz - h),
+        (cx - w + chamfer, cz - h),
+        (cx - w, cz - h + chamfer),
+    ]
+
+
+def add_empty(
+    name: str,
+    location: tuple[float, float, float],
+    parent: bpy.types.Object,
+    rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
+) -> bpy.types.Object:
+    """A named point (an empty) at `location` in its parent's frame, turned by `rotation` (Euler angles in radians). The game finds it by its name."""
+    empty = bpy.data.objects.new(name, None)
+    empty.empty_display_type = "PLAIN_AXES"
+    empty.parent = parent
+    empty.location = location
+    empty.rotation_euler = rotation
+    return empty
+
+
 def export_glb(root: bpy.types.Object, path: str) -> None:
     """Writes `root` and its children as one .glb for Godot, with the options every model of the game is exported with (extras on, modifiers applied).
     Godot's importer turns Blender's Z-up into its own Y-up. The object is put in a scene first if it is in none."""
@@ -489,6 +527,8 @@ def export_glb(root: bpy.types.Object, path: str) -> None:
         models = bpy.data.collections.new("models")
         scene.collection.children.link(models)
         models.objects.link(root)
+        for child in root.children_recursive:  # a named point drawn as the root's child comes with it
+            models.objects.link(child)
     bpy.ops.object.select_all(action="DESELECT")
     root.select_set(True)
     for child in root.children_recursive:

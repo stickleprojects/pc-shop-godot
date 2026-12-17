@@ -1,0 +1,5 @@
+{
+  "name": "Power supply",
+  "fits": "power-supply",
+  "slots": [{ "point": "slot.fan", "takes": "fan" }]
+}

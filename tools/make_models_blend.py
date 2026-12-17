@@ -26,7 +26,7 @@ import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # so that `models.shared` is found when Blender runs this file
 
-from models.shared import SMOOTH, TEXTURES, Builder, Pixel  # noqa: E402
+from models.shared import INLET_CHAMFER, INLET_SIZE, INLET_WALL, SMOOTH, TEXTURES, Builder, Pixel, add_empty, c14_outline  # noqa: E402
 
 
 def _canvas(w: int, h: int, fill: Pixel) -> list[list[Pixel]]:
@@ -268,13 +268,12 @@ CARD_BRACKET_THICK = 0.006
 CARD_SCREW_Z = 0.080  # the bracket screw's height above the card origin, near the bracket's top
 
 
-# The power supply and the hard disk (0017), seen with the cover off. Both stand right of x = 0.06, clear of the card and
-# its bracket (x up to 0.02), and under the cover's inner top (0.156); both are look-only dressing.
+# The power supply and the hard disk (0017) are parts of their own now (assets/parts/base/power-supply/abc1 and hard-disk/hd40), put in the case's
+# slot points. The power supply's box is at the back right, snug against the panel, clear of the card and its bracket (x up to 0.02) and under the
+# cover's inner top (0.156). PSU_CENTRE is the point slot.power_supply: where its origin goes, and the middle of its box; the hole in the back
+# panel and the cover's fan hole are drawn from it. The part's own build.py draws the box from the same numbers.
 PSU_FRONT_Y = 0.062
-PSU_CENTRE = (0.165, (PSU_FRONT_Y + PANEL_IN) / 2, MOTHERBOARD_TOP + 0.0425)  # a metal box at the back right, snug against the panel
-PSU_SIZE = (0.172, PANEL_IN - PSU_FRONT_Y, 0.085)  # so its back face is exactly on the panel's inner face
-PSU_FAN_RADIUS = 0.034
-PSU_SIDE_X = PSU_CENTRE[0] + PSU_SIZE[0] / 2  # the power supply's side face that looks at the cover's right wall (+x)
+PSU_CENTRE = (0.165, (PSU_FRONT_Y + PANEL_IN) / 2, MOTHERBOARD_TOP + 0.0425)
 COVER_WALL = 0.006  # the cover's wall and top thickness
 COVER_INNER_X = 0.265 - COVER_WALL  # the right wall's inner face, 8 mm outside the power supply's side face (x = 0.251), so the fan stands clear of it
 FAN_HOLE_RADIUS = 0.030  # the round opening in that wall, a little smaller than the fan so the wall's edge frames it
@@ -285,13 +284,7 @@ FAN_HOLE_SEGMENTS = 16
 # lying loose on the bench: a C13 plug at one end, a UK-style three-pin plug (BS 1363 shape) at the other. Nothing is plugged in, so the case
 # can turn with the cable staying where it is.
 INLET_X = 0.105  # the inlet's centre on the power supply's back (x); its height (z) is the power supply's centre height
-INLET_SIZE = (0.034, 0.024)  # the shroud's outer width and height
-INLET_CHAMFER = 0.006  # the two lower corners cut off
-INLET_WALL = 0.0025  # the shroud's wall
 HOLE_MARGIN = 0.003  # the hole's outline stands this far outside the shroud's, all round
-SHROUD_OUT = 0.004  # how far the shroud stands out from the panel's outer face
-PIN_SIZE = (0.004, 0.006, 0.004)  # a male pin's width (x), length (y) and height (z)
-PIN_POSITIONS = ((-0.008, 0.004), (0.008, 0.004), (0.0, -0.005))  # pins' centres from the inlet's centre (x, z): the triangle of the C14
 C13_FIT = 0.002  # the C13 plug's insert is this much smaller than the shroud's inside, each side
 C13_BODY_GROW = 0.001  # the plug's moulded body is this much bigger than the shroud's outside, each side
 C13_INSERT_LENGTH = 0.017
@@ -496,47 +489,9 @@ def circle_points(u: float, v: float, radius: float, segments: int) -> list[tupl
     ]
 
 
-def c14_outline(
-    cx: float, cz: float, width: float, height: float, chamfer: float
-) -> list[tuple[float, float]]:
-    """The IEC 60320 C14 outline (x, z points): a rectangle with its two lower corners cut off, centred at (cx, cz)."""
-    w, h = width / 2, height / 2
-    return [
-        (cx - w, cz + h),
-        (cx + w, cz + h),
-        (cx + w, cz - h + chamfer),
-        (cx + w - chamfer, cz - h),
-        (cx - w + chamfer, cz - h),
-        (cx - w, cz - h + chamfer),
-    ]
-
-
 def inlet_outline(grow: float) -> list[tuple[float, float]]:
     """The shroud's outline grown (or shrunk, when negative) by `grow` on each side, at the inlet's place."""
     return c14_outline(INLET_X, PSU_CENTRE[2], INLET_SIZE[0] + 2 * grow, INLET_SIZE[1] + 2 * grow, INLET_CHAMFER + 0.4 * grow)
-
-
-def build_inside() -> tuple[bpy.types.Object, bpy.types.Object]:
-    """The power supply (a steel box at the back right), its fan (a child: grille, blades and hub on its right side face,
-    still, seen through the hole in the cover's wall). They are drawn in the case's frame, so their origins
-    sit at the case's origin and the parts are parented to the case by main(). The hard disk is its own model (assets/parts/base/hard-disk/hd40)."""
-    _, py, pz = PSU_CENTRE
-    p = Builder()
-    p.box(PSU_CENTRE, PSU_SIZE, "steel", ("-z", "+y"))
-    # The C14 inlet on its back, through the panel's hole: the shroud (open at its outer end) and three male pins inside it.
-    p.prism_y(inlet_outline(0.0), PANEL_IN, PANEL_OUT + SHROUD_OUT, "steel_dark", inner=inlet_outline(-INLET_WALL))
-    for pin_x, pin_z in PIN_POSITIONS:
-        p.box((INLET_X + pin_x, PANEL_IN + PIN_SIZE[1] / 2, PSU_CENTRE[2] + pin_z), PIN_SIZE, "gold", ("-y",))
-    psu = p.finish("power_supply", "Power supply")
-    f = Builder()
-    fx = PSU_SIDE_X + 0.0015
-    f.cylinder_x((fx, py, pz), PSU_FAN_RADIUS, 0.003, 24, "steel_dark", ("-x",))
-    # two crossed blade bars and a hub, flat on the grille, all inside the cover's wall (COVER_INNER_X)
-    f.box((fx + 0.002, py, pz), (0.002, 0.056, 0.012), "case_dark")
-    f.box((fx + 0.002, py, pz), (0.002, 0.012, 0.056), "case_dark")
-    f.cylinder_x((fx + 0.0035, py, pz), 0.009, 0.004, 12, "steel")
-    fan = f.finish("power_supply_fan", "Power supply fan")
-    return psu, fan
 
 
 def build_power_cable() -> bpy.types.Object:
@@ -883,20 +838,6 @@ def build_bench() -> tuple[bpy.types.Object, bpy.types.Object]:
     return b.finish("bench"), w.finish("backdrop")
 
 
-def add_empty(
-    name: str,
-    location: tuple[float, float, float],
-    parent: bpy.types.Object,
-    rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
-) -> bpy.types.Object:
-    empty = bpy.data.objects.new(name, None)
-    empty.empty_display_type = "PLAIN_AXES"
-    empty.parent = parent
-    empty.location = location
-    empty.rotation_euler = rotation
-    return empty
-
-
 def main(out: str) -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     models = bpy.data.collections.new("models")
@@ -916,13 +857,8 @@ def main(out: str) -> None:
     for part in parts:
         part.parent = case
         models.objects.link(part)
-    psu, psu_fan = build_inside()
     power_cable = build_power_cable()
     models.objects.link(power_cable)
-    psu.parent = case
-    models.objects.link(psu)
-    psu_fan.parent = psu
-    models.objects.link(psu_fan)
     backdrop.parent = bench
     models.objects.link(backdrop)
     models.objects.link(parts_box)
@@ -931,12 +867,13 @@ def main(out: str) -> None:
     points = {
         "bay_lower": (0.13, -0.23, zc - 0.03),
         "floppy": (-0.02, -0.23, zc + 0.03),
-        "psu_fan": (0.17, 0.21, zc + 0.02),
     }
     for name, loc in points.items():
         models.objects.link(add_empty(name, loc, case))
     # Where the hard disk's origin goes, and which way it comes out (up for the point is out of the front).
     models.objects.link(add_empty("slot.bay_525_upper", BAY_525_UPPER, case, BAY_525_UPPER_TURN))
+    # Where the power supply's origin goes: its middle. Its up axis is the case's (up), so it is not turned.
+    models.objects.link(add_empty("slot.power_supply", PSU_CENTRE, case))
     # The cover's screws: one point per screw on the lip's outer face (the screw model's origin
     # goes there). The game finds them by these names, `screw.M3.<nn>`, and nothing else.
     for n, x in enumerate(SCREW_XS, start=1):
