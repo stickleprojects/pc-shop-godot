@@ -38,6 +38,8 @@ public class MachineAssemblyTest
     private const string CardSlot = "slot.isa.1";
     private const string EmptyBay525 = "slot.bay_525_lower";
     private const string EmptyBay35 = "slot.bay_35";
+    private const string CaseId = "base/case/at-desktop";
+    private const string UndeclaredSlot = "slot.bay_99";
 
     // Where the motherboard's plate and its socket stood in the case when the case's model held them, written out from today's model: the box in the case's own frame,
     // in metres, as Godot reads the model (Blender's y is Godot's -z). The card's origin stood at the old slot point (x -0.018, y 0.095, z 0.045 in Blender).
@@ -68,6 +70,26 @@ public class MachineAssemblyTest
         var tolerance = new Vector3(Tolerances.Placed, Tolerances.Placed, Tolerances.Placed);
         AssertThat(box.Position).IsEqualApprox(expected.Position, tolerance);
         AssertThat(box.Size).IsEqualApprox(expected.Size, tolerance);
+    }
+
+    // AC17: the case's model is checked against its data both ways, like every other part's. Its slot covers are a mesh whose name starts like a slot point's
+    // (slot_covers), which must not count as one; a real point the data does not list must.
+    [TestCase]
+    public void The_cases_model_is_checked_against_its_slots_both_ways()
+    {
+        var part = ShopLoader.Catalogue().Find(CaseId).Value;
+        var model = GD.Load<PackedScene>(CasePath).Instantiate<Node3D>();
+        try
+        {
+            AssertThat(Nodes.FindAll<MeshInstance3D>(model, "slot_covers", atLeast: 1).Count).IsEqual(1);
+            AssertThat(MachineAssembly.SlotProblem(part, model)).IsNull();
+            model.AddChild(new Node3D { Name = ModelNames.ToGodotName(UndeclaredSlot) });
+            AssertThat(MachineAssembly.SlotProblem(part, model)).IsEqual($"{CaseId}: the model has the slot point '{ModelNames.ToGodotName(UndeclaredSlot)}' but the data does not declare it");
+        }
+        finally
+        {
+            model.Free();
+        }
     }
 
     [TestCase]

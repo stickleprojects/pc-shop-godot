@@ -73,11 +73,9 @@ public sealed class MachineAssembly
         var casePart = data.Parts.Build.Part;
         var caseModel = Instantiate(casePart);
         caseModel.Name = "Case";
-        var slots = casePart.Slots.Select(slot => slot.Point).ToList();
         try
         {
-            // the case's model has meshes of its own whose names start like a slot's (the slot covers), so only the slots its data lists are looked for
-            Require(SlotPoints.MissingFromModel(casePart.Id, slots, PointNames(caseModel)));
+            Require(SlotProblem(casePart, caseModel));
         }
         catch (InvalidOperationException)
         {
@@ -114,8 +112,7 @@ public sealed class MachineAssembly
             Require(Refusal(takes, fitted));
             var node = Instantiate(part);
             node.Name = part.Id.Replace(PartId.Separator, '_');
-            var slots = part.Slots.Select(slot => slot.Point).ToList();
-            Require(SlotPoints.MissingFromModel(part.Id, slots, PointNames(node)) ?? SlotPoints.MissingFromData(part.Id, slots, PointNames(node)));
+            Require(SlotProblem(part, node));
             var point = owner.FindChild(ModelNames.ToGodotName(fitted.Slot), true, false) as Node3D
                 ?? throw new InvalidOperationException($"{part.Id}: the model it goes in has no point '{fitted.Slot}'");
             point.AddChild(node);
@@ -144,9 +141,25 @@ public sealed class MachineAssembly
         return scene?.Instantiate<Node3D>() ?? throw new InvalidOperationException($"{partId}: there is no model at '{path}'");
     }
 
-    // The names of every node under a model: the slot points among them are the ones that start with the slot prefix.
+    /// <summary>
+    /// The first mismatch between <paramref name="part"/>'s slots and the slot points in its loaded <paramref name="model"/>, checked both ways, as an error that names the
+    /// part and the slot; null when they agree. Every part goes through it, the case included.
+    /// </summary>
+    /// <param name="part">The part, whose data lists its slots.</param>
+    /// <param name="model">Its loaded model.</param>
+    public static string? SlotProblem(Part part, Node model)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        ArgumentNullException.ThrowIfNull(model);
+        var slots = part.Slots.Select(slot => slot.Point).ToList();
+        var points = PointNames(model).ToList();
+        return SlotPoints.MissingFromModel(part.Id, slots, points) ?? SlotPoints.MissingFromData(part.Id, slots, points);
+    }
+
+    // The names of the named points under a model: the empties, which come into Godot as plain Node3D nodes. A mesh is never a point, even one whose name
+    // starts like a slot's, such as the case's slot covers (slot_covers).
     private static IEnumerable<string> PointNames(Node root) =>
-        root.FindChildren("*", string.Empty, true, false).Select(node => node.Name.ToString());
+        root.FindChildren("*", string.Empty, true, false).OfType<Node3D>().Where(node => node is not VisualInstance3D).Select(node => node.Name.ToString());
 
     private static void Require(string? problem)
     {
