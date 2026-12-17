@@ -21,8 +21,7 @@ public class GuardsTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsTrue();
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
@@ -37,9 +36,7 @@ public class GuardsTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        await BinTheSlotCard(runner);
+        await StartAt.DeadCardBinned(runner);
         await ClickPowerSwitch(runner);
         await FitBoughtCard(runner);
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
@@ -91,8 +88,7 @@ public class GuardsTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await ToggleScrewdriver(runner);
         await DragCard(runner, from, BinPoint(runner));
@@ -121,9 +117,7 @@ public class GuardsTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        await DragSlotCardToBoxAndPutDown(runner);
+        await StartAt.DeadCardInBox(runner);
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         await ToggleScrewdriver(runner);
         await DragBoxCardTo(runner, 0, BinPoint(runner));
@@ -171,10 +165,7 @@ public class GuardsTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        await BinTheSlotCard(runner);
-        await FitBoughtCard(runner);
+        await StartAt.BoughtCardFitted(runner);
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsFalse();
         await Click(runner, HudOf(runner).Ticket.HandBack);

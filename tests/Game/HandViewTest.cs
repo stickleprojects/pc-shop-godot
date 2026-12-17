@@ -340,8 +340,7 @@ public class HandViewTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
 
         await DragSlotCardToBox(runner);
 
@@ -378,8 +377,7 @@ public class HandViewTest
                 clicked = await BoxCardPoint(runner, 0);
                 break;
             default:
-                await TakeCoverOff(runner);
-                await UndoBracketScrew(runner);
+                await StartAt.BracketScrewOut(runner);
                 pulled = true;
                 break;
         }
@@ -431,8 +429,7 @@ public class HandViewTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hand = HandViewOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
         await ShowWholeBench(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("no view of the case shows the card in the slot");
 
@@ -627,8 +624,7 @@ public class HandViewTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var picker = PickerOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
         await ShowWholeBench(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card in the slot cannot be seen");
         var to = BoxPoint(runner);
@@ -1037,8 +1033,7 @@ public class HandViewTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var slot = bench.Shop.Machine.Slot;
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
         switch (drag)
         {
             case "a card from the bench to the slot":

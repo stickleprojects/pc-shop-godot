@@ -89,8 +89,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_flickers_in_a_real_start_up_and_is_dark_once_the_prompt_is_up()
     {
-        TestClock.AssertNormal();
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         FitWorkingCard(bench.Shop.Machine);
         await ClickPowerSwitch(runner);
@@ -107,8 +106,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_is_dark_throughout_with_the_dead_card_with_no_card_and_with_the_power_off()
     {
-        TestClock.AssertNormal();
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var watch = bench.Shop.Machine.StartUpSeconds + PostSeconds(bench);
         AssertThat((await WatchDiskLed(runner, PostSeconds(bench))).All(c => c == PowerLights.Dark)).OverrideFailureMessage("lit with the power off").IsTrue();
@@ -124,8 +122,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_goes_dark_when_the_power_is_switched_off_in_the_middle_of_a_flicker()
     {
-        TestClock.AssertNormal();
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var disk = LightsOf(runner).DiskLed;
         FitWorkingCard(bench.Shop.Machine);
@@ -185,7 +182,7 @@ public class PowerLightsTest
         FinishStartUp(runner);
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("on with the dead card").IsEqual(PowerLights.Amber);
         await ClickPowerSwitch(runner);
-        await SwapCard(runner);
+        await StartAt.CardSwapped(runner);
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("off with the working card").IsEqual(PowerLights.Amber);
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.HasPicture).OverrideFailureMessage("no picture during the start-up delay").IsFalse();

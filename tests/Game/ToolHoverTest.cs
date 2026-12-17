@@ -141,9 +141,7 @@ public class ToolHoverTest
     // The case opened and its card out, so that the parts inside show (the ISA slot).
     private static async Task OpenTheCase(ISceneRunner runner)
     {
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        await BinTheSlotCard(runner);
+        await StartAt.DeadCardBinned(runner);
     }
 
     // A frame position where the eye sees the part, turning the case to find it.

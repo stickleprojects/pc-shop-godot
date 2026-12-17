@@ -29,13 +29,6 @@ public class PartsBoxTest
     private static Aabb WorldBounds(Bench bench) => bench.PartsBox.GlobalTransform * bench.BoxView.Bounds;
 
     // The dead card out of the slot and into the box, with the mouse: cover off, bracket screw out, drag, let go over the box.
-    private static async Task DeadCardIntoBox(ISceneRunner runner)
-    {
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        await DragSlotCardToBoxAndPutDown(runner);
-    }
-
     private static Aabb CardBox(Node3D card) => MeshBox(card);
 
     private static void AssertInsideBox(Bench bench, Node3D card)
@@ -139,7 +132,7 @@ public class PartsBoxTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await DeadCardIntoBox(runner);
+        await StartAt.DeadCardInBox(runner);
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         AssertThat(bench.Cards.Carry.Carried).IsNull();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
@@ -154,7 +147,7 @@ public class PartsBoxTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await DeadCardIntoBox(runner);
+        await StartAt.DeadCardInBox(runner);
         await DragBoxCardTo(runner, 0, SlotPoint(runner));
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
@@ -168,7 +161,7 @@ public class PartsBoxTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await DeadCardIntoBox(runner);
+        await StartAt.DeadCardInBox(runner);
         await DragBoxCardTo(runner, 0, BinPoint(runner));
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
         AssertThat(bench.BoxView.Cards.Count).IsEqual(0);
@@ -180,9 +173,9 @@ public class PartsBoxTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await DeadCardIntoBox(runner);
-        await FitBoughtCard(runner);
-        await DragSlotCardToBoxAndPutDown(runner);
+        await StartAt.DeadCardInBox(runner);
+        await StartAt.FitBought(runner);
+        await StartAt.SlotCardToBox(runner);
         AssertThat(bench.Shop.Box.Count).IsEqual(RemovedCards);
         var cards = bench.BoxView.Cards;
         foreach (var card in cards)
@@ -217,7 +210,7 @@ public class PartsBoxTest
         var bench = BenchOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
         AssertThat(bench.Shop.RestPlace.Card).IsSame(Card.WorkingVga);
-        await DeadCardIntoBox(runner);
+        await StartAt.DeadCardInBox(runner);
         AssertThat(bench.Shop.RestPlace.Card).IsSame(Card.WorkingVga);
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
@@ -232,8 +225,7 @@ public class PartsBoxTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BenchPoints.EmptyBench);
         await PutDownHeldPart(runner);

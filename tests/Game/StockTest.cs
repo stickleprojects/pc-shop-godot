@@ -64,8 +64,7 @@ public class StockTest
         var data = ShopLoader.Load();
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BenchPoints.EmptyBench);
         // pulling the card out into the parts box opened the close view on it: put it down, as the player does

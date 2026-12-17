@@ -47,8 +47,7 @@ public class CardRemovalTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await LiftCard(runner, from);
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
@@ -70,9 +69,7 @@ public class CardRemovalTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        await BinTheSlotCard(runner);
+        await StartAt.DeadCardBinned(runner);
         AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
         AssertThat(bench.Shop.RestPlace.Card).IsNull();
         AssertThat(bench.SlotCard.Visible).IsFalse();
@@ -85,8 +82,7 @@ public class CardRemovalTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
+        await StartAt.BracketScrewOut(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BenchPoints.EmptyBench);
         // pulling the card out into the parts box opened the close view on it: put it down, as the player does

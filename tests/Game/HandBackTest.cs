@@ -43,9 +43,8 @@ public class HandBackTest
     // A working card fitted and screwed, the machine switched on and its checks run; the cover is still off.
     private static async Task FixAndBoot(ISceneRunner runner)
     {
-        await SwapCard(runner);
-        await ClickPowerSwitch(runner);
-        FinishStartUp(runner);
+        await StartAt.CardSwapped(runner);
+        await StartAt.PoweredOn(runner);
     }
 
     [TestCase]
@@ -95,7 +94,7 @@ public class HandBackTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
-        await SwapCard(runner);
+        await StartAt.CardSwapped(runner);
         await CloseCase(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsFalse();
         await Press(runner);
@@ -118,7 +117,7 @@ public class HandBackTest
         var bench = BenchOf(runner);
         var hud = HudOf(runner);
         var money = bench.Shop.Data.StartMoney - bench.Shop.Data.Card.Price;
-        await SwapCard(runner);
+        await StartAt.CardSwapped(runner);
         await CloseCase(runner);
         bench.Power.SetProcess(false);
         await ClickPowerSwitch(runner);
@@ -181,12 +180,8 @@ public class HandBackTest
     // A working card seated but not screwed in, the machine switched on, its checks run and switched off again; the cover is still off.
     private static async Task SeatAndBoot(ISceneRunner runner)
     {
-        await TakeCoverOff(runner);
-        await UndoBracketScrew(runner);
-        await BinTheSlotCard(runner);
-        await FitBoughtCard(runner);
-        await ClickPowerSwitch(runner);
-        FinishStartUp(runner);
+        await StartAt.BoughtCardFitted(runner);
+        await StartAt.PoweredOn(runner);
         await ClickPowerSwitch(runner);
     }
 

@@ -60,7 +60,7 @@ public class DataFixtureTest
         // the fixture's own list: shorter than the test job, with its own words
         AssertThat(hud.Ticket.Criteria.Select(line => line.Text).ToArray()).IsEqual(data.Criteria.Select(criterion => criterion.Words).ToArray());
         AssertThat(data.Criteria.Count).IsLess(ShopDataPath.TestJob().Criteria.Count);
-        await SwapCard(runner);
+        await StartAt.CardSwapped(runner);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
