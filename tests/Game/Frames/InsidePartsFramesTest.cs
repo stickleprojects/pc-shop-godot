@@ -58,24 +58,31 @@ public class InsidePartsFramesTest
 
     private static bool Related(Node a, Node b) => a == b || a.IsAncestorOf(b) || b.IsAncestorOf(a);
 
-    // The grid points of the frame where the picker's front-most part is the node or one of its children.
-    private static List<Vector2I> Visible(ISceneRunner runner, Node3D part)
+    // What the picker's front-most part is at each grid point of the frame, for one view, in the order the grid is walked.
+    private sealed record Sampled(List<(Vector2I At, Node3D Found)> Hits);
+
+    // Picks the whole grid once. A view is sampled once and the result is used for every part checked in it: the view does not change between the checks
+    // (nothing moves and no frame is advanced in between), so each part gets the same points as if the grid were picked again for it.
+    private static Sampled Sample(ISceneRunner runner)
     {
         var picker = PickerOf(runner);
-        var points = new List<Vector2I>();
+        var hits = new List<(Vector2I, Node3D)>();
         for (var y = 0; y < TestFrames.Height; y += Step)
         {
             for (var x = 0; x < TestFrames.Width; x += Step)
             {
-                if (picker.PickAt(new Vector2(x, y), out _) is { } found && Related(found, part))
+                if (picker.PickAt(new Vector2(x, y), out _) is { } found)
                 {
-                    points.Add(new Vector2I(x, y));
+                    hits.Add((new Vector2I(x, y), found));
                 }
             }
         }
 
-        return points;
+        return new Sampled(hits);
     }
+
+    // The grid points of the view where the picker's front-most part is the node or one of its children.
+    private static List<Vector2I> Visible(Sampled view, Node3D part) => view.Hits.Where(hit => Related(hit.Found, part)).Select(hit => hit.At).ToList();
 
     private static Rect2I Bounds(List<Vector2I> points)
     {
@@ -107,14 +114,18 @@ public class InsidePartsFramesTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
     }
 
-    private static async Task CheckParts(ISceneRunner runner, string view, params string[] names)
+    // Checks each named part in the view the runner shows, and returns the view's samples for any further checks in it.
+    private static async Task<Sampled> CheckParts(ISceneRunner runner, string view, params string[] names)
     {
         var frame = await Capture(runner);
         Save(frame, $"inside_parts_{view}.png");
+        var sampled = Sample(runner);
         foreach (var name in names)
         {
-            CheckPart(frame, view, name, Visible(runner, Nodes.Find<Node3D>(runner, name)), MinArea);
+            CheckPart(frame, view, name, Visible(sampled, Nodes.Find<Node3D>(runner, name)), MinArea);
         }
+
+        return sampled;
     }
 
     // One part's visible points: enough pixels, and a colour that differs from the ring of pixels round it.
@@ -146,9 +157,9 @@ public class InsidePartsFramesTest
     {
         using var runner = SceneRunners.Load(MainScene);
         await Prepare(runner);
-        await CheckParts(runner, "start", "power_supply", "hard_disk");
+        var sampled = await CheckParts(runner, "start", "power_supply", "hard_disk");
         var bench = BenchOf(runner);
-        CheckPart(await Capture(runner), "start", "power_cable", Visible(runner, bench.PowerCable), MinCableArea);
+        CheckPart(await Capture(runner), "start", "power_cable", Visible(sampled, bench.PowerCable), MinCableArea);
         CheckCableApart(runner);
         var clear = new List<(string, Node3D)>
         {
@@ -157,10 +168,10 @@ public class InsidePartsFramesTest
         };
         var slotted = Nodes.Find<Node3D>(runner, "isa_slot");
         clear.Add(("slot", slotted));
-        var others = clear.Select(c => (c.Item1, Visible(runner, c.Item2))).ToList();
+        var others = clear.Select(c => (c.Item1, Visible(sampled, c.Item2))).ToList();
         foreach (var name in new[] { "power_supply", "power_supply_fan", "hard_disk" })
         {
-            var bounds = Bounds(Visible(runner, Nodes.Find<Node3D>(runner, name)));
+            var bounds = Bounds(Visible(sampled, Nodes.Find<Node3D>(runner, name)));
             foreach (var (what, hits) in others)
             {
                 var inside = hits.Count(p => bounds.HasPoint(p));
@@ -227,7 +238,7 @@ public class InsidePartsFramesTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var frame = await Capture(runner);
         Save(frame, "inside_parts_back.png");
-        CheckPart(frame, "back", "power_supply_inlet", Visible(runner, Nodes.Find<Node3D>(runner, "power_supply")), MinInletArea);
+        CheckPart(frame, "back", "power_supply_inlet", Visible(Sample(runner), Nodes.Find<Node3D>(runner, "power_supply")), MinInletArea);
     }
 
     [TestCase]
@@ -274,9 +285,10 @@ public class InsidePartsFramesTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var frame = await Capture(runner);
         Save(frame, "inside_parts_covers.png");
+        var sampled = Sample(runner);
         foreach (var name in new[] { "bay_525_upper", "bay_525_lower", "bay_35" })
         {
-            var seen = Visible(runner, Nodes.Find<Node3D>(runner, name));
+            var seen = Visible(sampled, Nodes.Find<Node3D>(runner, name));
             AssertThat(seen.Count).OverrideFailureMessage($"{name} is not in view at the start view").IsGreater(0);
             var bounds = Bounds(seen);
             var middle = bounds.Grow(-(int)(bounds.Size.X * CoverMargin));
