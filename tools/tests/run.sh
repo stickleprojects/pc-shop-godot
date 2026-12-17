@@ -465,6 +465,9 @@ report watch_pr_test "$(python3 "$root/tools/tests/watch_pr_test.py" >"$tmp/watc
 # 0022: what a PR's check runs, from the files it changes.
 report pr_check_test "$(TMPDIR="$tmp" "$root/tools/tests/pr_check_test.sh" >"$tmp/pr_check.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/pr_check.out")"
 
+# 0024: the PO agent's own GitHub App: the wrapper, and the production gate on commands written its way.
+report as_po_test "$("$root/tools/tests/as_po_test.sh" >"$tmp/as_po.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/as_po.out")"
+
 report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
 
 report orphan_check "$("$root/tools/tests/orphan_check_test.sh" >"$tmp/orphan.out" 2>&1; echo $?)" "$(cat "$tmp/orphan.out")"
