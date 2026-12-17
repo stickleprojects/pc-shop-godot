@@ -29,7 +29,7 @@ public class MachineProblemTextTests
         var models = GoodModels();
         models[DriveId] = Model(BayWidth, DeepReach, AnySize);
         Assert.Equal(
-            string.Join(Environment.NewLine, "machine: 0 errors, 1 note", $"note: {Drive} is larger than the standard size for a 'drive-test' slot: its width is 0.150 m against 0.140 m, its reach is 0.220 m against 0.200 m"),
+            string.Join(Environment.NewLine, "machine: 0 errors, 1 note", $"note: {Drive} is larger than the standard size for a 'drive-test' slot: its width is 0.150 m against 0.140 m, its depth is 0.220 m against 0.200 m"),
             Printed(models, Machine()));
     }
 

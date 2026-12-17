@@ -32,6 +32,13 @@ public static class Measurements
         [Length] = AxisZ,
     };
 
+    private static readonly Dictionary<string, string> Labels = new()
+    {
+        [Width] = "width",
+        [Reach] = "depth",
+        [Length] = "height",
+    };
+
     /// <summary>The names of the measurements, in the order the text lists them.</summary>
     public static IReadOnlyList<string> Names { get; } = [Width, Reach, Length];
 
@@ -56,6 +63,12 @@ public static class Measurements
         var axis = Math.Abs(direction.X) >= Math.Max(Math.Abs(direction.Y), Math.Abs(direction.Z)) ? AxisX : Math.Abs(direction.Y) >= Math.Abs(direction.Z) ? AxisY : AxisZ;
         return (axis, Math.Abs(direction[axis]));
     }
+
+    /// <summary>
+    /// The name a problem uses for the measurement <paramref name="name"/>: the one a person who changes the part's size would use (<c>width</c>, <c>depth</c>,
+    /// <c>height</c>, as a drive in its bay stands), and not the name of a slot axis. Code and data keep the axis names.
+    /// </summary>
+    public static string Label(string name) => Labels.TryGetValue(name, out var label) ? label : throw new ArgumentOutOfRangeException(nameof(name), name, "not a measurement");
 
     private static int AxisIndex(string name) => Axes.TryGetValue(name, out var axis) ? axis : throw new ArgumentOutOfRangeException(nameof(name), name, "not a measurement");
 }

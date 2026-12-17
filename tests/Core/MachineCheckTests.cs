@@ -103,7 +103,7 @@ public class MachineCheckTests
         Assert.Equal(Severity.Note, note.Severity);
         Assert.Equal("base/hard-disk/hd40 (in slot.bay_525_upper of base/case/at-desktop)", note.Part);
         Assert.Equal(
-            "is larger than the standard size for a 'drive-5.25' slot: its width is 0.150 m against 0.146 m, its length is 0.104 m against 0.041 m",
+            "is larger than the standard size for a 'drive-5.25' slot: its width is 0.150 m against 0.146 m, its height is 0.104 m against 0.041 m",
             note.Message);
     }
 }

@@ -21,7 +21,7 @@ public class SizeNoteRuleTests
         models[DriveId] = Model(BayWidth, DeepReach, AnySize);
         var note = Assert.Single(Notes(models));
         Assert.Equal(
-            new MachineProblem(Drive, SizeNoteRule.Kind, "is larger than the standard size for a 'drive-test' slot: its width is 0.150 m against 0.140 m, its reach is 0.220 m against 0.200 m", Severity.Note),
+            new MachineProblem(Drive, SizeNoteRule.Kind, "is larger than the standard size for a 'drive-test' slot: its width is 0.150 m against 0.140 m, its depth is 0.220 m against 0.200 m", Severity.Note),
             note);
     }
 
@@ -38,7 +38,7 @@ public class SizeNoteRuleTests
         models[DriveId] = Model(BayWidth + Margin, StandardReach, AnySize);
         Assert.Empty(Notes(models));
         models[DriveId] = Model(BayWidth + Margin, DeepReach, AnySize);
-        Assert.Contains("its reach is 0.220 m against 0.200 m", Assert.Single(Notes(models)).Message);
+        Assert.Contains("its depth is 0.220 m against 0.200 m", Assert.Single(Notes(models)).Message);
         Assert.DoesNotContain("width", Assert.Single(Notes(models)).Message);
     }
 
