@@ -3,6 +3,7 @@
 # - the shipped jobs exit 0 and print the hard disk's note;
 # - a job with a drive wider than its bay exits non-zero and prints the problem naming the part, the slot and both widths;
 # - the same drive made as wide as the bay passes, and a part taken from a folder outside the game is read like a shipped one;
+# - a case from a folder outside the game whose two slots overlap fails, and the same case with room passes;
 # - wrong arguments and an unreadable rules file exit 2.
 # The too-wide drive is made here: a part.json and a tiny model.glb (the box of the drive) in a temporary folder, and a copy of the first job that names it.
 # Usage: tools/tests/machine_check_test.sh
@@ -51,7 +52,44 @@ job_with() {
   echo "$tmp/$1.json"
 }
 
+# A case in the folder $1 as test/case/$2, with a power supply slot and two 5.25-inch drive slots $3 metres apart along x (a bay is 0.150 m wide), and a job that builds just it with the first job's motherboard, power supply and hard disk.
+make_case() {
+  local folder="$1" name="$2" apart="$3"
+  mkdir -p "$folder/test/case/$name"
+  cat >"$folder/test/case/$name/part.json" <<JSON
+{ "name": "Test case", "noiseReductionDb": 4.5, "slots": [ { "point": "slot.motherboard", "takes": "motherboard" }, { "point": "slot.power_supply", "takes": "power-supply" }, { "point": "slot.left", "takes": "drive-5.25" }, { "point": "slot.right", "takes": "drive-5.25" } ] }
+JSON
+  python3 -I - "$folder/test/case/$name/model.glb" "$apart" <<'PY'
+import json, struct, sys
+path, apart = sys.argv[1], float(sys.argv[2])
+quarter = 0.7071068
+doc = {
+    "nodes": [{"name": "body", "mesh": 0},
+              {"name": "slot.motherboard", "translation": [0, 9, 0]},
+              {"name": "slot.power_supply", "translation": [0, 5, 0]},
+              {"name": "slot.left", "rotation": [quarter, 0, 0, quarter]},
+              {"name": "slot.right", "translation": [apart, 0, 0], "rotation": [quarter, 0, 0, quarter]}],
+    "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+    "accessors": [{"min": [0, 0, 0], "max": [1, 1, 1]}],
+}
+text = json.dumps(doc).encode()
+text += b" " * (-len(text) % 4)
+data = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(text)) + struct.pack("<II", len(text), 0x4E4F534A) + text
+open(path, "wb").write(data)
+PY
+  python3 -I - "$root/data/first_job.json" "$tmp/$name.json" "test/case/$name" <<'PY'
+import json, sys
+job = json.load(open(sys.argv[1]))
+first = job["machine"]["build"]["slots"]
+supply = first["slot.power_supply"]
+job["machine"]["build"] = {"part": sys.argv[3], "slots": {"slot.motherboard": first["slot.motherboard"], "slot.power_supply": supply, "slot.left": {"part": "base/hard-disk/hd40"}}}
+json.dump(job, open(sys.argv[2], "w"))
+PY
+}
+
 make_drive "$tmp/parts" wide 0.170
+make_case "$tmp/parts" crowded 0.050
+make_case "$tmp/parts" roomy 1.000
 make_drive "$tmp/parts" snug 0.150
 
 jobs=()
@@ -70,6 +108,16 @@ out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts
 status=$?
 [ "$status" -eq 0 ] && ! grep -q '^error' <<<"$out"
 report a_drive_as_wide_as_its_bay_from_a_folder_outside_the_game_passes $? "exit $status: $out"
+
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$tmp/crowded.json" 2>&1)"
+status=$?
+[ "$status" -eq 1 ] && grep -q "^error: test/case/crowded its slots 'slot.left' and 'slot.right' have openings that overlap" <<<"$out"
+report overlapping_slots_in_a_case_from_a_folder_outside_the_game_fail $? "exit $status: $out"
+
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$tmp/roomy.json" 2>&1)"
+status=$?
+[ "$status" -eq 0 ] && ! grep -q '^error' <<<"$out"
+report slots_with_room_in_a_case_from_a_folder_outside_the_game_pass $? "exit $status: $out"
 
 out="$(dotnet "$tool" --rules "$rules" --parts assets/parts --job "$(job_with wide)" 2>&1)"
 status=$?
