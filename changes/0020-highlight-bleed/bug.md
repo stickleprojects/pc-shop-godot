@@ -3,6 +3,7 @@
 Found by: Kieron
 Product owner: Kieron
 Came from: 0017-visible-psu-and-drive
+Withdrawn: Kieron Wray, 17 Dec 2026: taken over by 0025-general-highlights, which replaces the box-based highlight instead of patching it; both cases here become its failing tests
 
 ## What happens
 
