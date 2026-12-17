@@ -7,7 +7,7 @@
 - **First demo:** after M1: the first job plays from start to finish with the hard disk loaded from its own folder, and everything else as it is today.
 - **Locked tests:** none
 - **Status:** in progress (M1 and M2 done, waiting for Kieron's playtest before M3)
-- **Approved:** Kieron, 17 Dec 2026, for M1: "focus on doing 1 first for mvp so the game works with the as-is and that one model". M2: "yes go ahead", 17 Dec 2026, after playing M1. M3 to M6 are an outline, to be agreed with Kieron before each starts.
+- **Approved:** Kieron, 17 Dec 2026, for M1: "focus on doing 1 first for mvp so the game works with the as-is and that one model". M2: "yes go ahead", 17 Dec 2026, after playing M1. M3: asked on 17 Dec 2026 whether to take in #109 once merged, run the affected tests and then start M3; Kieron: "109 is now merged". M4 to M6 are an outline, to be agreed with Kieron before each starts.
 
 ## Questions before approval
 
@@ -134,7 +134,7 @@ The test runs listed under Done when are approved (Kieron, 17 Dec 2026). `make f
 
 ## Flaky tests
 
-None.
+- **Godot sometimes aborts while shutting down, after every test has passed** (exit 134, SIGABRT), which fails `make test-game`. Seen once in three identical runs on 17 Dec 2026, after taking in 0021. It is older than this change: 0009 recorded it on CI (its spec, *Out of scope*). Not investigated here. Engineer decides: yes (its own bug, or leave it).
 
 ## Session log
 
@@ -144,3 +144,4 @@ None.
 - 17 Dec 2026: the five suites M1 left out (`DataFixtureTest`, `StockTest`, `TicketTest`, `CaptionsCoverageTest`, `AssetsTest`) run with Kieron's approval: 44 passed. M2 approved.
 - 17 Dec 2026: M2 built by a worker session (`62fcf1a` models, `1f6004d` Core, `584db58` Game and documents, pushed to `build/0019-part-folders`). Run: the commands under M2's Notes. M3 to M6 not started: waiting for Kieron to play M2.
 - 17 Dec 2026: Kieron played M2: "played it, all good". Issue #98 fixed. The suites M2 left out run with Kieron's approval: HandViewTest, PauseMenuTest, PowerTest, ToolHoverTest and LookTest, with HoverTest, ModelsTest and InsidePartsTest for the fix (115 passed); UnchangedLookFramesTest (5), InsidePartsFramesTest (6) and TexturesTest (7) passed one at a time. Run together at a load of 19, the three frame suites hit the 180 s session limit in `.runsettings.frames` and were cut off; alone they take 111 s in all.
+- 17 Dec 2026: took in `main` with 0021 (#109, #111). `make lint`, `make coverage` (Core 1,000, analyzers 77), `make test-tools` (43), the 34 in-engine suites either change touched (293 passed, three times, one with the shutdown abort above) and `make test-job` (27.8 s, limit 90 s).
