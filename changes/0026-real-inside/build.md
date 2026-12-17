@@ -11,8 +11,7 @@
 
 ## Questions before approval
 
-1. **Start before 0027 has merged** (Kieron, 18 Dec 2026, via the PO session: "yes, start 0026 now"; PO recommended M1 now, PR only after 0027 merges). Recorded under Deviations. Recommendation: approve as written.
-2. **Parts of M1 that wait for 0027 on main:** the `containers` entry for the cage, slot types in `data/machine_rules.json`, AC21/AC26 validator runs, and any test using `GlbBounds`. Done after merging main in, with 0027's tests that expect disk and cage as one part. Recommendation: approve.
+None. Settled: starting before 0027 merges was decided by Kieron (18 Dec 2026, "yes, start 0026 now"; recorded under Deviations). The parts that wait for 0027 on main (the `containers` entry for the cage, slot types in `data/machine_rules.json`, AC21/AC26 validator runs, tests using `GlbBounds`) follow from it: done after merging main in, with 0027's tests that expect disk and cage as one part.
 
 ## Milestones
 
@@ -21,13 +20,14 @@
 - **Status:** todo
 - **Goal:** the drive cage and the hard disk are two parts, each with a first drawing, hover names "Drive cage" and "Hard disk", the first job plays as before.
 - **Plan steps:** M1 steps 1, 2, 4, and step 3 except the `containers` entry (waits for 0027)
-- **Acceptance criteria:** AC17 (disk in the cage's slot, partial), AC18 (cage and disk, partial), AC27 (cage, disk); AC4 and AC21/AC26 follow in later milestones or after 0027
+- **Acceptance criteria:** AC3 (hover names for cage and disk), AC17 (disk in the cage's slot, partial), AC18 (cage and disk, partial), AC27 (cage, disk); AC4 and AC21/AC26 follow in later milestones or after 0027
 - **Demo:** `make play`, cover off, hover the cage and the disk.
 - **Done when:**
   - core: `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter` on the part-data, job-loading and README tests touched
   - `make lint`
   - in engine, filtered to the suites that expected the single hard-disk part (models, hover names, drive list)
   - models: `make models-check` for the two changed folders only (through `heavy`)
+  - AC27: the AI check passes for the cage and the disk (4 angles, at least 3 right, no confident wrong name); pictures and answers kept for the PR
 - **Notes:** disk and cage today 0.150 x 0.104 x 0.152 m (w x h x d). The disk stands where it stood.
 
 ### M2. The board and its CPU and memory
@@ -35,9 +35,9 @@
 - **Status:** todo
 - **Goal:** a board with CPU, four memory modules and six ISA slots; start-up text counts 4096 KB from the modules.
 - **Plan steps:** M2 steps 1-3
-- **Acceptance criteria:** AC2, AC5, AC9, AC17 (board slots), AC27 (board, CPU, memory)
+- **Acceptance criteria:** AC2, AC5, AC7 (board has chips and connectors; its reference frame in M4), AC8 (memory total is the sum of the modules), AC9, AC17 (board slots), AC27 (board, CPU, memory)
 - **Demo:** hover the board's CPU and memory by name; memory line shows 4096 KB.
-- **Done when:** the Core suites for kinds, facts and the memory total; `make lint`; filtered in-engine suites for the board.
+- **Done when:** the Core suites for kinds, facts and the memory total; `make lint`; filtered in-engine suites for the board; AC27: the AI check passes for the board, CPU and memory, pictures and answers kept for the PR.
 - **Notes:**
 
 ### M3. Floppy drive and controller card
@@ -45,9 +45,9 @@
 - **Status:** todo
 - **Goal:** floppy drive in `slot.bay_35` (real 0.1016 m width, case front fitted to it), controller card in an ISA slot, floppy line in the start-up text.
 - **Plan steps:** M3 steps 1-3
-- **Acceptance criteria:** AC3, AC10, AC15 (partial, new parts), AC17, AC27 (floppy drive front view, card)
+- **Acceptance criteria:** AC10, AC12 (floppy line and the whole start-up text), AC15 (partial, new parts), AC17, AC27 (floppy drive front view, card)
 - **Demo:** full machine with both drives and both cards; the floppy line.
-- **Done when:** Core suites for the floppy line; `make lint`; filtered in-engine suites; `make models-check` for changed folders.
+- **Done when:** Core suites for the floppy line; `make lint`; filtered in-engine suites; `make models-check` for changed folders; AC27: the AI check passes for the floppy drive (front view too) and the card, pictures and answers kept for the PR.
 - **Notes:**
 
 ### M4. Recognisable, and the pictures
@@ -55,9 +55,9 @@
 - **Status:** todo
 - **Goal:** every part reads at 640x480 without its label; the frame and in-engine tests of the real tree.
 - **Plan steps:** M4 steps 1-3
-- **Acceptance criteria:** AC1, AC3, AC4, AC6, AC11, AC13, AC14, AC15, AC16, AC18, AC20, AC27 (power supply)
+- **Acceptance criteria:** AC1, AC4, AC6, AC7 (reference frame), AC11, AC13, AC14, AC15, AC16, AC18, AC20, AC27 (power supply)
 - **Demo:** the finished look of the inside; reference frames recorded.
-- **Done when:** the frame suites named by the plan (through `heavy`), the in-engine suites for those criteria, `make lint`.
+- **Done when:** the frame suites named by the plan (through `heavy`), the in-engine suites for those criteria, `make lint`; AC27: the AI check passes for the power supply and any part re-drawn, pictures and answers kept for the PR.
 - **Notes:** reference frames recorded in CI's software renderer, never from the local GPU.
 
 ### M5. Documents, the whole check and the PR
