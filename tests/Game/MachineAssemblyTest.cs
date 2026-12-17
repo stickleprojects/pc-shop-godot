@@ -139,7 +139,7 @@ public class MachineAssemblyTest
     [TestCase]
     public void The_power_supplys_own_model_has_exactly_the_slot_point_its_data_lists()
     {
-        var part = ShopDataPath.Shipped().Parts.FittedParts[0].Part;
+        var part = ShopDataPath.TestJob().Parts.FittedParts[0].Part;
         var scene = GD.Load<PackedScene>(MachineAssembly.ModelPath(PowerSupplyId)).Instantiate();
         var names = Nodes.FindAll<Node>(scene, "*", atLeast: 0).Select(n => n.Name.ToString()).ToList();
         scene.Free();

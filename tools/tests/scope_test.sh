@@ -6,7 +6,7 @@
 #   - no deadline, reputation, damage, order or diagnostic identifier in src/Core and src/Game
 #     (an identifier is split into its words, so Borderless and OrderBy-free code pass; LINQ's OrderBy is allowed;
 #     src/Analyzers is the coding-standards analyzer and names Roslyn's Diagnostic freely)
-#   - no key event in tests/Game/FullLoopTest.cs (the loop is played with the mouse alone)
+#   - no key event in tests/Game/FirstJob/FullLoopTest.cs (the loop is played with the mouse alone)
 #   - no real BIOS vendor name in the POST text of data/first_job.json
 #   - (0008) no direct tool comparison in src/Game outside Toolbar.cs: what a tool works on is asked of ToolUse
 #   - (0008) no key event in the tool bar's code: the right-click puts the tool down, Esc stays the pause menu's
@@ -73,11 +73,11 @@ found="$(
 [ -z "$found" ] || fail "$found"
 
 # 4. No key event in the whole-loop test.
-loop="$root/tests/Game/FullLoopTest.cs"
+loop="$root/tests/Game/FirstJob/FullLoopTest.cs"
 if [ -f "$loop" ]; then
-  ! grep -q 'InputEventKey' "$loop" || fail "tests/Game/FullLoopTest.cs mentions InputEventKey"
+  ! grep -q 'InputEventKey' "$loop" || fail "tests/Game/FirstJob/FullLoopTest.cs mentions InputEventKey"
 else
-  fail "tests/Game/FullLoopTest.cs is missing"
+  fail "tests/Game/FirstJob/FullLoopTest.cs is missing"
 fi
 
 # 5. No real BIOS vendor name in the POST text.

@@ -14,6 +14,9 @@ internal sealed class ShopDataPath : IDisposable
     /// <summary>The fixture that changes every value the data holds (AC16).</summary>
     public const string AltShop = "res://tests/Game/Fixtures/alt_shop.json";
 
+    /// <summary>The fixed copy of the first job every in-engine test runs on, except the first-job test (0021 R5).</summary>
+    public const string TestJobFile = "res://tests/Game/Fixtures/test_job.json";
+
     private readonly bool _had;
     private readonly Variant _before;
 
@@ -24,12 +27,24 @@ internal sealed class ShopDataPath : IDisposable
         ProjectSettings.SetSetting(ShopLoader.DataPathSetting, path);
     }
 
-    /// <summary>The shipped data file, parsed afresh from disk: what the game's values must equal, whatever the running game holds.</summary>
-    /// <returns>The shop data as <c>data/first_job.json</c> gives it.</returns>
-    public static ShopData Shipped()
+    /// <summary>The fixed test job, parsed afresh from disk: what the game's values must equal in a test that does not name another file.</summary>
+    /// <returns>The shop data as the test job gives it.</returns>
+    public static ShopData TestJob()
     {
-        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopLoader.DefaultDataPath), ShopLoader.Catalogue());
+        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(TestJobFile), ShopLoader.Catalogue());
         return parsed.IsValid ? parsed.Value : throw new InvalidOperationException(parsed.Error);
+    }
+
+    /// <summary>
+    /// Points the game at the fixed test job when no test has named a data file: the setting is read when the scene loads.
+    /// A file a test has named with <see cref="Use"/> stays.
+    /// </summary>
+    public static void EnsureTestJob()
+    {
+        if (!ProjectSettings.HasSetting(ShopLoader.DataPathSetting))
+        {
+            ProjectSettings.SetSetting(ShopLoader.DataPathSetting, TestJobFile);
+        }
     }
 
     /// <summary>Uses <paramref name="path"/> until the returned value is disposed.</summary>

@@ -292,11 +292,11 @@ audio_fails_without_its_tools() {
 scope_test_catches_each_fault() {
   local t="$tmp/scope"
   rm -rf "$t"
-  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game" "$t/data"
+  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game/FirstJob" "$t/data"
   cp "$root/data/first_job.json" "$t/data/"
   printf 'namespace X;\npublic class Border { void OrderedWork() { var b = Borderless; var s = list.OrderBy(x => x); } }\n' >"$t/src/Core/Clean.cs"
   printf 'namespace X;\n// the deadline, 50 and 120 are in a comment only\npublic class Diag : DiagnosticAnalyzer {}\n' >"$t/src/Analyzers/Roslyn.cs"
-  printf 'class T {}\n' >"$t/tests/Game/FullLoopTest.cs"
+  printf 'class T {}\n' >"$t/tests/Game/FirstJob/FullLoopTest.cs"
   # the clean tool code: a lookup in the part's own set, and a tool bar that only compares nothing and reads no key
   local clean_use='static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.AcceptedTools.Contains(t); }'
   local clean_bar='class Toolbar { bool X(Tool t) => State.Selected == Tool.Screwdriver; }'
@@ -321,7 +321,7 @@ scope_test_catches_each_fault() {
     "src/Core/G.cs|class G { void ApplyDamage() {} }"
     "src/Core/H.cs|class H { void PlaceOrder() {} }"
     "src/Game/I.cs|class I { void Diagnose() {} }"
-    "tests/Game/FullLoopTest.cs|class T { InputEventKey k; }"
+    "tests/Game/FirstJob/FullLoopTest.cs|class T { InputEventKey k; }"
     "src/Game/K.cs|class K { bool X(Hud h) => h.Toolbar.State.Selected == Tool.Screwdriver; }"
     "src/Game/L.cs|class L { bool X(Tool t) => t != Tool.Hand; }"
     "src/Game/Toolbar.cs|class Toolbar { bool X(InputEvent e) => e is InputEventKey; }"
@@ -340,7 +340,7 @@ scope_test_catches_each_fault() {
     printf '%s\n' "$body" >"$t/$file"
     if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "the fault in $file was not caught"; return 1; fi
     case "$file" in
-      tests/Game/FullLoopTest.cs) printf 'class T {}\n' >"$t/$file" ;;
+      tests/Game/FirstJob/FullLoopTest.cs) printf 'class T {}\n' >"$t/$file" ;;
       src/Core/ToolUse.cs) printf '%s\n' "$clean_use" >"$t/$file" ;;
       src/Game/Toolbar.cs) printf '%s\n' "$clean_bar" >"$t/$file" ;;
       *) rm -f "$t/$file" ;;
@@ -349,6 +349,86 @@ scope_test_catches_each_fault() {
   # a real vendor in the POST text
   sed 's/Millbrook System ROM v1.04/Phoenix BIOS v1.04/' "$root/data/first_job.json" >"$t/data/first_job.json"
   if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "a BIOS vendor name was not caught"; return 1; fi
+}
+
+# 0021 M2: the clock guard passes on the tree, and fails when a test on the kept-at-normal-clock list loses its call.
+clock_guard_catches_a_missing_call() {
+  local t="$tmp/clock" out
+  mkdir -p "$t/tests/Game"
+  cp "$root/tests/Game/kept_at_normal_clock.txt" "$root"/tests/Game/{BeepTest,CardFitTest,CoverTest,PauseMenuTest,PowerTest,ScrewsTest}.cs "$t/tests/Game/"
+  out="$(CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
+  sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/Game/PowerTest.cs"
+  if CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" >"$t/out" 2>&1; then echo "a missing call was not caught"; return 1; fi
+  grep -q 'PowerTest' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
+}
+
+# 0021 M3: the start-states guard fails for a suite that plays to a state and is not listed, and for a listed suite that no longer does.
+start_states_guard_catches_both_ways() {
+  local t="$tmp/start" out
+  mkdir -p "$t/tests/Game/Support" "$t/tests/Game/Frames" "$t/changes/0021-test-speed"
+  cp "$root/changes/0021-test-speed/start-states.md" "$t/changes/0021-test-speed/"
+  cp "$root"/tests/Game/Frames/*.cs "$t/tests/Game/Frames/"
+  cp "$root"/tests/Game/*.cs "$t/tests/Game/"
+  out="$(START_ROOT="$t" "$root/tools/tests/start_states_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
+  printf 'namespace X { class NewTest { void A() { UndoBracketScrew(null); } } }\n' >"$t/tests/Game/NewTest.cs"
+  if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "an unlisted suite was not caught"; return 1; fi
+  grep -q 'NewTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
+  rm "$t/tests/Game/NewTest.cs" "$t/tests/Game/HandViewTest.cs"
+  if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "a listed suite with no call was not caught"; return 1; fi
+  grep -q 'HandViewTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
+}
+
+# 0021 M4: the coverage and repeats tables fail for a removed test that is not listed, a listed test that still exists, and a covering test that is missing.
+# shellcheck disable=SC2016  # the backticks are table text, not expansions
+tables_catch_the_three_faults() {
+  local t="$tmp/tables" out
+  mkdir -p "$t/base" "$t/tests/Game" "$t/tests/Core" "$t/changes/0021-test-speed"
+  printf 'class AaTest { public void One() {} public void Two() {} }\n' >"$t/base/AaTest.cs"
+  printf 'class AaTest { public void One() {} }\n' >"$t/tests/Game/AaTest.cs"
+  printf 'class AaTests { public void Two() {} }\n' >"$t/tests/Core/AaTests.cs"
+  printf '| Removed | Covered | Why |\n|---|---|---|\n| `AaTest.Two` | `AaTests.Two` | x |\n' >"$t/changes/0021-test-speed/coverage-table.md"
+  cp "$t/changes/0021-test-speed/coverage-table.md" "$t/changes/0021-test-speed/repeats.md"
+  out="$(BASE_TREE="$t/base" TABLE_ROOT="$t" "$root/tools/tests/coverage_table_test.sh" 2>&1)" || { echo "a clean tree failed: $out"; return 1; }
+  out="$(TABLE_ROOT="$t" "$root/tools/tests/repeats_test.sh" 2>&1)" || { echo "a clean repeats table failed: $out"; return 1; }
+  printf '| Removed | Covered | Why |\n|---|---|---|\n' >"$t/changes/0021-test-speed/coverage-table.md"
+  if BASE_TREE="$t/base" TABLE_ROOT="$t" "$root/tools/tests/coverage_table_test.sh" >"$t/out" 2>&1; then echo "an unlisted removal was not caught"; return 1; fi
+  grep -q 'AaTest.Two' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
+  printf '| Removed | Covered | Why |\n|---|---|---|\n| `AaTest.One` | `AaTests.Two` | x |\n' >"$t/changes/0021-test-speed/repeats.md"
+  if TABLE_ROOT="$t" "$root/tools/tests/repeats_test.sh" >"$t/out" 2>&1; then echo "a test that still exists was not caught"; return 1; fi
+  printf '| Removed | Covered | Why |\n|---|---|---|\n| `AaTest.Gone` | `AaTests.Nope` | x |\n' >"$t/changes/0021-test-speed/repeats.md"
+  if TABLE_ROOT="$t" "$root/tools/tests/repeats_test.sh" >"$t/out" 2>&1; then echo "a missing covering test was not caught"; return 1; fi
+  grep -q 'AaTests.Nope' "$t/out" || { echo "message does not name the covering test: $(cat "$t/out")"; return 1; }
+}
+
+# 0021 M5: the README times guard fails for a row with no command, no machine or no number, and for PENDING only with --final.
+# shellcheck disable=SC2016  # the backticks are table text, not expansions
+readme_times_guard_catches_each_fault() {
+  local t="$tmp/readme" out
+  mkdir -p "$t"
+  table() { printf '### Test speed\n\n| What | Before | After | Command | Machine |\n|---|---|---|---|---|\n%s\n' "$1"; }
+  table '| a | 10 s | 5 s | `make x` | laptop |' >"$t/ok.md"
+  out="$(README="$t/ok.md" "$root/tools/tests/readme_times_test.sh" --final 2>&1)" || { echo "a clean table failed: $out"; return 1; }
+  table '| a | 10 s | 5 s |  | laptop |' >"$t/nocmd.md"
+  if README="$t/nocmd.md" "$root/tools/tests/readme_times_test.sh" >"$t/out" 2>&1; then echo "a row with no command was not caught"; return 1; fi
+  table '| a | 10 s | 5 s | `make x` |  |' >"$t/nomachine.md"
+  if README="$t/nomachine.md" "$root/tools/tests/readme_times_test.sh" >"$t/out" 2>&1; then echo "a row with no machine was not caught"; return 1; fi
+  table '| a | 10 s | soon | `make x` | laptop |' >"$t/nonumber.md"
+  if README="$t/nonumber.md" "$root/tools/tests/readme_times_test.sh" >"$t/out" 2>&1; then echo "an after time that is no number was not caught"; return 1; fi
+  table '| a | 10 s | PENDING | `make x` | laptop |' >"$t/pending.md"
+  README="$t/pending.md" "$root/tools/tests/readme_times_test.sh" >"$t/out" 2>&1 || { echo "PENDING failed without --final"; return 1; }
+  if README="$t/pending.md" "$root/tools/tests/readme_times_test.sh" --final >"$t/out" 2>&1; then echo "PENDING passed with --final"; return 1; fi
+}
+
+# 0021 M3: the test-job guard fails when a test outside FirstJob and Frames names the shipped first job.
+test_job_guard_catches_a_named_file() {
+  local t="$tmp/job" out
+  mkdir -p "$t/tests/Game/Fixtures" "$t/tests/Game/FirstJob"
+  : >"$t/tests/Game/Fixtures/test_job.json"
+  printf 'var p = ShopLoader.DefaultDataPath;\n' >"$t/tests/Game/FirstJob/Ok.cs"
+  out="$(JOB_ROOT="$t" "$root/tools/tests/test_job_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
+  printf 'var p = "res://data/first_job.json";\n' >"$t/tests/Game/Bad.cs"
+  if JOB_ROOT="$t" "$root/tools/tests/test_job_guard_test.sh" >"$t/out" 2>&1; then echo "a named shipped file was not caught"; return 1; fi
+  grep -q 'Bad.cs' "$t/out" || { echo "message does not name the file: $(cat "$t/out")"; return 1; }
 }
 
 run_case() {
@@ -390,6 +470,29 @@ report play_test "$("$root/tools/tests/play_test.sh" >"$tmp/play.out" 2>&1; echo
 report scope_test "$("$root/tools/tests/scope_test.sh" >"$tmp/scope.out" 2>&1; echo $?)" "$(cat "$tmp/scope.out")"
 
 report orphan_check "$("$root/tools/tests/orphan_check_test.sh" >"$tmp/orphan.out" 2>&1; echo $?)" "$(cat "$tmp/orphan.out")"
+
+# 0021 M1: the test times and limits, and the group banners.
+report test_times "$("$root/tools/tests/test_times_test.sh" >"$tmp/test_times.out" 2>&1; echo $?)" "$(cat "$tmp/test_times.out")"
+
+report time_limits "$("$root/tools/tests/time_limits_test.sh" >"$tmp/time_limits.out" 2>&1; echo $?)" "$(cat "$tmp/time_limits.out")"
+
+report group_banners "$("$root/tools/tests/group_test.sh" >"$tmp/group.out" 2>&1; echo $?)" "$(cat "$tmp/group.out")"
+
+report clock_guard "$("$root/tools/tests/clock_guard_test.sh" >"$tmp/clock_guard.out" 2>&1; echo $?)" "$(cat "$tmp/clock_guard.out")"
+run_case clock_guard_catches_a_missing_call
+
+report start_states_guard "$("$root/tools/tests/start_states_test.sh" >"$tmp/start_states.out" 2>&1; echo $?)" "$(cat "$tmp/start_states.out")"
+run_case start_states_guard_catches_both_ways
+
+report coverage_table "$("$root/tools/tests/coverage_table_test.sh" >"$tmp/cov.out" 2>&1; echo $?)" "$(cat "$tmp/cov.out")"
+report repeats_table "$("$root/tools/tests/repeats_test.sh" >"$tmp/rep.out" 2>&1; echo $?)" "$(cat "$tmp/rep.out")"
+run_case tables_catch_the_three_faults
+
+report readme_times "$("$root/tools/tests/readme_times_test.sh" >"$tmp/readme_times.out" 2>&1; echo $?)" "$(cat "$tmp/readme_times.out")"
+run_case readme_times_guard_catches_each_fault
+
+report test_job_guard "$("$root/tools/tests/test_job_guard_test.sh" >"$tmp/test_job.out" 2>&1; echo $?)" "$(cat "$tmp/test_job.out")"
+run_case test_job_guard_catches_a_named_file
 
 report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
 

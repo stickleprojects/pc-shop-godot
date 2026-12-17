@@ -386,8 +386,7 @@ internal static class BenchHelpers
     public static async Task PassHold(ISceneRunner runner, string what)
     {
         var seconds = Bench.HoldSeconds();
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        await Wait.Until(runner, () => clock.Elapsed.TotalSeconds >= seconds, TestTimings.Beyond(seconds), what);
+        await Wait.ForGameSeconds(runner, seconds, what);
     }
 
     /// <summary>

@@ -167,7 +167,8 @@ You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Ma
 
 ```
 make setup     # provide the Godot .NET build in .tools/ (copied from the main checkout in a worktree, else downloaded), restore, build and import the project headless
-make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites, headless
+make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites, headless; fails over the limit in tests/time_limits.json and lists the slowest tests
+make test-job  # the first job played start to finish with the mouse (tests/Game/FirstJob), at normal speed, within its limit; part of make check, not of make test
 make fps       # the frame-rate benchmark (see below): needs a GPU and a real window, never CI
 make play      # the game in a window for a playtest, with no faults in the job (JOB=<file> for another job file)
 make frames    # the frame suites: real rendering (Mesa software GL under xvfb); writes reports/frames/. Heavy: run through ~/.local/bin/heavy
@@ -181,6 +182,17 @@ make check     # the full check (lint, test-tools, test, frames, audio, validate
 make check-pr  # what CI runs on a PR, once the repo variable SDLC_PR_CHECK_TARGET is check-pr (see below)
 make check-docs # validate and the core tests: what CI runs on a documents-only PR, once SDLC_PR_DOCS_TARGET is check-docs (see below)
 ```
+
+### Test speed
+
+The in-engine tests (`tests/Game`) are kept fast (change 0021): a test starts at the state it checks, runs the game at 8 times its speed unless it measures a real duration, and does not repeat a rule the core tests already prove. `make test` fails when its in-engine step takes longer than the limit in `tests/time_limits.json`, and lists the slowest tests. The same file holds the limits of `make test-job` and of the engine speed test (`tests/Core/EngineSpeedTests.cs`): each limit has a list of entries (date, limit, the measured time it was set from, the reason), the last being in force, and a limit is at least 1.5 times the time measured in CI.
+
+Time of the in-engine tests, before and after change 0021. Each row is one pair: both numbers come from the same command on the same machine (`tools/tests/readme_times_test.sh` checks that each row names one command and one machine).
+
+| What | Before | After | Command | Machine |
+|---|---|---|---|---|
+| In-engine tests, laptop (333 tests before, 321 after) | 436.5 s | 113.6 s | `make test-game`, tests summed by `tools/test_times.py` | laptop: Intel i7-8565U, 8 threads, 15 GB, Linux, headless Godot 4.7.2 .NET, through `heavy` |
+| In-engine tests, CI (334 tests before) | 458 s | PENDING | `make test`, in-engine step as dotnet reports it in the CI log | CI: GitHub Actions runner of `main` before (run 16 Dec 2026), of the PR after (run URL in `changes/0021-test-speed/trial.md`) |
 
 ### What CI runs
 

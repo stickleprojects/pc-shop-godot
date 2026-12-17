@@ -92,6 +92,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Process tooling: the in-engine tests made fast again and kept fast, before the parts' folders are built ([adjustment 0017](roadmap/adjustments/0017-test-speed.md)).
 - Process tooling: PRs that change only workflow or pipeline files skip the game tests ([adjustment 0018](roadmap/adjustments/0018-check-pr.md)).
 - Process tooling: PRs that change only documents run the core tests too, because some of them check documents ([adjustment 0019](roadmap/adjustments/0019-check-docs.md)).
+- Process tooling: the PO agent gets its own GitHub App, so its PR opinions and requested changes show under their own name ([adjustment 0020](roadmap/adjustments/0020-po-app-identity.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -108,7 +109,8 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 |---|---|---|
 | [0018-hand-view](../changes/0018-hand-view/) | Pick up a part, turn it any way round and look at it closely | ✅ done |
 | [0019-part-folders](../changes/0019-part-folders/) | A folder for each part, with the Python for its model, its facts and the slots it has | planned |
-| [0021-test-speed](../changes/0021-test-speed/) | `make test` back under 2 minutes in CI, and kept there | planned |
+| [0024-po-app-identity](../changes/0024-po-app-identity/) | The PO agent gets its own GitHub App, so its PR opinions and requested changes show under their own name | planned |
+| [0021-test-speed](../changes/0021-test-speed/) | `make test` back under 2 minutes in CI, and kept there | ✅ done |
 | [0022-check-pr](../changes/0022-check-pr/) | Workflow-only PRs skip the game tests | ✅ done |
 | [0023-check-docs](../changes/0023-check-docs/) | Documents-only PRs run the core tests | ✅ done |
 

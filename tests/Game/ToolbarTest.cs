@@ -32,7 +32,7 @@ public class ToolbarTest
     [TestCase]
     public async Task The_tool_bar_is_at_the_top_left_with_a_screwdriver_button()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bar = HudOf(runner).Toolbar;
         var button = ScrewdriverOf(runner);
@@ -50,7 +50,7 @@ public class ToolbarTest
     [TestCase]
     public async Task Clicking_the_screwdriver_chooses_it_and_clicking_again_puts_it_back()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bar = HudOf(runner).Toolbar;
         await Click(runner, ScrewdriverOf(runner));
@@ -64,7 +64,7 @@ public class ToolbarTest
     [TestCase]
     public async Task With_the_screwdriver_a_screw_is_highlighted_and_the_case_body_is_not()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await Click(runner, ScrewdriverOf(runner));
         var camera = CameraOf(runner);
@@ -138,7 +138,7 @@ public class ToolbarTest
     [TestCase]
     public async Task Tray()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var tray = HudOf(runner).Tray;
         AssertThat(tray.IsVisibleInTree()).IsTrue();
@@ -181,7 +181,7 @@ public class ToolbarTest
     [TestCase]
     public async Task The_tool_bar_has_an_empty_hand_button_with_an_icon_that_shows_pressed_while_no_tool_is_in_hand()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bar = HudOf(runner).Toolbar;
         AssertThat(bar.HandButton.IsVisibleInTree()).IsTrue();
@@ -195,7 +195,7 @@ public class ToolbarTest
     [TestCase]
     public async Task Clicking_the_hand_puts_the_screwdriver_back_and_clicking_it_again_leaves_it_pressed()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bar = HudOf(runner).Toolbar;
         await Click(runner, ScrewdriverOf(runner));
@@ -213,7 +213,7 @@ public class ToolbarTest
     [TestCase]
     public async Task The_cursor_is_a_screwdriver_with_its_tip_as_the_hot_spot_while_it_is_in_hand_and_the_arrow_otherwise()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bar = HudOf(runner).Toolbar;
         AssertThat(bar.CursorTexture).IsNull();

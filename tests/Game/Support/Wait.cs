@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using GdUnit4;
+using Godot;
 
 namespace PcShop.Tests;
 
@@ -32,5 +33,19 @@ internal static class Wait
 
             await runner.AwaitMillis(PollMillis);
         }
+    }
+
+    /// <summary>
+    /// Lets <paramref name="gameSeconds"/> of game time pass, for a test that waits where nothing is to be seen to happen. The game's
+    /// clock may run faster than real time (<see cref="TestClock.Fast"/>), so the real time waited is scaled by <c>Engine.TimeScale</c>.
+    /// </summary>
+    /// <param name="runner">The scene runner whose scene is left to run.</param>
+    /// <param name="gameSeconds">The game's own duration to wait out.</param>
+    /// <param name="what">What the time is for, named should the wait fail.</param>
+    /// <returns>The task that ends once the game time has passed.</returns>
+    public static Task ForGameSeconds(ISceneRunner runner, double gameSeconds, string what)
+    {
+        var clock = Stopwatch.StartNew();
+        return Until(runner, () => clock.Elapsed.TotalSeconds * Engine.TimeScale >= gameSeconds, TestTimings.Beyond(gameSeconds), what);
     }
 }

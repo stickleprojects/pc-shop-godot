@@ -157,7 +157,7 @@ public class HoverTest
     [TestCase]
     public async Task With_the_hand_every_listed_part_but_the_screws_is_highlighted_and_named_while_hovered()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await HoverEveryPart(runner, Tool.Hand);
     }
@@ -165,7 +165,7 @@ public class HoverTest
     [TestCase]
     public async Task With_the_screwdriver_only_the_screws_and_the_power_switch_are_highlighted_and_named_while_hovered()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await Click(runner, HudOf(runner).Toolbar.ScrewdriverButton);
         AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(Tool.Screwdriver);
@@ -175,7 +175,7 @@ public class HoverTest
     [TestCase]
     public async Task After_the_menu_is_opened_and_closed_the_hover_works_without_other_input()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -207,7 +207,7 @@ public class HoverTest
     [TestCase]
     public async Task The_hover_follows_the_part_when_the_view_turns_under_a_still_pointer()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var part = Nodes.Find<Node>(runner, "bay_525_upper");
         await MoveTo(runner, FindPoint(runner, part)!.Value);
@@ -221,7 +221,7 @@ public class HoverTest
     [TestCase]
     public void The_label_font_is_tall_enough_to_read()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var text = HudOf(runner).LabelText;
         var font = text.GetThemeFont("font");
         var size = text.GetThemeFontSize("font_size");
@@ -232,7 +232,7 @@ public class HoverTest
     [TestCase]
     public async Task Over_the_tool_bar_nothing_is_hovered()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await MoveTo(runner, Nodes.Find<Control>(runner, "Toolbar").GetGlobalRect().GetCenter());
         AssertNothingHovered(runner);

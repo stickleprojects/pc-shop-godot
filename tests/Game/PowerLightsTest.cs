@@ -39,7 +39,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_power_LED_is_green_and_named_Power_LED_on_hover_with_the_hand()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var led = LightsOf(runner).PowerLed;
         await ClickPowerSwitch(runner);
         var colour = PowerLights.ColourOf(led);
@@ -52,7 +52,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task Clicks_on_the_switch_light_the_LED_and_then_darken_it()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var lights = LightsOf(runner);
         var dark = PowerLights.ColourOf(lights.PowerLed);
         AssertThat(dark).IsEqual(PowerLights.Dark);
@@ -79,7 +79,7 @@ public class PowerLightsTest
             () =>
             {
                 seen.Add(PowerLights.ColourOf(disk));
-                return clock.Elapsed.TotalSeconds >= seconds;
+                return clock.Elapsed.TotalSeconds * Engine.TimeScale >= seconds;
             },
             TestTimings.Beyond(seconds),
             "the watch to end");
@@ -89,7 +89,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_flickers_in_a_real_start_up_and_is_dark_once_the_prompt_is_up()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Sampled);
         var bench = BenchOf(runner);
         FitWorkingCard(bench.Shop.Machine);
         await ClickPowerSwitch(runner);
@@ -106,7 +106,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_is_dark_throughout_with_the_dead_card_with_no_card_and_with_the_power_off()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var watch = bench.Shop.Machine.StartUpSeconds + PostSeconds(bench);
         AssertThat((await WatchDiskLed(runner, PostSeconds(bench))).All(c => c == PowerLights.Dark)).OverrideFailureMessage("lit with the power off").IsTrue();
@@ -122,7 +122,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_goes_dark_when_the_power_is_switched_off_in_the_middle_of_a_flicker()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Sampled);
         var bench = BenchOf(runner);
         var disk = LightsOf(runner).DiskLed;
         FitWorkingCard(bench.Shop.Machine);
@@ -136,7 +136,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_is_dark_in_every_state_and_named_Hard_disk_LED_on_hover()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var disk = LightsOf(runner).DiskLed;
         AssertThat(PowerLights.ColourOf(disk)).IsEqual(PowerLights.Dark);
@@ -167,14 +167,14 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_monitor_light_is_named_Monitor_light_on_hover_with_the_hand()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         AssertThat(await HoverLabel(runner, LightsOf(runner).MonitorLamp)).IsEqual("Monitor light");
     }
 
     [TestCase]
     public async Task The_monitor_light_follows_the_machine_off_dead_card_swapped_card_off_again()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var lamp = LightsOf(runner).MonitorLamp;
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("off").IsEqual(PowerLights.Amber);
@@ -182,7 +182,7 @@ public class PowerLightsTest
         FinishStartUp(runner);
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("on with the dead card").IsEqual(PowerLights.Amber);
         await ClickPowerSwitch(runner);
-        await SwapCard(runner);
+        await StartAt.CardSwapped(runner);
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("off with the working card").IsEqual(PowerLights.Amber);
         await ClickPowerSwitch(runner);
         AssertThat(bench.Shop.Machine.HasPicture).OverrideFailureMessage("no picture during the start-up delay").IsFalse();
@@ -197,7 +197,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task With_the_master_bus_muted_the_LED_still_changes()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var master = AudioServer.GetBusIndex("Master");
         var wasMuted = AudioServer.IsBusMute(master);
         AudioServer.SetBusMute(master, true);
@@ -219,7 +219,7 @@ public class PowerLightsTest
     [TestCase]
     public void The_three_lamps_have_materials_that_are_different_objects()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var lights = LightsOf(runner);
         var materials = new[] { lights.PowerLed, lights.DiskLed, lights.MonitorLamp }.Select(lamp => lamp.MaterialOverride).ToList();
         AssertThat(materials.All(m => m is StandardMaterial3D)).IsTrue();
@@ -229,7 +229,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_screen_has_text_exactly_when_the_monitor_light_is_green()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var machine = bench.Shop.Machine;
         var lamp = LightsOf(runner).MonitorLamp;

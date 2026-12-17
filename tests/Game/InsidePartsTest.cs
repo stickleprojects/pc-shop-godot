@@ -52,7 +52,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task With_the_cover_off_the_power_supply_its_fan_and_the_hard_disk_are_visible_meshes_of_the_case()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var body = BenchOf(runner).CaseBody;
         await TakeCoverOff(runner);
@@ -75,7 +75,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task The_loose_cable_is_not_the_cases_and_stays_put_when_the_case_turns()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
         var cable = bench.PowerCable;
@@ -91,7 +91,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task The_disks_cage_is_as_wide_as_the_bay_and_on_the_same_x()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var disk = Nodes.Find<MeshInstance3D>(runner, "hard_disk");
         var bay = Nodes.Find<MeshInstance3D>(runner, "bay_525_upper");
@@ -106,7 +106,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task The_fan_is_level_with_the_power_supply_and_inside_its_height()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var psu = Nodes.Find<MeshInstance3D>(runner, "power_supply");
         var fan = Nodes.Find<MeshInstance3D>(runner, "power_supply_fan");
@@ -129,7 +129,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task With_the_cover_on_the_fan_is_seen_and_named_through_the_hole_in_the_cover()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var fan = Named(runner, "power_supply_fan");
         var at = await ShowPart(runner, fan) ?? throw new InvalidOperationException("no view shows the fan through the cover's hole");
@@ -146,7 +146,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task With_the_cover_off_the_mouse_over_each_part_names_it_with_the_hand()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeCoverOff(runner);
         foreach (var (node, label) in AllLookOnly)
@@ -164,7 +164,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task A_drag_up_on_each_part_with_the_hand_or_the_screwdriver_moves_nothing_and_carries_nothing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
@@ -197,7 +197,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task With_the_cover_off_the_picker_still_finds_the_card_its_slot_and_its_screw_at_the_pointer()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
@@ -220,7 +220,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task A_card_swapped_through_the_mouse_gives_todays_start_up_text_ending_at_the_prompt()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await SwapCard(runner);
         await CloseCase(runner);
@@ -245,7 +245,7 @@ public class InsidePartsTest
     [TestCase]
     public async Task With_the_dead_card_nothing_the_player_reads_names_the_fault()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);

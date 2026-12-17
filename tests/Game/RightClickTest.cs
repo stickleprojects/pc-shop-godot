@@ -47,7 +47,7 @@ public class RightClickTest
     [TestCase]
     public async Task A_right_click_puts_the_screwdriver_down()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
         AssertThat(BarOf(runner).ScrewdriverButton.ButtonPressed).IsTrue();
@@ -63,7 +63,7 @@ public class RightClickTest
     [TestCase]
     public async Task A_right_click_with_the_hand_chosen_changes_nothing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var before = Snapshot(runner);
 
@@ -77,7 +77,7 @@ public class RightClickTest
     [TestCase]
     public async Task A_right_click_over_empty_bench_the_cover_and_the_case_puts_every_tool_down()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = await ShowPart(runner, Nodes.Find<Node3D>(runner, "Cover"));
         var body = await ShowPart(runner, Nodes.Find<Node3D>(runner, "bay_35"));
@@ -103,7 +103,7 @@ public class RightClickTest
     [TestCase]
     public async Task A_right_drag_zooms_and_keeps_the_screwdriver()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
         var view = CameraOf(runner).View!;
@@ -118,7 +118,7 @@ public class RightClickTest
     [TestCase]
     public async Task A_right_click_in_the_middle_of_a_hold_ends_it_and_keeps_the_progress()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await ChooseScrewdriver(runner);
         var screw = Screws(runner)[0];
@@ -147,7 +147,7 @@ public class RightClickTest
     [TestCase]
     public async Task While_the_menu_is_open_a_right_click_changes_nothing()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         try
         {
@@ -169,7 +169,7 @@ public class RightClickTest
     [TestCase]
     public async Task Esc_opens_and_closes_the_menu_and_leaves_the_tool_in_hand()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var tree = runner.Scene().GetTree();
         try
         {

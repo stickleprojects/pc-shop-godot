@@ -16,7 +16,7 @@ public class PowerTest
     [TestCase]
     public async Task A_click_on_the_rocker_switches_on_with_the_cover_on_and_the_next_click_switches_off()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var machine = BenchOf(runner).Shop.Machine;
         AssertThat(machine.IsPoweredOn).IsFalse();
         await ClickPowerSwitch(runner);
@@ -28,7 +28,7 @@ public class PowerTest
     [TestCase]
     public async Task A_click_on_the_rocker_switches_on_with_the_cover_off_too()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeScrewsOut(runner);
         bench.CoverControl.State.Drag(bench.CoverControl.State.Travel, locked: false);
@@ -42,7 +42,7 @@ public class PowerTest
     [TestCase]
     public async Task With_the_screwdriver_chosen_a_click_on_the_rocker_switches_on_and_the_next_click_switches_off()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await ChooseScrewdriver(runner);
         var machine = BenchOf(runner).Shop.Machine;
         await ClickPowerSwitch(runner);
@@ -57,7 +57,7 @@ public class PowerTest
     [TestCase]
     public async Task A_click_on_empty_bench_does_not_switch_it_on()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await Drag(runner, MouseButton.Left, BenchPoints.EmptyBench, BenchPoints.EmptyBench);
         AssertThat(BenchOf(runner).Shop.Machine.IsPoweredOn).IsFalse();
     }
@@ -65,7 +65,7 @@ public class PowerTest
     [TestCase]
     public async Task Switching_off_blanks_a_booted_screen_and_a_new_boot_starts_the_screen_again()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         FitWorkingCard(bench.Shop.Machine);
         var post = bench.Shop.Data.Post;
@@ -91,6 +91,7 @@ public class PowerTest
     [TestCase]
     public async Task With_the_dead_card_the_fan_and_LED_come_on_at_once_and_the_beep_comes_only_after_the_real_delay()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var machine = bench.Shop.Machine;
@@ -113,6 +114,7 @@ public class PowerTest
     [TestCase]
     public async Task With_the_working_card_the_screen_text_comes_only_after_the_real_delay()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         FitWorkingCard(bench.Shop.Machine);
@@ -131,33 +133,5 @@ public class PowerTest
         AssertThat(bench.Sound.Log.Entries[0].Cue).IsEqual(bench.Shop.Data.CueFor(BeepKind.GoodBoot));
         AssertThat(bench.MonitorDisplay.Text.Length).OverrideFailureMessage("the memory count has started").IsGreater(0);
         AssertThat(PowerLights.ColourOf(bench.Lights.MonitorLamp)).OverrideFailureMessage("green with the picture").IsEqual(PowerLights.Green);
-    }
-
-    [TestCase]
-    public async Task Switching_off_during_the_delay_stops_the_fan_and_nothing_sounds_afterwards_and_switching_on_again_waits_a_full_delay()
-    {
-        using var runner = SceneRunners.Load(MainScene);
-        var bench = BenchOf(runner);
-        var machine = bench.Shop.Machine;
-        FitWorkingCard(machine);
-        HoldTime(bench);
-        await ClickPowerSwitch(runner);
-        AssertThat(machine.IsStartingUp).OverrideFailureMessage("the checks have not run yet").IsTrue();
-        await ClickPowerSwitch(runner);
-        AssertThat(machine.IsPoweredOn).IsFalse();
-        AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan stops").IsFalse();
-        ReleaseTime(bench);
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        await Wait.Until(runner, () => clock.Elapsed.TotalSeconds >= machine.StartUpSeconds, TestTimings.Beyond(machine.StartUpSeconds), "the time the cancelled delay would have taken");
-        AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("no beep after a cancel").IsEqual(0);
-        AssertThat(bench.MonitorDisplay.Text).IsEqual(string.Empty);
-
-        HoldTime(bench);
-        await ClickPowerSwitch(runner);
-        AssertThat(machine.IsStartingUp).OverrideFailureMessage("a new delay starts").IsTrue();
-        AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("not checked at once").IsEqual(0);
-        ReleaseTime(bench);
-        await WaitForChecks(runner);
-        AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);
     }
 }

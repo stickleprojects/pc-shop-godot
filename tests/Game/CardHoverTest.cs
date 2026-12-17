@@ -27,7 +27,7 @@ public class CardHoverTest
     [TestCase]
     public async Task Hovering_the_card_outlines_its_board_and_its_bracket_and_not_the_space_beside_the_board()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         var at = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
@@ -50,7 +50,7 @@ public class CardHoverTest
     [TestCase]
     public void The_outline_shaders_arrays_are_as_long_as_the_boxes_the_card_has_meshes_for()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var meshes = PartPicker.OwnMeshes(BenchOf(runner).SlotCard).Count();
         var shader = Godot.FileAccess.GetFileAsString("res://shaders/outline.gdshader");
 
@@ -62,7 +62,7 @@ public class CardHoverTest
     [TestCase]
     public async Task Hovering_the_card_tints_its_meshes_but_not_the_screw_in_its_bracket()
     {
-        using var runner = SceneRunners.Load(MainScene);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         var at = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
