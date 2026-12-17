@@ -209,7 +209,7 @@ public class PartFoldersTests
     // AC2 and AC27 of change 0026: each part folder of the shipped library has the part's data, its drawing, its model and a README that names a source for its sizes.
     // The parts whose README also lists what makes them recognisable are the ones the stereotype check has been run on so far; the list grows with the milestones.
     private static readonly string[] WithStereotype =
-        ["drive-cage/cage525", "hard-disk/hd40", "motherboard/mb386", "cpu/c386", "memory/simm1m", "floppy-drive/fd35", "drive-controller/dc16"];
+        ["drive-cage/cage525", "hard-disk/hd40", "motherboard/mb386", "cpu/c386", "memory/simm1m", "floppy-drive/fd35", "drive-controller/dc16", "power-supply/abc1"];
 
     private const int FeaturesAtLeast = 5;
 
