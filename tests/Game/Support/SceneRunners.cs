@@ -11,6 +11,10 @@ internal static class SceneRunners
     /// scene by default: disposing the runner only takes it out of the tree, and every node in it is left behind as an
     /// orphan for the rest of the run (0009-test-orphan-nodes).
     /// </summary>
+    /// <remarks>
+    /// The game runs on the fixed test job (<see cref="ShopDataPath.TestJob"/>) unless a test has named another data file with
+    /// <see cref="ShopDataPath.Use"/> before loading, so a longer shipped first job does not slow or change the other tests (0021 R5).
+    /// </remarks>
     /// <param name="scene">The scene's resource path.</param>
     public static ISceneRunner Load(string scene) => Load(scene, TestClock.Normal);
 
@@ -23,6 +27,7 @@ internal static class SceneRunners
     /// <param name="clockFactor">How many times faster than real time the game's clock runs.</param>
     public static ISceneRunner Load(string scene, double clockFactor)
     {
+        ShopDataPath.EnsureTestJob();
         var runner = ISceneRunner.Load(scene, autoFree: true);
         if (clockFactor != TestClock.Normal)
         {

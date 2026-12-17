@@ -63,7 +63,7 @@ public class TicketTest
         using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
         using var runner = SceneRunners.Load(GameScene);
         var data = ShopLoader.Load();
-        AssertThat(data.Criteria.Count).IsLess(ShopDataPath.Shipped().Criteria.Count);
+        AssertThat(data.Criteria.Count).IsLess(ShopDataPath.TestJob().Criteria.Count);
         AssertListed(runner, data);
         await AcceptJob(runner);
         AssertListed(runner, data);

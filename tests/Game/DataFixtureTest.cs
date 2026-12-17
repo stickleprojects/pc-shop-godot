@@ -30,18 +30,18 @@ public class DataFixtureTest
     [TestCase]
     public void The_fixture_really_differs_from_the_shipped_data_in_every_value_the_test_changes()
     {
-        var shipped = ShopDataPath.Shipped();
+        var fixedJob = ShopDataPath.TestJob();
         using var alt = ShopDataPath.Use(ShopDataPath.AltShop);
         var data = ShopLoader.Load();
-        AssertThat(data.StartMoney).IsNotEqual(shipped.StartMoney);
-        AssertThat(data.Pay).IsNotEqual(shipped.Pay);
-        AssertThat(data.Card.Price).IsNotEqual(shipped.Card.Price);
-        AssertThat(data.Beeps.VideoPattern).IsNotEqual(shipped.Beeps.VideoPattern);
-        AssertThat(data.Beeps.GoodPattern).IsNotEqual(shipped.Beeps.GoodPattern);
-        AssertThat(data.Beeps.Timings.LongMs).IsNotEqual(shipped.Beeps.Timings.LongMs);
-        AssertThat(data.Post.Lines.SequenceEqual(shipped.Post.Lines)).IsFalse();
-        AssertThat(data.Post.Prompt).IsNotEqual(shipped.Post.Prompt);
-        AssertThat(data.CueFor(BeepKind.GoodBoot).Caption).IsNotEqual(shipped.CueFor(BeepKind.GoodBoot).Caption);
+        AssertThat(data.StartMoney).IsNotEqual(fixedJob.StartMoney);
+        AssertThat(data.Pay).IsNotEqual(fixedJob.Pay);
+        AssertThat(data.Card.Price).IsNotEqual(fixedJob.Card.Price);
+        AssertThat(data.Beeps.VideoPattern).IsNotEqual(fixedJob.Beeps.VideoPattern);
+        AssertThat(data.Beeps.GoodPattern).IsNotEqual(fixedJob.Beeps.GoodPattern);
+        AssertThat(data.Beeps.Timings.LongMs).IsNotEqual(fixedJob.Beeps.Timings.LongMs);
+        AssertThat(data.Post.Lines.SequenceEqual(fixedJob.Post.Lines)).IsFalse();
+        AssertThat(data.Post.Prompt).IsNotEqual(fixedJob.Post.Prompt);
+        AssertThat(data.CueFor(BeepKind.GoodBoot).Caption).IsNotEqual(fixedJob.CueFor(BeepKind.GoodBoot).Caption);
     }
 
     [TestCase]
@@ -52,14 +52,14 @@ public class DataFixtureTest
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var hud = HudOf(runner);
-        AssertThat(data.Customer).IsNotEqual(ShopDataPath.Shipped().Customer);
+        AssertThat(data.Customer).IsNotEqual(ShopDataPath.TestJob().Customer);
         AssertThat(hud.Ticket.Customer.Text).IsEqual(data.Customer);
         AssertThat(hud.Ticket.Pay.Text).IsEqual(ShopText.PayLine(data.Pay));
         AssertThat(hud.Stock.Item.Text).IsEqual(ShopText.StockLine(data.Card.Name, data.Card.Price));
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney));
-        // the fixture's own list: shorter than the shipped one, with its own words
+        // the fixture's own list: shorter than the test job, with its own words
         AssertThat(hud.Ticket.Criteria.Select(line => line.Text).ToArray()).IsEqual(data.Criteria.Select(criterion => criterion.Words).ToArray());
-        AssertThat(data.Criteria.Count).IsLess(ShopDataPath.Shipped().Criteria.Count);
+        AssertThat(data.Criteria.Count).IsLess(ShopDataPath.TestJob().Criteria.Count);
         await SwapCard(runner);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
         await ClickPowerSwitch(runner);
