@@ -6,8 +6,8 @@
 - **Coverage:** `make coverage` (core xUnit: 90% lines, 80% branches; analyzer suite the same). Run once before the PR; during milestones only the filtered suites below. Game code has no line coverage (approved descope, change 0001).
 - **First demo:** after M1: `make play` (cover off), hover the cage ("Drive cage") and the disk ("Hard disk"). Needs Kieron's OK for the window.
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 18 Dec 2026 ("approved", at aae23b4), relayed by the PO session
 
 ## Questions before approval
 
@@ -17,7 +17,7 @@ None. Settled: starting before 0027 merges was decided by Kieron (18 Dec 2026, "
 
 ### M1. Cage and disk (the MVP)
 
-- **Status:** todo
+- **Status:** in progress
 - **Goal:** the drive cage and the hard disk are two parts, each with a first drawing, hover names "Drive cage" and "Hard disk", the first job plays as before.
 - **Plan steps:** M1 steps 1, 2, 4, and step 3 except the `containers` entry (waits for 0027)
 - **Acceptance criteria:** AC3 (hover names for cage and disk), AC17 (disk in the cage's slot, partial), AC18 (cage and disk, partial), AC27 (cage, disk); AC4 and AC21/AC26 follow in later milestones or after 0027
@@ -83,3 +83,4 @@ None.
 ## Session log
 
 - 2026-12-18: drafted the build plan.
+- 2026-12-18: build plan approved (relayed by the PO session); M1 started.
