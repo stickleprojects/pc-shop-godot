@@ -69,9 +69,9 @@ public sealed class RoomNoteRule : IMachineRule
     private static IEnumerable<MachineProblem> TightSlots(PlacedPart holder, IReadOnlyList<PlacedPart> placed, MachineConditions conditions)
     {
         var touch = conditions.Rules.TouchAllowance;
-        foreach (var slot in holder.Part.Part.Slots)
+        foreach (var slot in holder.Part.Part.OwnSlots)
         {
-            if (conditions.Rules.SlotType(slot.Takes) is not { Standard.Count: > 0 } type || conditions.Models(holder.Part.Part.Id)?.Point(slot.Point) is not { } point)
+            if (conditions.Rules.SlotType(slot.Takes) is not { Standard.Count: > 0 } type || holder.Model.Point(slot.Point) is not { } point)
             {
                 continue;
             }

@@ -27,7 +27,7 @@ public sealed class SizeNoteRule : IMachineRule
         ArgumentNullException.ThrowIfNull(conditions);
 
         // A part with no model is OpeningRule's error: there is no size to compare.
-        if (conditions.SlotTakes(part) is not { } takes || conditions.Rules.SlotType(takes) is not { } type || conditions.Models(part.Part.Id) is not { } model)
+        if (conditions.SlotTakes(part) is not { } takes || conditions.Rules.SlotType(takes) is not { } type || conditions.ModelOf(part.Part) is not { } model)
         {
             return [];
         }

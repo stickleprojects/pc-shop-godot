@@ -28,7 +28,7 @@ public sealed class SlotLayoutRule : IMachineRule
         ArgumentNullException.ThrowIfNull(part);
         ArgumentNullException.ThrowIfNull(conditions);
         var found = new List<MachineProblem>();
-        if (conditions.Models(part.Part.Id) is not { } model)
+        if (conditions.ModelOf(part.Part) is not { } model)
         {
             return found;
         }

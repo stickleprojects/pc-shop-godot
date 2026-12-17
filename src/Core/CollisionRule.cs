@@ -7,7 +7,7 @@ namespace PcShop.Core;
 
 /// <summary>
 /// Fitted parts that run into each other (R6), compared as simple boxes in the machine's own space (an L-shaped part counts as its full box). Every pair is compared
-/// except a container (a kind in the rules' <c>containers</c>, the case) with what is fitted in it, at any depth. Two boxes run into each other when they overlap by
+/// except a container (a kind in the rules' <c>containers</c>, the case) with what is fitted in it, at any depth, and a part with its own pieces (they are parts of it). Two boxes run into each other when they overlap by
 /// more than the allowance along every axis: the touch allowance, or for a part and the part it is fitted in, the depth the slot type says it sits in the slot. The rule
 /// is asked of the root and sees the whole machine; asked of any other part it has nothing to say, so a card on its own is not checked against a machine it is not in.
 /// One error for each pair.
@@ -48,7 +48,7 @@ public sealed class CollisionRule : IMachineRule
 
     private static MachineProblem? Finding(PlacedPart first, PlacedPart second, MachineConditions conditions)
     {
-        if (IsContainerOf(first, second, conditions) || IsContainerOf(second, first, conditions))
+        if (IsContainerOf(first, second, conditions) || IsContainerOf(second, first, conditions) || first.IsPieceOf(second) || second.IsPieceOf(first))
         {
             return null;
         }

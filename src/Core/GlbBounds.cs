@@ -34,12 +34,19 @@ public sealed class GlbBounds
     private const int QuaternionSize = 4;
 
     private readonly Dictionary<string, Transform3D> _points;
+    private readonly IReadOnlyList<MeshBox> _meshes;
+    private readonly HashSet<string> _names;
 
-    private GlbBounds(Aabb box, Dictionary<string, Transform3D> points)
+    private GlbBounds(Aabb box, Dictionary<string, Transform3D> points, IReadOnlyList<MeshBox> meshes, HashSet<string> names)
     {
         Box = box;
         _points = points;
+        _meshes = meshes;
+        _names = names;
     }
+
+    // The box of one mesh node in the model's space, and the names of the node and of every node above it (a mesh belongs to a node when that node's name is in the chain).
+    private sealed record MeshBox(Aabb Box, IReadOnlyList<string> Chain);
 
     /// <summary>The box that holds every mesh of the model, in the model's own space (the space a slot point places it in).</summary>
     public Aabb Box { get; }
@@ -55,6 +62,45 @@ public sealed class GlbBounds
     {
         ArgumentNullException.ThrowIfNull(name);
         return _points.TryGetValue(name, out var place) ? place : null;
+    }
+
+    /// <summary>True when the model has a node called <paramref name="name"/>, with a mesh or without.</summary>
+    public bool HasNode(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return _names.Contains(name);
+    }
+
+    /// <summary>The box, in the model's own space, of the mesh of the node called <paramref name="name"/> and of every node under it; null when no mesh is there.</summary>
+    public Aabb? NodeBox(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return MergeOf(_meshes.Where(mesh => mesh.Chain.Contains(name)));
+    }
+
+    /// <summary>The same model without the meshes of the nodes called <paramref name="names"/> and of every node under them: its box is that of what remains; the points stay. A name the model lacks changes nothing.</summary>
+    public GlbBounds Without(IEnumerable<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+        var left = names.ToList();
+        if (left.Count == 0)
+        {
+            return this;
+        }
+
+        var kept = _meshes.Where(mesh => !mesh.Chain.Any(left.Contains)).ToList();
+        return new GlbBounds(MergeOf(kept) ?? default, _points, kept, _names);
+    }
+
+    private static Aabb? MergeOf(IEnumerable<MeshBox> meshes)
+    {
+        Aabb? box = null;
+        foreach (var mesh in meshes)
+        {
+            box = box is { } so ? so.Merge(mesh.Box) : mesh.Box;
+        }
+
+        return box;
     }
 
     /// <summary>Reads the bounds of the model in <paramref name="glb"/>, or says why it cannot: the error starts with <paramref name="what"/>.</summary>
@@ -101,14 +147,16 @@ public sealed class GlbBounds
             }
         }
 
-        Aabb? box = null;
+        var meshes = new List<MeshBox>();
+        var names = new HashSet<string>();
         var points = new Dictionary<string, Transform3D>();
         for (var index = 0; index < nodes.Count; index++)
         {
+            names.Add(NameOf(nodes[index]));
             var place = WorldTransform(nodes, parentOf, index);
             if (!nodes[index].TryGetProperty("mesh", out var mesh))
             {
-                points.TryAdd(nodes[index].GetProperty("name").GetString() ?? string.Empty, place);
+                points.TryAdd(NameOf(nodes[index]), place);
                 continue;
             }
 
@@ -116,12 +164,26 @@ public sealed class GlbBounds
             {
                 var accessor = root.GetProperty("accessors")[primitive.GetProperty("attributes").GetProperty("POSITION").GetInt32()];
                 var low = Vector(accessor.GetProperty("min"));
-                var placed = place * new Aabb(low, Vector(accessor.GetProperty("max")) - low);
-                box = box is { } so ? so.Merge(placed) : placed;
+                meshes.Add(new MeshBox(place * new Aabb(low, Vector(accessor.GetProperty("max")) - low), ChainOf(nodes, parentOf, index)));
             }
         }
 
-        return new GlbBounds(box ?? throw new InvalidOperationException("the model has no mesh"), points);
+        return new GlbBounds(MergeOf(meshes) ?? throw new InvalidOperationException("the model has no mesh"), points, meshes, names);
+    }
+
+    private static string NameOf(JsonElement node) => node.GetProperty("name").GetString() ?? string.Empty;
+
+    // The names of a node and of every node above it. The count of nodes bounds the climb, as in WorldTransform.
+    private static List<string> ChainOf(List<JsonElement> nodes, Dictionary<int, int> parentOf, int index)
+    {
+        var chain = new List<string> { NameOf(nodes[index]) };
+        while (parentOf.TryGetValue(index, out var parent) && chain.Count <= nodes.Count)
+        {
+            chain.Add(NameOf(nodes[parent]));
+            index = parent;
+        }
+
+        return chain;
     }
 
     // A node's place from the model's root: its own transform after every parent's. The count of nodes bounds the climb, so a loop in the file ends in an error.

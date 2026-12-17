@@ -29,7 +29,7 @@ public sealed class OpeningRule : IMachineRule
         var name = conditions.NameOf(part);
         MachineProblem Error(string message) => new(name, Kind, message, Severity.Error);
         var found = new List<MachineProblem>();
-        var model = conditions.Models(part.Part.Id);
+        var model = conditions.ModelOf(part.Part);
         if (model is null)
         {
             return conditions.Holder is null && part.Part.Slots.Count == 0 ? found : [Error("has no model (model.glb) to measure: its size cannot be checked")];
@@ -103,12 +103,14 @@ public sealed class OpeningRule : IMachineRule
             yield break;
         }
 
+        // A slot of a piece is measured against the piece, whose box is its node's; any other against the part's own model.
+        var size = part.Part.PieceHolding(own.Point) is { } piece && conditions.Models(part.Part.Id)?.NodeBox(piece.Node) is { } pieceBox ? pieceBox.Size : model.Size;
         foreach (var (measurement, needed) in type.Opening)
         {
             // The opening's axis, turned by the slot's own placement, is along an axis of the part: the part must reach as far along it. A turn that is not a quarter turn makes the axis a mix, and the nearest one is used.
             var (along, share) = Measurements.AlongPart(place.Basis, measurement);
             var required = needed * share;
-            var found = model.Size[along];
+            var found = size[along];
             if (found + ModelRounding < required)
             {
                 yield return $"is too small for its own slot '{own.Point}': its model is {MachineText.Metres(found)} along the {type.Label(measurement)} of the '{own.Takes}' opening, which is {MachineText.Metres(required)}";

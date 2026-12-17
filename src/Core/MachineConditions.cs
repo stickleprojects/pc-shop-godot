@@ -25,6 +25,13 @@ public sealed record MachineConditions(MachineRules Rules, Func<string, GlbBound
         return this with { Checks = [.. Checks, rule] };
     }
 
+    /// <summary>The model of <paramref name="part"/> itself: its model without its pieces, which are boxes of their own (R6); null when it has no model.</summary>
+    public GlbBounds? ModelOf(Part part)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        return Models(part.Id)?.Without(part.PieceNodes);
+    }
+
     /// <summary>The conditions for the parts fitted in <paramref name="holder"/>.</summary>
     public MachineConditions Within(FittedPart holder) => this with { Holder = holder };
 

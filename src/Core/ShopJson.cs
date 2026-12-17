@@ -48,6 +48,20 @@ internal sealed class ShopJson
         return text;
     }
 
+    /// <summary>A true or false.</summary>
+    public bool Flag(string key)
+    {
+        _read.Add(key);
+        if (!_object.TryGetProperty(key, out var element))
+        {
+            throw new ShopDataException($"missing '{PathOf(key)}'");
+        }
+
+        return element.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? element.GetBoolean()
+            : throw new ShopDataException($"'{PathOf(key)}' must be true or false");
+    }
+
     public int WholeNumber(string key)
     {
         var element = Find(key, JsonValueKind.Number, "a whole number");
