@@ -80,6 +80,13 @@ internal sealed class ShopJson
             : throw new ShopDataException($"'{PathOf(key)}' must be a number more than 0");
     }
 
+    /// <summary>A finite number, positive, zero or negative (a place along an axis, measured from a point).</summary>
+    public double Number(string key)
+    {
+        var value = Find(key, JsonValueKind.Number, "a number").GetDouble();
+        return double.IsFinite(value) ? value : throw new ShopDataException($"'{PathOf(key)}' must be a finite number");
+    }
+
     public double NonNegativeNumber(string key)
     {
         var element = Find(key, JsonValueKind.Number, "a number");

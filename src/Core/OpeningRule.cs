@@ -77,7 +77,7 @@ public sealed class OpeningRule : IMachineRule
             var found = Measurements.Of(model.Size, measurement);
             if (found > allowed + ModelRounding)
             {
-                yield return $"is too big for '{part.Slot}': its {Measurements.Label(measurement)} is {MachineText.Metres(found)}, and the opening of a '{takes}' slot allows {MachineText.Metres(allowed)}";
+                yield return $"is too big for '{part.Slot}': its {type.Label(measurement)} is {MachineText.Metres(found)}, and the opening of a '{takes}' slot allows {MachineText.Metres(allowed)}";
             }
         }
     }
@@ -111,7 +111,7 @@ public sealed class OpeningRule : IMachineRule
             var found = model.Size[along];
             if (found + ModelRounding < required)
             {
-                yield return $"is too small for its own slot '{own.Point}': its model is {MachineText.Metres(found)} along the {Measurements.Label(measurement)} of the '{own.Takes}' opening, which is {MachineText.Metres(required)}";
+                yield return $"is too small for its own slot '{own.Point}': its model is {MachineText.Metres(found)} along the {type.Label(measurement)} of the '{own.Takes}' opening, which is {MachineText.Metres(required)}";
             }
         }
     }

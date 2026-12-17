@@ -40,6 +40,13 @@ internal static class MachineTestData
     /// <summary>A size no test cares about: a part's other measurements.</summary>
     public const double AnySize = 0.05;
 
+    /// <summary>The size of the case model of <see cref="GoodModels"/>, in each direction: room for the board, the long card and the drive without any of them touching the walls or each other.</summary>
+    public const double RoomyCase = 3 * CaseSize;
+
+    /// <summary>Where the board's and the drive's slot points are in the good case, in metres from its corner.</summary>
+    public const double BoardAt = 0.1;
+    public const double BayAt = 0.3;
+
     /// <summary>A case's size in each direction, bigger than any part a test fits.</summary>
     public const double CaseSize = 0.5;
 
@@ -66,12 +73,16 @@ internal static class MachineTestData
     /// <summary>A rotation of a quarter turn about +Y: it turns a slot's x axis to the part's -z.</summary>
     public static readonly double[] QuarterTurnAboutY = [0, System.Math.Sqrt(0.5), 0, System.Math.Sqrt(0.5)];
 
+    /// <summary>How deep a part may sit in a test card slot, in metres: the depth a card's edge stands in its socket.</summary>
+    public const double CardSitIn = 0.01;
+
     /// <summary>The test rules' text: a drive bay fixing a width with a standard size, and a card slot and a board slot fixing nothing.</summary>
-    public static string RulesText(double bayWidth = BayWidth, double standardWidth = StandardWidth) => $$"""
-        { "touchAllowance": {{Number(Touch)}},
+    public static string RulesText(double bayWidth = BayWidth, double standardWidth = StandardWidth, string containers = "\"case\"", string extraTypes = "") => $$"""
+        { "touchAllowance": {{Number(Touch)}}, "containers": [{{containers}}],
           "slotTypes": {
+            {{extraTypes}}
             "{{BoardSlotType}}": { "opening": {} },
-            "{{CardSlotType}}": { "opening": {} },
+            "{{CardSlotType}}": { "opening": {}, "sitIn": {{Number(CardSitIn)}} },
             "{{DriveSlotType}}": {
               "opening": { "width": {{Number(bayWidth)}} },
               "standard": { "sizes": { "width": {{Number(standardWidth)}}, "reach": {{Number(StandardReach)}} }, "source": "{{StandardSource}}" }
@@ -79,7 +90,8 @@ internal static class MachineTestData
         """;
 
     /// <summary>The test rules.</summary>
-    public static MachineRules Rules(double bayWidth = BayWidth, double standardWidth = StandardWidth) => MachineRules.Parse(RulesText(bayWidth, standardWidth)).Value;
+    public static MachineRules Rules(double bayWidth = BayWidth, double standardWidth = StandardWidth, string containers = "\"case\"", string extraTypes = "") =>
+        MachineRules.Parse(RulesText(bayWidth, standardWidth, containers, extraTypes)).Value;
 
     /// <summary>A part with no slots of its own.</summary>
     public static Part Plain(string id, string? fits) => new(id, id, fits, new Dictionary<string, double>(), []);
@@ -101,8 +113,11 @@ internal static class MachineTestData
     /// <summary>The models of a machine whose parts all fit: a big case with a board slot and a bay (turned as the shipped ones are), a board with a card slot, a card and a drive.</summary>
     public static Dictionary<string, byte[]> GoodModels() => new()
     {
-        [CaseId] = BoxGlb.Box(CaseSize, CaseSize, CaseSize, (BoardSlot, null), (BaySlot, QuarterTurnAboutX)),
-        [BoardId] = BoxGlb.Box(AnySize, AnySize, AnySize, (CardSlot, null)),
+        [CaseId] = BoxGlb.Make(
+            new BoxNode("body", Min: [0, 0, 0], Max: [RoomyCase, RoomyCase, RoomyCase]),
+            new BoxNode(BoardSlot, Translation: [BoardAt, BoardAt, BoardAt]),
+            new BoxNode(BaySlot, Translation: [BayAt, BayAt, BayAt], Rotation: QuarterTurnAboutX)),
+        [BoardId] = BoxGlb.Make(new BoxNode("body", Min: [0, 0, 0], Max: [AnySize, AnySize, AnySize]), new BoxNode(CardSlot, Translation: [0, 0, AnySize])),
         [CardId] = Model(AnySize, AnySize, CaseSize),
         [DriveId] = Model(DriveWidth, StandardReach, AnySize),
     };

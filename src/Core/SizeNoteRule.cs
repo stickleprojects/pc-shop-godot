@@ -34,7 +34,7 @@ public sealed class SizeNoteRule : IMachineRule
 
         var larger = type.Standard
             .Where(standard => !ExceedsOpening(type, model, standard.Key) && Measurements.Of(model.Size, standard.Key) > standard.Value + ModelRounding)
-            .Select(standard => $"its {Measurements.Label(standard.Key)} is {MachineText.Metres(Measurements.Of(model.Size, standard.Key))} against {MachineText.Metres(standard.Value)}")
+            .Select(standard => $"its {type.Label(standard.Key)} is {MachineText.Metres(Measurements.Of(model.Size, standard.Key))} against {MachineText.Metres(standard.Value)}")
             .ToList();
         return larger.Count == 0
             ? []

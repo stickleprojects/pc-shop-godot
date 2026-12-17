@@ -66,7 +66,7 @@ public class SizeNoteRuleTests
         models.Remove(DriveId);
         Assert.Empty(Notes(models));
         Assert.Empty(Notes(GoodModels(), Fitted(Plain(CaseId, null), string.Empty)));
-        var unknown = MachineRules.Parse("""{ "touchAllowance": 0.001, "slotTypes": { "other": { "opening": {} } } }""").Value;
+        var unknown = MachineRules.Parse("""{ "touchAllowance": 0.001, "containers": [], "slotTypes": { "other": { "opening": {} } } }""").Value;
         Assert.Empty(Notes(GoodModels(), rules: unknown));
         Assert.Empty(Notes(GoodModels(), Fitted(WithSlots(CaseId, null), string.Empty, Fitted(Plain(DriveId, DriveSlotType), "slot.nowhere"))));
     }

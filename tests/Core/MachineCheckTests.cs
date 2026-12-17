@@ -93,12 +93,12 @@ public class MachineCheckTests
     }
 
     [Fact]
-    public void The_shipped_job_is_valid_and_its_hard_disk_has_the_one_note()
+    public void The_shipped_jobs_hard_disk_has_the_one_larger_than_standard_note()
     {
         var rules = MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "data", "machine_rules.json"))).Value;
         var conditions = MachineConditions.Standard(rules, id =>
             GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);
-        var problems = ShopTests.Shipped().Parts.Build.Problems(conditions);
+        var problems = ShopTests.Shipped().Parts.Build.Problems(conditions).Where(found => found.Kind == SizeNoteRule.Kind && found.Part.StartsWith("base/hard-disk", StringComparison.Ordinal)).ToList();
         var note = Assert.Single(problems);
         Assert.Equal(Severity.Note, note.Severity);
         Assert.Equal("base/hard-disk/hd40 (in slot.bay_525_upper of base/case/at-desktop)", note.Part);

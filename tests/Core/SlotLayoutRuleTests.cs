@@ -91,7 +91,7 @@ public class SlotLayoutRuleTests
     public void The_standard_size_comes_from_the_data_so_changing_it_changes_the_note()
     {
         var noStandardDepth = MachineRules.Parse($$"""
-            { "touchAllowance": {{Touch}}, "slotTypes": { "{{DriveSlotType}}": { "opening": { "width": {{BayWidth}} } } } }
+            { "touchAllowance": {{Touch}}, "containers": [], "slotTypes": { "{{DriveSlotType}}": { "opening": { "width": {{BayWidth}} } } } }
             """).Value;
         Assert.Empty(Layout([Point(First), Point(Second, 0, Along)], noStandardDepth));
         Assert.Single(Layout([Point(First), Point(Second, 0, Along)]));

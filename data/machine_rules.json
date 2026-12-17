@@ -1,10 +1,27 @@
 {
   "touchAllowance": 0.001,
+  "containers": ["case"],
   "slotTypes": {
     "motherboard": { "opening": {} },
-    "power-supply": { "opening": {} },
+    "power-supply": {
+      "opening": {},
+      "labels": { "reach": "height", "length": "depth" },
+      "standard": {
+        "sizes": { "width": 0.150, "reach": 0.086, "length": 0.140 },
+        "source": "Wikipedia, Power supply unit (computer) (https://en.wikipedia.org/wiki/Power_supply_unit_(computer)): AT and ATX units share one footprint of 150 mm by 86 mm, typically 140 mm deep"
+      }
+    },
     "fan": { "opening": {} },
-    "isa": { "opening": {} },
+    "isa": {
+      "opening": {},
+      "labels": { "reach": "height", "length": "length" },
+      "sitIn": 0.005,
+      "standard": {
+        "sizes": { "reach": 0.10668, "length": 0.3335 },
+        "starts": { "reach": 0, "length": -0.127 },
+        "source": "8-bit ISA adapter cards are 4.2 in (106.68 mm) high and 13.13 in (333.5 mm) long, as listed at http://geekscomputer.blogspot.com/2008/07/isa-bus.html (AT-class cards also come 4.8 in high; 4.2 in is the older PC/XT height)"
+      }
+    },
     "drive-5.25": {
       "opening": { "width": 0.150 },
       "standard": {

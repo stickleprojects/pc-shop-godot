@@ -18,7 +18,6 @@ public sealed class SlotLayoutRule : IMachineRule
 
     // Two up axes are opposite when their dot product is -1; the models' rounding leaves a hair of it.
     private const double AxisTolerance = 0.001;
-    private const float Half = 0.5f;
 
     /// <inheritdoc />
     public bool Applies(FittedPart part) => part.Part.Slots.Count > 1;
@@ -92,8 +91,8 @@ public sealed class SlotLayoutRule : IMachineRule
             Point = point;
             Origin = place.Origin;
             Up = place.Basis.Column1.Normalized();
-            Mouth = place * Box(Extents(type, withStandard: false), touch);
-            Room = place * Box(Extents(type, withStandard: true), touch);
+            Mouth = place * SlotBoxes.Mouth(type, touch);
+            Room = place * SlotBoxes.Room(type, touch);
         }
 
         public string Point { get; }
@@ -105,24 +104,5 @@ public sealed class SlotLayoutRule : IMachineRule
         public Aabb Mouth { get; }
 
         public Aabb Room { get; }
-
-        // The size of the box along each of the slot's axes: the opening's measurement, or with the standard the larger of the two; 0 where neither has one.
-        private static Vector3 Extents(SlotTypeRules type, bool withStandard)
-        {
-            double Along(string measurement)
-            {
-                var opening = type.Opening.TryGetValue(measurement, out var fixedSize) ? fixedSize : 0;
-                return withStandard && type.Standard.TryGetValue(measurement, out var standard) ? Math.Max(opening, standard) : opening;
-            }
-
-            return new Vector3((float)Along(Measurements.Width), (float)Along(Measurements.Reach), (float)Along(Measurements.Length));
-        }
-
-        // A box centred on the slot point; a flat side is made the touch allowance thick on each side, so flat boxes in one plane overlap by more than the allowance.
-        private static Aabb Box(Vector3 size, double touch)
-        {
-            var half = new Vector3(Math.Max(size.X * Half, (float)touch), Math.Max(size.Y * Half, (float)touch), Math.Max(size.Z * Half, (float)touch));
-            return new Aabb(-half, half + half);
-        }
     }
 }
