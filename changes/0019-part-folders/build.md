@@ -7,7 +7,7 @@
 - **First demo:** after M1: the first job plays from start to finish with the hard disk loaded from its own folder, and everything else as it is today.
 - **Locked tests:** none
 - **Status:** in progress (M1 done, waiting for Kieron's playtest before M2)
-- **Approved:** Kieron, 17 Dec 2026, for M1: "focus on doing 1 first for mvp so the game works with the as-is and that one model". M2 to M6 are an outline, to be agreed with Kieron after M1.
+- **Approved:** Kieron, 17 Dec 2026, for M1: "focus on doing 1 first for mvp so the game works with the as-is and that one model". M2: "yes go ahead", 17 Dec 2026, after playing M1. M3 to M6 are an outline, to be agreed with Kieron before each starts.
 
 ## Questions before approval
 
@@ -123,3 +123,4 @@ None.
 - 17 Dec 2026: build plan written (draft), then reshaped with Kieron around a hard disk MVP; M1 approved.
 - 17 Dec 2026: M1 built by a worker session (steps 1 to 5 and the documents, `5aaac80` to `a6c8832`, pushed to `build/0019-part-folders`). Run: `make lint`, `make validate`, `make test-tools` (28 cases), `make coverage` (Core 945, analyzers 77), `heavy make models-check`, `heavy tools/tests/models_check_test.sh`, `make test-game` filtered to MachineAssemblyTest, InsidePartsTest, HoverTest, PowerLightsTest, ModelsTest and FullLoopTest (69 passed, no orphans), `UnchangedLookFramesTest` (5 passed). M2 to M6 not started: waiting for Kieron to play M1.
 - 17 Dec 2026: Kieron played M1: "done, it says 40mb". `make play` added for the next playtests.
+- 17 Dec 2026: the five suites M1 left out (`DataFixtureTest`, `StockTest`, `TicketTest`, `CaptionsCoverageTest`, `AssetsTest`) run with Kieron's approval: 44 passed. M2 approved.
