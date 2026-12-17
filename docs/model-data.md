@@ -1,8 +1,8 @@
 # Model data
 
-The game reads positions, limits and names from the models, not from code. The props and the case are built by
+The game reads positions, limits and names from the models, not from code. The props are built by
 `tools/make_models_blend.py` into `assets/models/models.blend` and exported by `tools/export_gltf.py`
-to `.glb` files (committed). A part that has its own folder (0019: the hard disk, power supply, fan, motherboard and graphics card, and the case's data) is built by its own
+to `.glb` files (committed). A part that has its own folder (0019: the hard disk, power supply, fan, motherboard, graphics card and case) is built by its own
 `build.py` into its `model.glb`, by `tools/build_parts.sh`. Both share the drawing code in `tools/models/shared.py`.
 `PcShop.Core.ModelData` validates the values below; each parser returns
 a value or an error that names the key.
@@ -17,7 +17,7 @@ A machine part that has been moved into its own folder lives in `assets/parts/<l
 |---|---|
 | `build.py` | Draws the model in Blender (`blender -b --factory-startup --python build.py -- OUT_DIR` writes `OUT_DIR/model.glb`). It uses `tools/models/shared.py`, whose `add_empty` makes a named point (the part's own slots). |
 | `part.json` | The part's facts (below). |
-| `model.glb` | The exported model, committed, with its `.import` file. |
+| `model.glb` | The exported model, committed, with its `.import` file. A case's folder also holds `cover.glb`, the cover, which its `build.py` draws too. |
 
 `part.json` is read by `PcShop.Core.PartCatalogue`, which refuses a missing or unknown key, with an error that starts with the part's id
 (`base/hard-disk/hd40: 'megabytes' must be more than 0`):
@@ -33,7 +33,7 @@ A machine part that has been moved into its own folder lives in `assets/parts/<l
 | `cardKind` | text, `vga` | A graphics card only (the kind `graphics-card`): which kind of card it is. A kind the game does not know is an error. |
 | `volumeDb` | number, 0 or more | A fan only (the kind `fan`): how loud it is with the case's cover off, in decibels relative to `assets/sounds/fan.wav` as it is (`0` plays the file unchanged, `2.5` is 2.5 dB louder). With the cover on, the case's noise reduction is taken off it (`PcShop.Core.FanLevel`). |
 
-A part of a kind the game does not know has only `name`, `fits`, perhaps `price` and `slots`. Power figures come in a later milestone of 0019. A part's slots are read from its `part.json`, checked against the slot points in its model in both directions (`PcShop.Core.SlotPoints`), and filled by the same one method at every depth (`PcShop.Game.MachineAssembly`): the power supply goes in the case's `slot.power_supply`, and the fan in the power supply's own `slot.fan`. The slots the case itself offers stay in the job's `caseModels.<id>.slots` until the case is a part (`docs/shop-data.md`).
+A part of a kind the game does not know has only `name`, `fits`, perhaps `price` and `slots`. Power figures come in a later milestone of 0019. A part's slots are read from its `part.json`, checked against the slot points in its model in both directions (`PcShop.Core.SlotPoints`), and filled by the same one method at every depth (`PcShop.Game.MachineAssembly`): the power supply goes in the case's `slot.power_supply`, and the fan in the power supply's own `slot.fan`. The case's slots are in its own `part.json` like any part's. The case's folder also holds `cover.glb`, drawn by the case's `build.py` (a case is the one part with a second model: the game looks for `cover.glb` beside `model.glb`).
 
 **Which way a slot faces.** A slot's point is where the fitted part's origin goes, with the point's own turn: its up axis (+Z in Blender, +Y in
 Godot) points the way the part comes out. For a drive bay that is out of the front of the case, so a part for it is drawn with its up axis out of
