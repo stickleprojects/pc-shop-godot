@@ -12,5 +12,23 @@ internal static class SceneRunners
     /// orphan for the rest of the run (0009-test-orphan-nodes).
     /// </summary>
     /// <param name="scene">The scene's resource path.</param>
-    public static ISceneRunner Load(string scene) => ISceneRunner.Load(scene, autoFree: true);
+    public static ISceneRunner Load(string scene) => Load(scene, TestClock.Normal);
+
+    /// <summary>
+    /// As <see cref="Load(string)"/>, with the game's clock running <paramref name="clockFactor"/> times faster than real
+    /// time (<c>Engine.TimeScale</c>). Only a suite that waits for the game and does not measure a duration names
+    /// <see cref="TestClock.Fast"/>; the factor is put back to 1 when the runner is disposed.
+    /// </summary>
+    /// <param name="scene">The scene's resource path.</param>
+    /// <param name="clockFactor">How many times faster than real time the game's clock runs.</param>
+    public static ISceneRunner Load(string scene, double clockFactor)
+    {
+        var runner = ISceneRunner.Load(scene, autoFree: true);
+        if (clockFactor != TestClock.Normal)
+        {
+            runner.SetTimeFactor(clockFactor);
+        }
+
+        return runner;
+    }
 }
