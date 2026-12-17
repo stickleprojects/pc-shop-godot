@@ -261,7 +261,12 @@ The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the
 2. Generate a private key (a `.pem` file) and note the App ID. Install the App on `stickleprojects/pc-shop-godot` only.
 3. In this checkout run `.sdlc/scripts/agent-identity.sh setup --identity po --app-id <id> --key <file.pem>`, then `SDLC_AGENT_IDENTITY_NAME=po .sdlc/scripts/agent-identity.sh doctor`, and delete the `.pem` file.
 
-**Trial.** What GitHub does with the PO's reviews (whether a request for changes blocks the merge, whether the App can dismiss its own review, which workflows start) is tried once on a throwaway PR after setup, and the result is written here. Not yet tried.
+**Trial** (17 Dec 2026, a throwaway docs-only PR, closed unmerged and its branch deleted):
+- *Own name:* the PO's comment and its review show as `pc-shop-godot-po-claude[bot]`, next to the `agent` App's PR in the same session.
+- *Does it block the merge?* No. After the PO requested changes, `reviewDecision` stayed `REVIEW_REQUIRED` (not `CHANGES_REQUESTED`) and the merge state was as before (blocked only for want of an approval). Kieron's approval remains the one gate, and the PO's review is advice.
+- *Can the App dismiss its own review?* Yes: `PUT .../pulls/N/reviews/ID/dismissals` with the `po` token gave `DISMISSED`.
+- *Workflows:* the PO's comment started nothing. Its review started `Check after review` and `Descope decisions`, both skipped (a bot's review changes nothing), and the dismissal started `Descope decisions` once more, skipped. No Claude review, spec run or other agent started.
+- *Narrow:* a ref created and a file written with the `po` token both returned 403, and no ref was left behind. (Its permission list isn't printed by the `.sdlc/` copy of `doctor`; the plugin's, from 0.1.5, prints it.)
 
 ## Repository layout
 
