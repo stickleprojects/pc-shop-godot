@@ -24,6 +24,11 @@
       "+5V": { "min": 0.2, "max": 0.4, "source": "Intel386 DX Microprocessor (PQFP Supplement), Intel, order number 241267-003, January 1994, DC characteristics: ICC typical 200 mA (20 MHz part) to 300 mA (33 MHz part), maximum 260 to 390 mA, https://datasheets.chipdb.org/Intel/x86/386/datashts/24126703.PDF" }
     }
   },
+  "floppy-drive": {
+    "draws": {
+      "+5V": { "min": 0.01, "max": 1, "source": "TEAC FD-235HF-C929/C940/C991 Micro Floppy Disk Drive Specification, Rev. A, Table 7.1-1: standby 8 mA typical, read or write 0.30 A, seek 0.56 to 0.60 A, spindle start 0.62 A, seek peak 0.9 A typical (1.0 A maximum); https://hxc2001.com/download/datasheet/floppy/thirdparty/Teac/FD-235HF-C9xx.pdf" }
+    }
+  },
   "memory": {
     "draws": {
       "+5V": { "min": 0.05, "max": 0.3, "source": "MSC 991100J3NS 1Mx9 DRAM SIMM data sheet, MSC Vertriebs GmbH, DS-1.02.01.02, Rev. 09 / 1999, DC and operating characteristics: standby 6 mA, fast page mode at most 200 mA, operating at most 300 mA (a band that holds a module that is busy part of the time)" }

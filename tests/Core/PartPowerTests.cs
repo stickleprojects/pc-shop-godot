@@ -78,6 +78,8 @@ public class PartPowerTests
         Assert.Equal([FiveVolts], [.. catalogue.Find(CardId).Value.Power!.Draws.Keys]);
         Assert.Equal([FiveVolts], [.. catalogue.Find("base/cpu/c386").Value.Power!.Draws.Keys]);
         Assert.Equal([FiveVolts], [.. catalogue.Find("base/memory/simm1m").Value.Power!.Draws.Keys]);
+        Assert.Equal([FiveVolts], [.. catalogue.Find("base/floppy-drive/fd35").Value.Power!.Draws.Keys]);
+        Assert.Null(catalogue.Find("base/drive-controller/dc16").Value.Power); // no period figure found (its README says so)
     }
 
     [Fact]

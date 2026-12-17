@@ -11,11 +11,14 @@ public static class PartKinds
     /// <summary>A hard disk's fact: how much it holds, in megabytes.</summary>
     public const string Megabytes = "megabytes";
 
-    /// <summary>A memory module's fact: how much it holds, in kilobytes. The machine's memory is the sum over its modules.</summary>
+    /// <summary>A memory module's or a floppy drive's fact: how much it holds, in kilobytes. The machine's memory is the sum over its modules.</summary>
     public const string Kilobytes = "kilobytes";
 
     /// <summary>The kind of part that is a processor (<c>base/cpu/c386</c>); it needs no fact of its own.</summary>
     public const string CpuKindId = "cpu";
+
+    /// <summary>The kind of part that is a floppy drive (<c>base/floppy-drive/fd35</c>); it has the <see cref="Kilobytes"/> fact: what its disk holds.</summary>
+    public const string FloppyKindId = "floppy-drive";
 
     /// <summary>The kind of part that is a memory module (<c>base/memory/simm1m</c>).</summary>
     public const string MemoryKindId = "memory";
@@ -38,7 +41,7 @@ public static class PartKinds
         {
             numbers[Megabytes] = json.PositiveWholeNumber(Megabytes);
         }
-        else if (kind == MemoryKindId)
+        else if (kind == MemoryKindId || kind == FloppyKindId)
         {
             numbers[Kilobytes] = json.PositiveWholeNumber(Kilobytes);
         }

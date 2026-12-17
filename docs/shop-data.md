@@ -37,7 +37,7 @@ The machine must hold exactly one power supply (with a fan in one of its slots),
 | `post.countSeconds` | number, more than 0 | How long the count takes. |
 | `post.lineSeconds` | number, more than 0 | The time between the following lines appearing, and before the prompt. |
 | `post.memoryLine` | text containing `{kb}` | The count's line; `{kb}` is replaced by the number counted so far. |
-| `post.lines` | list of at least one text | The lines shown, one after another, once the count is done. Exactly one line must hold both `{disk}` and `{mb}`: it is the disk line, written once for each drive in `machine.drives`, in order, with `{disk}` replaced by the drive's number (the first is `0`) and `{mb}` by its size in megabytes (`Fixed disk {disk} ... {mb} MB` shows `Fixed disk 0 ... 40 MB`). |
+| `post.lines` | list of at least one text | The lines shown, one after another, once the count is done. Exactly one line must hold both `{disk}` and `{mb}`: it is the disk line, written once for each drive in `machine.drives`, in order, with `{disk}` replaced by the drive's number (the first is `0`) and `{mb}` by its size in megabytes (`Fixed disk {disk} ... {mb} MB` shows `Fixed disk 0 ... 40 MB`). One line may hold both `{floppy}` and `{floppyKb}`: it is the floppy line, written once for each floppy drive in the machine's tree (`{floppy}` is its number from 0, `{floppyKb}` its `kilobytes`); it is required when the machine has a floppy drive, and left out of the text when it has none. |
 | `post.prompt` | text | The last line (`C:\>`). |
 | `sounds.<id>.caption` | text | The caption of each sound, free text shown as written (`Beep: 1 long, 2 short`, `♪ weird music ♪`). |
 
