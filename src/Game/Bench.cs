@@ -325,6 +325,12 @@ public partial class Bench : Node3D
         var count = 0;
         foreach (var node in CaseBody.FindChildren(prefix + "*", "Node3D", true, false))
         {
+            // the whole machine hangs under the case's body: only the case model's own points are cover screws, not a point of a part fitted in it
+            if (_assembly!.Parts.Any(part => part.IsAncestorOf(node)))
+            {
+                continue;
+            }
+
             var instance = screw.Instantiate<Node3D>();
             instance.Name = "Screw";
             instance.AddToGroup(ScrewGroup);
