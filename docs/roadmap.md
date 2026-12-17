@@ -125,6 +125,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - More fault kinds for M2's loop to draw on.
 - Fault grades: an easy grade with a visible clue on the part (such as a burnt chip) and a hard grade with a hidden fault in one chip that only measuring finds (Kieron, 15 Dec 2026).
 - A dead-fan fault: the machine runs without its whirr, and the player finds and replaces the fan ([adjustment 0009](roadmap/adjustments/0009-power-state-visible.md)).
+- Exact highlighting: the hovered part alone is coloured, with no bleed onto the parts beside it, through a general list of highlights, each with its own colour, that later changes use to point out slots and parts ([adjustment 0021](roadmap/adjustments/0021-general-highlights.md)).
 
 **Exit criteria**
 <!-- To be agreed before the milestone is. -->
@@ -133,6 +134,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 
 | Change | Summary | Status |
 |---|---|---|
+| [0025-general-highlights](../changes/0025-general-highlights/) | Highlight exactly the part, and anything the game points out | planned |
 
 ## M5: Configuration puzzles · `draft`
 
