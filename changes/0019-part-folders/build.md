@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage`; Core (`tests/Core`) and the analyzer suite, 90% lines and 80% branches each. `src/Game` has no line coverage (approved descope of change 0001). This repo has no `make local-check`: each milestone's check is `make lint`, `make validate` and the suites named below. Heavy runs go through `~/.local/bin/heavy`.
 - **First demo:** after M1: the first job plays from start to finish with the hard disk loaded from its own folder, and everything else as it is today.
 - **Locked tests:** none
-- **Status:** in progress (M1 to M5 done; M6 done except `make fps`, which runs after midnight, and the PR)
+- **Status:** PR open (#124); `make fps` still to run
 - **Approved:** Kieron, 17 Dec 2026, for M1: "focus on doing 1 first for mvp so the game works with the as-is and that one model". M2: "yes go ahead", 17 Dec 2026, after playing M1. M3: asked on 17 Dec 2026 whether to take in #109 once merged, run the affected tests and then start M3; Kieron: "109 is now merged". M4 to M6 are an outline. M6: "yes, start M6 and stop asking between milestones" (Kieron, 17 Dec 2026), so no milestone waits for his agreement any more.
 
 ## Questions before approval
