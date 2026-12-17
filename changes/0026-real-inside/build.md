@@ -79,6 +79,9 @@ None.
 - **Floppy drive drawn at its real 0.1016 m width**, the case front fitted to it (the old blank cover was 0.095 m). Settled by the PO session. Engineer decides: no.
 - **A job with no memory part is an error.** A rule the spec does not state (R4/AC8 only remove `post.memoryKb` and sum the modules); it applies only when a job loads and does not change the first job. A later refitting or fault change may revisit it (PO, 18 Dec 2026). Engineer decides: no.
 - **The CPU and memory AC27 pictures used views from above,** which a player reaches by tilting and zooming (keep this sentence for the PR's AC27 section). Engineer decides: no.
+- **The controller card's AC27 pictures were turned and raised views** a player reaches by turning, tilting and zooming; the level and from-above pictures showed the card edge-on and were not shown to the agent (disclose in the PR's AC27 section). Engineer decides: no.
+- **`slot.bay_35` sits at y -0.147** so the floppy drive's front is in front of the case's front plane (AC11), following the 0.1016 m width deviation above. Engineer decides: no.
+- **The floppy line wording `Floppy drive {floppy} ... {floppyKb} KB`** copies the disk line (state it on the PR). Engineer decides: no.
 - **Plan's Risks call 0.152 m the cage's height;** it is the depth (0.150 x 0.104 x 0.152 m, w x h x d). Engineer decides: no.
 
 ## Flaky tests
