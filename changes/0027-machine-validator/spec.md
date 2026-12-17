@@ -17,7 +17,7 @@ A machine, a tree of parts (case, motherboard, card and so on), can be asked whe
 - R7. On each power rail, parts that together draw more than the supply gives are reported. Each part answers with its own draw plus that of the parts in it, and the total is compared with the supply at the level that holds both the supply and the drives (drives take power from the supply, not from the motherboard).
 - R8. A part stores only lasting facts (such as a dead chip). Problems that depend on conditions (power, room) are never stored: the part is told its conditions and works out its problems when asked, so that fitting a bigger supply and asking again leaves the problem out of the list.
 - R9. Valid does not mean working: a machine with a dead graphics card but put together properly is valid.
-- R10. The hard disk with its cage, which reaches through the lower drive bay, is a known exception to the collision check. It is listed with its reason and shown each time the check runs.
+- R10. The hard disk with its cage, which reaches down through the empty lower drive bay, is a known exception to the size check (R4), and to no other check. It is listed with its reason and shown each time the check runs.
 - R11. Part sizes checked are the models' own, read from the committed `.glb` files, not written by hand.
 - R12. One command checks the machines of the jobs we ship, and any problem is an error (non-zero exit). It is part of `make check`. It can also check a job and parts from a folder outside the game.
 - R13. A new kind of problem can be added without changing the existing checks or the part types that do not take part in it.
@@ -26,20 +26,20 @@ A machine, a tree of parts (case, motherboard, card and so on), can be asked whe
 
 ## Acceptance criteria
 
-- AC1 (R1): A core test asks a well-formed machine (case, motherboard, card, supply, drive) for its problems and gets an empty list; a machine with one deliberate fault gets a non-empty list.
-- AC2 (R2): A core test with a fault placed three levels down (a card on a motherboard in a case) finds it when the case is asked, and a faulty part that is in no machine is not reported.
-- AC3 (R3): A core test checks that each problem produced by AC4 to AC9 carries the name of the part and a message that says what is wrong.
+- AC1 (R1): A core test asks a well-formed machine (case, motherboard, card, supply, drive) for its problems and gets an empty list; a machine with one deliberate problem gets a non-empty list.
+- AC2 (R2): A core test with a problem placed three levels down (a card on a motherboard in a case) finds it when the case is asked, and a part with a problem that is in no machine is not reported.
+- AC3 (R3): A core test checks that each problem produced by AC4 to AC9 carries the name of the part and a message that says what is wrong, and the message names the thing to change (the part, the slot or rail, and the size or amount found against the limit allowed), checked against the expected text for each kind of problem.
 - AC4 (R4): A core test with a part larger than its slot type's standard size reports it, and a part exactly at the size reports nothing. The standard sizes are read from a data file, tested by changing the data.
 - AC5 (R5): Core tests show that two overlapping slots of one part are reported, that two slots facing each other so that they cannot be used are reported (including a case of nine mutually facing slots), and that a correctly laid out part reports nothing.
-- AC6 (R6): Core tests show that colliding boxes are reported for a stacked part, for parts on different branches, and that boxes which only touch, or overlap by no more than the sit-in-slot depth, are not.
+- AC6 (R6): Core tests show that colliding boxes are reported for a stacked part, for parts on different branches, and that boxes which only touch, or overlap by no more than the sit-in-slot depth, are not; and a part placed in the empty corner of the box of an L-shaped part is reported as a collision.
 - AC7 (R7): Core tests show that a machine drawing more than its supply gives on a rail is reported on that rail; that a machine within the supply is not; that draw is the part's own plus that of the parts in it; and that drives are summed against the supply, not the motherboard.
-- AC8 (R8): A core test asks a machine with an overdrawn supply, fits a bigger supply, asks again, and the power problem is gone, with no stored problem state on the parts; a dead chip stays reported until replaced.
+- AC8 (R8): A core test asks a machine with an overdrawn supply, fits a bigger supply, asks again, and the power problem is gone, with no stored problem state on the parts. A dead chip stays stored on its part until the part is replaced, and is never in the list.
 - AC9 (R9): A core test shows that a machine with a dead graphics card but otherwise properly put together returns an empty list.
-- AC10 (R10): A core test shows the hard disk with its cage in the lower bay is not reported as a collision, and the command's output lists the exception with its reason; a second drive in that bay is still reported.
+- AC10 (R10): A core test shows the hard disk with its cage, fitted in the upper bay, is not reported as too big, and the command's output lists the exception with its reason; a second drive in the lower bay is still reported as running into it.
 - AC11 (R11): A core test, with no Blender, reads the sizes from the committed `.glb` files and they equal the sizes the checks use; no size is written by hand in the part data.
-- AC12 (R12): Running the command on the shipped jobs exits 0 and prints the exception of AC10; running it on a job with a deliberate fault exits non-zero and prints the problem; running it on a job and parts in a folder outside the game checks them; and `make check` runs it.
-- AC13 (R13): A core test adds a new kind of problem (a test-only check) without editing the existing checks, and the new problem appears in the list.
-- AC14 (R14): The build passes the analyzer rule PCS0005 and `GodotAllowlistTests`, and the check is in `src/Core` with `make coverage` exiting 0 (90% lines, 80% branches).
+- AC12 (R12): Running the command on the shipped jobs exits 0 and prints the exception of AC10; running it on a job with a deliberate problem exits non-zero and prints the problem; running it on a job and parts in a folder outside the game checks them; and `make check` runs it.
+- AC13 (R13): A core test adds a new kind of problem (a test-only check) without editing the existing checks, the new problem appears in the list, and the part types that do not take part (for example the case) are not changed in that test.
+- AC14 (R14): The build passes the analyzer rule PCS0005 and `GodotAllowlistTests`, and the check is in `src/Core` with `make coverage` exiting 0 (90% lines, 80% branches), and no rule of the check is written outside `src/Core`.
 - AC15 (R15): A core test or `make check-docs` finds the command in the README, `docs/model-data.md` and `CLAUDE.md`, and the rule of R8 in `docs/pc-architecture.md`.
 
 ## Policy concerns
