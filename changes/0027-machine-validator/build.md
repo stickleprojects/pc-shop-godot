@@ -100,7 +100,7 @@ None.
 
 ### M5. Documents, the full check and the PR
 
-- **Status:** todo
+- **Status:** in progress. Done: the missing-node check wired into `tools/MachineCheck`, the documents and their tests (below). Remains (the orchestrator): the full `make check` once through `heavy`, the `sdlc-verifier`, the PR, `make sync-changes CHANGE=0027-machine-validator STATUS=done FIX=1`, and the roadmap row in `docs/roadmap.md` (0027 is `planned`).
 - **Goal:** The command and the rule are documented and tested; the change is verified and the PR is open.
 - **Plan steps:** M5
 - **Acceptance criteria:** AC14 (rest), AC15, and every criterion's final check
@@ -110,6 +110,58 @@ None.
   - the full `make check`, once, through `heavy`, after Kieron's OK
   - the `sdlc-verifier` subagent on `changes/0027-machine-validator`, then the PR
 - **Notes:** Mark the change done (`make sync-changes`) and the roadmap row, as the sdlc-build skill says.
+- **Result (M5, part 1, 2026-12-18):** (1) `tools/MachineCheck` now gives `PartCatalogue` the model function, so `make check-machines` refuses a piece whose node the model lacks (exit 2, naming `pieces[n].node`); `machine_check_test.sh` has two new cases (a missing node, a present node), 10 of 10 pass. The game's loader (`ShopLoader.Catalogue`) is not wired: it would need the `.glb` bytes of an imported resource at run time (`GlbBounds` from `FileAccess`), more than a few lines and new load work at every start, so it is left, and the shipped parts are checked by this command and `make check`. (2) README (*The machine check*, the command list), `docs/model-data.md` (*Machine rules*: every key), `CLAUDE.md` (the command row, `make check` row) and `docs/pc-architecture.md` (*Problems and notes: worked out when asked*) written; `docs/parts.md` already has *A piece held in its parent's folder* and needed no change. (3) `tests/Core/DocumentedMachineCheckTests.cs`: the command in the three documents, the README's options and each key of the rules file, R8's rule in `docs/pc-architecture.md`, and AC14's search that no rule class or `IMachineRule` is written under `src/Game` or `tools/`. `make check-docs` passes (core 1274, analyzers 77); `make lint` passes; no code outside the tool changed, so no `make coverage`.
+
+## PR body notes
+
+Copy into the PR body.
+
+**Criteria, tests and results** (all Core xUnit in `tests/Core` unless named; results from the M1 to M5 runs above):
+- AC1: `MachineCheckTests` (well-formed machine, one fault, only a note): pass.
+- AC2: `MachineCheckTests` (a card three levels down; a part in no machine): pass.
+- AC3: `MachineProblemTextTests`: pass.
+- AC4: `OpeningRuleTests`, `SizeNoteRuleTests`, `MachineRulesTests` (changed data applies): pass.
+- AC5: `SlotLayoutRuleTests` (overlap, facing, nine at one place with 36 pairs, apart-but-tight gives a note): pass.
+- AC6: `CollisionRuleTests`; in engine `MachineAssemblyTest` boxes agree with the placed nodes (17 passed in M3b) and `PartSwapTest` (5 passed).
+- AC7: `PowerRuleTests`: pass.
+- AC8: `PowerRuleTests` (overdrawn, bigger supply, ask again; the reflection test; a dead chip stays on its part): pass.
+- AC9: `MachineCheckTests` (dead graphics card): pass.
+- AC10: `HardDiskNoteTests`, `RoomNoteRuleTests`, `SizeNoteRuleTests`: pass.
+- AC11: `GlbBoundsTests`; `PartCatalogue` refuses a size key in `part.json`: pass.
+- AC12: `tools/tests/machine_check_test.sh` through `make test-tools` (10 cases: shipped jobs, too-wide drive, outside folder, overlapping slots, unreadable, usage, piece node); `check-machines` is a group of `make check`.
+- AC13: `MachineCheckTests` (a test-only rule added to the list): pass.
+- AC14: `make lint` (PCS0005), `GodotAllowlistTests`, `make coverage` (M3b: core 99.84% lines, 97.87% branches; analyzers 98.92% / 93.02%), and `DocumentedMachineCheckTests.No_rule_of_the_check_is_written_outside_src_Core`: pass.
+- AC15: `DocumentedMachineCheckTests`, `make check-docs`: pass.
+- AC16: `PartPieceTests`, `GlbBoundsTests` (node box and remainder), `CollisionRuleTests`: pass.
+- Full `make check`, the verifier and CI: still to run (orchestrator).
+
+**Descopes (approved):** no check of parts against the case's walls and holes (they are not simple boxes): a part sticking out of the case's box is a note (R10); 0026's drive cage joins `containers` when it is added; the game's own catalogue does not check a piece's node (see Result (M5)).
+
+**Plan changes** (spec and plan amended on this branch; each word for word):
+
+- **R2**
+  - Old text: - R2. Each part checks itself and asks the parts fitted in it to do the same, down the whole tree. Only the parts put together in a machine are checked; a part in no machine is not.
+  - New text: - R2. Each part checks itself and asks the parts fitted in it to do the same, down the whole tree. Only the parts put together in a machine are checked; a part in no machine is not. A part may hold pieces in its parent's folder, checked like parts.
+- **R6**
+  - Old text: - R6. Fitted parts that run into each other are reported, including a part stacked on another part (a chip and its heat sink) and parts on different branches of the tree (a long card and the drive cage). Parts are compared as simple boxes (an L-shaped part counts as a full box), with an allowance for parts that touch and for the depth a part is meant to sit in its slot.
+  - New text: - R6. Fitted parts that run into each other are reported, including a part stacked on another part (a chip and its heat sink) and parts on different branches of the tree (a long card and the drive cage). Parts are compared as simple boxes (an L-shaped part counts as a full box), with an allowance for parts that touch and for the depth a part is meant to sit in its slot. A part's box is its model without its pieces; each piece is a box of its own.
+- **R11**
+  - Old text: - R11. Part sizes checked are the models' own, read from the committed `.glb` files, not written by hand.
+  - New text: - R11. Part sizes checked are the models' own, read from the committed `.glb` files, not written by hand. A piece's box and place come from its node in the parent's model.
+- **AC6**
+  - Old text: - AC6 (R6): Core tests show that colliding boxes are reported for a stacked part, for parts on different branches, and that boxes which only touch, or overlap by no more than the sit-in-slot depth, are not; and a part placed in the empty corner of the box of an L-shaped part is reported as a collision. A double-length card that reaches the drive cage is reported, and the same card in a case with room for it is not.
+  - New text: - AC6 (R6): Core tests show that colliding boxes are reported for a stacked part, for parts on different branches, and that boxes which only touch, or overlap by no more than the sit-in-slot depth, are not; and a part placed in the empty corner of the box of an L-shaped part is reported as a collision. A double-length card that reaches the drive cage is reported, and the same card in a case with room for it is not. The board's plate does not collide with a supply standing over the slot's level; a card in the ISA slot is held by the piece.
+- **AC16**
+  - Old text: (none: a new criterion)
+  - New text: - AC16 (R2, R6, R11): Core tests show that a part's `pieces` are read from its `part.json` (a piece's node, name and slots, with `removable` false) and its slots are in the part's list of slots too; and that the catalogue refuses, with the part's id and the key named, a piece whose node is missing from the part's model, a point named twice (in one piece, in two pieces, or in both `slots` and a piece), a `removable` that is true (the error says it is not supported yet) or missing, and an unknown key.
+- **plan.md**: added "M3b. Pieces (finishes M3; Kieron, 18 Dec: option 1 with nested pieces)" before M4, with its four steps and tests, and an AC16 row in the Verification table.
+
+Kieron, 18 Dec: option 1 with nested pieces
+
+**Sources caveat:** the standard size of an 8-bit ISA card (4.2 in by 13.13 in) is from a hobbyist page (`geekscomputer.blogspot.com`), the only source found with numbers (Wikipedia has none); the power supply's (150 mm by 86 mm by 140 mm) is from Wikipedia, *Power supply unit (computer)*. Both are only used for notes, never errors.
+
+**To check by hand:** run `make check-machines`. Expected: `data/first_job.json: 0 errors, 5 notes` (the card sticks out of the case's box by 0.006 m; no room for a standard part in the lower 5.25 bay and in the ISA slot; the supply and the hard disk larger than standard) and exit 0.
+
 
 ## Deviations from the plan
 
