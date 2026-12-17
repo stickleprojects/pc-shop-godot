@@ -43,7 +43,7 @@ public class PartSwapTest
     private const float CoverOnDb = 1.5f;
 
     // Chosen, not derived: the parts the job fits (the board, the supply, its fan, the disk and the card), and the new disk's size, which the start-up text shows in place of the shipped 40.
-    private const int FittedCount = 6;
+    private const int FittedCount = 11; // the six it fitted before, and the processor and four memory modules
     private const int NewDiskMegabytes = 120;
     private const string NewDiskLine = "Fixed disk 0 ... 120 MB";
     private const string ShippedDiskLine = "Fixed disk 0 ... 40 MB";

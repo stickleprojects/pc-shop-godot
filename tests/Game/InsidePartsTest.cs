@@ -28,6 +28,8 @@ public class InsidePartsTest
         ("power_supply_fan", "Power supply fan"),
         ("drive_cage", "Drive cage"),
         ("hard_disk", "Hard disk"),
+        ("cpu", "CPU"),
+        ("memory", "Memory module"),
     };
 
     // The parts that are the case's own, and the loose prop on the bench: hover and look-only cover both (AC32).

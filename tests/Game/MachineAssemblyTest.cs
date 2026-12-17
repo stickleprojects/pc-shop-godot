@@ -38,6 +38,8 @@ public class MachineAssemblyTest
     private const string MotherboardNode = "motherboard";
     private const string SocketNode = "isa_slot";
     private const string CardId = "base/graphics-card/vga16";
+    private const string CpuId = "base/cpu/c386";
+    private const string MemoryId = "base/memory/simm1m";
     private const string CardSlot = "slot.isa.1";
     private const string EmptyBay525 = "slot.bay_525_lower";
     private const string EmptyBay35 = "slot.bay_35";
@@ -46,7 +48,8 @@ public class MachineAssemblyTest
 
     // Where the motherboard's plate and its socket stood in the case when the case's model held them, written out from today's model: the box in the case's own frame,
     // in metres, as Godot reads the model (Blender's y is Godot's -z). The card's origin stood at the old slot point (x -0.018, y 0.095, z 0.045 in Blender).
-    private static readonly Aabb OldPlateBox = new(new Vector3(-0.22f, 0.037f, -0.20f), new Vector3(0.44f, 0.004f, 0.36f));
+    // The board's mesh is the plate with what stands on it now (0026): the same footprint and underside as the old plate, 25 mm tall (the battery's top is the highest point).
+    private static readonly Aabb OldPlateBox = new(new Vector3(-0.22f, 0.037f, -0.20f), new Vector3(0.44f, 0.025f, 0.36f));
     private static readonly Aabb OldSocketBox = new(new Vector3(-0.023f, 0.041f, -0.19f), new Vector3(0.010f, 0.008f, 0.19f));
     private static readonly Vector3 OldCardOrigin = new(-0.018f, 0.045f, -0.095f);
 
@@ -126,7 +129,7 @@ public class MachineAssemblyTest
         AssertThat(fan.GetParent()).IsEqual(Nodes.Find<Node3D>(supply, ModelNames.ToGodotName(FanSlot)));
         AssertThat(bench.CaseBody.IsAncestorOf(fan)).IsTrue();
         AssertThat(bench.FittedParts.Select(node => node.SceneFilePath).ToList())
-            .IsEqual(new[] { MotherboardId, CardId, PowerSupplyId, FanId, CageId, DiskId }.Select(MachineAssembly.ModelPath).ToList());
+            .IsEqual(new[] { MotherboardId, CpuId, MemoryId, MemoryId, MemoryId, MemoryId, CardId, PowerSupplyId, FanId, CageId, DiskId }.Select(MachineAssembly.ModelPath).ToList());
     }
 
     [TestCase]

@@ -158,6 +158,46 @@ public class ModelsTest
         AssertThat(mesh).IsNotNull();
     }
 
+    // 0026 M2: the CPU and the memory module are their own models, each one labelled mesh; the board is drawn with chips and connectors (many surfaces), and
+    // keeps its one labelled socket node (the ISA socket's own node, `isa_slot`, which another change reads).
+    [TestCase]
+    public void The_cpu_and_the_memory_module_models_are_labelled_meshes()
+    {
+        var cpu = Load(MachineAssembly.ModelPath("base/cpu/c386"));
+        var cpuLabels = LabelsIn(cpu);
+        var cpuMesh = Nodes.Find<MeshInstance3D>(cpu, "cpu");
+        cpu.Free();
+        AssertThat(cpuLabels.Count).IsEqual(1);
+        AssertThat(cpuLabels["cpu"]).IsEqual("CPU");
+        AssertThat(cpuMesh).IsNotNull();
+        var memory = Load(MachineAssembly.ModelPath("base/memory/simm1m"));
+        var memoryLabels = LabelsIn(memory);
+        var memoryMesh = Nodes.Find<MeshInstance3D>(memory, "memory");
+        memory.Free();
+        AssertThat(memoryLabels.Count).IsEqual(1);
+        AssertThat(memoryLabels["memory"]).IsEqual("Memory module");
+        AssertThat(memoryMesh).IsNotNull();
+    }
+
+    // Chosen, not derived: the board's plate was one colour; with its sockets, chips, battery, connectors and capacitors it has at least this many (the plate, sockets, chips,
+    // pins, labels, metal, capacitors, the battery and the contacts: nine).
+    private const int BoardSurfacesAtLeast = 9;
+    private const int BoardLabels = 2; // the board itself and its ISA socket
+
+    [TestCase]
+    public void The_board_model_has_chips_and_connectors_and_still_has_its_one_isa_socket_node()
+    {
+        var board = Load(MachineAssembly.ModelPath("base/motherboard/mb386"));
+        var labels = LabelsIn(board);
+        var mesh = Nodes.Find<MeshInstance3D>(board, "motherboard");
+        var surfaces = mesh.Mesh.GetSurfaceCount();
+        board.Free();
+        AssertThat(surfaces).IsGreaterEqual(BoardSurfacesAtLeast);
+        AssertThat(labels.Count).IsEqual(BoardLabels);
+        AssertThat(labels["motherboard"]).IsEqual("Motherboard");
+        AssertThat(labels["isa_slot"]).IsEqual("ISA slot");
+    }
+
     // 0019: the hard disk is its own model in its part's folder, named "Hard disk" on hover.
     [TestCase]
     public void The_hard_disk_model_is_labelled_and_is_a_mesh()
