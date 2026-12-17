@@ -314,6 +314,19 @@ public class JobTests
     }
 
     [Fact]
+    public void A_card_swapped_after_an_earlier_boot_is_refused_until_the_machine_has_booted_again()
+    {
+        var machine = BootedWithWorkingCard();
+        machine.PowerOff();
+        machine.TryUnscrew(CoverOff);
+        machine.TryPull(CoverOff, out _);
+        machine.TryFit(Card.WorkingVga, CoverOff);
+        machine.TryScrew(CoverOff);
+        var result = Accepted().TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
+        Assert.Equal(HandBackProblem.NotWorking, result.Problem);
+    }
+
+    [Fact]
     public void A_newly_fitted_working_card_is_refused_during_its_first_delay_and_paid_once_the_checks_have_booted_it()
     {
         var machine = FixedNotBooted();
