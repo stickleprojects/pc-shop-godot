@@ -362,6 +362,28 @@ public class MachineAssemblyTest
         AssertThat(bench.Assembly.CaseBody.IsAncestorOf(bench.Assembly.Card)).IsTrue();
     }
 
+    // 0019 review: a part goes in a slot of its owner's own model, found before any part hangs under it. The power supply psu-twin has two fan slots; the fan in the first has a slot named
+    // like the second, and the second's fan must still stand in the power supply's own point and not in the first fan's.
+    [TestCase]
+    public void A_slot_is_found_among_its_own_parts_points_and_not_among_the_parts_already_in_it()
+    {
+        using var libraries = PartsPaths.WithTestLibrary();
+        var data = ShopData.Parse(Godot.FileAccess.GetFileAsString(PartsPaths.TwinJobFile), ShopLoader.Catalogue()).Value;
+        var turntable = new Node3D();
+        try
+        {
+            var assembly = MachineAssembly.Place(turntable, data);
+            var supply = assembly.Parts.Single(node => node.SceneFilePath == MachineAssembly.ModelPath("test/power-supply/psu-twin"));
+            var rear = MachineAssembly.BodyOf(supply).GetChildren().OfType<Node3D>().Single(node => node.Name == ModelNames.ToGodotName("slot.fan_rear"));
+            var inRear = rear.GetChildren().OfType<Node3D>().Select(node => node.SceneFilePath).ToList();
+            AssertThat(inRear).OverrideFailureMessage("the supply's own second fan slot holds the wrong parts").IsEqual(new List<string> { MachineAssembly.ModelPath("test/fan/fan-gold") });
+        }
+        finally
+        {
+            turntable.Free();
+        }
+    }
+
     [TestCase]
     public void Null_is_a_programming_error()
     {

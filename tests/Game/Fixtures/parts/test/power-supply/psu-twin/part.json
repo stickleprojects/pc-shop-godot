@@ -1,0 +1,5 @@
+{
+  "name": "Twin supply",
+  "fits": "power-supply",
+  "slots": [{ "point": "slot.fan", "takes": "fan" }, { "point": "slot.fan_rear", "takes": "fan" }]
+}

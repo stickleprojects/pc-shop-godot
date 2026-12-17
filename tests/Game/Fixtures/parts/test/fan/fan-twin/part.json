@@ -1,0 +1,6 @@
+{
+  "name": "Twin fan",
+  "fits": "fan",
+  "volumeDb": 6.0,
+  "slots": [{ "point": "slot.fan_rear", "takes": "fan" }]
+}
