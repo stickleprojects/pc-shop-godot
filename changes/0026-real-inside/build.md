@@ -1,0 +1,85 @@
+# Build: The real inside of the machine
+
+- **Change:** `changes/0026-real-inside/` ([spec](spec.md), [plan](plan.md))
+- **Branch:** `build/0026-real-inside`
+- **Built against:** `origin/main` at `ec13a19` (2026-12-18)
+- **Coverage:** `make coverage` (core xUnit: 90% lines, 80% branches; analyzer suite the same). Run once before the PR; during milestones only the filtered suites below. Game code has no line coverage (approved descope, change 0001).
+- **First demo:** after M1: `make play` (cover off), hover the cage ("Drive cage") and the disk ("Hard disk"). Needs Kieron's OK for the window.
+- **Locked tests:** none
+- **Status:** draft, awaiting approval
+- **Approved:** not yet
+
+## Questions before approval
+
+1. **Start before 0027 has merged** (Kieron, 18 Dec 2026, via the PO session: "yes, start 0026 now"; PO recommended M1 now, PR only after 0027 merges). Recorded under Deviations. Recommendation: approve as written.
+2. **Parts of M1 that wait for 0027 on main:** the `containers` entry for the cage, slot types in `data/machine_rules.json`, AC21/AC26 validator runs, and any test using `GlbBounds`. Done after merging main in, with 0027's tests that expect disk and cage as one part. Recommendation: approve.
+
+## Milestones
+
+### M1. Cage and disk (the MVP)
+
+- **Status:** todo
+- **Goal:** the drive cage and the hard disk are two parts, each with a first drawing, hover names "Drive cage" and "Hard disk", the first job plays as before.
+- **Plan steps:** M1 steps 1, 2, 4, and step 3 except the `containers` entry (waits for 0027)
+- **Acceptance criteria:** AC17 (disk in the cage's slot, partial), AC18 (cage and disk, partial), AC27 (cage, disk); AC4 and AC21/AC26 follow in later milestones or after 0027
+- **Demo:** `make play`, cover off, hover the cage and the disk.
+- **Done when:**
+  - core: `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter` on the part-data, job-loading and README tests touched
+  - `make lint`
+  - in engine, filtered to the suites that expected the single hard-disk part (models, hover names, drive list)
+  - models: `make models-check` for the two changed folders only (through `heavy`)
+- **Notes:** disk and cage today 0.150 x 0.104 x 0.152 m (w x h x d). The disk stands where it stood.
+
+### M2. The board and its CPU and memory
+
+- **Status:** todo
+- **Goal:** a board with CPU, four memory modules and six ISA slots; start-up text counts 4096 KB from the modules.
+- **Plan steps:** M2 steps 1-3
+- **Acceptance criteria:** AC2, AC5, AC9, AC17 (board slots), AC27 (board, CPU, memory)
+- **Demo:** hover the board's CPU and memory by name; memory line shows 4096 KB.
+- **Done when:** the Core suites for kinds, facts and the memory total; `make lint`; filtered in-engine suites for the board.
+- **Notes:**
+
+### M3. Floppy drive and controller card
+
+- **Status:** todo
+- **Goal:** floppy drive in `slot.bay_35` (real 0.1016 m width, case front fitted to it), controller card in an ISA slot, floppy line in the start-up text.
+- **Plan steps:** M3 steps 1-3
+- **Acceptance criteria:** AC3, AC10, AC15 (partial, new parts), AC17, AC27 (floppy drive front view, card)
+- **Demo:** full machine with both drives and both cards; the floppy line.
+- **Done when:** Core suites for the floppy line; `make lint`; filtered in-engine suites; `make models-check` for changed folders.
+- **Notes:**
+
+### M4. Recognisable, and the pictures
+
+- **Status:** todo
+- **Goal:** every part reads at 640x480 without its label; the frame and in-engine tests of the real tree.
+- **Plan steps:** M4 steps 1-3
+- **Acceptance criteria:** AC1, AC3, AC4, AC6, AC11, AC13, AC14, AC15, AC16, AC18, AC20, AC27 (power supply)
+- **Demo:** the finished look of the inside; reference frames recorded.
+- **Done when:** the frame suites named by the plan (through `heavy`), the in-engine suites for those criteria, `make lint`.
+- **Notes:** reference frames recorded in CI's software renderer, never from the local GPU.
+
+### M5. Documents, the whole check and the PR
+
+- **Status:** todo
+- **Goal:** documents, power ranges, full check, fps, PR. Needs 0027 merged and merged into this branch first.
+- **Plan steps:** M5; plus the items waiting on 0027 from M1
+- **Acceptance criteria:** AC19, AC21, AC22, AC23, AC24, AC25, AC26 and the rest
+- **Demo:** the whole machine.
+- **Done when:** `make check-docs`; `make check` once through `heavy` (after Kieron's OK, via the PO); `make models-check`; `make fps` (after Kieron's OK); the verifier; the PR.
+- **Notes:** no PR before 0027 has merged.
+
+## Deviations from the plan
+
+- **Build starts before 0027 merges.** The plan says it starts after 0027. Kieron, 18 Dec 2026 (reported by the PO session): "yes, start 0026 now". The PR opens only after 0027 has merged. Engineer decides: no.
+- **Floppy drive drawn at its real 0.1016 m width**, the case front fitted to it (the old blank cover was 0.095 m). Settled by the PO session. Engineer decides: no.
+- **Plan's Risks call 0.152 m the cage's height;** it is the depth (0.150 x 0.104 x 0.152 m, w x h x d). Engineer decides: no.
+
+## Flaky tests
+
+None.
+
+## Session log
+
+- 2026-12-18: drafted the build plan.
