@@ -126,6 +126,41 @@ public class InsidePartsTest
     // Chosen, not derived: a turn, in degrees, that moves the case clearly.
     private const float TurnDegrees = 90;
 
+    // 0019 M3: the bare motherboard is a part of its own now: named on hover, and only its own meshes are highlighted, not the card's in its slot.
+    [TestCase]
+    public async Task The_bare_motherboard_is_named_Motherboard_on_hover_and_only_its_own_meshes_are_highlighted()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await TakeCoverOff(runner);
+        var boardModel = BenchOf(runner).FittedParts.Single(node => node.SceneFilePath == MachineAssembly.ModelPath("base/motherboard/mb386"));
+        var board = Nodes.Find<Node3D>(boardModel, "motherboard"); // the labelled mesh, under the model's root
+        var own = PartPicker.OwnMeshes(board).ToList();
+        AssertThat(own.Count).IsGreater(0);
+        var picker = PickerOf(runner);
+        Vector2? at = null;
+        for (var turn = 0; turn < SidesOfCase + 1 && at is null; turn++)
+        {
+            at = own.SelectMany(TriangleCentres).Select(centre => (centre, point: CameraOf(runner).UnprojectPosition(centre)))
+                .Where(c => !CameraOf(runner).IsPositionBehind(c.centre) && c.point.X > 0 && c.point.Y > 0 && c.point.X < TestFrames.Width && c.point.Y < TestFrames.Height)
+                .Where(c => !HudOf(runner).Toolbar.GetGlobalRect().Grow(ToolbarClearance).HasPoint(c.point) && !HudOf(runner).Ticket.GetGlobalRect().Grow(ToolbarClearance).HasPoint(c.point))
+                .Where(c => picker.PickAt(c.point, out _) == board)
+                .Select(c => (Vector2?)c.point).FirstOrDefault();
+            if (at is null)
+            {
+                await TurnBy(runner, SideTurnDegrees);
+            }
+        }
+
+        AssertThat(at is not null).OverrideFailureMessage("no view shows the bare board").IsTrue();
+        await MoveTo(runner, at!.Value);
+        AssertThat(picker.HoveredLabel).IsEqual("Motherboard");
+        AssertThat(picker.HoveredPart).IsEqual(board);
+        foreach (var mesh in Nodes.FindAll<MeshInstance3D>(boardModel, "*", atLeast: 1))
+        {
+            AssertThat(mesh.MaterialOverlay is not null).OverrideFailureMessage($"{mesh.Name}: {(own.Contains(mesh) ? "the board's own mesh is not highlighted" : "a mesh of a part on the board is highlighted")}").IsEqual(own.Contains(mesh));
+        }
+    }
+
     [TestCase]
     public async Task With_the_cover_on_the_fan_is_seen_and_named_through_the_hole_in_the_cover()
     {

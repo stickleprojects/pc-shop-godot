@@ -292,8 +292,9 @@ audio_fails_without_its_tools() {
 scope_test_catches_each_fault() {
   local t="$tmp/scope"
   rm -rf "$t"
-  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game/FirstJob" "$t/data"
+  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game/FirstJob" "$t/data" "$t/assets/parts/base/graphics-card/vga16"
   cp "$root/data/first_job.json" "$t/data/"
+  cp "$root/assets/parts/base/graphics-card/vga16/part.json" "$t/assets/parts/base/graphics-card/vga16/" # the card's price is read from its own file
   printf 'namespace X;\npublic class Border { void OrderedWork() { var b = Borderless; var s = list.OrderBy(x => x); } }\n' >"$t/src/Core/Clean.cs"
   printf 'namespace X;\n// the deadline, 50 and 120 are in a comment only\npublic class Diag : DiagnosticAnalyzer {}\n' >"$t/src/Analyzers/Roslyn.cs"
   printf 'class T {}\n' >"$t/tests/Game/FirstJob/FullLoopTest.cs"
@@ -465,6 +466,7 @@ report watch_pr_test "$(python3 "$root/tools/tests/watch_pr_test.py" >"$tmp/watc
 # 0022: what a PR's check runs, from the files it changes.
 report pr_check_test "$(TMPDIR="$tmp" "$root/tools/tests/pr_check_test.sh" >"$tmp/pr_check.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/pr_check.out")"
 
+report play_test "$("$root/tools/tests/play_test.sh" >"$tmp/play.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/play.out")"
 # 0024: the PO agent's own GitHub App: the wrapper, and the production gate on commands written its way.
 report as_po_test "$("$root/tools/tests/as_po_test.sh" >"$tmp/as_po.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/as_po.out")"
 
@@ -496,6 +498,9 @@ report test_job_guard "$("$root/tools/tests/test_job_guard_test.sh" >"$tmp/test_
 run_case test_job_guard_catches_a_named_file
 
 report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
+
+# 0019 M4: the models are kept in folders, with no .blend in git.
+report part_folders "$("$root/tools/tests/part_folders_test.sh" >"$tmp/part_folders.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/part_folders.out")"
 
 # The probe builds the real projects several times (minutes).
 report standards_probe "$("$root/tools/tests/standards_probe.sh" >"$tmp/probe.out" 2>&1; echo $?)" "$(grep -E '^FAIL|case' "$tmp/probe.out")"

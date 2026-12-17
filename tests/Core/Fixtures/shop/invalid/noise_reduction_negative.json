@@ -1,54 +1,37 @@
 {
-  "customer": "Mr Ivor Tanner",
-  "machine": {
-    "name": "386 AT",
-    "year": 1989,
-    "startUpSeconds": 2.5,
-    "case": "slim-tower",
-    "powerSupply": { "fan": "quiet-fan" },
-    "drives": [{ "kind": "hard-disk", "megabytes": 40 }],
-    "card": { "kind": "vga", "faults": ["dead-card"] }
-  },
-  "caseModels": {
-    "slim-tower": {
-      "noiseReductionDb": -2
-    },
-    "at-desktop": {
-      "noiseReductionDb": 2.5
-    }
-  },
-  "fanModels": {
-    "quiet-fan": {
-      "volumeDb": 1.5
-    },
-    "psu-fan": {
-      "volumeDb": 2.5
-    }
-  },
+  "customer": "Mrs Edna Fairweather",
+  "machine": { "name": "386 AT", "year": 1989, "startUpSeconds": 1, "build": { "part": "test/case/noise-negative", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.isa.1": { "part": "base/graphics-card/vga16", "faults": ["dead-card"] } } }, "slot.power_supply": { "part": "base/power-supply/abc1", "slots": {"slot.fan": {"part": "base/fan/f80"}} }, "slot.bay_525_upper": { "part": "base/hard-disk/hd40" } } } },
   "complaint": "won't show a picture",
-  "notDoneReplies": { "notWorking": ["No good."], "leftUndone": ["Not finished."] },
+  "notDoneReplies": {
+    "notWorking": [
+      "It's still broken!",
+      "It still doesn't work.",
+      "That's just how I brought it in.",
+      "I thought you said you'd fixed it?",
+      "Have another look at it, would you?"
+    ],
+    "leftUndone": [
+      "Have you forgotten something?",
+      "There's a bit missing here.",
+      "It wasn't like that when I brought it in.",
+      "It works, but you haven't finished it.",
+      "I can't take it home in pieces."
+    ]
+  },
   "criteria": [
     { "check": "shows-picture", "words": "Shows a picture" },
     { "check": "boots-without-fault", "words": "Boots, no faults" },
+    { "check": "card-secure", "words": "Card secure" },
     { "check": "cover-on", "words": "Cover back on" },
     { "check": "cover-screws-in", "words": "5 cover screws in" }
   ],
-  "money": {
-    "start": 80,
-    "pay": 200
-  },
-  "card": {
-    "name": "VGA card",
-    "price": 60
-  },
+  "money": { "start": 50, "pay": 120 },
+  "stock": "base/graphics-card/vga16",
   "beeps": {
     "longMs": 600,
     "shortMs": 180,
     "gapMs": 200,
-    "patterns": {
-      "video": ".-.-",
-      "ok": ".."
-    }
+    "patterns": { "video": "-..", "ok": "." }
   },
   "post": {
     "memoryKb": 4096,
@@ -56,20 +39,16 @@
     "lineSeconds": 0.4,
     "memoryLine": "Memory test: {kb} KB",
     "lines": [
-      "Tanner Test ROM 2.0",
-      "Disk {disk} ... {mb} MB"
+      "Millbrook System ROM v1.04",
+      "Keyboard ... found",
+      "Fixed disk {disk} ... {mb} MB",
+      "Video ... VGA found"
     ],
-    "prompt": "A:\\>"
+    "prompt": "C:\\>"
   },
   "sounds": {
-    "click": {
-      "caption": "♪ weird music ♪"
-    },
-    "beep.video": {
-      "caption": "Beep: 1 long, 2 short"
-    },
-    "beep.ok": {
-      "caption": "Beep"
-    }
+    "click": { "caption": "Click" },
+    "beep.video": { "caption": "Beep: 1 long, 2 short" },
+    "beep.ok": { "caption": "Beep" }
   }
 }

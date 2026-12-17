@@ -59,7 +59,7 @@ public class EngineSpeedTests
     // as the time source <paramref name="now"/> reads them.
     private static double Seconds(int plays, Action delay, Func<double> now)
     {
-        var data = ShopData.Parse(TestJobText()).Value;
+        var data = ShopData.Parse(TestJobText(), TestParts.Catalogue).Value;
         var started = now();
         for (var play = 0; play < plays; play++)
         {

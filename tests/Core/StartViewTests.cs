@@ -13,11 +13,12 @@ namespace PcShop.Core.Tests;
 /// </summary>
 public class StartViewTests
 {
-    private const string BenchFile = "bench";
-    private const string BoxFile = "parts_box";
-    private const string CaseFile = "case_at_desktop";
-    private const string CoverFile = "cover";
-    private const string ScrewFile = "screw_m3";
+    private const string BenchProp = "bench";
+    private const string BoxProp = "parts-box";
+    private const string CaseFile = "case_at_desktop"; // the case model's own root node
+    private const string CasePart = "base/case/at-desktop";
+    private const string CoverFile = "cover.glb";
+    private const string ScrewProp = "screw";
     private const string BoxPlace = "place.parts_box";
     private const string CaseOrigin = "case_origin";
     private const string ScrewPoints = "screw.M3.";
@@ -36,11 +37,11 @@ public class StartViewTests
     // eye looks at the middle of the height of all of them, on the turntable's axis.
     private static Setup Read()
     {
-        using var bench = GlbModel.Open(BenchFile);
-        using var box = GlbModel.Open(BoxFile);
-        using var body = GlbModel.Open(CaseFile);
-        using var cover = GlbModel.Open(CoverFile);
-        using var screw = GlbModel.Open(ScrewFile);
+        using var bench = GlbModel.OpenProp(BenchProp);
+        using var box = GlbModel.OpenProp(BoxProp);
+        using var body = GlbModel.OpenPart(CasePart);
+        using var cover = GlbModel.OpenPart(CasePart, CoverFile);
+        using var screw = GlbModel.OpenProp(ScrewProp);
         var limits = ModelData.ParseView(body.Extras(CaseFile));
         Assert.True(limits.IsValid, limits.Error);
 

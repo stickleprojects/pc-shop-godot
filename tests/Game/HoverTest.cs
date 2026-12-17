@@ -36,7 +36,6 @@ public class HoverTest
         ("reset_button", "Reset button"),
         ("turbo_button", "Turbo button"),
         ("front_vents", "Front vents"),
-        ("psu_fan_grille", "Power supply fan"),
         ("psu_vents", "Power supply vents"),
         ("psu_sticker", "Rating sticker"),
         ("keyboard_socket", "Keyboard socket"),

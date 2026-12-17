@@ -31,7 +31,7 @@ internal sealed class ShopDataPath : IDisposable
     /// <returns>The shop data as the test job gives it.</returns>
     public static ShopData TestJob()
     {
-        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(TestJobFile));
+        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(TestJobFile), ShopLoader.Catalogue());
         return parsed.IsValid ? parsed.Value : throw new InvalidOperationException(parsed.Error);
     }
 

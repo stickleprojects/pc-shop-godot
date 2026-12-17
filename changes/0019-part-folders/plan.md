@@ -71,7 +71,7 @@ Today's hard disk model includes its 5.25-inch mounting cage, so it fits `drive-
 
 ## Steps
 
-**Before step 1:** 0021-test-speed has merged (see Risks), and this branch has main in it.
+**Order (Kieron, 17 Dec 2026):** parts move into folders a few at a time, the hard disk first, so steps 2 to 6 are done part by part and the game works after each milestone. The build does not wait for 0021-test-speed; its impact is looked at when this change is ready (see Risks).
 
 1. **Baseline, before anything moves.** Save four software-rendered frames from today's main as `tests/Game/Frames/Baselines/*.png`: the start view, cover off, cover off and turned, and from behind. Add `UnchangedLookFramesTest`, which compares them within a tolerance. Keep a copy of today's `.glb` files outside the repo for steps 2 and 3.
 2. **Split the Python; change no model.** Move the shared code (`Builder`, materials, common colours, AT-standard sizes such as the C14 outline) to `tools/models/`, and each model's code, textures and own colours to its folder's `build.py`.
@@ -106,7 +106,7 @@ Today's hard disk model includes its 5.25-inch mounting cage, so it fits `drive-
 8. **Power figures.** Take each from a period manual or datasheet and record the source in `part.json`. The test holds a range and its source for each kind and rail. Starting points: the IBM AT Technical Reference (supply), [Conner's CP3044 manual](https://files.retropc.se/drivers_1/HD/CONNER/ATID/CP3044.html) (disk, about 0.7 A on +12V at spin-up), and scanned board, card and fan datasheets. If no source turns up for a figure, stop and ask Kieron rather than invent one.
 9. **Export and documents.** `check_zip.sh` also requires every shipped part's `part.json` and model in `PcShop.pck`. Update `docs/model-data.md`, `docs/shop-data.md`, `docs/pc-architecture.md`, a new `docs/parts.md` (how to add a part or a library, and the slot types as names that libraries rely on), the README, `CLAUDE.md`, `assets/LICENSE.md`, and `scope_test.sh` (it reads the card's price from the job).
 
-Steps 1 to 3 can be one milestone, 4 and 5 another, 6 and 7 a third, 8 and 9 the last. Steps 3 to 6 only work together, so the branch isn't playable between them; each commit still builds.
+`build.md` holds the milestones. Until every part has moved, the job file names the moved parts and keeps the facts of the others.
 
 ## Verification
 
@@ -151,7 +151,7 @@ During the build, run only the suites named here, filtered. Run `make lint` befo
 - **Generic node names.** Hover, sound and lights must not depend on names such as `power_supply`. The test parts use different node names, so `PartSwapTest` catches it.
 - **Bug 0020 is open** on `Outlines.cs` and the outline shader, which this change doesn't touch. Whichever merges second takes main in.
 - **New hover name:** "Motherboard" is the one visible change, against R9's "as before". Decided by Kieron Wray, 17 Dec 2026, to meet AC6.
-- Architecture decision needed: should `make test` be sped up before more in-engine tests are added? (ADR 0001, trigger: "`make test` takes longer than 2 minutes on the laptop or in CI"; the in-engine part took 7 min 38 s in CI on 16 Dec 2026). Decision: yes. Test speed becomes its own change (0021-test-speed), and **this plan's build waits until that change has merged**: start tests closer to what they check, try a faster game clock in tests, and do issue #86. Kieron Wray, 17 Dec 2026.
+- Architecture decision needed: should `make test` be sped up before more in-engine tests are added? (ADR 0001, trigger: "`make test` takes longer than 2 minutes on the laptop or in CI"; the in-engine part took 7 min 38 s in CI on 16 Dec 2026). Decision: yes. Test speed becomes its own change (0021-test-speed), and this build no longer waits for it (Kieron, 17 Dec 2026: "we will reassess any impact of 0021 once we are ready"): start tests closer to what they check, try a faster game clock in tests, and do issue #86. Kieron Wray, 17 Dec 2026.
 - The renderer ADR stays due before the real inside of the machine, as decided for 0018. This change adds no new geometry to speak of.
 
 ## Descopes

@@ -1,0 +1,14 @@
+{
+  "name": "VGA card",
+  "fits": "isa",
+  "price": 45,
+  "cardKind": "vga",
+  "power": {
+    "draws": {
+      "+5V": {
+        "amps": 0.75,
+        "source": "Paradise VGA Plus Card Specifications, Paradise Systems (Western Digital Imaging), 1988, document 09880314, Electrical: +5V (+/-5%), current demand nominal 0.75 A, average power 4 W; https://www.thecomputerarchive.com/archivemain/Displays/Video%20Cards/Western%20Digital%20Paradise%20graphics%20cards.PDF"
+      }
+    }
+  }
+}

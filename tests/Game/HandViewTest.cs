@@ -58,7 +58,7 @@ public class HandViewTest
 
     private const string PlainPartLabel = "Test part";
 
-    // The card model's own axes (assets/models/vga_card.glb): the chips are on its +X face, the gold contacts run along its lower edge (-Y) and the bracket is at its -Z end; the back is -X.
+    // The card model's own axes (assets/parts/base/graphics-card/vga16/model.glb): the chips are on its +X face, the gold contacts run along its lower edge (-Y) and the bracket is at its -Z end; the back is -X.
     private static readonly Vector3 ChipSide = Vector3.Right;
     private static readonly Vector3 ContactEdge = Vector3.Down;
     private static readonly Vector3 BracketEnd = Vector3.Forward;

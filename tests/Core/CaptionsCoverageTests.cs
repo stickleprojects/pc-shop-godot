@@ -22,7 +22,7 @@ public class CaptionsCoverageTests
         return File.ReadAllText(Path.Combine(dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test"), "data", "first_job.json"));
     }
 
-    private static ShopData Shipped() => ShopData.Parse(ShippedText()).Value;
+    private static ShopData Shipped() => ShopData.Parse(ShippedText(), TestParts.Catalogue).Value;
 
     private static IEnumerable<string> SoundIdConstants() =>
         typeof(SoundIds).GetFields(BindingFlags.Public | BindingFlags.Static)

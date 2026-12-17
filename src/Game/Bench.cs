@@ -14,11 +14,9 @@ public partial class Bench : Node3D
     /// <summary>The line printed once the main scene is set up: the release smoke test waits for it.</summary>
     public const string ReadyLine = "PcShop: main scene ready";
 
-    private const string CasePointsName = "case_at_desktop";
-    private const string CoverPath = "res://assets/models/cover.glb";
     private const string ScrewPointPrefix = "screw.M3.";
     private const string CoverBackgroundName = "place.cover_background";
-    private const string ScrewPath = "res://assets/models/screw_m3.glb";
+    private const string ScrewPath = "res://assets/props/screw/model.glb";
 
     // How far from the eye, as a fraction of the way to the case, the screw lands (it lands nearer than the case).
     private const float TrayDepthFraction = 0.6f;
@@ -26,7 +24,9 @@ public partial class Bench : Node3D
     private Node3D? _turntable;
     private Node3D? _stage;
     private Node3D[]? _pickRoots;
-    private Node3D? _caseModel;
+    private MachineAssembly? _assembly;
+    private IReadOnlyList<Node3D> _fittedParts = [];
+    private Part? _cardPart;
     private CameraRig? _camera;
     private Node3D? _monitor;
     private Node3D? _powerCable;
@@ -104,20 +104,30 @@ public partial class Bench : Node3D
     /// <summary>The roots the picker looks under: the turntable and the stage.</summary>
     public Node3D[] PickRoots => _pickRoots ??= new[] { _turntable!, _stage! };
 
-    /// <summary>The case's own node (the Blender root of case_at_desktop), which carries its extras.</summary>
-    public Node3D CaseBody => (Node3D)_caseModel!.FindChild(CasePointsName, true, false);
+    /// <summary>The parts the job names, each in its slot (the power supply, its fan in the power supply's slot, the hard disk): from their own folders, each before the parts in its own slots, in the job's order.</summary>
+    public IReadOnlyList<Node3D> FittedParts => _fittedParts;
+
+    /// <summary>The machine as the job built it: the case, its cover, and the parts in their slots.</summary>
+    public MachineAssembly Assembly => _assembly!;
+
+    /// <summary>The case's own node (the Blender root of the case's model), which carries its extras.</summary>
+    public Node3D CaseBody => _assembly!.CaseBody;
 
     public override void _Ready()
     {
         var benchModel = GetNode<Node3D>("BenchModel");
         _turntable = GetNode<Node3D>("Turntable");
         _stage = GetNode<Node3D>("Stage");
-        _caseModel = _turntable.GetNode<Node3D>("Case");
         _camera = GetNode<CameraRig>("Camera");
 
         var origin = (Node3D)benchModel.FindChild(ModelNames.ToGodotName("case_origin"), true, false);
         _turntable.GlobalPosition = origin.GlobalPosition;
 
+        var data = ShopLoader.Load();
+        // the parts stand in the case before the view is set up from it, as the disk always was part of its bounds
+        _assembly = MachineAssembly.Place(_turntable, data);
+        _fittedParts = _assembly.Parts;
+        _cardPart = data.Parts.CardPart;
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
@@ -129,7 +139,7 @@ public partial class Bench : Node3D
             _camera.StartWide();
         }
 
-        SetUpShop(benchModel, hud);
+        SetUpShop(benchModel, hud, data);
 
         var outlines = GetNode<Outlines>("Outlines");
         outlines.Watch(_camera, () => _camera.Dragging);
@@ -165,8 +175,8 @@ public partial class Bench : Node3D
         var coverOff = () => CoverControl.State.IsOff;
         var boxView = new PartsBoxView { Name = "PartsBoxView" };
         AddChild(boxView);
-        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker);
-        Cards.Setup(Shop, _slotCard!, _restCard!, boxView, _carriedCard!, BenchProps.SlotPointOf(CaseBody), picker, _camera!, hud, coverOff);
+        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardPart!);
+        Cards.Setup(Shop, _slotCard!, _restCard!, boxView, _carriedCard!, (Node3D)_slotCard!.GetParent(), picker, _camera!, hud, coverOff);
         GetNode<HandView>("HandView").Setup(this, picker, hud, Cards);
         // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
         screwdriver.Reach = part => CardGuard.Reach(_slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)), coverOff());
@@ -185,19 +195,20 @@ public partial class Bench : Node3D
         new(CoverControl.State is { IsClosed: true }, CoverControl.ScrewsIn(), _screws.Count);
 
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
-    private void SetUpShop(Node3D benchModel, Hud hud)
+    private void SetUpShop(Node3D benchModel, Hud hud, ShopData data)
     {
-        Shop = Shop.Open(ShopLoader.Load());
+        Shop = Shop.Open(data);
         hud.Setup(Shop, CaseClosureNow);
-        (_slotCard, _bracketScrew) = BenchProps.FitCard(CaseBody);
-        _carriedCard = BenchProps.PlaceCarriedCard(_stage!);
+        _slotCard = _assembly!.Card;
+        _bracketScrew = BenchProps.FitBracketScrew(_slotCard);
+        _carriedCard = BenchProps.PlaceCarriedCard(_stage!, _cardPart!);
         // made here, before the picker reads every mesh's triangles: the screw's hole is a mesh too
         var bracket = NewScrewView(_bracketScrew, hud, HoldSeconds());
         bracket.State.Removed += () => ShowRefusal(hud, Shop.Machine.TryUnscrew(CoverControl.State.IsOff));
         bracket.State.Refitted += () => ShowRefusal(hud, Shop.Machine.TryScrew(CoverControl.State.IsOff));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _powerCable = BenchProps.PlacePowerCable(benchModel, _stage!);
-        _restCard = BenchProps.PlaceRestCard(benchModel, _stage!);
+        _restCard = BenchProps.PlaceRestCard(benchModel, _stage!, _cardPart!);
         _partsBox = BenchProps.PlacePartsBox(benchModel, _stage!);
         Sound.Setup(Shop.Data, hud.Captions);
         GetNode<PauseMenu>("PauseMenu").Setup(Sound.Captions);
@@ -281,7 +292,7 @@ public partial class Bench : Node3D
         var parsed = ModelData.ParseView(ModelExtras.Of(CaseBody));
         if (!parsed.IsValid)
         {
-            GD.PushError($"case_at_desktop: {parsed.Error}");
+            GD.PushError($"{CaseBody.Name}: {parsed.Error}");
             return;
         }
 
@@ -299,10 +310,8 @@ public partial class Bench : Node3D
 
     private Node3D AttachCover()
     {
-        var cover = GD.Load<PackedScene>(CoverPath).Instantiate<Node3D>();
-        cover.Name = "Cover";
+        var cover = _assembly!.Cover;
         cover.AddToGroup(CoverGroup);
-        CaseBody.AddChild(cover);
         return cover;
     }
 
@@ -316,6 +325,12 @@ public partial class Bench : Node3D
         var count = 0;
         foreach (var node in CaseBody.FindChildren(prefix + "*", "Node3D", true, false))
         {
+            // the whole machine hangs under the case's body: only the case model's own points are cover screws, not a point of a part fitted in it
+            if (_assembly!.Parts.Any(part => part.IsAncestorOf(node)))
+            {
+                continue;
+            }
+
             var instance = screw.Instantiate<Node3D>();
             instance.Name = "Screw";
             instance.AddToGroup(ScrewGroup);

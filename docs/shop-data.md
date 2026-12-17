@@ -2,10 +2,10 @@
 
 The first job's values are data, not code (R12, R16): `data/first_job.json`. `PcShop.Core.ShopData.Parse` reads it and is
 the format's schema: every key below is checked, a missing key or a key not listed is an error, and each error names its key
-by its path (`'money.pay' must be more than 0`). There is no migration from an older format: data with the old `machine.fan` is refused with an error that names it (the fan now belongs to `machine.powerSupply.fan`). The game reads the file
-named by the project setting `pc_shop/shop/data_path` (default `res://data/first_job.json`); tests point it at a fixture.
+by its path (`'money.pay' must be more than 0`). There is no migration from an older format: each old key is refused with an error that names it: `machine.case`, `machine.powerSupply`, `machine.drives`, `machine.card` and `machine.fan` (the machine is a tree of parts under `machine.build`), and the root keys `caseModels` (the case is a part), `fanModels` (a fan is a part, and its own file gives its volume) and `card` (`stock` names the part for sale). A part entry holds no part fact: a key it does not list is an error. The game reads the file
+named by the project setting `pc_shop/shop/data_path` (default `res://data/first_job.json`); tests point it at a fixture. The parts it names are read from the folders in `pc_shop/shop/parts_paths` (default `res://assets/parts`; `docs/model-data.md`, *Where parts are read from*).
 
-Invalid and valid examples are in `tests/Core/Fixtures/shop/`.
+Invalid and valid examples are in `tests/Core/Fixtures/shop/`; the parts they name, and some parts with mistakes, are in `tests/Core/Fixtures/parts/`.
 
 All money is whole pounds. A text must not be blank. "More than 0" and "not negative" apply as said.
 
@@ -15,23 +15,21 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 | `machine.name` | text | The machine's model, as the ticket and the case's badge say it (`386 AT`). |
 | `machine.year` | whole number, more than 0 | The machine's year (`1989`). |
 | `machine.startUpSeconds` | number, 0 or more | How long the machine takes from switch-on to its power-on checks (the memory count or the beep code), in seconds. The power LED and the fan start at once; the monitor's light is amber until the checks give a picture. `1` for the 386 AT. |
-| `machine.case` | text | The key of the machine's case in `caseModels`. A key `caseModels` does not have is an error. |
-| `machine.powerSupply.fan` | text | The key of the power supply's fan in `fanModels`. A key `fanModels` does not have is an error. |
-| `machine.drives` | list of at least one entry | The drives in the machine, in the order the start-up text lists them; the machine starts from the first. |
-| `machine.drives[].kind` | text, `hard-disk` | What the drive is. A kind the game does not know is an error. |
-| `machine.drives[].megabytes` | whole number, more than 0 | How much the disk holds. The start-up text shows it (see `post.lines`). |
-| `machine.card.kind` | text, `vga` | The kind of the card fitted in the slot when the job starts. A kind the game does not know is an error. |
-| `machine.card.faults` | list of texts, may be empty | What is wrong with the card, by id: `dead-card` (gives no answer at all, shows a scorch mark). An id the game does not know is an error; an empty list is a card that works. |
-| `caseModels.<id>.noiseReductionDb` | number, 0 or more | How many decibels quieter the fan is with the cover on than with it off. Each case model has its own, so another machine can use the same case. |
-| `fanModels.<id>.volumeDb` | number, 0 or more | How loud the fan is with the cover off, in decibels relative to `assets/sounds/fan.wav` as it is (`0` plays the file unchanged, `2.5` is 2.5 dB louder). With the cover on, the machine's case's noise reduction is taken off it (`PcShop.Core.FanLevel`). |
+| `machine.build` | object | The machine as a tree of named parts, with the case at its root. It names each part and the slot it goes in, and no fact of any part (`docs/model-data.md`, Parts). |
+| `machine.build.part` | text, a part id (`base/case/at-desktop`) | The case, read from its own `part.json`: its kind must be `case`, and it gives `noiseReductionDb` (how many decibels quieter the fan is with the cover on than with it off) and its `slots`. An id that is not `<library>/<kind>/<model>`, has no part file or has a mistake in it is an error that starts with the id. |
+| `machine.build.slots` | object, slot name to a part entry | The parts in the case's slots. Each key is a slot the part lists in its `slots` (`slot.motherboard`, `slot.power_supply`, `slot.bay_525_upper`), and only the filled slots are named: how many a part has is its own data. An entry is an object with `part`, and `slots` again for a part that has slots of its own, so the tree goes as deep as the parts do (the card in the motherboard's `slot.isa.1`, the fan in the power supply's `slot.fan`). A slot the part does not have, a part that does not fit the slot (the slot takes `drive-5.25` and the part's `fits` says another, `PcShop.Core.SlotFit`) and a slot named twice are errors that start with the part's id and name the slot. |
+| `machine.build.slots.<slot>.part` | text, a part id | The part in that slot, read from its own file. |
+| `machine.build.slots.<slot>.faults` | list of texts, may be empty | For a graphics card (and only for one, which must have it): what is wrong with this customer's card, by id: `dead-card` (gives no answer at all, shows a scorch mark). An id the game does not know is an error; an empty list is a card that works. The faults stay in the job because they describe this card and not the model. |
+
+The machine must hold exactly one power supply (with a fan in one of its slots), at least one hard disk and exactly one graphics card, each found in the tree; the drives are listed in the order of the tree, which is the order of the start-up text. Their facts come from the parts' own files: the disk's `megabytes`, the fan's `volumeDb`, the card's `cardKind`.
+
 | `complaint` | text | What the customer says is wrong. |
 | `criteria` | list of at least one entry | What counts as done: what the ticket lists and what Hand back checks, in this order (see below). |
 | `criteria[].check` | text, one of the ids below | What the game checks. A check named twice, or one the game does not know, is an error. |
 | `criteria[].words` | text | What the ticket says for it, as written. Keep it to 18 characters or fewer: the ticket stops before the monitor's glass at the start view. |
 | `money.start` | whole number, not negative | The money the player starts with. |
 | `money.pay` | whole number, more than 0 | What handing the machine back pays. |
-| `card.name` | text | What the stock panel calls the working VGA card. |
-| `card.price` | whole number, more than 0 | The card's price. Taking it needs at least this much money. |
+| `stock` | text, a part id (`base/graphics-card/vga16`) | The one part on the stock panel. Its `name` and `price` come from its own file, and taking it needs at least that much money. A part with no price is an error, and so is one that is not the card the machine has (there is one card model for now). |
 | `beeps.longMs`, `beeps.shortMs`, `beeps.gapMs` | whole numbers, more than 0 | The length of a long tone, a short tone and the silence between tones, in milliseconds. |
 | `beeps.patterns.video` | text of `-` (long) and `.` (short) | The video fault's beep code. |
 | `beeps.patterns.ok` | text of `-` and `.` | The good boot's beep code. |
@@ -76,10 +74,10 @@ another. When both kinds apply, *not working* wins. The reply says only what kin
 Both keys are required, and no other key is allowed. A reply must fit the message line inside the 640-wide frame without overlapping the stock
 or bin panels (a frame test measures the longest shipped one).
 
-The fan's level while the machine runs is `volumeDb`, less `noiseReductionDb` while the cover is fully on, and it changes as soon as the
+The fan's level while the machine runs is the fan part's `volumeDb` (in decibels relative to `assets/sounds/fan.wav` as it is: `0` plays the file unchanged, `2.5` is 2.5 dB louder), less `noiseReductionDb` while the cover is fully on, and it changes as soon as the
 cover starts to slide. The beep must stay at least `ToneCheck.BeepOverWhirrDecibels` (12 dB) above the fan, so with today's sound files
 the fan cannot be more than about 2.65 dB louder than `fan.wav`; a test checks the shipped numbers.
 
-The shipped numbers are `volumeDb` 2.5 and `noiseReductionDb` 4.5: the fan is 2.5 dB louder than `fan.wav` with the cover off and 2 dB quieter with it on. Kieron chose them by ear on 16 Dec 2026, from three samples (cover on at today's volume, at -2 dB and at -4 dB, each with the beep over it).
+The shipped numbers are `volumeDb` 2.5 (`base/fan/f80`) and `noiseReductionDb` 4.5: the fan is 2.5 dB louder than `fan.wav` with the cover off and 2 dB quieter with it on. Kieron chose them by ear on 16 Dec 2026, from three samples (cover on at today's volume, at -2 dB and at -4 dB, each with the beep over it).
 
 The POST text is our own fictional BIOS: no real vendor's name, text or branding (R14).

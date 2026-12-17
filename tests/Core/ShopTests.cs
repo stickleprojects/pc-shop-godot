@@ -19,10 +19,10 @@ public class ShopTests
 
     internal static string ShippedText() => File.ReadAllText(Path.Combine(RepoRoot(), "data", "first_job.json"));
 
-    internal static ShopData Shipped() => ShopData.Parse(ShippedText()).Value;
+    internal static ShopData Shipped() => ShopData.Parse(ShippedText(), TestParts.Catalogue).Value;
 
     // The fixture whose job lists only the picture and the boot.
-    internal static ShopData Alt() => ShopData.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "tests", "Core", "Fixtures", "shop", "valid_alt.json"))).Value;
+    internal static ShopData Alt() => ShopData.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "tests", "Core", "Fixtures", "shop", "valid_alt.json")), TestParts.Catalogue).Value;
 
     [Fact]
     public void A_new_shop_starts_from_the_data()

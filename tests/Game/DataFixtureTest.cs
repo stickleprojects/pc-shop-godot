@@ -35,7 +35,7 @@ public class DataFixtureTest
         var data = ShopLoader.Load();
         AssertThat(data.StartMoney).IsNotEqual(fixedJob.StartMoney);
         AssertThat(data.Pay).IsNotEqual(fixedJob.Pay);
-        AssertThat(data.Card.Price).IsNotEqual(fixedJob.Card.Price);
+        // the stock's name and price are the part's own facts now (0019): another price is another part, which the swap test brings (M5)
         AssertThat(data.Beeps.VideoPattern).IsNotEqual(fixedJob.Beeps.VideoPattern);
         AssertThat(data.Beeps.GoodPattern).IsNotEqual(fixedJob.Beeps.GoodPattern);
         AssertThat(data.Beeps.Timings.LongMs).IsNotEqual(fixedJob.Beeps.Timings.LongMs);

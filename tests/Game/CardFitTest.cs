@@ -38,6 +38,26 @@ public class CardFitTest
         AssertThat(bench.Shop.Machine.Post().Boots).OverrideFailureMessage("a working card that is seated but not screwed in boots").IsTrue();
     }
 
+    // AC10: the case's drive bays take drives, not cards: a card dropped on the empty 3.5-inch bay is not fitted, and goes where a card dropped anywhere else but the slot goes.
+    [TestCase]
+    public async Task A_card_dropped_on_the_empty_3_5_inch_bay_is_not_fitted_and_stays_where_a_missed_drop_leaves_it()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        var bench = BenchOf(runner);
+        await EmptyTheSlot(runner);
+        await Click(runner, HudOf(runner).Stock.Take);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        await ShowWholeBench(runner);
+        var from = await ShowCard(runner, bench.RestCard) ?? throw new System.InvalidOperationException("the resting card cannot be seen");
+        var bay = Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName("slot.bay_35"));
+        await DragCard(runner, from, CameraOf(runner).UnprojectPosition(bay.GlobalPosition));
+        AssertThat(bench.Shop.Machine.Slot.State).OverrideFailureMessage("a card dropped on a drive bay was fitted").IsEqual(SlotState.Empty);
+        AssertThat(bench.SlotCard.Visible).IsFalse();
+        AssertThat(bench.Shop.RestPlace.Card).OverrideFailureMessage("the card did not stay where a missed drop leaves it").IsNotNull();
+        AssertThat(bench.RestCard.Visible).IsTrue();
+        AssertThat(bench.CarriedCard.Visible).IsFalse();
+    }
+
     [TestCase]
     public async Task The_bought_card_is_clean_and_the_dead_card_is_burnt()
     {

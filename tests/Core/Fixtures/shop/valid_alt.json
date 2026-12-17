@@ -4,13 +4,8 @@
     "name": "386 AT",
     "year": 1989,
     "startUpSeconds": 2.5,
-    "case": "slim-tower",
-    "powerSupply": { "fan": "quiet-fan" },
-    "drives": [{ "kind": "hard-disk", "megabytes": 120 }],
-    "card": { "kind": "vga", "faults": [] }
+    "build": { "part": "test/case/slim-tower", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.isa.1": { "part": "test/graphics-card/vga60", "faults": [] } } }, "slot.power_supply": { "part": "base/power-supply/abc1", "slots": {"slot.fan": {"part": "test/fan/quiet"}} }, "slot.bay_525_upper": { "part": "test/hard-disk/td120" } } }
   },
-  "caseModels": { "slim-tower": { "noiseReductionDb": 4 }, "at-desktop": { "noiseReductionDb": 2.5 } },
-  "fanModels": { "quiet-fan": { "volumeDb": 1.5 }, "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "won't show a picture",
   "notDoneReplies": { "notWorking": ["No good."], "leftUndone": ["Not finished."] },
   "criteria": [
@@ -21,10 +16,7 @@
     "start": 80,
     "pay": 200
   },
-  "card": {
-    "name": "VGA card",
-    "price": 60
-  },
+  "stock": "test/graphics-card/vga60",
   "beeps": {
     "longMs": 600,
     "shortMs": 180,

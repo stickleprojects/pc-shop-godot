@@ -63,7 +63,7 @@ public class NoLiteralsTests
 
     private static List<double> ViewNumbers()
     {
-        using var json = GlbJson(Path.Combine(RepoRoot(), "assets/models/case_at_desktop.glb"));
+        using var json = GlbJson(Path.Combine(RepoRoot(), "assets/parts/base/case/at-desktop/model.glb"));
         foreach (var node in json.RootElement.GetProperty("nodes").EnumerateArray())
         {
             if (node.TryGetProperty("extras", out var extras) && extras.TryGetProperty(ModelData.ViewClosedKey, out var view))
@@ -78,7 +78,7 @@ public class NoLiteralsTests
     // The five screw points' translations in the case model (case-local, glTF axes): every number of each.
     private static List<double> ScrewPointNumbers()
     {
-        using var json = GlbJson(Path.Combine(RepoRoot(), "assets/models/case_at_desktop.glb"));
+        using var json = GlbJson(Path.Combine(RepoRoot(), "assets/parts/base/case/at-desktop/model.glb"));
         var numbers = new List<double>();
         foreach (var node in json.RootElement.GetProperty("nodes").EnumerateArray())
         {

@@ -43,7 +43,7 @@ public class FullLoopTest
         // the real first job, named explicitly: every other in-engine test runs on the fixed test job (0021 R5)
         using var real = ShopDataPath.Use(ShopLoader.DefaultDataPath);
         AssertThat(ShopLoader.DataPath).OverrideFailureMessage("the first-job test must run on the shipped first job, not the test job").IsEqual("res://data/first_job.json");
-        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopLoader.DefaultDataPath));
+        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopLoader.DefaultDataPath), ShopLoader.Catalogue());
         var shipped = parsed.IsValid ? parsed.Value : throw new InvalidOperationException(parsed.Error);
         using var runner = SceneRunners.Load(GameScene);
         var bench = BenchOf(runner);

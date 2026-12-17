@@ -20,8 +20,6 @@ internal sealed class GlbModel : IDisposable
     private const int JsonLengthOffset = HeaderBytes;
     private const int JsonOffset = HeaderBytes + ChunkLengthBytes + ChunkTypeBytes;
 
-    private const string ModelsDir = "assets/models";
-
     // The places of a vector's and a quaternion's numbers in a glTF array.
     private const int X = 0;
     private const int Y = 1;
@@ -64,12 +62,33 @@ internal sealed class GlbModel : IDisposable
         return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
     }
 
-    /// <summary>Opens <c>assets/models/&lt;name&gt;.glb</c>.</summary>
-    /// <param name="name">The model's file name without its extension.</param>
+    /// <summary>Opens the model of a prop in its own folder, <c>assets/props/&lt;prop&gt;/model.glb</c>.</summary>
+    /// <param name="prop">The prop's folder name (<c>parts-box</c>).</param>
     /// <returns>The model; the caller disposes it.</returns>
-    public static GlbModel Open(string name)
+    public static GlbModel OpenProp(string prop)
     {
-        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), ModelsDir, name + ".glb"));
+        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), "assets", "props", prop, "model.glb"));
+        var length = (int)BitConverter.ToUInt32(bytes, JsonLengthOffset);
+        return new GlbModel(JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, JsonOffset, length)));
+    }
+
+    /// <summary>Opens the model of a part in its own folder, <c>assets/parts/&lt;id&gt;/model.glb</c>.</summary>
+    /// <param name="partId">The part's id (<c>base/graphics-card/vga16</c>).</param>
+    /// <returns>The model; the caller disposes it.</returns>
+    /// <param name="file">The model's file in the folder.</param>
+    public static GlbModel OpenPart(string partId, string file = "model.glb")
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), "assets", "parts", partId.Replace(PartId.Separator, Path.DirectorySeparatorChar), file));
+        var length = (int)BitConverter.ToUInt32(bytes, JsonLengthOffset);
+        return new GlbModel(JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, JsonOffset, length)));
+    }
+
+    /// <summary>Opens the model in any <c>.glb</c> file, as a library's folder or a test's own file holds it.</summary>
+    /// <param name="path">The file's full path.</param>
+    /// <returns>The model; the caller disposes it.</returns>
+    public static GlbModel OpenFile(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
         var length = (int)BitConverter.ToUInt32(bytes, JsonLengthOffset);
         return new GlbModel(JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, JsonOffset, length)));
     }
@@ -138,6 +157,23 @@ internal sealed class GlbModel : IDisposable
 
         return result;
     }
+
+    /// <summary>The names of every node of the model, as the file has them (dotted, as Blender names them).</summary>
+    /// <returns>The names in file order.</returns>
+    public List<string> NodeNames() => Names().ToList();
+
+    /// <summary>The names of the model's named points: its nodes that hold no mesh (a point is an empty in Blender, a mesh named <c>slot_covers</c> is not one).</summary>
+    /// <returns>The names in file order.</returns>
+    public List<string> PointNames() => _nodes.EnumerateArray().Where(n => !n.TryGetProperty("mesh", out _)).Select(n => n.GetProperty("name").GetString() ?? string.Empty).ToList();
+
+    /// <summary>The way the node called <paramref name="name"/> points up (+Z in Blender, +Y in Godot), in the model's own space: the second column of its place.</summary>
+    /// <param name="name">The node's name.</param>
+    /// <returns>A unit vector, the node's own up axis.</returns>
+    public Vector3 UpAxis(string name) => WorldTransform(name).Basis.Column1.Normalized();
+
+    /// <summary>The <c>label</c> extra of every node that has one: the names the player sees on hover.</summary>
+    /// <returns>The labels in file order.</returns>
+    public List<string> Labels() => Names().Where(n => Extras(n).TryGetValue("label", out var label) && label is string).Select(n => (string)Extras(n)["label"]!).ToList();
 
     private IEnumerable<string> Names() => _nodes.EnumerateArray().Select(n => n.GetProperty("name").GetString() ?? string.Empty);
 

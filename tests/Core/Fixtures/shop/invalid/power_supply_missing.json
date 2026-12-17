@@ -1,33 +1,6 @@
 {
   "customer": "Mrs Edna Fairweather",
-  "machine": {
-    "name": "386 AT",
-    "year": 1989,
-    "startUpSeconds": 1,
-    "case": "at-desktop",
-    "drives": [
-      {
-        "kind": "hard-disk",
-        "megabytes": 40
-      }
-    ],
-    "card": {
-      "kind": "vga",
-      "faults": [
-        "dead-card"
-      ]
-    }
-  },
-  "caseModels": {
-    "at-desktop": {
-      "noiseReductionDb": 4.5
-    }
-  },
-  "fanModels": {
-    "psu-fan": {
-      "volumeDb": 2.5
-    }
-  },
+  "machine": { "name": "386 AT", "year": 1989, "startUpSeconds": 1, "build": { "part": "base/case/at-desktop", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.isa.1": { "part": "base/graphics-card/vga16", "faults": ["dead-card"] } } }, "slot.bay_525_upper": { "part": "base/hard-disk/hd40" } } } },
   "complaint": "won't show a picture",
   "notDoneReplies": {
     "notWorking": [
@@ -46,43 +19,19 @@
     ]
   },
   "criteria": [
-    {
-      "check": "shows-picture",
-      "words": "Shows a picture"
-    },
-    {
-      "check": "boots-without-fault",
-      "words": "Boots, no faults"
-    },
-    {
-      "check": "card-secure",
-      "words": "Card secure"
-    },
-    {
-      "check": "cover-on",
-      "words": "Cover back on"
-    },
-    {
-      "check": "cover-screws-in",
-      "words": "5 cover screws in"
-    }
+    { "check": "shows-picture", "words": "Shows a picture" },
+    { "check": "boots-without-fault", "words": "Boots, no faults" },
+    { "check": "card-secure", "words": "Card secure" },
+    { "check": "cover-on", "words": "Cover back on" },
+    { "check": "cover-screws-in", "words": "5 cover screws in" }
   ],
-  "money": {
-    "start": 50,
-    "pay": 120
-  },
-  "card": {
-    "name": "VGA card",
-    "price": 45
-  },
+  "money": { "start": 50, "pay": 120 },
+  "stock": "base/graphics-card/vga16",
   "beeps": {
     "longMs": 600,
     "shortMs": 180,
     "gapMs": 200,
-    "patterns": {
-      "video": "-..",
-      "ok": "."
-    }
+    "patterns": { "video": "-..", "ok": "." }
   },
   "post": {
     "memoryKb": 4096,
@@ -98,14 +47,8 @@
     "prompt": "C:\\>"
   },
   "sounds": {
-    "click": {
-      "caption": "Click"
-    },
-    "beep.video": {
-      "caption": "Beep: 1 long, 2 short"
-    },
-    "beep.ok": {
-      "caption": "Beep"
-    }
+    "click": { "caption": "Click" },
+    "beep.video": { "caption": "Beep: 1 long, 2 short" },
+    "beep.ok": { "caption": "Beep" }
   }
 }

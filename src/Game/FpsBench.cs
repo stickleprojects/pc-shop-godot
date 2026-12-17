@@ -21,9 +21,6 @@ public partial class FpsBench : Node
     private const string MainScene = "res://scenes/main.tscn";
     private const int ResizeFrames = 2;
 
-    // The card model's body node, which carries its hand.view.
-    private const string CardBodyName = "vga_card";
-
     // Frames the held card is left to settle in the close view before the clock starts.
     private const int HeldSettleFrames = 3;
 
@@ -152,7 +149,7 @@ public partial class FpsBench : Node
 
     /// <summary>Picks the burnt card up from the parts box, as a click with the hand does, so the close view is open.</summary>
     public void HoldCard() =>
-        HandViewNode().TakeUp((Node3D)((Bench)_main!).BoxView.Cards[0].FindChild(CardBodyName, true, false), PartPlace.Box);
+        HandViewNode().TakeUp(MachineAssembly.BodyOf(((Bench)_main!).BoxView.Cards[0]), PartPlace.Box);
 
     private void FinishSize()
     {

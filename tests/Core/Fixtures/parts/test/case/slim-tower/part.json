@@ -1,0 +1,10 @@
+{
+  "name": "Slim tower case",
+  "noiseReductionDb": 4,
+  "slots": [
+    { "point": "slot.motherboard", "takes": "motherboard" },
+    { "point": "slot.power_supply", "takes": "power-supply" },
+    { "point": "slot.bay_525_upper", "takes": "drive-5.25" },
+    { "point": "slot.bay_525_lower", "takes": "drive-5.25" }
+  ]
+}

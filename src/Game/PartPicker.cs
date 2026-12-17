@@ -31,6 +31,12 @@ public partial class PartPicker : Node
     private const int LastVertex = 2;
 
     private readonly Dictionary<ulong, Vector3[]> _faces = new();
+
+    // Every mesh under the pick roots, in the order a walk of them finds them: kept so that a pick does not walk both roots (the hover pick runs every
+    // frame). It is marked stale when a mesh enters or leaves the tree under a root, and read again by the next pick.
+    private readonly List<MeshInstance3D> _pickable = new();
+    private bool _watchingMeshes;
+    private bool _pickableStale = true;
     private readonly List<MeshInstance3D> _primed = new();
     private readonly PrimeCountdown _prime = new();
     private readonly Dictionary<ulong, (Node3D? Part, string? Label)> _named = new();
@@ -107,7 +113,44 @@ public partial class PartPicker : Node
         _outlines = outlines;
         // The menu pauses the tree; the picker keeps running so it can clear and then pick again.
         ProcessMode = ProcessModeEnum.Always;
+        _pickableStale = true;
+        WatchMeshes();
         Prime();
+    }
+
+    public override void _ExitTree()
+    {
+        if (_watchingMeshes && GetTree() is { } tree)
+        {
+            tree.NodeAdded -= MeshMayHaveChanged;
+            tree.NodeRemoved -= MeshMayHaveChanged;
+        }
+
+        _watchingMeshes = false;
+    }
+
+    // Listens to the tree for a mesh coming or going under the pick roots (a cover put back, a card taken out, a part shown by accepting the job).
+    private void WatchMeshes()
+    {
+        // Only a connection that exists is disconnected: Godot logs an ERROR for any other, which the release smoke test refuses.
+        if (_watchingMeshes)
+        {
+            return;
+        }
+
+        var tree = GetTree();
+        tree.NodeAdded += MeshMayHaveChanged;
+        tree.NodeRemoved += MeshMayHaveChanged;
+        _watchingMeshes = true;
+    }
+
+    // Both signals come before the tree has settled (a removed node is still its parent's child), so this only marks the list stale; the next pick reads it.
+    private void MeshMayHaveChanged(Node node)
+    {
+        if (node is MeshInstance3D && _bench is { } bench && bench.PickRoots.Any(root => IsInstanceValid(root) && root.IsAncestorOf(node)))
+        {
+            _pickableStale = true;
+        }
     }
 
     /// <summary>Primes again, for meshes that have just been shown (accepting the job shows the case and the monitor): their triangles are already read, and the highlight shaders get their load frames before the first hover.</summary>
@@ -118,9 +161,8 @@ public partial class PartPicker : Node
     private void Prime()
     {
         _tint ??= NewTint();
-        foreach (var node in Meshes())
+        foreach (var mesh in Meshes())
         {
-            var mesh = (MeshInstance3D)node;
             FacesOf(mesh);
             if (mesh.IsVisibleInTree())
             {
@@ -391,8 +433,17 @@ public partial class PartPicker : Node
     }
 
     // Every mesh the picker can hit: those on the turntable and those put down on the stage (the cover in the background).
-    private IEnumerable<Node> Meshes() =>
-        _bench!.PickRoots.SelectMany(root => root.FindChildren("*", "MeshInstance3D", true, false));
+    private List<MeshInstance3D> Meshes()
+    {
+        if (_pickableStale)
+        {
+            _pickable.Clear();
+            _pickable.AddRange(_bench!.PickRoots.SelectMany(root => root.FindChildren("*", "MeshInstance3D", true, false)).Cast<MeshInstance3D>());
+            _pickableStale = false;
+        }
+
+        return _pickable;
+    }
 
     /// <summary>The named part the eye sees at the frame position <paramref name="at"/>, or null; its name in <paramref name="label"/>.</summary>
     public Node3D? PickAt(Vector2 at, out string? label)
@@ -402,9 +453,8 @@ public partial class PartPicker : Node
         var direction = _camera.ProjectRayNormal(at);
         var hits = new List<PartHit>();
         var met = new List<MeshInstance3D>();
-        foreach (var node in Meshes())
+        foreach (var mesh in Meshes())
         {
-            var mesh = (MeshInstance3D)node;
             if (!mesh.IsVisibleInTree())
             {
                 continue;

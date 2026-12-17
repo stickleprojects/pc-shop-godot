@@ -173,13 +173,26 @@ hide_nothing_to_hide() {
 }
 
 # ---- package.sh and check_zip.sh on fixture exports
+pck_names() { # what a real pck holds of the parts: a json under its plain path, a model under res:// (the file is a list, not a real pck)
+  local file folder
+  echo pck
+  while IFS= read -r file; do
+    folder="${file#"$root/"}"
+    folder="${folder%/part.json}"
+    echo "$folder/part.json"
+    echo "res://$folder/model.glb"
+  done < <(find "$root/assets/parts" -name part.json | sort)
+  while IFS= read -r file; do
+    echo "res://${file#"$root/"}"
+  done < <(find "$root/assets/props" -name model.glb | sort)
+}
 make_export() { # os, dir: an export folder with a runtime in it, like a self-contained Godot .NET export
   local os="$1" dir="$2" exe host
   if [ "$os" = windows ]; then exe=PcShop.exe host=hostfxr.dll; else exe=PcShop.x86_64 host=libhostfxr.so; fi
   rm -rf "$dir"
   mkdir -p "$dir/data_PcShop_${os}_x86_64"
   echo game >"$dir/$exe"
-  echo pck >"$dir/PcShop.pck"
+  pck_names >"$dir/PcShop.pck"
   echo x >"$dir/data_PcShop_${os}_x86_64/System.Private.CoreLib.dll"
   echo x >"$dir/data_PcShop_${os}_x86_64/$host"
   echo x >"$dir/data_PcShop_${os}_x86_64/PcShop.dll"
@@ -252,6 +265,13 @@ zip_test_files() {
     && zip_must_fail windows m_testsdk "test files" && zip_must_fail windows m_testhost "test files"
 }
 zip_no_console() { zip_must_fail windows m_no_console "no PcShop.console.exe"; }
+m_pck_lacks_a_part_json() { pck_names | grep -v 'base/fan/f80/part.json' >"$1/PcShop.pck"; }
+m_pck_lacks_a_part_model() { pck_names | grep -v 'res://assets/parts/base/hard-disk/hd40/model.glb' >"$1/PcShop.pck"; }
+m_pck_lacks_a_prop_model() { pck_names | grep -v 'res://assets/props/screw/model.glb' >"$1/PcShop.pck"; }
+zip_pck_lacks_a_part() { # a shipped part's file, or a prop's model, missing from the pck
+  zip_must_fail linux m_pck_lacks_a_part_json "assets/parts/base/fan/f80/part.json" && zip_must_fail windows m_pck_lacks_a_part_model "the model of assets/parts/base/hard-disk/hd40" \
+    && zip_must_fail linux m_pck_lacks_a_prop_model "the model of assets/props/screw"
+}
 zip_no_pck() { zip_must_fail linux m_no_pck "no PcShop.pck"; }
 zip_lacks_text() { # removing each text file from a good zip, and a NOTICES without Godot's MIT text
   local z f out
@@ -297,7 +317,7 @@ for c in presets windows_draws_through_direct3d ready_line_matches_main smoke_re
   smoke_early_exit smoke_crash_no_log smoke_never_ready smoke_missing_exe smoke_sees_no_dotnet smoke_passes_audio_dummy \
   smoke_windows_needs_direct3d smoke_windows_direct3d_passes smoke_linux_opengl_passes \
   hide_moves_folder_and_shim hide_shim_outside_the_folder hide_fails_when_it_cannot_move hide_nothing_to_hide \
-  package_contents package_refuses_bad_input zip_no_runtime zip_test_files zip_no_console zip_no_pck zip_lacks_text zip_lacks_a_run_step zip_wrong_os; do
+  package_contents package_refuses_bad_input zip_no_runtime zip_test_files zip_no_console zip_no_pck zip_pck_lacks_a_part zip_lacks_text zip_lacks_a_run_step zip_wrong_os; do
   run_case "$c"
 done
 

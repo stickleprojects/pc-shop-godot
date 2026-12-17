@@ -4,13 +4,8 @@
     "name": "386 AT",
     "year": 1989,
     "startUpSeconds": 1,
-    "case": "at-desktop",
-    "powerSupply": { "fan": "psu-fan" },
-    "drives": [{ "kind": "hard-disk", "megabytes": 40 }],
-    "card": { "kind": "vga", "faults": ["dead-card"] }
+    "build": { "part": "base/case/at-desktop", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.isa.1": { "part": "base/graphics-card/vga16", "faults": ["dead-card"] } } }, "slot.power_supply": { "part": "base/power-supply/abc1", "slots": {"slot.fan": {"part": "base/fan/f80"}} }, "slot.bay_525_upper": { "part": "base/hard-disk/hd40" } } }
   },
-  "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
-  "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "won't show a picture",
   "notDoneReplies": { "notWorking": ["No good."], "leftUndone": ["Not finished."] },
   "criteria": [
@@ -21,10 +16,7 @@
     "start": 50,
     "pay": 120
   },
-  "card": {
-    "name": "VGA card",
-    "price": 45
-  },
+  "stock": "base/graphics-card/vga16",
   "beeps": {
     "longMs": 600,
     "shortMs": 180,

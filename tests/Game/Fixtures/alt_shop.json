@@ -1,8 +1,6 @@
 {
   "customer": "Mr Albert Quill",
-  "machine": { "name": "286 XT", "year": 1987, "startUpSeconds": 1, "case": "at-desktop", "powerSupply": { "fan": "psu-fan" }, "drives": [{ "kind": "hard-disk", "megabytes": 40 }], "card": { "kind": "vga", "faults": ["dead-card"] } },
-  "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
-  "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
+  "machine": { "name": "286 XT", "year": 1987, "startUpSeconds": 1, "build": { "part": "base/case/at-desktop", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.isa.1": { "part": "base/graphics-card/vga16", "faults": ["dead-card"] } } }, "slot.power_supply": { "part": "base/power-supply/abc1", "slots": {"slot.fan": {"part": "base/fan/f80"}} }, "slot.bay_525_upper": { "part": "base/hard-disk/hd40" } } } },
   "complaint": "makes a funny noise",
   "notDoneReplies": { "notWorking": ["No good."], "leftUndone": ["Not finished."] },
   "criteria": [
@@ -10,7 +8,7 @@
     { "check": "boots-without-fault", "words": "Boots OK" }
   ],
   "money": { "start": 80, "pay": 200 },
-  "card": { "name": "EGA card", "price": 60 },
+  "stock": "base/graphics-card/vga16",
   "beeps": {
     "longMs": 500,
     "shortMs": 150,

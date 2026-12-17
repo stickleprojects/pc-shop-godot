@@ -7,14 +7,14 @@ using static GdUnit4.Assertions;
 
 namespace PcShop.Tests;
 
-/// <summary>The models exported from assets/models/models.blend import into Godot with their named points.</summary>
+/// <summary>The models built by the build.py of each part and prop import into Godot with their named points.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class ModelsTest
 {
-    private const string CasePath = "res://assets/models/case_at_desktop.glb";
+    private const string CasePath = "res://assets/parts/base/case/at-desktop/model.glb";
 
-    // What the models were authored with (in assets/models/models.blend), which the imported files must still carry.
+    // What the models were authored with (in each model's build.py), which the imported files must still carry.
     // These are the test's expectations of the model files, not copies of a game value (the game reads them from the
     // models): docs/model-data.md lists the first two as "Today" values.
     // The case's highest eye elevation, in degrees.
@@ -62,10 +62,13 @@ public class ModelsTest
         foreach (var path in new[]
         {
             CasePath,
-            "res://assets/models/cover.glb",
-            "res://assets/models/screw_m3.glb",
-            "res://assets/models/bench.glb",
-            "res://assets/models/power_cable.glb",
+            "res://assets/parts/base/case/at-desktop/cover.glb",
+            "res://assets/props/screw/model.glb",
+            "res://assets/props/bench/model.glb",
+            "res://assets/props/power-cable/model.glb",
+            MachineAssembly.ModelPath("base/hard-disk/hd40"),
+            MachineAssembly.ModelPath("base/power-supply/abc1"),
+            MachineAssembly.ModelPath("base/fan/f80"),
         })
         {
             var scene = GD.Load<PackedScene>(path);
@@ -127,23 +130,52 @@ public class ModelsTest
             ["reset_button"] = "Reset button",
             ["turbo_button"] = "Turbo button",
             ["front_vents"] = "Front vents",
-            ["psu_fan_grille"] = "Power supply fan",
             ["psu_vents"] = "Power supply vents",
             ["psu_sticker"] = "Rating sticker",
             ["keyboard_socket"] = "Keyboard socket",
             ["slot_covers"] = "Expansion slot covers",
             ["card_connectors"] = "Card bracket connectors",
-            ["isa_slot"] = "ISA slot",
             ["badge_386"] = "386 AT badge",
-            ["power_supply"] = "Power supply",
-            ["power_supply_fan"] = "Power supply fan",
-            ["hard_disk"] = "Hard disk",
         };
         AssertThat(labels.Count).IsEqual(expected.Count);
         foreach (var pair in expected)
         {
             AssertThat(labels[pair.Key]).IsEqual(pair.Value);
         }
+    }
+
+    // 0019: the hard disk is its own model in its part's folder, named "Hard disk" on hover; its cage and disk are one mesh.
+    [TestCase]
+    public void The_hard_disk_model_is_labelled_and_is_a_mesh()
+    {
+        var disk = Load(MachineAssembly.ModelPath("base/hard-disk/hd40"));
+        var labels = LabelsIn(disk);
+        var mesh = Nodes.Find<MeshInstance3D>(disk, "hard_disk");
+        disk.Free();
+        AssertThat(labels.Count).IsEqual(1);
+        AssertThat(labels["hard_disk"]).IsEqual("Hard disk");
+        AssertThat(mesh).IsNotNull();
+    }
+
+    // 0019 M2: the power supply and its fan are their own models in their parts' folders, named on hover as before; the fan is fitted in the power supply's slot.
+    [TestCase]
+    public void The_power_supply_and_the_fan_models_are_labelled_and_are_meshes()
+    {
+        var supply = Load(MachineAssembly.ModelPath("base/power-supply/abc1"));
+        var supplyLabels = LabelsIn(supply);
+        var supplyMesh = Nodes.Find<MeshInstance3D>(supply, "power_supply");
+        supply.Free();
+        AssertThat(supplyLabels.Count).IsEqual(1);
+        AssertThat(supplyLabels["power_supply"]).IsEqual("Power supply");
+        AssertThat(supplyMesh).IsNotNull();
+
+        var fan = Load(MachineAssembly.ModelPath("base/fan/f80"));
+        var fanLabels = LabelsIn(fan);
+        var fanMesh = Nodes.Find<MeshInstance3D>(fan, "power_supply_fan");
+        fan.Free();
+        AssertThat(fanLabels.Count).IsEqual(1);
+        AssertThat(fanLabels["power_supply_fan"]).IsEqual("Power supply fan");
+        AssertThat(fanMesh).IsNotNull();
     }
 
     [TestCase]
@@ -171,13 +203,13 @@ public class ModelsTest
     [TestCase]
     public void Cover_and_screw_are_labelled_and_the_cover_has_a_travel()
     {
-        var cover = Load("res://assets/models/cover.glb");
+        var cover = Load("res://assets/parts/base/case/at-desktop/cover.glb");
         var coverExtras = ModelExtras.Of(RootNode(cover, "cover"));
         cover.Free();
         AssertThat(ModelData.ParseLabel(coverExtras).Value).IsEqual("Cover");
         AssertThat(ModelData.ParseCoverTravel(coverExtras).Value).IsEqual(CoverTravelMetres);
 
-        var screw = Load("res://assets/models/screw_m3.glb");
+        var screw = Load("res://assets/props/screw/model.glb");
         var screwExtras = ModelExtras.Of(RootNode(screw, "screw_m3"));
         screw.Free();
         AssertThat(ModelData.ParseLabel(screwExtras).Value).IsEqual("Screw");
@@ -188,7 +220,7 @@ public class ModelsTest
     {
         // Playtest 14 Dec 2026: the screw had only a head. Its axis (Blender +Y) is Godot -Z: the shank runs behind
         // the head, as a core cylinder and a helical ridge.
-        var screw = Load("res://assets/models/screw_m3.glb");
+        var screw = Load("res://assets/props/screw/model.glb");
         var meshes = Nodes.FindAll<MeshInstance3D>(screw, "*");
         var box = default(Aabb);
         var triangles = 0;
@@ -230,7 +262,7 @@ public class ModelsTest
     [TestCase]
     public void Bench_has_a_backdrop_and_a_place_for_the_cover_in_the_background()
     {
-        var bench = Load("res://assets/models/bench.glb");
+        var bench = Load("res://assets/props/bench/model.glb");
         var names = NamesIn(bench);
         var place = Nodes.Find<Node3D>(bench, ModelNames.ToGodotName("place.cover_background"));
         var backdrop = Nodes.Find<Node>(bench, "backdrop");
@@ -244,7 +276,7 @@ public class ModelsTest
     [TestCase]
     public void The_loose_mains_cable_is_labelled()
     {
-        var cable = Load("res://assets/models/power_cable.glb");
+        var cable = Load("res://assets/props/power-cable/model.glb");
         var extras = ModelExtras.Of(RootNode(cable, "power_cable"));
         cable.Free();
         AssertThat(ModelData.ParseLabel(extras).Value).IsEqual("Power cable");
@@ -256,8 +288,8 @@ public class ModelsTest
         foreach (var path in new[]
         {
             CasePath,
-            "res://assets/models/cover.glb",
-            "res://assets/models/screw_m3.glb",
+            "res://assets/parts/base/case/at-desktop/cover.glb",
+            "res://assets/props/screw/model.glb",
         })
         {
             AssertThat(ImageCount(path)).IsGreater(0);

@@ -297,7 +297,7 @@ public class ScrewsTest
 
     private static List<(string Name, Vector3 Local)> ModelPoints()
     {
-        using var json = ModelFiles.ReadJson("res://assets/models/case_at_desktop.glb");
+        using var json = ModelFiles.ReadJson("res://assets/parts/base/case/at-desktop/model.glb");
         var points = new List<(string, Vector3)>();
         foreach (var node in json.RootElement.GetProperty("nodes").EnumerateArray())
         {
@@ -333,18 +333,19 @@ public class ScrewsTest
         }
     }
 
+    // The case is placed by the assembly when the scene starts (not part of the scene file), so the point is moved in the placed case: its screw is the point's child and goes with it.
     [TestCase]
     public async Task A_moved_point_in_a_fixture_model_moves_its_screw()
     {
         var root = ((SceneTree)Engine.GetMainLoop()).Root;
         var main = GD.Load<PackedScene>(MainScene).Instantiate<Bench>();
-        var point = Nodes.Find<Node3D>(main, ModelNames.ToGodotName("screw.M3.03"));
-        var moved = point.Position + PointMoved;
-        point.Position = moved;
         root.AddChild(main);
         try
         {
             await root.GetTree().ToSignal(root.GetTree(), SceneTree.SignalName.ProcessFrame);
+            var point = Nodes.Find<Node3D>(main.CaseBody, ModelNames.ToGodotName("screw.M3.03"));
+            var moved = point.Position + PointMoved;
+            point.Position = moved;
             var screw = Nodes.FindAll<Node3D>(main.CaseBody, "Screw")
                 .Single(s => s.GetParent() == point);
             AssertThat(main.CaseBody.ToLocal(screw.GlobalPosition).DistanceTo(moved)).IsLess(Tolerances.Computed);
@@ -356,5 +357,16 @@ public class ScrewsTest
             root.RemoveChild(main);
             main.Free();
         }
+    }
+
+    // 0019 review: the cover's screws are the case model's own points. A part in the machine with a point named like them (the twin fan's screw.M3.01) gets no cover screw.
+    [TestCase]
+    public async Task A_part_with_a_point_named_like_a_cover_screws_gets_no_cover_screw()
+    {
+        using var libraries = PartsPaths.WithTestLibrary();
+        using var job = ShopDataPath.Use(PartsPaths.TwinJobFile);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(Screws(runner).Count).IsEqual(BenchPoints.ScrewsOnCase);
     }
 }
