@@ -44,3 +44,21 @@ The duration tests pass at normal speed (39 tests run with `ClockTest`, all pass
 ## Not done here
 
 CI figures and the AC15 run URLs are filled in at M5.
+
+## Changed in M4 (17 Dec 2026)
+
+- `TestClock.Fast` is now **8**, not 4. At M2 the only tests that failed at 8x were the two real-duration cover tests, and those are kept at 1x; the other 321 tests passed at 8x in the M4 full runs. 8x halves the time every test spends waiting for the cover trip and the screws to land (about 2.2 game seconds per start).
+- `TestClock.Sampled` (4) is for the two tests that poll the hard disk LED for a short flicker: at 8x a poll can step over the flicker (one failure of "never lit" at 8x, and one flaky "timed out waiting for the disk LED to light" with a longer start-up), so those two keep 4x. `PowerLightsTest` is no longer kept at 1x: its 3 tests were rewritten to wait by game time (`Wait.ForGameSeconds`, scaled by `Engine.TimeScale`); the other waits that used a real `Stopwatch` (`PassHold`, `PauseMenuTest.PassTime`, `BeepTest`) were scaled the same way.
+- The kept-at-1x list lost `PowerLightsTest` (3), `PowerTest.Switching_off_during_the_delay...` and `CoverTest.A_drag_on_the_cover_with_one_screw_still_in_is_just_as_locked` (both removed as repeats of Core, `repeats.md`), and gained `CardFitTest.Dragging_the_bought_card_into_the_empty_slot...` so the four mouse tests of AC5 (screw: `ScrewsTest` half hold; cover: `CoverTest` shake; card: `CardFitTest` drag; power switch: `PowerTest` real delay) all run at normal speed.
+
+## Laptop figures after M4 (same machine, `make test-game` through heavy, `tools/test_times.py`)
+
+| Step | Tests | Total of the tests (s) | Run wall time (s) |
+|---|---|---|---|
+| Baseline (M1) | 333 | 436.5 | 444 |
+| Clock 4x, helpers not yet used | 336 | 206.3 | 213.6 |
+| plus `StartAt` helpers, disk LED at the clock | 336 | 149.4 | 156.4 |
+| plus clock 8x | 336 | 117.8 | 125.0 |
+| plus 15 repeats removed (#86), final | 321 | 113.6 | 120.9 |
+
+dotnet's own duration for the final run: 1 m 54 s. With a longer shipped first job (3 extra POST lines, a longer memory count in `data/first_job.json`, put back after the run): all but one test passed in 115.3 s; the one failure was the flaky disk LED test above, now at the 4x clock (AC18: the in-engine tests do not read the shipped job).

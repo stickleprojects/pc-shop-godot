@@ -24,7 +24,8 @@ public class CardFitTest
     [TestCase]
     public async Task Dragging_the_bought_card_into_the_empty_slot_seats_it_without_counting_it_as_fitted_though_it_boots()
     {
-        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        TestClock.AssertNormal();
+        using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await EmptyTheSlot(runner);
         await FitBoughtCard(runner);

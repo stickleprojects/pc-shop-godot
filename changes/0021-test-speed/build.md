@@ -62,7 +62,7 @@ One milestone per plan milestone (plan.md, Steps). Subagent tiers per plan.md: `
 
 ### M4. Speed the slow tests
 
-- **Status:** todo
+- **Status:** done (see session log, 17 Dec 2026; 321 in-engine tests pass, 883 core, 77 analyzer; coverage Core 99.78% lines / 97.96% branches, Analyzers 98.92% / 93.02%)
 - **Goal:** the slowest tests start at their state, run at the M2 factor where allowed, near-duplicates merged, #86 repeats removed; `coverage-table.md` and `repeats.md` with their scripts.
 - **Plan steps:** M4
 - **Acceptance criteria:** AC2, AC5, AC9, AC1 (laptop figure), AC3
@@ -73,7 +73,7 @@ One milestone per plan milestone (plan.md, Steps). Subagent tiers per plan.md: `
   - filtered suites per touched group; the four mouse tests at normal speed
   - `make test-game` through `heavy`, laptop after-time recorded with `tools/test_times.py`
   - `git diff origin/main -- src/Game assets` limited to test seams
-- **Notes:**
+- **Notes:** Laptop `make test-game`: 436.5 s of tests (444 s wall) before, 113.6 s (120.9 s wall, dotnet 1 m 54 s) after, on 321 tests (15 repeats of #86 removed, listed in `repeats.md` and `coverage-table.md`, with `tools/coverage_table.py` and its two guards). Steps and numbers in `trial.md` (*Changed in M4*). What moved the time: the clock at 8x (`TestClock.Fast`), `StartAt.*` helpers in place of mouse set-ups (new: `BracketScrewOut`, `DeadCardBinned`, `DeadCardInBox`, `SlotCardToBox`, `BoughtCardFitted`, `FitBought`, `BracketScrewIn`), `Wait.ForGameSeconds` for waits by game time, the disk LED tests off the 1x list, the repeats removed. The AC18 check (`make test-game` with a longer shipped first job) was run: it passed apart from one flaky disk LED test, which then moved to `TestClock.Sampled` (4x) and passed 3 times in a row on its own. `git diff origin/main -- src/Game assets .github` is empty. **Open for M5:** the laptop run is just under 2 min; CI is usually a little slower, so M5's CI number may be over; if so the report is that, with numbers. Suites still playing to a state with the mouse: `CardFitTest`, `CardRemovalTest`, `FanSoundTest`, `HandBackTest` (R10), `HandViewTest` (the drag cases), `InsidePartsTest`, `PartsBoxTest`, `PanelsFramesTest` (`start-states.md`). Not done: breaking each Core rule on purpose to see its test fail (issue #86 step 3), said so in `repeats.md`.
 
 ### M5. Engine speed test, limits, docs, PR
 
@@ -104,3 +104,4 @@ None.
 - 17 Dec 2026: M1 built (tools, limits file, groups, test-job, baseline).
 - 17 Dec 2026: M2 built (clock factor, TestClock, ClockTest, kept-at-1x list and guard, trial.md).
 - 17 Dec 2026: M3 built (fixed test job, StartAt helpers, start-states list, guards).
+- 17 Dec 2026: M4 built (clock 8x, StartAt in the slow suites, repeats removed, coverage and repeats tables).

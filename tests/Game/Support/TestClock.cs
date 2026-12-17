@@ -15,7 +15,7 @@ internal static class TestClock
 
     /// <summary>
     /// The speed-up for tests that wait for the game to finish something and do not measure how long it took. Chosen
-    /// from the trial in <c>changes/0021-test-speed/trial.md</c>.
+    /// from the trial in <c>changes/0021-test-speed/trial.md</c> (8x: the tests that fail at it are kept at 1x).
     /// </summary>
     public const double Fast = 8;
 

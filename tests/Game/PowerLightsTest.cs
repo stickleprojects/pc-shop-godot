@@ -122,7 +122,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_goes_dark_when_the_power_is_switched_off_in_the_middle_of_a_flicker()
     {
-        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Sampled);
         var bench = BenchOf(runner);
         var disk = LightsOf(runner).DiskLed;
         FitWorkingCard(bench.Shop.Machine);

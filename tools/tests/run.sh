@@ -355,7 +355,7 @@ scope_test_catches_each_fault() {
 clock_guard_catches_a_missing_call() {
   local t="$tmp/clock" out
   mkdir -p "$t/tests/Game"
-  cp "$root/tests/Game/kept_at_normal_clock.txt" "$root"/tests/Game/{BeepTest,CoverTest,PauseMenuTest,PowerLightsTest,PowerTest,ScrewsTest}.cs "$t/tests/Game/"
+  cp "$root/tests/Game/kept_at_normal_clock.txt" "$root"/tests/Game/{BeepTest,CardFitTest,CoverTest,PauseMenuTest,PowerTest,ScrewsTest}.cs "$t/tests/Game/"
   out="$(CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
   sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/Game/PowerTest.cs"
   if CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" >"$t/out" 2>&1; then echo "a missing call was not caught"; return 1; fi
