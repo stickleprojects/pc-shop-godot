@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage`; Core (`tests/Core`) and the analyzer suite, 90% lines and 80% branches each. `src/Game` has no line coverage (approved descope of change 0001). This repo has no `make local-check`: each milestone's check is `make lint`, `make validate` and the suites named below. Heavy runs go through `~/.local/bin/heavy`.
 - **First demo:** after M1: the first job plays from start to finish with the hard disk loaded from its own folder, and everything else as it is today.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** in progress (M1 done, waiting for Kieron's playtest before M2)
 - **Approved:** Kieron, 17 Dec 2026, for M1: "focus on doing 1 first for mvp so the game works with the as-is and that one model". M2 to M6 are an outline, to be agreed with Kieron after M1.
 
 ## Questions before approval
@@ -21,7 +21,7 @@ Parts move into folders a few at a time, and **the game plays from start to fini
 
 ### M1. MVP: the hard disk in its own folder
 
-- **Status:** todo
+- **Status:** done (a6c8832, 17 Dec 2026, Core 945 + analyzers 77 xUnit tests, in-engine 69 filtered + 5 frame; coverage Core 99.79% lines / 98.07% branches, analyzers 98.92% / 93.02%)
 - **Goal:** the hard disk is a part with its own folder, data and model, put in the case through a slot. Nothing else moves.
 - **Plan steps:** 1, and the hard disk's share of 2 to 6
 - **Acceptance criteria:** AC2, AC3, AC5, AC8, AC9, AC10, AC14, AC15, AC16, AC17, AC18, AC21 (all partial: the hard disk only)
@@ -39,6 +39,15 @@ Parts move into folders a few at a time, and **the game plays from start to fini
   - `make test-game` filtered to the suites for the disk, hover, the power lights, the models and the full loop
   - `UnchangedLookFramesTest`, which also fails with the disk hidden
 - **Notes:** The case keeps its own facts and its `slot.isa.1` for now. `models.blend` stays in git until M4.
+  - **Order and commits:** step 1 `5aaac80` (baseline frames and `UnchangedLookFramesTest`), step 2 `053ab8c`, step 3 `02d1f7e`, step 4 `72bf478`, step 5 `906b937`, documents `a6c8832`.
+  - **Baseline frames** were recorded from `main`'s code (before any change) under xvfb and Mesa software GL, so a rerun on unchanged code differed in 0 pixels. After the move the four frames differ in 0, 0, 3 (2 beyond the channel tolerance) and 0 pixels. The test allows 0.4% of the frame (1228 pixels) at 24 channel steps, and with the disk hidden the cover-off frame differs in 5976 pixels, so a missing part is caught. GitHub's Mesa may draw other edge pixels: unverified until CI runs. Copies of main's `.glb` files for the gates are in the session scratchpad, not in the repo.
+  - **Step 2:** `tools/models/shared.py` holds `RAMPS`, `Builder`, the materials, `TEXTURES`/`SMOOTH` (filled in by the model script) and `export_glb`; `make_models_blend.py` imports it. The `.glb` files exported from the rebuilt `models.blend` were byte-identical to main's before step 3.
+  - **Step 3 gate:** all `.glb` except `case_at_desktop.glb` are byte-identical to main's (`git diff --name-only origin/main -- assets/` lists the case and `models.blend` only). A throwaway Blender script (not committed) imported main's case and the new case with `hd40/model.glb` at `slot.bay_525_upper`: 1210 triangles on each side (764 case + 446 disk), every old triangle matched one new triangle with the same material, worst vertex deviation 0.00003 mm (limit 0.01 mm). The disk is drawn in the case's frame and turned into its own by `Builder.turn`, which triangulates first so that a rectangle's diagonal does not change with rounding.
+  - **Slot point:** `slot.bay_525_upper` is at the disk's middle (0.13, -0.10, 0.125 m in the case's frame), turned 90 degrees about x so that its up axis points out of the front. `bay_upper` is gone; `bay_lower`, `floppy` and `psu_fan` stay for later milestones.
+  - **Where the case's slot types are declared:** the job's `caseModels.<id>.slots` (slot name to the kind it takes), required, checked by Core and refused when the model lacks the point. It goes when the case becomes a part (M3).
+  - **Export:** `export_presets.cfg` has `export_filter="all_resources"`, no include filter and an exclude filter that leaves out `tests`, `docs`, `tools` and similar, so `assets/parts/**` is exported like `data/first_job.json`. `release_files_test.py` now checks this for both presets. **Not verified:** an actual export (not approved for this milestone); M6 checks `PcShop.pck` with `check_zip.sh`.
+  - **Not run (not approved):** the whole `make test-game`, `make frames`, `make check`, `make fps`, exports. In particular `DataFixtureTest`, `StockTest`, `TicketTest`, `CaptionsCoverageTest`, `AssetsTest` and the other suites that load the shop data or the case model were not run; the fixture jobs `alt_shop.json` and `poor_shop.json` were converted by the same rule as `first_job.json` and parse in the same code.
+  - **Play it:** `dotnet build PcShop.csproj -c Debug`, then `.tools/godot/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64 --path .` in the worktree (a live Godot window: exclusive on the laptop).
 
 ### M2. The power supply and its fan
 
@@ -96,6 +105,11 @@ Parts move into folders a few at a time, and **the game plays from start to fini
 - **Parts move a few at a time, the hard disk first, and the game works after each milestone** (plan.md, Steps: the branch was not playable between steps 3 and 6). Kieron, 17 Dec 2026: "i want to be able to migrate some models and have a working game", then the words under Approved above. plan.md is amended on this branch. Engineer decides: yes, under `## Plan changes` in the PR.
 - **Until M3 the job file mixes both formats:** migrated parts are named, and the rest keep their facts there. It follows from the line above, and none of it is left after M3. Engineer decides: no.
 
+- **M1: the case's slot types are in the job's data, not yet in a part.** The plan has the case as a part with `slots` in its `part.json`; until M3 it is `caseModels.<id>.slots` (Kieron's brief for M1 left the place to the build). Engineer decides: no.
+- **M1: `tools/build_parts.sh` and `make models-check` stand in for `make models`.** The plan's `make models [PART=<id>]` is not built yet: `tools/build_parts.sh [--check] [PARTS_DIR]` writes or checks every part's `model.glb`, and `models_check.sh` runs the check. `tools/models/` holds `shared.py` only (the plan's `LIBRARY=` option and `make blend` come with M4). Engineer decides: no.
+- **M1: `PartCatalogue` has no `power`, `price`, `slots` keys yet** (refused as unknown keys) and `pc_shop/shop/parts_paths` is not a setting yet: the parts folder is one constant, `ShopLoader.PartsRoot`. They come in M3 and M5 with the parts that need them. Engineer decides: no.
+- **M1: the hover name comes from the model's `label`, not yet from `part.json`'s `name`.** Both say "Hard disk"; `MachineAssemblyTest` checks that they agree. M3 makes the part's name the hover name. Engineer decides: no.
+
 The test runs listed under Done when are approved (Kieron, 17 Dec 2026). `make fps`, the exports and the full `make check` are asked about each time.
 
 ## Flaky tests
@@ -105,3 +119,4 @@ None.
 ## Session log
 
 - 17 Dec 2026: build plan written (draft), then reshaped with Kieron around a hard disk MVP; M1 approved.
+- 17 Dec 2026: M1 built by a worker session (steps 1 to 5 and the documents, `5aaac80` to `a6c8832`, pushed to `build/0019-part-folders`). Run: `make lint`, `make validate`, `make test-tools` (28 cases), `make coverage` (Core 945, analyzers 77), `heavy make models-check`, `heavy tools/tests/models_check_test.sh`, `make test-game` filtered to MachineAssemblyTest, InsidePartsTest, HoverTest, PowerLightsTest, ModelsTest and FullLoopTest (69 passed, no orphans), `UnchangedLookFramesTest` (5 passed). M2 to M6 not started: waiting for Kieron to play M1.
