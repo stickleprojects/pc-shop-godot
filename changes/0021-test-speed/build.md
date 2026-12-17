@@ -49,7 +49,7 @@ One milestone per plan milestone (plan.md, Steps). Subagent tiers per plan.md: `
 
 ### M3. Fixed test job and start-state helpers
 
-- **Status:** todo
+- **Status:** done (c570b7f, 17 Dec 2026, 26 filtered in-engine tests + test-job 1 pass, core 883 tests; coverage Core 99.78% lines / 97.96% branches, Analyzers 98.92% / 93.02%)
 - **Goal:** `tests/Game/Fixtures/test_job.json`, `ShopDataPath`, FirstJob keeping the real job, `StartAt.*` helpers, `start-states.md`, and the guards.
 - **Plan steps:** M3
 - **Acceptance criteria:** AC6, AC18
@@ -58,7 +58,7 @@ One milestone per plan milestone (plan.md, Steps). Subagent tiers per plan.md: `
   - `make lint`, `make validate`, `make test-tools` (the first_job.json guard and `start_states_test.sh`)
   - filtered suites for the changed tests; `make test-job` still plays the real first job
   - `make coverage` (shipped-file tests moved to core)
-- **Notes:** A test that fits neither core nor FirstJob: stop and ask Kieron.
+- **Notes:** A test that fits neither core nor FirstJob: stop and ask Kieron. None did. `test_job.json` is a copy of the shipped first job today; `SceneRunners.Load` points `pc_shop/shop/data_path` at it when no test has named a file (`ShopDataPath.EnsureTestJob`), `ShopDataPath.Shipped()` became `TestJob()`, and `FullLoopTest` names `ShopLoader.DefaultDataPath` itself and asserts it. Moved to core: the four `CaptionsCoverageTest` checks (now `tests/Core/CaptionsCoverageTests.cs`, same method names) for M4's `coverage-table.md`; `DataFixtureTest` stays in engine (it compares fixtures with the test job, not the shipped file). `StartAt.CoverOff`, `CardSwapped`, `PoweredOn` and `StartAtTest`; `start-states.md` lists the suites that still play there (13, all today's users; M4 shortens it, the guard only lets it shrink). Guards: `tools/tests/test_job_guard_test.sh` (AC18) and `start_states_test.sh` (AC6), each with a self-test in `run.sh`. Not done here: no existing suite was switched to `StartAt` (that is M4); "make test-game passes with steps added to first_job.json" (AC18) was not run, only the guard and `make test-job` on the real job. A mouse card swap takes about 10 s; `StartAt.CardSwapped` 0.7 s.
 
 ### M4. Speed the slow tests
 
@@ -103,3 +103,4 @@ None.
 - 17 Dec 2026: build plan approved by Kieron.
 - 17 Dec 2026: M1 built (tools, limits file, groups, test-job, baseline).
 - 17 Dec 2026: M2 built (clock factor, TestClock, ClockTest, kept-at-1x list and guard, trial.md).
+- 17 Dec 2026: M3 built (fixed test job, StartAt helpers, start-states list, guards).
