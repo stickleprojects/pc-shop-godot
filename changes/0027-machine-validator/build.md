@@ -72,7 +72,7 @@ None.
 
 ### M3b. Pieces (finishes M3)
 
-- **Status:** done (18 Dec 2026, last code commit SHA_HERE)
+- **Status:** done (18 Dec 2026, last code commit `9a6dae3`)
 - **Goal:** The motherboard's box is its plate alone and the ISA slot is a piece of its own held in the board's folder, so the shipped first job passes the room check with no excuse and one box per part stays (R6, AC6).
 - **Plan steps:** M3b steps 1 to 4
 - **Acceptance criteria:** AC6 (the plate and the card in the piece), AC16 (new), AC11 (a piece's box and place come from the model)
