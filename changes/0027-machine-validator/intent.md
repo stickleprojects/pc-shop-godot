@@ -32,6 +32,7 @@ The real inside (0026) adds the CPU, memory, a floppy drive and another card. Mi
 6. **A part stores only lasting facts. Everything else is worked out when asked.** A dead chip stays dead until it is replaced, so that is stored on its part. Not enough power, or no room, goes away when its cause does, so it is never stored. The part is told its conditions, such as the power it gets, and decides for itself what is wrong. Fit a bigger supply and ask again, and the problem is simply not in the list.
 7. **Valid doesn't mean working.** A machine with a dead graphics card is put together properly, so it is valid. Finding faults stays with the power-on checks and, in M4, the measuring tools.
 8. **One command checks the machines of the jobs we ship,** and any problem is an error. It is part of `make check`, so CI runs it. It can also check a job and parts from a folder outside the game, for the add-on libraries planned for later.
+9. **New kinds of problem can be added later without reworking this.** The next one known is two cards set to the same IRQ (Kieron, 17 Dec 2026): neither card is faulty, the clash is only there while both are fitted, and changing one card's setting clears it. It comes with M5 (Configuration puzzles), which has IRQ and DMA conflicts in its scope and gives cards their IRQ settings.
 
 ## Affected users and systems
 
@@ -53,7 +54,7 @@ The real inside (0026) adds the CPU, memory, a floppy drive and another card. Mi
 - **No workflow change.** `make check` already runs in CI.
 - **The rules are in Core,** so that the game can use them later without a second copy (coding standards, 0005).
 - **A part that is in no machine isn't checked.** An add-on library brings a sample machine that uses its parts.
-- **Left out, for later changes:** showing any of this to the player, and refusing a part that has no room (refitting); what too little power does to a running machine, and a job that is overloaded on purpose (M4); highlighting a part that has a problem (0025 gives the means); loading add-on libraries in the game.
+- **Left out, for later changes:** showing any of this to the player, and refusing a part that has no room (refitting); what too little power does to a running machine, and a job that is overloaded on purpose (M4); IRQ and DMA clashes, and a job that has one on purpose (M5); highlighting a part that has a problem (0025 gives the means); loading add-on libraries in the game.
 
 ## Open questions
 
