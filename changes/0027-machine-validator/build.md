@@ -11,7 +11,7 @@
 
 ## Questions before approval
 
-1. (Approved as written.) **Local check.** The repo has no `make local-check`. Each milestone's Done when names `make lint`, `make coverage` and the filtered suites for that milestone instead, as CLAUDE.md's *Running tests* and the plan's Verification say. The full `make check` runs once, in M5, through `heavy`. Recommendation: approve as written. Each run still needs Kieron's go-ahead (CLAUDE.md), which the PO session relays.
+None.
 
 ## Milestones
 
@@ -88,7 +88,7 @@
 
 ## Deviations from the plan
 
-None yet.
+- The repo has no `make local-check`, so each milestone's Done when names `make lint`, `make coverage` and the filtered suites, as CLAUDE.md's *Running tests* and the plan's Verification say; the full `make check` runs once in M5. Engineer decides: no. Approved with the plan by Kieron, 18 Dec 2026 (relayed by the PO session).
 
 ## Flaky tests
 
