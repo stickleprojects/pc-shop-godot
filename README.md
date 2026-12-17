@@ -263,9 +263,9 @@ The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the
 
 **Trial** (17 Dec 2026, a throwaway docs-only PR, closed unmerged and its branch deleted):
 - *Own name:* the PO's comment and its review show as `pc-shop-godot-po-claude[bot]`, next to the `agent` App's PR in the same session.
-- *Does it block the merge?* No. After the PO requested changes, `reviewDecision` stayed `REVIEW_REQUIRED` (not `CHANGES_REQUESTED`) and the merge state was as before (blocked only for want of an approval). Kieron's approval remains the one gate, and the PO's review is advice.
+- *Does it block the merge?* Not that we saw. After the PO requested changes, `reviewDecision` stayed `REVIEW_REQUIRED` (not `CHANGES_REQUESTED`), and the merge state was as before (blocked only for want of an approval). It was not tried with Kieron's approval in place, so "it never blocks" is an inference. Kieron's approval remains the one gate, and the PO's review is advice.
 - *Can the App dismiss its own review?* Yes: `PUT .../pulls/N/reviews/ID/dismissals` with the `po` token gave `DISMISSED`.
-- *Workflows:* the PO's comment started nothing. Its review started `Check after review` and `Descope decisions`, both skipped (a bot's review changes nothing), and the dismissal started `Descope decisions` once more, skipped. No Claude review, spec run or other agent started.
+- *Workflows:* the PO's comment started `Claude mention` (an `issue_comment` run, on `main`), skipped. Its review started `Check after review` and `Descope decisions`, both skipped (a bot's review changes nothing), and the dismissal started `Descope decisions` once more, skipped; the chained `Check after review` runs on `main` were skipped too. No Claude review, spec run or other agent started.
 - *Narrow:* a ref created and a file written with the `po` token both returned 403, and no ref was left behind. (Its permission list isn't printed by the `.sdlc/` copy of `doctor`; the plugin's, from 0.1.5, prints it.)
 
 ## Repository layout
