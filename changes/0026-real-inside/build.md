@@ -44,13 +44,14 @@ None.
 
 ### M3. Floppy drive and controller card
 
-- **Status:** todo
+- **Status:** done (code at SHA_PLACEHOLDER, 2026-12-18; whole Core project 1106 passed; filtered in-engine suites InsidePartsTest, ToolHoverTest, HoverTest, MachineAssemblyTest, ModelsTest, PartSwapTest, AssetsTest, SceneDressingTest, DataFixtureTest, PartPickerTest, CardHoverTest, BeepTest, CardFitTest, RightClickTest, CardRemovalTest, ScrewsTest, CoverTest 164 passed (29 passed again after the last ModelsTest addition); `tools/build_parts.sh --check` on fd35, dc16 and the case ok; `make lint` ok; AC27 pictures and answers in `changes/0026-real-inside/ac27/{floppy_drive,drive_controller}/`)
 - **Goal:** floppy drive in `slot.bay_35` (real 0.1016 m width, case front fitted to it), controller card in an ISA slot, floppy line in the start-up text.
 - **Plan steps:** M3 steps 1-3
 - **Acceptance criteria:** AC10, AC12 (floppy line and the whole start-up text), AC15 (partial, new parts), AC17, AC27 (floppy drive front view, card)
 - **Demo:** full machine with both drives and both cards; the floppy line.
 - **Done when:** Core suites for the floppy line; `make lint`; filtered in-engine suites; `make models-check` for changed folders; AC27: the AI check passes for the floppy drive (front view too) and the card, pictures and answers kept for the PR.
-- **Notes:**
+- **Notes:** the floppy line is `Floppy drive {floppy} ... {floppyKb} KB` (placeholders `{floppy}`, `{floppyKb}`; once per floppy drive; required when the machine has one, optional otherwise, so no existing fixture changed). The case's `slot.bay_35` moved to y -0.147 so the drive's bezel reaches the front; the case's blank 3.5-inch cover (`bay_35` mesh) is gone, and the tests that named it use `bay_525_lower`. `tests/Game/Fixtures/test_job.json` now equals the first job again (floppy, controller, floppy line). dc16 has no `power` figure: no period data sheet with a supply current for such a card was found (README says so; the field is optional, plan Risks); fd35 has 0.30 A on +5 V from the TEAC specification, with a range in `tests/Core/typical_power.json`. `led_green` ramp added to `tools/models/shared.py`. `PartPicturesTest` has views `front` and `side`. The controller card stands on edge and shows its parts only to the right of the case, so its pictures are from a turned, raised view (turn -45 to -70, tilt 30 to 45): a player reaches them by turning, tilting and zooming. The README guard test lists both new parts; the AC15 look-only loop in `InsidePartsTest` covers both.
+
 
 ### M4. Recognisable, and the pictures
 
@@ -90,3 +91,4 @@ None.
 - 2026-12-18: build plan approved (relayed by the PO session); M1 started.
 - 2026-12-18: M1 phase 2: READMEs and features drawn, `tools/part_pictures.sh`, AC27 check (disk passed round 1; cage missed in round 1, vent slots added, passed round 2), pictures and answers in `changes/0026-real-inside/ac27/`.
 - 2026-12-18: M2: Core (kinds cpu and memory, memory total from the modules, `post.memoryKb` removed from the job and the fixtures, new invalid fixtures), c386 and simm1m, the board redrawn with six ISA sockets, chips and connectors; READMEs; in-engine tests updated; AC27: board passed (4 of 4), memory passed (4 of 4, from above), CPU missed in round 1 (2 of 4), passed in round 2 (4 of 4).
+- 2026-12-18: M3: floppy line and `FloppyDrive` in Core, fd35 and dc16 (data, models, READMEs), case front fitted (blank 3.5-inch cover removed, bay moved), first job and test job fit both, tests updated; AC27: floppy drive passed round 1 (3 of 4 right, 1 undecided, front views included), controller card passed round 1 (4 of 4; first level and from-above pictures showed it edge-on and were not shown to an agent).

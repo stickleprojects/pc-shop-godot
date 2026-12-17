@@ -1,0 +1,5 @@
+part drive_controller_card
+view_3.png: case turned -60 degrees, eye tilted up 40 degrees, 4 zoom steps in
+view_1.png: case turned -50 degrees, eye tilted up 35 degrees, 4 zoom steps in
+view_4.png: case turned -70 degrees, eye tilted up 45 degrees, 4 zoom steps in
+view_2.png: case turned -45 degrees, eye tilted up 30 degrees, 3 zoom steps in

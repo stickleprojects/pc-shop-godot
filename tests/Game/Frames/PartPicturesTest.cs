@@ -43,6 +43,28 @@ public class PartPicturesTest
         (0, 40, 3),
     ];
 
+    // Chosen, not derived: the views for the floppy drive, whose front is its face: three from the front (straight on, and turned to either side) and one from above
+    // and the front. Chosen with PART_PICTURES_VIEWS=front.
+    private static readonly (double Turn, double Tilt, int ZoomSteps)[] ViewsFromTheFront =
+    [
+        (0, 0, 3),
+        (25, 0, 3),
+        (-25, 0, 3),
+        (0, 25, 4),
+    ];
+
+    // Chosen, not derived: the views for a card that stands on edge to the front of the case and shows its face only to the side (the drive controller card, as
+    // the graphics card): turned well round to the side its parts face (a negative turn), from above and a little zoomed in. Chosen with PART_PICTURES_VIEWS=side.
+    private static readonly (double Turn, double Tilt, int ZoomSteps)[] ViewsFromTheSide =
+    [
+        (-60, 40, 4),
+        (-50, 35, 4),
+        (-70, 45, 4),
+        (-45, 30, 3),
+    ];
+
+    private const string SideViews = "side";
+    private const string FrontViews = "front";
     private const string ViewsVariable = "PART_PICTURES_VIEWS";
     private const string AboveViews = "above";
 
@@ -71,7 +93,8 @@ public class PartPicturesTest
         var outlines = Nodes.Find<Outlines>(runner, "Outlines");
         outlines.SetHighlight(part);
         var mapping = new StringBuilder($"part {id}\n");
-        var views = System.Environment.GetEnvironmentVariable(ViewsVariable) == AboveViews ? ViewsFromAbove : Views;
+        var mode = System.Environment.GetEnvironmentVariable(ViewsVariable);
+        var views = mode == AboveViews ? ViewsFromAbove : mode == FrontViews ? ViewsFromTheFront : mode == SideViews ? ViewsFromTheSide : Views;
         for (var i = 0; i < views.Length; i++)
         {
             var (turn, tilt, zoom) = views[i];

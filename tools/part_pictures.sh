@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The pictures for the stereotype check (change 0026, AC27): tools/part_pictures.sh PART_ID OUT_DIR
-# PART_ID is the part's node name in the first job's machine (hard_disk, drive_cage). Writes four 640x480 pictures of the part in place, cover off, labels hidden,
+# Set PART_PICTURES_VIEWS=above (low parts on the board) or front (the floppy drive) for other views. PART_ID is the part's node name in the first job's machine (hard_disk, drive_cage). Writes four 640x480 pictures of the part in place, cover off, labels hidden,
 # the part marked by the game's own highlight, as view_N.png under neutral names, and mapping.txt (which view each name is). Real rendering under xvfb (software GL)
 # with the Dummy audio driver: it opens no window you can see and plays nothing. Heavy: run it through ~/.local/bin/heavy, after reading $XDG_RUNTIME_DIR/cpu-quiet.
 set -euo pipefail
