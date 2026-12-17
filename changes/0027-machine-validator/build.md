@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage` (core and analyzer xUnit suites): 90% lines, 80% branches each. Run with `make lint` before each push; the full `make check` once before the PR (CLAUDE.md, *Running tests*). The repo has no `make local-check`.
 - **First demo:** after M1: `make check-machines` runs on the first job's real machine, prints the hard disk's note and exits 0; a fixture job with a too-wide drive exits non-zero.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#128, merged 18 Dec 2026)
 - **Approved:** Kieron, 18 Dec 2026 ("Approved", in the PO session's terminal, relayed by the PO session; it covers the plan and M1's own local test runs: make lint, make coverage, the filtered core suites, make test-tools, make check-machines)
 
 ## Questions before approval
