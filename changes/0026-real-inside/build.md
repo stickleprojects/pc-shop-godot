@@ -44,7 +44,7 @@ None.
 
 ### M3. Floppy drive and controller card
 
-- **Status:** done (code at SHA_PLACEHOLDER, 2026-12-18; whole Core project 1106 passed; filtered in-engine suites InsidePartsTest, ToolHoverTest, HoverTest, MachineAssemblyTest, ModelsTest, PartSwapTest, AssetsTest, SceneDressingTest, DataFixtureTest, PartPickerTest, CardHoverTest, BeepTest, CardFitTest, RightClickTest, CardRemovalTest, ScrewsTest, CoverTest 164 passed (29 passed again after the last ModelsTest addition); `tools/build_parts.sh --check` on fd35, dc16 and the case ok; `make lint` ok; AC27 pictures and answers in `changes/0026-real-inside/ac27/{floppy_drive,drive_controller}/`)
+- **Status:** done (code at d8266c3, 2026-12-18; whole Core project 1106 passed; filtered in-engine suites InsidePartsTest, ToolHoverTest, HoverTest, MachineAssemblyTest, ModelsTest, PartSwapTest, AssetsTest, SceneDressingTest, DataFixtureTest, PartPickerTest, CardHoverTest, BeepTest, CardFitTest, RightClickTest, CardRemovalTest, ScrewsTest, CoverTest 164 passed (29 passed again after the last ModelsTest addition); `tools/build_parts.sh --check` on fd35, dc16 and the case ok; `make lint` ok; AC27 pictures and answers in `changes/0026-real-inside/ac27/{floppy_drive,drive_controller}/`)
 - **Goal:** floppy drive in `slot.bay_35` (real 0.1016 m width, case front fitted to it), controller card in an ISA slot, floppy line in the start-up text.
 - **Plan steps:** M3 steps 1-3
 - **Acceptance criteria:** AC10, AC12 (floppy line and the whole start-up text), AC15 (partial, new parts), AC17, AC27 (floppy drive front view, card)
