@@ -23,6 +23,7 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 | `make coverage` | The core's and the analyzer's xUnit suites with coverlet: 90% lines and 80% branches each, or it fails |
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
 | `make frames` | The frame suites (`tests/Game/Frames`): real rendering, OpenGL 3 on Mesa software GL under `xvfb-run` (a 2048x1536 display); comparison frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
+| `make play` | Builds and opens the game for a playtest, with no faults in the job so Kieron can go straight through it (`JOB=<file>` plays that job file as it is, e.g. `JOB=data/first_job.json`). Takes the CPU lock and the quiet marker itself |
 | `make check` | lint, test-tools, test, frames, audio, validate, exec-bits: the full check |
 | `make check-pr` | What CI runs on a PR once `SDLC_PR_CHECK_TARGET=check-pr` is set: the full check, but without the Godot, frame and audio tests when only workflow files, `.sdlc/`, `.claude/` and documents changed (README, *What CI runs*) |
 | `make check-docs` | validate and the core tests, some of which check the README and `docs/`: what CI runs on a documents-only PR once `SDLC_PR_DOCS_TARGET=check-docs` is set |

@@ -37,3 +37,6 @@ obj/
 *.user
 TestResults/
 gdunit4_testadapter_v5/
+
+# Written by tools/play.sh while a playtest runs.
+/override.cfg

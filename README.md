@@ -169,6 +169,7 @@ You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Ma
 make setup     # provide the Godot .NET build in .tools/ (copied from the main checkout in a worktree, else downloaded), restore, build and import the project headless
 make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites, headless
 make fps       # the frame-rate benchmark (see below): needs a GPU and a real window, never CI
+make play      # the game in a window for a playtest, with no faults in the job (JOB=<file> for another job file)
 make frames    # the frame suites: real rendering (Mesa software GL under xvfb); writes reports/frames/. Heavy: run through ~/.local/bin/heavy
 make coverage  # the core suite alone, with coverlet's 90% line and 80% branch floor
 make lint      # dotnet format --verify-no-changes, a build with the analyzer, and shellcheck

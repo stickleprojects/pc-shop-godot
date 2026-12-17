@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio audio-repeat fps coverage validate check check-pr check-docs
+.PHONY: setup fmt lint test-tools models-check test test-core test-game frames audio audio-repeat fps play coverage validate check check-pr check-docs
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -106,6 +106,12 @@ audio-repeat:
 fps:
 	dotnet build PcShop.csproj -c Debug
 	tools/fps.sh
+
+# The game in a real window for a playtest, with no faults in the job so that it can be handed back at once;
+# `make play JOB=<file>` plays that job file instead. Exclusive, like fps: tools/play.sh takes the CPU lock and the quiet marker.
+play:
+	dotnet build PcShop.csproj -c Debug
+	JOB="$(JOB)" tools/play.sh
 
 test: coverage test-game
 

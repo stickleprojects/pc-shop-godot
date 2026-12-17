@@ -112,6 +112,8 @@ Parts move into folders a few at a time, and **the game plays from start to fini
 
 The test runs listed under Done when are approved (Kieron, 17 Dec 2026). `make fps`, the exports and the full `make check` are asked about each time.
 
+- **`make play` added** (not in the plan): builds and opens the game for a playtest, with no faults in the job, or on any job file with `JOB=<file>`. Kieron, 17 Dec 2026, after playing M1: "for future tests we adjust the job to have no faults so i can just zip through it", and "maybe add a startup param for the job config file". Tooling only; nothing in `src/`. Tested by `tools/tests/play_test.sh`. Engineer decides: no.
+
 ## Flaky tests
 
 None.
@@ -120,3 +122,4 @@ None.
 
 - 17 Dec 2026: build plan written (draft), then reshaped with Kieron around a hard disk MVP; M1 approved.
 - 17 Dec 2026: M1 built by a worker session (steps 1 to 5 and the documents, `5aaac80` to `a6c8832`, pushed to `build/0019-part-folders`). Run: `make lint`, `make validate`, `make test-tools` (28 cases), `make coverage` (Core 945, analyzers 77), `heavy make models-check`, `heavy tools/tests/models_check_test.sh`, `make test-game` filtered to MachineAssemblyTest, InsidePartsTest, HoverTest, PowerLightsTest, ModelsTest and FullLoopTest (69 passed, no orphans), `UnchangedLookFramesTest` (5 passed). M2 to M6 not started: waiting for Kieron to play M1.
+- 17 Dec 2026: Kieron played M1: "done, it says 40mb". `make play` added for the next playtests.
