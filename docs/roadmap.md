@@ -109,7 +109,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 |---|---|---|
 | [0018-hand-view](../changes/0018-hand-view/) | Pick up a part, turn it any way round and look at it closely | ✅ done |
 | [0019-part-folders](../changes/0019-part-folders/) | A folder for each part, with the Python for its model, its facts and the slots it has | planned |
-| [0024-po-app-identity](../changes/0024-po-app-identity/) | The PO agent gets its own GitHub App, so its PR opinions and requested changes show under their own name | planned |
+| [0024-po-app-identity](../changes/0024-po-app-identity/) | The PO agent gets its own GitHub App, so its PR opinions and requested changes show under their own name | ✅ done |
 | [0021-test-speed](../changes/0021-test-speed/) | `make test` back under 2 minutes in CI, and kept there | ✅ done |
 | [0022-check-pr](../changes/0022-check-pr/) | Workflow-only PRs skip the game tests | ✅ done |
 | [0023-check-docs](../changes/0023-check-docs/) | Documents-only PRs run the core tests | ✅ done |
