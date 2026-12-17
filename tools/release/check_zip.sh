@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks a release zip: the game, its own .NET runtime, the four text files, and nothing from the test tooling.
+# Checks a release zip: the game, its own .NET runtime, the four text files, every shipped part's part.json and model (and every prop's model) in PcShop.pck, and nothing from the test tooling.
 # Exits 1 listing every fault. Usage: tools/release/check_zip.sh <zip> <windows|linux>
 set -uo pipefail
 
@@ -38,6 +38,22 @@ for f in HOW-TO-RUN.txt RELEASE-NOTES.txt; do
   text="$(unzip -p "$zip" "*/$f")"
   for needed in "${run_steps[@]}"; do grep -qF -- "$needed" <<<"$text" || fault "$f lacks '$needed'"; done
 done
+# every part's part.json and model, and every prop's model, are in the pck: the pck stores a json under its plain path and an imported model under res://
+if has '^[^/]+/PcShop\.pck$'; then
+  root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+  in_pck="$(unzip -p "$zip" '*/PcShop.pck' | grep -aoE '(res://)?assets/(parts|props)/[A-Za-z0-9_./-]*\.(json|glb)' | sort -u)"
+  while IFS= read -r file; do
+    folder="${file#"$root/"}"
+    folder="${folder%/part.json}"
+    grep -qxF "$folder/part.json" <<<"$in_pck" || fault "PcShop.pck lacks $folder/part.json"
+    grep -qxF "res://$folder/model.glb" <<<"$in_pck" || fault "PcShop.pck lacks the model of $folder"
+  done < <(find "$root/assets/parts" -name part.json | sort)
+  while IFS= read -r file; do
+    folder="${file#"$root/"}"
+    folder="${folder%/model.glb}"
+    grep -qxF "res://$folder/model.glb" <<<"$in_pck" || fault "PcShop.pck lacks the model of $folder"
+  done < <(find "$root/assets/props" -name model.glb | sort)
+fi
 # no test code or test tooling
 if grep -nE '(^|/)tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" >/dev/null; then
   fault "test files in the zip: $(grep -E '(^|/)tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" | head -5 | tr '\n' ' ')"
