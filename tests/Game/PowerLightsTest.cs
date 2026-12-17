@@ -89,6 +89,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_flickers_in_a_real_start_up_and_is_dark_once_the_prompt_is_up()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         FitWorkingCard(bench.Shop.Machine);
@@ -106,6 +107,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_is_dark_throughout_with_the_dead_card_with_no_card_and_with_the_power_off()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var watch = bench.Shop.Machine.StartUpSeconds + PostSeconds(bench);
@@ -122,6 +124,7 @@ public class PowerLightsTest
     [TestCase]
     public async Task The_hard_disk_LED_goes_dark_when_the_power_is_switched_off_in_the_middle_of_a_flicker()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var disk = LightsOf(runner).DiskLed;

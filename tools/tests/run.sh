@@ -351,6 +351,17 @@ scope_test_catches_each_fault() {
   if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "a BIOS vendor name was not caught"; return 1; fi
 }
 
+# 0021 M2: the clock guard passes on the tree, and fails when a test on the kept-at-normal-clock list loses its call.
+clock_guard_catches_a_missing_call() {
+  local t="$tmp/clock" out
+  mkdir -p "$t/tests/Game"
+  cp "$root/tests/Game/kept_at_normal_clock.txt" "$root"/tests/Game/{BeepTest,CoverTest,PauseMenuTest,PowerLightsTest,PowerTest,ScrewsTest}.cs "$t/tests/Game/"
+  out="$(CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
+  sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/Game/PowerTest.cs"
+  if CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" >"$t/out" 2>&1; then echo "a missing call was not caught"; return 1; fi
+  grep -q 'PowerTest' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
+}
+
 run_case() {
   local out
   out="$("$1" 2>&1)"
@@ -395,6 +406,9 @@ report test_times "$("$root/tools/tests/test_times_test.sh" >"$tmp/test_times.ou
 report time_limits "$("$root/tools/tests/time_limits_test.sh" >"$tmp/time_limits.out" 2>&1; echo $?)" "$(cat "$tmp/time_limits.out")"
 
 report group_banners "$("$root/tools/tests/group_test.sh" >"$tmp/group.out" 2>&1; echo $?)" "$(cat "$tmp/group.out")"
+
+report clock_guard "$("$root/tools/tests/clock_guard_test.sh" >"$tmp/clock_guard.out" 2>&1; echo $?)" "$(cat "$tmp/clock_guard.out")"
+run_case clock_guard_catches_a_missing_call
 
 report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
 

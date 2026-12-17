@@ -104,6 +104,7 @@ public class CoverTest
     [TestCase]
     public async Task While_a_screw_is_in_a_drag_on_the_cover_shakes_it_and_clicks_but_does_not_move_it()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);
@@ -151,6 +152,7 @@ public class CoverTest
     [TestCase]
     public async Task A_drag_on_the_cover_with_one_screw_still_in_is_just_as_locked()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var at = await ShowCover(runner);
         var cover = CoverOf(runner);

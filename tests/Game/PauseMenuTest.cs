@@ -134,6 +134,7 @@ public class PauseMenuTest
     [TestCase]
     public async Task While_the_menu_is_open_the_camera_ignores_the_mouse()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var tree = runner.Scene().GetTree();
         try

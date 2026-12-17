@@ -91,6 +91,7 @@ public class PowerTest
     [TestCase]
     public async Task With_the_dead_card_the_fan_and_LED_come_on_at_once_and_the_beep_comes_only_after_the_real_delay()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var machine = bench.Shop.Machine;
@@ -113,6 +114,7 @@ public class PowerTest
     [TestCase]
     public async Task With_the_working_card_the_screen_text_comes_only_after_the_real_delay()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         FitWorkingCard(bench.Shop.Machine);
@@ -136,6 +138,7 @@ public class PowerTest
     [TestCase]
     public async Task Switching_off_during_the_delay_stops_the_fan_and_nothing_sounds_afterwards_and_switching_on_again_waits_a_full_delay()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var machine = bench.Shop.Machine;

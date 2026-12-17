@@ -35,6 +35,7 @@ public class BeepTest
     [TestCase]
     public async Task The_dead_card_gives_a_blank_monitor_and_the_video_code_logged_captioned_and_with_the_data_s_tone_lengths()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;

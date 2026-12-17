@@ -173,6 +173,7 @@ public class ScrewsTest
     [TestCase]
     public async Task A_half_hold_keeps_its_progress_and_a_further_hold_of_the_rest_finishes_it()
     {
+        TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var (screw, at) = await ChooseAndFind(runner);
         var view = ViewOf(screw);
