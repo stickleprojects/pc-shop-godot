@@ -26,24 +26,25 @@ With the cover off, the player sees the inside of a working late-1980s AT machin
 2. **The hard disk and the drive cage are two parts.** Pointing at the cage says "Drive cage", and pointing at the disk says "Hard disk". The disk sits in the cage, and looks as firmly held as it does now.
 3. **The motherboard looks like one.** It has a CPU, memory modules, and the sockets they sit in, as [adjustment 0015](../../docs/roadmap/adjustments/0015-part-folders.md) says. It also has a row of ISA slots, the first with the graphics card in it, and enough chips and connectors to read as a board and not a plate.
 4. **The CPU and each memory module are parts too,** fitted through the board's sockets and named on hover. The memory the start-up text counts is the memory that is fitted, so the figure is no longer written separately in the job.
-5. **Each part is recognisable at 640×480 without its label,** from the views a player normally uses with the cover off. The power supply is improved where it needs it.
-6. **The new parts are for looking at.** None can be taken out yet. The graphics card comes out, goes back and can be looked at closely, as it does now.
-7. **The first job plays as it does now,** from accepting the ticket to being paid: the same fault, symptoms, steps, criteria and pay. The card, its slot and its bracket screw stay as easy to see and reach.
+5. **The machine has two drives and two cards.** The drives are the hard disk and a 3.5-inch floppy drive, which takes the place of the blank cover on the front's 3.5-inch bay. The start-up text gains a line for it. The two 5.25-inch bays keep their blank covers. The cards are the graphics card and a drive controller card, and the other ISA slots are empty.
+6. **Each part is recognisable at 640×480 without its label,** from the views a player normally uses with the cover off. The power supply is improved where it needs it.
+7. **The new parts are for looking at.** None can be taken out yet, the controller card included, and trying to does nothing, as with the power supply today. The graphics card comes out, goes back and can be looked at closely, as it does now.
+8. **The first job plays as it does now,** from accepting the ticket to being paid: the same fault, symptoms, steps, criteria and pay. The card, its slot and its bracket screw stay as easy to see and reach.
 
 ## Affected users and systems
 
 - **Players:** a fuller machine with more to point at. Nothing new to do yet.
-- **Parts (`assets/parts/base/`):** new folders for the drive cage, the CPU and the memory, and for any drive or card agreed below. Changed models for the hard disk, the motherboard and the power supply, and perhaps the case.
-- **Data (`data/first_job.json`, `part.json` files):** a fuller tree of parts, and the memory's size as a fact of the part.
+- **Parts (`assets/parts/base/`):** new folders for the drive cage, the CPU, the memory, the floppy drive and the drive controller card. Changed models for the hard disk, the motherboard, the power supply and the case, whose front shows the floppy drive.
+- **Data (`data/first_job.json`, `part.json` files):** a fuller tree of parts, the memory's size as a fact of the part, and the start-up text's line for the floppy drive.
 - **Core (`src/Core`):** facts for the new kinds of part, and the memory total. The CPU and memory stages of the power-on checks still always pass.
 - **Godot layer (`src/Game`):** placing the new parts, and their names on hover.
-- **Tests:** those that expect "Hard disk" over the cage, one ISA slot, or today's picture of the inside. The reference frames that show the inside are recorded again.
+- **Tests:** those that expect "Hard disk" over the cage, one ISA slot, a blank 3.5-inch cover, today's start-up text, or today's picture of the machine. The reference frames that show the inside or the front are recorded again.
 - **Documents:** the README, `docs/model-data.md`, `docs/shop-data.md` and `docs/pc-architecture.md`.
 
 ## Constraints
 
 - **Built after 0019 (part folders),** which is still being built and on whose slots and job tree this rests. A later milestone of 0019 may make the hover name come from `part.json`. This change uses whichever source 0019 leaves, and adds no second one.
-- **Built after the parts validator,** which has no intent yet. Kieron, 17 Dec 2026: the validator "comes before any new parts or libraries" (0019's plan). It checks sizes, overlaps and room, which matter most when this many parts go in. See question 1.
+- **Built after the parts validator,** a small change of its own between 0019 and this one, which has no intent yet. Kieron, 17 Dec 2026: the validator "comes before any new parts or libraries" (0019's plan). It checks sizes, overlaps and room, which matter most when this many parts go in. This change can be specified and planned meanwhile.
 - **The renderer decision comes first.** 0019's plan says that the ADR on switching from the Compatibility renderer is due before this change, because this is the first with much more geometry. It is Kieron's decision, and this intent assumes no switch.
 - **60 fps or better on a desktop GPU** with the cover off and every part in (M3's exit criterion).
 - **Our own generic designs,** drawn by each part's `build.py`, at real-world scale, with no brands.
@@ -55,9 +56,9 @@ With the cover off, the player sees the inside of a working late-1980s AT machin
 
 ## Open questions
 
-For Kieron to settle before this merges. Each has a recommendation, and nothing above assumes the answer.
+None. Kieron settled these on 17 Dec 2026:
 
-1. **Does the parts validator still come first?** It was agreed on 17 Dec 2026, but it isn't on the roadmap and has no intent, so this change would wait for it. *Recommended: yes, as a small change of its own between 0019 and this one. This intent can be specified and planned meanwhile.*
-2. **Which drives does the first machine have?** *Recommended: the hard disk and one 3.5-inch floppy drive, in the bay that has a blank cover now. M3's cables step needs a floppy drive for its reversible cable. It changes the front of the case, and the start-up text would gain a line for it. The two 5.25-inch bays keep their blank covers.*
-3. **Which cards does it have?** *Recommended: the graphics card and a drive controller card, which a 386 AT needs for its drives (`docs/pc-architecture.md` lists one) and which the drive cables will plug into. The other ISA slots stay empty. The controller is named on hover but can't be pulled yet, unlike the graphics card beside it.*
-4. **What happens when the player tries to take out a part that can't come out yet?** *Recommended: nothing, as with the power supply and the hard disk today. Refusals that show a reason come with refitting.*
+- **The parts validator** still comes first, as a small change of its own.
+- **Drives:** the hard disk and one 3.5-inch floppy drive. M3's cables step needs the floppy drive for its reversible cable.
+- **Cards:** the graphics card and a drive controller card, which the drive cables will plug into.
+- **Trying to take out a part that can't come out yet** does nothing. Refusals that show a reason come with refitting.
