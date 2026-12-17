@@ -20,7 +20,7 @@ reported by Kieron (bug 0020, which this change takes over):
   highlighted too (seen 17 Dec 2026, playtesting 0019).
 
 Finding the part under the pointer is already exact: a ray from the pointer is tested against each mesh's triangles. The yellow tint
-on the part's surfaces is exact too, because it is put on that part's own meshes. Only the yellow edge lines are guessed. Every
+on the part's surfaces is exact too, because it is put on that part's own meshes, but it is always yellow. Only the yellow edge lines are guessed. Every
 outline is drawn in one pass over the finished picture, from depth alone, so that pass cannot tell which part a pixel belongs to. It
 is given the hovered part's boxes, widened by at least 4 mm (more when zoomed out), and colours every edge inside them. Any part
 within that margin is caught. 0018 already had to special-case the close view for the same reason. As M3 puts more parts close
@@ -37,18 +37,21 @@ and room for 16 boxes, so it can't show several highlights at once, or in differ
    part, we identify what you're hovering over, and that part colours yellow". Nothing next to it changes colour, however close it is.
 2. **The two known cases are fixed and tested:** the sticker and the inlet, and the slot covers and the card's bracket. So is a case
    with two parts touching, which has nothing to do with these two.
-3. **Each part supports an outline: on or off, and a colour.** That is all the part knows. Game logic sets it, for its own reasons,
-   and the picture shows it exactly. This change has one user, hover: pointing at a part sets its outline on and yellow, and pointing
-   away sets it off. Kieron, 17 Dec 2026: "we just support hover for now - at part level it is irrelevant, we implement support for
-   outlines and on/off and colour". Several parts can have their outlines on at once, each in its own colour. Later changes set
-   outlines for their own reasons without redoing this: selecting a part (purple, Kieron's example), the slots a held part fits, a
-   tutorial pointing at "this one is the hard disk", perhaps a faulty part in an easy-grade job.
-4. **Built in pieces, as parts are developed.** This change gives parts their outline and moves hover onto it. Lighting up slots
+3. **Each part supports an outline and a tint, each on or off with a colour of its own.** The outline is the part's edge lines;
+   the tint is a coloured wash over its surfaces. That is all the part knows. Game logic sets them, for its own reasons, and the
+   picture shows them exactly. This change has one user, hover: pointing at a part sets its outline and its tint on and yellow, as
+   hover looks today, and pointing away sets both off. Kieron, 17 Dec 2026: "we just support hover for now - at part level it is
+   irrelevant, we implement support for outlines and on/off and colour", and, on a tint: "I'm thinking that would actually be better
+   visual than 'selected is just the border'". A tint reads better than a one-pixel border on a part that is small or seen edge-on.
+   Several parts can be outlined or tinted at once, each in its own colours. Later changes set them for their own reasons without
+   redoing this: selecting a part (purple, Kieron's example, perhaps as a tint), the slots a held part fits, a tutorial pointing at
+   "this one is the hard disk", perhaps a faulty part in an easy-grade job.
+4. **Built in pieces, as parts are developed.** This change gives parts their outline and tint, and moves hover onto them. Lighting up slots
    comes with the change that brings refitting. A slot is only a named point with nothing to draw, so it needs a ghost of the part or
    the slot's own mesh. Tutorial highlights come with tutorials.
-5. **The outline belongs to the part.** Kieron suggested moving the highlight logic into the part itself, since everything that can be
-   highlighted will become a part. The outline's state is the part's, and the part knows its own meshes. Until the dressing on the case
-   (the sticker, the slot covers and so on) has become parts, each labelled piece of dressing has an outline in the same way.
+5. **The outline and tint belong to the part.** Kieron suggested moving the highlight logic into the part itself, since everything that can be
+   highlighted will become a part. Their state is the part's, and the part knows its own meshes. Until the dressing on the case (the
+   sticker, the slot covers and so on) has become parts, each labelled piece of dressing has an outline and a tint in the same way.
 
 ## Affected users and systems
 
@@ -73,4 +76,4 @@ and room for 16 boxes, so it can't show several highlights at once, or in differ
 
 None. Decided by Kieron, 17 Dec 2026, for when selection arrives: "hover supersedes selected". A selected part that is hovered
 shows yellow, and when the pointer leaves it shows purple again, not off. Applying that is the game logic's job, not the part's, but
-this change must leave room for it, so that ending a hover doesn't lose an outline set for another reason. The colours for other reasons, and how a slot is drawn, are decided by the changes that need them.
+this change must leave room for it, so that ending a hover doesn't lose an outline or tint set for another reason. The colours for other reasons, and how a slot is drawn, are decided by the changes that need them.
