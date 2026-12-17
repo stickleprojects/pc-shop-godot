@@ -52,6 +52,11 @@ and room for 16 boxes, so it can't show several highlights at once, or in differ
 5. **The outline and tint belong to the part.** Kieron suggested moving the highlight logic into the part itself, since everything that can be
    highlighted will become a part. Their state is the part's, and the part knows its own meshes. Until the dressing on the case (the
    sticker, the slot covers and so on) has become parts, each labelled piece of dressing has an outline and a tint in the same way.
+6. **Blender says what can be highlighted; the game says how.** Kieron, 17 Dec 2026: "have blender tag the components that should
+   be highlighted and our code sets the colour of those edges". The tag is the one each hoverable part already carries in its model,
+   its `label`, and it stays the one source: a part's outline and tint cover the meshes under its tag, and the game sets their
+   colours. The edges themselves are still worked out from the picture, not drawn in Blender, because the outline of a round part
+   (a fan, a screw, the cable) changes as the case turns.
 
 ## Affected users and systems
 
