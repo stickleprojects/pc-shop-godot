@@ -35,6 +35,7 @@ public partial class PartPicker : Node
     // Every mesh under the pick roots, in the order a walk of them finds them: kept so that a pick does not walk both roots (the hover pick runs every
     // frame). It is marked stale when a mesh enters or leaves the tree under a root, and read again by the next pick.
     private readonly List<MeshInstance3D> _pickable = new();
+    private bool _watchingMeshes;
     private bool _pickableStale = true;
     private readonly List<MeshInstance3D> _primed = new();
     private readonly PrimeCountdown _prime = new();
@@ -119,21 +120,28 @@ public partial class PartPicker : Node
 
     public override void _ExitTree()
     {
-        if (GetTree() is { } tree)
+        if (_watchingMeshes && GetTree() is { } tree)
         {
             tree.NodeAdded -= MeshMayHaveChanged;
             tree.NodeRemoved -= MeshMayHaveChanged;
         }
+
+        _watchingMeshes = false;
     }
 
     // Listens to the tree for a mesh coming or going under the pick roots (a cover put back, a card taken out, a part shown by accepting the job).
     private void WatchMeshes()
     {
+        // Only a connection that exists is disconnected: Godot logs an ERROR for any other, which the release smoke test refuses.
+        if (_watchingMeshes)
+        {
+            return;
+        }
+
         var tree = GetTree();
-        tree.NodeAdded -= MeshMayHaveChanged;
-        tree.NodeRemoved -= MeshMayHaveChanged;
         tree.NodeAdded += MeshMayHaveChanged;
         tree.NodeRemoved += MeshMayHaveChanged;
+        _watchingMeshes = true;
     }
 
     // Both signals come before the tree has settled (a removed node is still its parent's child), so this only marks the list stale; the next pick reads it.
