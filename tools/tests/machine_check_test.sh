@@ -4,6 +4,7 @@
 # - a job with a drive wider than its bay exits non-zero and prints the problem naming the part, the slot and both widths;
 # - the same drive made as wide as the bay passes, and a part taken from a folder outside the game is read like a shipped one;
 # - a case from a folder outside the game whose two slots overlap fails, and the same case with room passes;
+# - a part whose piece names a node its model lacks is unreadable, and the same piece on a node it has passes;
 # - wrong arguments and an unreadable rules file exit 2.
 # The too-wide drive is made here: a part.json and a tiny model.glb (the box of the drive) in a temporary folder, and a copy of the first job that names it.
 # Usage: tools/tests/machine_check_test.sh
@@ -123,6 +124,27 @@ out="$(dotnet "$tool" --rules "$rules" --parts assets/parts --job "$(job_with wi
 status=$?
 [ "$status" -eq 2 ] && grep -q 'no such part' <<<"$out"
 report a_part_missing_from_every_folder_is_unreadable $? "exit $status: $out"
+
+# A drive like the snug one that also holds a piece at the node $2 (its model has one node, "drive"), in a part of its own named test/hard-disk/$3.
+make_piece_drive() {
+  local folder="$1" node="$2" name="$3"
+  make_drive "$folder" "$name" 0.150
+  cat >"$folder/test/hard-disk/$name/part.json" <<JSON
+{ "name": "Test drive", "fits": "drive-5.25", "megabytes": 40, "pieces": [ { "node": "$node", "name": "Piece", "removable": false, "slots": [ { "point": "slot.piece", "takes": "drive-3.5" } ] } ] }
+JSON
+}
+
+make_piece_drive "$tmp/parts" nowhere lost
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$(job_with lost)" 2>&1)"
+status=$?
+[ "$status" -eq 2 ] && grep -q "'pieces\[0\].node' is 'nowhere', which is not a node of the part's model" <<<"$out"
+report a_piece_on_a_node_the_model_lacks_is_unreadable_naming_the_key $? "exit $status: $out"
+
+make_piece_drive "$tmp/parts" drive found
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$(job_with found)" 2>&1)"
+status=$?
+[ "$status" -ne 2 ] && ! grep -q 'not a node' <<<"$out"
+report a_piece_on_a_node_the_model_has_is_read $? "exit $status: $out"
 
 dotnet "$tool" --parts assets/parts >"$tmp/usage.out" 2>&1
 status=$?

@@ -72,7 +72,7 @@ internal static class Program
             throw new InvalidDataException($"{rulesPath}: {rules.Error}");
         }
 
-        var catalogue = new PartCatalogue(id => ReadFirst(folders, id, PartFile));
+        var catalogue = new PartCatalogue(id => ReadFirst(folders, id, PartFile), id => ReadModel(folders, id));
         var conditions = MachineConditions.Standard(rules.Value, id => ReadModel(folders, id));
         var exitCode = MachineReport.Valid;
         foreach (var job in jobs)
