@@ -69,11 +69,13 @@ dotnet's own duration for the final run: 1 m 54 s. With a longer shipped first j
 - The in-engine suites 5 times in a row (`make test-game`): 321 passed each time; totals 112.3, 113.1, 112.9, 112.3 and 114.1 s (wall 119.7 to 121.3 s). The two disk LED tests (`TestClock.Sampled`) did not fail once; the flaky-test rule was not needed.
 - `EngineSpeedTests`: 200000 plays of the test job through the core API take about 0.6 s (limit 10 s, `engine_speed`); the delayed case adds a fake delay and fails with the time and the limit.
 
-## CI figures (to be filled in; only Kieron runs workflows)
+## CI figures (one run so far; the two re-runs need Kieron, who runs workflows)
 
 | Run | URL | Result |
 |---|---|---|
-| Before: `main`, 16 Dec 2026 | (to fill) | in-engine step 7 min 38 s = 458 s |
-| After: the PR's CI run of the final push | (to fill) | (to fill) |
-| Re-run 1 of the final push | (to fill) | (to fill) |
-| Re-run 2 of the final push | (to fill) | (to fill) |
+| Before: `main`, 16 Dec 2026 | https://github.com/stickleprojects/pc-shop-godot/actions/runs/49897097510 | in-engine step 7 min 38 s = 458 s (334 tests) |
+| After: the PR's CI run of the final push (`ec1c2d4`) | https://github.com/stickleprojects/pc-shop-godot/actions/runs/49977636627 | in-engine step 1 m 51 s = 111 s (321 tests); `test_times`: 110.1 s of tests, 123.3 s wall; under 2 min as dotnet reports it |
+| Re-run 1 of the final push | not run yet (needs Kieron) | |
+| Re-run 2 of the final push | not run yet (needs Kieron) | |
+
+Limits: `make_test` stays at 240 s (at least 1.5 times the 111 s measured in CI, 166.5 s).
