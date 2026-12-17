@@ -54,7 +54,9 @@ job_with() {
 make_drive "$tmp/parts" wide 0.170
 make_drive "$tmp/parts" snug 0.150
 
-out="$(dotnet "$tool" --rules "$rules" --parts assets/parts $(for j in data/*_job.json; do echo --job "$j"; done) 2>&1)"
+jobs=()
+for j in data/*_job.json; do jobs+=(--job "$j"); done
+out="$(dotnet "$tool" --rules "$rules" --parts assets/parts "${jobs[@]}" 2>&1)"
 status=$?
 [ "$status" -eq 0 ] && grep -q '^note: base/hard-disk/hd40 (in slot.bay_525_upper of base/case/at-desktop) is larger than the standard size' <<<"$out"
 report shipped_jobs_pass_and_print_the_hard_disks_note $? "exit $status: $out"
