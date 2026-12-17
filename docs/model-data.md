@@ -5,7 +5,7 @@ The game reads positions, limits and names from the models, not from code. Each 
 (0019: the hard disk, power supply, fan, motherboard, graphics card and case) and a prop in `assets/props/<name>/` (the bench, monitor, parts box,
 power cable and screw). They share the drawing code in `tools/models/shared.py`. No `.blend` is committed: `make blend` draws all of them into
 `build/models.blend`, to look at together.
-`PcShop.Core.ModelData` validates the values below; each parser returns
+`docs/parts.md` says how to add a part or a library. `PcShop.Core.ModelData` validates the values below; each parser returns
 a value or an error that names the key.
 
 ## Parts
@@ -25,7 +25,7 @@ A machine part that has been moved into its own folder lives in `assets/parts/<l
 
 | Key | Value | Meaning |
 |---|---|---|
-| `name` | non-empty text | What the player sees: the part's hover name (`Hard disk`). The model's `label` says the same. |
+| `name` | non-empty text | What the player sees when the part is hovered (`Hard disk`). Parts take their hover name from here, not from the model (see *Hover names* below). |
 | `fits` | non-empty text | The kind of slot the part goes in (`drive-5.25`). A slot takes a part when the slot's kind and this are the same (`PcShop.Core.SlotFit`). Required for every part but a case, which is the thing the others are fitted into and fits nowhere. |
 | `price` | whole number, more than 0, optional | What the part costs in pounds when the shop sells it: the graphics card's is the stock panel's price. |
 | `slots` | list of at least one `{ "point", "takes" }`, optional | The part's own slots, where other parts go in it. `point` is the slot's name, starts with `slot.` and is the name of a point in the part's model (`slot.fan`); a name is used once. `takes` is the kind of slot it is: a part goes in when its `fits` says the same. Most parts have none. |
@@ -34,7 +34,7 @@ A machine part that has been moved into its own folder lives in `assets/parts/<l
 | `cardKind` | text, `vga` | A graphics card only (the kind `graphics-card`): which kind of card it is. A kind the game does not know is an error. |
 | `volumeDb` | number, 0 or more | A fan only (the kind `fan`): how loud it is with the case's cover off, in decibels relative to `assets/sounds/fan.wav` as it is (`0` plays the file unchanged, `2.5` is 2.5 dB louder). With the cover on, the case's noise reduction is taken off it (`PcShop.Core.FanLevel`). |
 
-A part of a kind the game does not know has only `name`, `fits`, perhaps `price` and `slots`. Power figures come in a later milestone of 0019. A part's slots are read from its `part.json`, checked against the slot points in its model in both directions (`PcShop.Core.SlotPoints`), and filled by the same one method at every depth (`PcShop.Game.MachineAssembly`): the power supply goes in the case's `slot.power_supply`, and the fan in the power supply's own `slot.fan`. The case's slots are in its own `part.json` like any part's. The case's folder also holds `cover.glb`, drawn by the case's `build.py` (a case is the one part with a second model: the game looks for `cover.glb` beside `model.glb`).
+A part of a kind the game does not know has only `name`, `fits`, perhaps `price` and `slots`. There are no power figures in `part.json` yet: `power` (what a part draws or supplies on each rail, each with a recorded source) is planned for 0019's last milestone and the parts validator after it (`docs/parts.md`, *Power*). A part's slots are read from its `part.json`, checked against the slot points in its model in both directions (`PcShop.Core.SlotPoints`), and filled by the same one method at every depth (`PcShop.Game.MachineAssembly`): the power supply goes in the case's `slot.power_supply`, and the fan in the power supply's own `slot.fan`. The case's slots are in its own `part.json` like any part's. The case's folder also holds `cover.glb`, drawn by the case's `build.py` (a case is the one part with a second model: the game looks for `cover.glb` beside `model.glb`).
 
 **Which way a slot faces.** A slot's point is where the fitted part's origin goes, with the point's own turn: its up axis (+Z in Blender, +Y in
 Godot) points the way the part comes out. For a drive bay that is out of the front of the case, so a part for it is drawn with its up axis out of
@@ -53,6 +53,10 @@ axis points out of the front. It fits `drive-5.25`, because the cage's side plat
 **The graphics card** (`base/graphics-card/vga16`, label "VGA card", price 45, `cardKind` `vga`): the ISA VGA card, with its bracket, memory chips and the maker sticker; its origin is the middle of its board's lower edge and its up axis points up, as the motherboard's `slot.isa.1` does. It fits `isa` and has no slots of its own: `screw.bracket` is a point on its bracket, not a slot (a slot name starts with `slot.`).
 
 **The case** (`base/case/at-desktop`): its `part.json` has `noiseReductionDb` 4.5 and five slots: `slot.motherboard` (`motherboard`), `slot.power_supply` (`power-supply`), `slot.bay_525_upper` and `slot.bay_525_lower` (`drive-5.25`) and `slot.bay_35` (`drive-3.5`); each is a point in its model. It has no `fits`.
+
+**Hover names.** The rule has two halves. A *part* takes the name the player sees from its `part.json`'s `name` (`PcShop.Core.HoverName`, applied by `PcShop.Game.MachineAssembly`): the model only says where the name goes, because its own root node carries a `label` extra, and that label is replaced by the part's name. A part whose model has no label on its root cannot show a name, and that is an error. A *prop* (bench, monitor, parts box, power cable, screw) has no `part.json` and keeps the `label` of its model, as listed under Extras. The case is the exception among parts: it is not hovered as one piece, so its model keeps the labels of its bits (the power switch, the vents). Giving a part a new name is a change to its `part.json` alone.
+
+**Where parts are read from.** The project setting `pc_shop/shop/parts_paths` is an array of folders, each holding `<library>/<kind>/<model>` folders; it defaults to `res://assets/parts` alone (`PcShop.Game.ShopLoader.PartsPaths`), and is read each time a scene loads. A part's folder is the one that has its `part.json` (`PcShop.Core.PartFolders`); a part found in two folders is an error that names both, so two libraries cannot shadow each other. Tests add a library beside the shipped one by setting it before the scene loads. The test library is `tests/Game/Fixtures/parts/test/`, with a second motherboard, power supply, fan and hard disk (`mb-blue`, `psu-red`, `fan-gold`, `hd-120`) that differ in what the swap test looks at (colour, size, loudness, megabytes) and in the names of their nodes; the shipped game never reads it. `docs/parts.md` says how to add a part or a library.
 
 Blender custom properties export as glTF extras, and Godot imports them as the node's `extras`
 metadata. Godot allows no dots in node names, so `screw.M3.01` in Blender is the node `screw_M3_01`

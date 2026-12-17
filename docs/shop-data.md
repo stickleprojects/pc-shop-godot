@@ -3,7 +3,7 @@
 The first job's values are data, not code (R12, R16): `data/first_job.json`. `PcShop.Core.ShopData.Parse` reads it and is
 the format's schema: every key below is checked, a missing key or a key not listed is an error, and each error names its key
 by its path (`'money.pay' must be more than 0`). There is no migration from an older format: each old key is refused with an error that names it: `machine.case`, `machine.powerSupply`, `machine.drives`, `machine.card` and `machine.fan` (the machine is a tree of parts under `machine.build`), and the root keys `caseModels` (the case is a part), `fanModels` (a fan is a part, and its own file gives its volume) and `card` (`stock` names the part for sale). A part entry holds no part fact: a key it does not list is an error. The game reads the file
-named by the project setting `pc_shop/shop/data_path` (default `res://data/first_job.json`); tests point it at a fixture.
+named by the project setting `pc_shop/shop/data_path` (default `res://data/first_job.json`); tests point it at a fixture. The parts it names are read from the folders in `pc_shop/shop/parts_paths` (default `res://assets/parts`; `docs/model-data.md`, *Where parts are read from*).
 
 Invalid and valid examples are in `tests/Core/Fixtures/shop/`; the parts they name, and some parts with mistakes, are in `tests/Core/Fixtures/parts/`.
 

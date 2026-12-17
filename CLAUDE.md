@@ -19,6 +19,8 @@ Merging: PRs merge with a merge commit, never squashed (repo variable `SDLC_AUTO
 | Command | Does |
 |---|---|
 | `make setup` | Provides the Godot .NET build in `.tools/` (copied from the main checkout in a worktree if that copy is verified, else downloaded; git-ignored, checked against the SHA512 pinned in `tools/godot/version.env`), restores and builds, and imports the project headless |
+| `make blend` / `make models-check` | `make blend` draws every part and prop into `build/models.blend` (never committed) to look at them together. `make models-check` rebuilds every `build.py` and compares each `.glb` byte for byte, for the shipped library and the test library (`tests/Game/Fixtures/parts`). Both need Blender: run them through `~/.local/bin/heavy` |
+| `make play` | The game in a real window for a playtest, with no faults in the job (`JOB=<file>` plays another job file). Exclusive: takes the CPU lock and the quiet marker; ask Kieron first |
 | `make fmt` / `make lint` | `dotnet format`, and `dotnet format whitespace . --folder --verify-no-changes` (whitespace only; using order is not checked) plus a build of the solution (which runs the analyzer), shellcheck and ruff, on our code |
 | `make coverage` | The core's and the analyzer's xUnit suites with coverlet: 90% lines and 80% branches each, or it fails |
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |

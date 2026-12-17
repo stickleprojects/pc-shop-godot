@@ -25,7 +25,7 @@ The game should feel like its era while staying easy to read:
 - **Real lighting and shadows.** A fixed key light and a fill. The case casts a shadow on the bench, and parts shadow each other.
 - **Textured models.** Vents, screws, labels, slot covers, connectors and chips are modelled or painted in, not left as flat-coloured boxes.
 - **Black edge outlines** on parts, so each object's shape reads clearly against the others. They're drawn on still frames, and may be skipped while the view is being dragged.
-- **Hover labels.** The part under the pointer is highlighted and named ("Expansion slot covers", "Blank 5.25-inch cover", "Power supply", "Power supply fan", "Hard disk").
+- **Hover labels.** The part under the pointer is highlighted and named: a part by the `name` in its `part.json`, a prop by the label in its model ("Expansion slot covers", "Blank 5.25-inch cover", "Power supply", "Power supply fan", "Hard disk").
 
 ### Smooth and hands-on
 
@@ -143,7 +143,7 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 
 - **Where assets come from:** each asset (model, texture, sound, font) is either made for the project or sourced from the internet under a licence that allows its use in the game. A sourced asset is committed with its source URL, author and licence recorded beside it. Nothing is taken from an existing game.
 
-- **Every model in a folder of its own, drawn by its own Python, at real-world scale:** a machine part lives in `assets/parts/<library>/<kind>/<model>/` (today the hard disk, `base/hard-disk/hd40`, the power supply, `base/power-supply/abc1`, and its fan, `base/fan/f80`, the motherboard, `base/motherboard/mb386`, the graphics card, `base/graphics-card/vga16`, and the case, `base/case/at-desktop`, whose folder also holds its `cover.glb`), with its own `build.py`, `part.json` (its facts, read by the game: `docs/model-data.md`) and `model.glb`, built by `tools/build_parts.sh` (`make models-check` checks them too). The props (bench, monitor, parts box, power cable, screw) have a folder each, `assets/props/<name>/`, with a `build.py` and `model.glb` and no `part.json`, since they are not parts. No Blender file is committed: `make blend` (run it through `heavy`) draws every part and prop into `build/models.blend`, one collection each, to look at them together. The case is not in `scenes/main.tscn`: the game places it, its cover and every part from the job's tree of named parts.
+- **Every model in a folder of its own, drawn by its own Python, at real-world scale:** a machine part lives in `assets/parts/<library>/<kind>/<model>/` (today the hard disk, `base/hard-disk/hd40`, the power supply, `base/power-supply/abc1`, and its fan, `base/fan/f80`, the motherboard, `base/motherboard/mb386`, the graphics card, `base/graphics-card/vga16`, and the case, `base/case/at-desktop`, whose folder also holds its `cover.glb`), with its own `build.py`, `part.json` (its facts, read by the game: `docs/model-data.md`) and `model.glb`, built by `tools/build_parts.sh` (`make models-check` checks them too). The props (bench, monitor, parts box, power cable, screw) have a folder each, `assets/props/<name>/`, with a `build.py` and `model.glb` and no `part.json`, since they are not parts. No Blender file is committed: `make blend` (run it through `heavy`) draws every part and prop of the shipped library into `build/models.blend`, one collection each, to look at them together. The case is not in `scenes/main.tscn`: the game places it, its cover and every part from the job's tree of named parts. A part's hover name is the `name` in its `part.json`, not the label in its model; a prop, which has no `part.json`, shows its model's label. The folders the game reads parts from are the project setting `pc_shop/shop/parts_paths` (default `res://assets/parts`); a part in two of them is an error. `tests/Game/Fixtures/parts/test/` is a second library for the tests (never shipped), and `make models-check` checks it as well as the shipped one. `docs/parts.md` says how to add a part or a library.
 - Each folder's `build.py` runs inside Blender and writes its `.glb`. Models are made with the Blender MCP: generic designs with no brands or text. Textures are modelled or painted in Blender too.
 - `tools/models/shared.py` holds the drawing code every model shares. `tools/build_parts.sh` runs every `build.py` (`make models-check` rebuilds them and compares each `.glb` byte for byte). The `.glb` files are committed, so building and testing never needs Blender.
 - **Named empties mark the points the game uses,** for example `screw.M3.01`, `slot.ISA.03`, `conn.P8`, `jumper.JP4`, `socket.SIMM.0`. The game reads behaviour from these names, so modellers need no code. Godot doesn't allow dots in node names, so in the imported scene they read with underscores (`screw_M3_01`); the game maps them back.
@@ -170,6 +170,8 @@ make setup     # provide the Godot .NET build in .tools/ (copied from the main c
 make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites, headless; fails over the limit in tests/time_limits.json and lists the slowest tests
 make test-job  # the first job played start to finish with the mouse (tests/Game/FirstJob), at normal speed, within its limit; part of make check, not of make test
 make fps       # the frame-rate benchmark (see below): needs a GPU and a real window, never CI
+make blend     # draw every part and prop into build/models.blend to look at them in Blender (needs Blender: run through ~/.local/bin/heavy; never committed)
+make models-check # check that every committed model.glb is what its build.py makes, in the shipped library and the test library (needs Blender: run through heavy)
 make play      # the game in a window for a playtest, with no faults in the job (JOB=<file> for another job file)
 make frames    # the frame suites: real rendering (Mesa software GL under xvfb); writes reports/frames/. Heavy: run through ~/.local/bin/heavy
 make coverage  # the core suite alone, with coverlet's 90% line and 80% branch floor
@@ -258,9 +260,9 @@ src/Analyzers/     the coding-standards analyzer (PCS0001 to PCS0005, errors), l
 src/Game/          the Godot layer (nodes and scenes' scripts)
 tests/Core/        xUnit suites for the core
 tests/Analyzers/   xUnit suites for the analyzer
-tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames; tests/Game/Fixtures/ are the data files the suites point the game at)
+tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames; tests/Game/Fixtures/ are the data files the suites point the game at, and `tests/Game/Fixtures/parts/` the test library of parts)
 assets/props/      one folder for each prop (bench, monitor, parts box, power cable, screw): build.py, model.glb
-assets/parts/      one folder for each machine part: build.py, part.json, model.glb
+assets/parts/      one folder for each machine part, <library>/<kind>/<model>: build.py, part.json, model.glb (docs/parts.md)
 shaders/           the outline and post-process shaders
 assets/palette/    palette.gpl (our 256 colours) and the lookup texture made from it
 tools/             Blender scripts (build the models, `make blend`), the palette, font and click scripts, fetch_godot.sh, ci_packages.sh and fps.sh

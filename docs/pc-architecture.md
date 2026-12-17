@@ -17,7 +17,7 @@ This document describes how the game models a PC: its parts, their faults, its p
 
 | Layer | Responsibility |
 |---|---|
-| Data (JSON) | Name, price, slot type, power drawn per rail, and the faults a given part has |
+| Data (JSON) | Name, price, slot type, power drawn per rail, and the faults a given part has. A part's facts are its own `part.json` (`assets/parts/<library>/<kind>/<model>/`, `docs/model-data.md`), and a job names parts by id |
 | Part (Core) | Its behaviour at each stage of POST, including the effect of its own faults |
 | Machine (Core) | Connections, power totals, and the order of POST |
 | BIOS (Core) | Turns the parts' answers into beeps, POST codes and screen text |
