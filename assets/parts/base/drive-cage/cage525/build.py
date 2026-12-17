@@ -35,6 +35,7 @@ BRACKET_RAIL = 0.008  # the cage's two side plates, at the bay's left and right 
 CAGE_LIP, CAGE_LIP_THICK = 0.014, 0.003  # the lip folded in along each side plate's top edge
 CAGE_RAIL_FRACTION, CAGE_RAIL_HEIGHT = 0.8, 0.012  # the side rail between plate and disk: its length as a fraction of the disk's, and its height
 CAGE_SCREWS, CAGE_SCREW_PITCH, CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT = 3, 0.040, 0.0045, 0.003  # screw heads on each plate's outer face: how many, their spacing, size
+CAGE_STRAP_DEPTH = 0.010  # the cross strap at each end of the cage: its length along the cage
 CAGE_SHELF = 0.003  # the plate across the cage under the disk that carries it
 CAGE_SCREW_SEGMENTS = 8
 OUT_OF_FRONT = math.radians(90)  # the turn about x that takes the case's up (+Z) to out of the front (-Y): the slot point's rotation
@@ -78,6 +79,13 @@ def build_drive_cage() -> bpy.types.Object:
                 CAGE_SCREW_SEGMENTS,
                 "steel",
             )
+    # a cross strap over the top at each end joins the two plates, so the frame reads as a cage and not as two loose plates
+    for end in (-1, 1):
+        d.box(
+            (CAGE_X, dy + end * (DISK_SIZE[1] / 2 - CAGE_STRAP_DEPTH / 2), DISK_BOTTOM + DISK_SIZE[2] + CAGE_LIP_THICK / 2),
+            (CAGE_WIDTH - 2 * CAGE_SCREW_HEIGHT, CAGE_STRAP_DEPTH, CAGE_LIP_THICK),
+            "steel_dark",
+        )
     # into the slot's frame: the inverse of the slot point's own transform (its location is the drive's middle)
     slot = Matrix.Translation(Vector(DISK_CENTRE)) @ Matrix.Rotation(OUT_OF_FRONT, 4, "X")
     d.turn(slot.inverted())

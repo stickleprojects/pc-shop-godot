@@ -28,6 +28,8 @@ from models.shared import Builder, export_glb, reset_scene  # noqa: E402
 CAGE_X = 0.13  # the cage's middle (x), where the disk stands
 DISK_CENTRE = (CAGE_X, -0.10, 0.125)  # a 3.5-inch disk held in the cage, front right behind the bays, high so it shows over the bezel
 DISK_SIZE = (0.100, 0.146, 0.034)
+LABEL_SIZE = (0.070, 0.090)  # the paper label on the lid: width and length
+HOLE_PITCH, HOLE_RISE, HOLE_RADIUS, HOLE_DEPTH, HOLE_SEGMENTS = 0.040, 0.006, 0.0025, 0.001, 8  # the side mounting holes: spacing, height above the base, size
 OUT_OF_FRONT = math.radians(90)  # the turn about x that takes the case's up (+Z) to out of the front (-Y): the slot point's rotation
 
 
@@ -36,9 +38,19 @@ def build_hard_disk() -> bpy.types.Object:
     d = Builder()
     dx, dy, dz = DISK_CENTRE
     d.box(DISK_CENTRE, DISK_SIZE, "steel", ("-z",))
-    # the disk's label strip and its connector end, so the top reads as a drive and not a block
-    d.box((dx, dy, dz + DISK_SIZE[2] / 2 + 0.0005), (0.070, 0.090, 0.001), "case_dark")
-    d.box((dx, dy + DISK_SIZE[1] / 2 + 0.003, dz), (0.060, 0.006, 0.014), "gold", ("-y",))
+    # the paper label on the lid, with a dark band of print across it, so the top reads as a drive and not a block
+    top = dz + DISK_SIZE[2] / 2
+    d.box((dx, dy, top + 0.0005), (LABEL_SIZE[0], LABEL_SIZE[1], 0.001), "silk")
+    d.box((dx, dy + LABEL_SIZE[1] / 4, top + 0.0011), (LABEL_SIZE[0] * 0.8, LABEL_SIZE[1] * 0.12, 0.0005), "case_dark")
+    # the mounting holes in each side, three along the length, at the base's lower edge
+    for side in (-1, 1):
+        for k in (-1, 0, 1):
+            d.cylinder_x((dx + side * DISK_SIZE[0] / 2, dy + k * HOLE_PITCH, dz - DISK_SIZE[2] / 2 + HOLE_RISE), HOLE_RADIUS, HOLE_DEPTH, HOLE_SEGMENTS, "case_dark")
+    # the connector end: the 40-pin data header (a dark housing with its rows of gold pins) and the 4-pin power plug beside it
+    rear = dy + DISK_SIZE[1] / 2
+    d.box((dx - 0.012, rear + 0.003, dz), (0.050, 0.006, 0.014), "case_dark", ("-y",))
+    d.box((dx - 0.012, rear + 0.0055, dz), (0.046, 0.001, 0.010), "gold")
+    d.box((dx + 0.034, rear + 0.003, dz), (0.016, 0.006, 0.012), "silk", ("-y",))
     # into the slot's frame: the inverse of the slot point's own transform (its location is the disk's middle)
     slot = Matrix.Translation(Vector(DISK_CENTRE)) @ Matrix.Rotation(OUT_OF_FRONT, 4, "X")
     d.turn(slot.inverted())
