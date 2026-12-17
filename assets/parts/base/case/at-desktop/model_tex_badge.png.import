@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxgxfvjr0r5f0"
-path="res://.godot/imported/case_at_desktop_tex_slot_ribs.png-c09f1da1e34f288f5012be9ec926cf35.ctex"
+uid="uid://cst4mqeykcj82"
+path="res://.godot/imported/model_tex_badge.png-37acd694e1491c98ad791d104b4903a2.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "891f5f3c247792d5210a3c6195eeffb7"
+"md5": "b3ce8ca3cb00c09aa322556407734eed"
 }
 
 [deps]
 
-source_file="res://assets/models/case_at_desktop_tex_slot_ribs.png"
-dest_files=["res://.godot/imported/case_at_desktop_tex_slot_ribs.png-c09f1da1e34f288f5012be9ec926cf35.ctex"]
+source_file="res://assets/parts/base/case/at-desktop/model_tex_badge.png"
+dest_files=["res://.godot/imported/model_tex_badge.png-37acd694e1491c98ad791d104b4903a2.ctex"]
 
 [params]
 

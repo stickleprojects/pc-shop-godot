@@ -22,7 +22,7 @@ public class MachineAssemblyTest
 {
     private const string DiskId = "base/hard-disk/hd40";
     private const string SlotName = "slot.bay_525_upper";
-    private const string CasePath = "res://assets/models/case_at_desktop.glb";
+    private const string CasePath = "res://assets/parts/base/case/at-desktop/model.glb";
     private const string DiskNode = "hard_disk";
     private const string PowerSupplyId = "base/power-supply/abc1";
     private const string PowerSupplySlot = "slot.power_supply";
@@ -228,19 +228,18 @@ public class MachineAssemblyTest
         var catalogue = new PartCatalogue(id => id == "base/case/at-desktop" ? caseText : Godot.FileAccess.GetFileAsString($"res://assets/parts/{id}/part.json"));
         var data = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopDataPath.TestJobFile), catalogue).Value;
         AssertThat(shipped).IsNotNull();
-        var scene = GD.Load<PackedScene>(CasePath).Instantiate<Node3D>();
-        var body = Nodes.Find<Node3D>(scene, "case_at_desktop");
+        var turntable = new Node3D();
         var message = string.Empty;
         try
         {
-            MachineAssembly.Place(body, data);
+            MachineAssembly.Place(turntable, data);
         }
         catch (InvalidOperationException e)
         {
             message = e.Message;
         }
 
-        scene.Free();
+        turntable.Free();
         AssertThat(message).OverrideFailureMessage("the case without the slot point was accepted").Contains("slot.bay_9");
         AssertThat(message).Contains("at-desktop");
     }
@@ -325,12 +324,28 @@ public class MachineAssemblyTest
         AssertThat(parts.CardPart.Name).IsEqual("VGA card");
     }
 
+    // AC5: the case is not in the main scene: the assembly places it, and its cover, from the case part's own folder, like every other part.
+    [TestCase]
+    public async Task The_case_and_its_cover_are_placed_from_the_case_parts_own_folder_and_not_by_the_main_scene()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var bench = BenchOf(runner);
+        var scene = Godot.FileAccess.GetFileAsString(MainScene);
+        AssertThat(scene.Contains("case_at_desktop", StringComparison.Ordinal) || scene.Contains("at-desktop", StringComparison.Ordinal)).OverrideFailureMessage("the main scene names the case").IsFalse();
+        AssertThat(bench.Assembly.CaseModel.SceneFilePath).IsEqual(CasePath);
+        AssertThat(bench.Assembly.Cover.SceneFilePath).IsEqual(MachineAssembly.CoverPath("base/case/at-desktop"));
+        AssertThat(bench.Assembly.CaseModel.GetParent()).IsEqual(bench.Turntable);
+        AssertThat(bench.Assembly.CaseBody.IsAncestorOf(bench.Assembly.Cover)).IsTrue();
+        AssertThat(bench.Assembly.CaseBody.IsAncestorOf(bench.Assembly.Card)).IsTrue();
+    }
+
     [TestCase]
     public void Null_is_a_programming_error()
     {
         AssertThrown(() => MachineAssembly.Place(null!, ShopLoader.Load())).IsInstanceOf<ArgumentNullException>();
-        var body = new Node3D();
-        AssertThrown(() => MachineAssembly.Place(body, null!)).IsInstanceOf<ArgumentNullException>();
-        body.Free();
+        var turntable = new Node3D();
+        AssertThrown(() => MachineAssembly.Place(turntable, null!)).IsInstanceOf<ArgumentNullException>();
+        turntable.Free();
     }
 }

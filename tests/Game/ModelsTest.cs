@@ -12,7 +12,7 @@ namespace PcShop.Tests;
 [RequireGodotRuntime]
 public class ModelsTest
 {
-    private const string CasePath = "res://assets/models/case_at_desktop.glb";
+    private const string CasePath = "res://assets/parts/base/case/at-desktop/model.glb";
 
     // What the models were authored with (in assets/models/models.blend), which the imported files must still carry.
     // These are the test's expectations of the model files, not copies of a game value (the game reads them from the
@@ -62,7 +62,7 @@ public class ModelsTest
         foreach (var path in new[]
         {
             CasePath,
-            "res://assets/models/cover.glb",
+            "res://assets/parts/base/case/at-desktop/cover.glb",
             "res://assets/models/screw_m3.glb",
             "res://assets/models/bench.glb",
             "res://assets/models/power_cable.glb",
@@ -203,7 +203,7 @@ public class ModelsTest
     [TestCase]
     public void Cover_and_screw_are_labelled_and_the_cover_has_a_travel()
     {
-        var cover = Load("res://assets/models/cover.glb");
+        var cover = Load("res://assets/parts/base/case/at-desktop/cover.glb");
         var coverExtras = ModelExtras.Of(RootNode(cover, "cover"));
         cover.Free();
         AssertThat(ModelData.ParseLabel(coverExtras).Value).IsEqual("Cover");
@@ -288,7 +288,7 @@ public class ModelsTest
         foreach (var path in new[]
         {
             CasePath,
-            "res://assets/models/cover.glb",
+            "res://assets/parts/base/case/at-desktop/cover.glb",
             "res://assets/models/screw_m3.glb",
         })
         {

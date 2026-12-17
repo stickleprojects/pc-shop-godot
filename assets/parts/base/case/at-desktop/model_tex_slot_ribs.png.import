@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://erfgsw84evab"
-path="res://.godot/imported/case_at_desktop_tex_vents.png-a73f2c3b1a64c0eb8d7448a3f015503f.ctex"
+uid="uid://dptgdpn1hhg58"
+path="res://.godot/imported/model_tex_slot_ribs.png-79b807026de24d71a7be1773f66efc1b.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "48b1cbf416170b997f7036c0eedc0cd6"
+"md5": "891f5f3c247792d5210a3c6195eeffb7"
 }
 
 [deps]
 
-source_file="res://assets/models/case_at_desktop_tex_vents.png"
-dest_files=["res://.godot/imported/case_at_desktop_tex_vents.png-a73f2c3b1a64c0eb8d7448a3f015503f.ctex"]
+source_file="res://assets/parts/base/case/at-desktop/model_tex_slot_ribs.png"
+dest_files=["res://.godot/imported/model_tex_slot_ribs.png-79b807026de24d71a7be1773f66efc1b.ctex"]
 
 [params]
 

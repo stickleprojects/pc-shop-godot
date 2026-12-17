@@ -32,26 +32,6 @@ def _canvas(w: int, h: int, fill: Pixel) -> list[list[Pixel]]:
     return [[fill for _ in range(w)] for _ in range(h)]
 
 
-def paint_vents() -> list[list[Pixel]]:
-    """Vertical slots on a light plate: a row of dark slots with light bars between."""
-    img = _canvas(32, 32, (0.70, 0.66, 0.55))
-    for y in range(4, 28):
-        for x in range(2, 30):
-            if x % 3 != 0:
-                img[y][x] = (0.08, 0.08, 0.10)
-    return img
-
-
-def paint_slot_ribs() -> list[list[Pixel]]:
-    """Horizontal ribs stamped into a slot cover."""
-    img = _canvas(16, 32, (0.10, 0.10, 0.12))
-    for y in range(32):
-        if y % 4 < 2:
-            for x in range(16):
-                img[y][x] = (0.30, 0.30, 0.34)
-    return img
-
-
 def paint_screw_head() -> list[list[Pixel]]:
     """A pale head with a dark cross slot."""
     img = _canvas(16, 16, (0.92, 0.92, 0.92))
@@ -59,67 +39,6 @@ def paint_screw_head() -> list[list[Pixel]]:
         for t in (7, 8):
             img[i][t] = (0.12, 0.12, 0.14)
             img[t][i] = (0.12, 0.12, 0.14)
-    return img
-
-
-def paint_cover_ribs() -> list[list[Pixel]]:
-    """Shallow stamped ribs along the cover's top."""
-    img = _canvas(32, 32, (0.78, 0.74, 0.62))
-    for x in range(32):
-        if x % 8 == 0:
-            for y in range(32):
-                img[y][x] = (0.58, 0.55, 0.46)
-    return img
-
-
-def paint_sticker() -> list[list[Pixel]]:
-    """A rating sticker: a pale label with a dark border, two heading bars and rows of 'text'."""
-    w, h = 32, 24
-    img = _canvas(w, h, (0.92, 0.90, 0.80))
-    ink = (0.10, 0.10, 0.14)
-    for x in range(w):
-        img[0][x] = img[h - 1][x] = ink
-    for y in range(h):
-        img[y][0] = img[y][w - 1] = ink
-    for x in range(3, 20):
-        img[3][x] = img[4][x] = (0.75, 0.15, 0.12)
-    for row, y in enumerate(range(8, 21, 3)):
-        for x in range(3, 29 - (row % 3) * 4):
-            img[y][x] = ink
-    return img
-
-
-# A 3x5 pixel font for the badge: only the glyphs it needs ("#" is ink).
-BADGE_GLYPHS = {
-    "3": ("###", "..#", "###", "..#", "###"),
-    "8": ("###", "#.#", "###", "#.#", "###"),
-    "6": ("###", "#..", "###", "#.#", "###"),
-    "A": ("###", "#.#", "###", "#.#", "#.#"),
-    "T": ("###", ".#.", ".#.", ".#.", ".#."),
-    " ": ("...", "...", "...", "...", "..."),
-    "Z": ("###", "..#", ".#.", "#..", "###"),
-    "E": ("###", "#..", "###", "#..", "###"),
-    "L": ("#..", "#..", "#..", "#..", "###"),
-    "R": ("##.", "#.#", "##.", "#.#", "#.#"),
-}
-
-
-def paint_badge() -> list[list[Pixel]]:
-    """The "386 AT" badge: pale pixel letters on a dark plate with a thin pale border. Our own
-    lettering and layout, with no brand mark."""
-    text = "386 AT"
-    w, h = len(text) * 4 + 3, 9
-    plate, ink = (0.10, 0.10, 0.13), (0.88, 0.86, 0.74)
-    img = _canvas(w, h, plate)
-    for x in range(w):
-        img[0][x] = img[h - 1][x] = ink
-    for y in range(h):
-        img[y][0] = img[y][w - 1] = ink
-    for i, ch in enumerate(text):
-        for row, bits in enumerate(BADGE_GLYPHS[ch]):
-            for col, bit in enumerate(bits):
-                if bit == "#":
-                    img[2 + row][2 + i * 4 + col] = ink
     return img
 
 
@@ -175,12 +94,7 @@ def paint_parts_label() -> list[list[Pixel]]:
 
 # Materials that carry a pixel texture: name -> painter.
 TEXTURES.update({
-    "tex_vents": paint_vents,
-    "tex_slot_ribs": paint_slot_ribs,
     "tex_screw_head": paint_screw_head,
-    "tex_cover_ribs": paint_cover_ribs,
-    "tex_sticker": paint_sticker,
-    "tex_badge": paint_badge,
     "tex_parts_label": paint_parts_label,
 })
 
@@ -192,20 +106,10 @@ FOOT = 0.012
 BASE_TOP = FOOT + 0.025  # the top of the base, where the cover's sides stand
 COVER_TOP = BASE_TOP + 0.125
 PANEL_IN, PANEL_OUT = 0.2025, 0.2075  # the back panel's inner and outer faces (y)
-LIP_Z = 0.142  # the lip covers the back edge above this height
-SCREW_Z = 0.152
-SCREW_XS = (-0.24, -0.12, 0.0, 0.12, 0.24)
-VIEW_CLOSED = [0.0, 60.0, 22.0, 1.60, 0.62]
 
 # The motherboard is a part of its own now (assets/parts/base/motherboard/mb386), put in the point slot.motherboard at the middle of its plate; its own
 # build.py draws the plate and its socket from the same numbers.
-MOTHERBOARD_THICK = 0.004
-MOTHERBOARD_TOP = BASE_TOP + MOTHERBOARD_THICK
-MOTHERBOARD_Y = 0.02  # the plate's centre front to back; it ends short of the back panel's inner face
 MONITOR_X, MONITOR_Y = -0.10, 0.57  # place.monitor: the foot's middle on the bench top, behind the case and a little to its left (far enough in that the ticket panel does not cover the screen's left edge, and with it the POST prompt, at the start view)
-LED_SIZE = (0.014, 0.004, 0.010)  # a case LED: 14 mm wide and 10 mm high (it was 8 by 5), so it reads at 640x480
-LED_POWER_X = -0.115  # clear of the vents' edge (-0.1525) and 7 mm clear of the other LED
-LED_DISK_X = -0.094  # clear of the key lock's edge (-0.044)
 MONITOR_LIGHT = ((0.13, -0.061, 0.075), (0.016, 0.002, 0.010))  # the monitor's lamp: centre and size, before MONITOR_SCALE
 MONITOR_SCALE = 1.45  # the monitor's size: a big tube, so its POST text is legible at the game's frame size from the start view
 MONITOR_YAW = math.radians(13)  # turned a little to the right, to face the eye (which is in front of the case's axis)
@@ -219,7 +123,6 @@ BOX_RIM = 0.004  # the lighter strip along the top of the walls
 LABEL_SIZE = (0.150, 0.002, 0.048)  # the PARTS plate on the box's front: width, thickness (it stands this proud of the wall), height
 LABEL_Z = 0.028  # its centre height: between the floor line and the rim
 PARTS_BOX_X, PARTS_BOX_Y = 0.775, 0.15  # place.parts_box: right of and behind the rest card, clear of the cover's sweep (0.68 m from the axis), and wholly in frame at the whole-bench zoom (moved back from (0.79, -0.06), whose right edge was 34 px out of the frame)
-BADGE_X, BADGE_Z = -0.1085, 0.135  # the badge's centre on the front, clear of the vents and the floppy slot
 
 # The VGA card is a part of its own now (assets/parts/base/graphics-card/vga16). The loose card on the bench lies on its board's thickness.
 CARD_BOARD_THICK = 0.0016
@@ -229,17 +132,12 @@ CARD_BOARD_THICK = 0.0016
 # slot points. The power supply's box is at the back right, snug against the panel, clear of the card and its bracket (x up to 0.02) and under the
 # cover's inner top (0.156). PSU_CENTRE is the point slot.power_supply: where its origin goes, and the middle of its box; the hole in the back
 # panel and the cover's fan hole are drawn from it. The part's own build.py draws the box from the same numbers.
-PSU_FRONT_Y = 0.062
-PSU_CENTRE = (0.165, (PSU_FRONT_Y + PANEL_IN) / 2, MOTHERBOARD_TOP + 0.0425)
-COVER_WALL = 0.006  # the cover's wall and top thickness
-COVER_INNER_X = 0.265 - COVER_WALL  # the right wall's inner face, 8 mm outside the power supply's side face (x = 0.251), so the fan stands clear of it
-FAN_HOLE_RADIUS = 0.030  # the round opening in that wall, a little smaller than the fan so the wall's edge frames it
-FAN_HOLE_SEGMENTS = 16
 # The mains cable (0017, Kieron, 16 Dec 2026): the power supply's back face sits against the back panel and carries an IEC 60320 C14
 # inlet (our own simple drawing: a shroud with the two chamfered corners on its lower long side, and three male pins); the panel has a hole
 # of that outline, a little larger, opposite it, so the empty inlet shows from behind. The mains cable is a separate prop (power_cable.glb)
 # lying loose on the bench: a C13 plug at one end, a UK-style three-pin plug (BS 1363 shape) at the other. Nothing is plugged in, so the case
 # can turn with the cable staying where it is.
+INLET_Z = BASE_TOP + 0.004 + 0.0425  # the inlet's height: the power supply's middle (assets/parts/base/power-supply/abc1)
 INLET_X = 0.105  # the inlet's centre on the power supply's back (x); its height (z) is the power supply's centre height
 HOLE_MARGIN = 0.003  # the hole's outline stands this far outside the shroud's, all round
 C13_FIT = 0.002  # the C13 plug's insert is this much smaller than the shroud's inside, each side
@@ -266,11 +164,6 @@ MAINS_PINS = (  # a pin's centre (x, z from the body's centre) and size (x, z): 
 CABLE_PLACE = (-0.42, -0.26)  # place.power_cable: the C13 plug's end, on the bench to the left of the case, outside the case's turning circle (0.34 m) and inside the bench's front edge (y = -0.40), and in view at the start; the cable runs back from it along +y, its coil to the right of it
 # Where the hard disk's origin goes, in the case's frame: the point slot.bay_525_upper (the disk is part of its own folder now,
 # assets/parts/base/hard-disk/hd40). The point is turned about x so that its up axis (+Z) points out of the front of the case (-Y).
-BAY_525_UPPER = (0.13, -0.10, 0.125)  # front right behind the bays, high so the disk shows over the bezel
-BAY_525_UPPER_TURN = (math.radians(90), 0.0, 0.0)
-BAY_525_LOWER = (0.13, -0.10, 0.065)  # under the upper bay, a bay cover's height (0.06) lower
-BAY_35 = (-0.02, -0.10, 0.125)  # the 3.5-inch bay, behind its blank cover on the front left
-MOTHERBOARD_CENTRE = (0.0, MOTHERBOARD_Y, BASE_TOP + MOTHERBOARD_THICK / 2)
 
 
 COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
@@ -300,130 +193,6 @@ def cover_background() -> tuple[tuple[float, float, float], tuple[float, float, 
     return (COVER_BACKGROUND_X, WALL_Y - max(ys), -min(zs)), (lean, 0.0, 0.0)
 
 
-def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
-    """The chassis and its labelled parts, drawn from outside only. The base mesh (bezel, back
-    panel, base, feet) carries no label; every hoverable part is its own child mesh with a `label`
-    (the name the game shows). The cover (build_cover) and the screws (build_screw) are their own
-    models.
-
-    The inside (floor, inner walls, drive cage) is left out for now. What is there is closed
-    wherever the cover can come off and the eye can look in: the base's top, the back panel's top
-    and inner face and the bezel's back are drawn (playtest, 14 Dec 2026: with them left out the
-    base was hollow, and you saw the feet and the bench through it as black insets). Only faces
-    that rest on another part or the bench are left out."""
-    b = Builder()
-    foot = FOOT
-    b.box((0, 0, foot + 0.0125), (0.50, 0.40, 0.025), "case_dark", ("-z",))
-    b.box((0, -0.2125, foot + 0.025 + 0.0625), (0.53, 0.015, 0.125), "case")
-    # Back panel, up to the cover's lip.
-    # It has a small round hole opposite the power supply's inlet, for the mains cable (0017).
-    b.wall_with_hole(
-        "y",
-        (PANEL_IN, PANEL_OUT),
-        (-0.265, 0.265),
-        (BASE_TOP, LIP_Z),
-        inlet_outline(HOLE_MARGIN),
-        "case",
-    )
-    # Feet.
-    for x in (-0.22, 0.22):
-        for y in (-0.15, 0.15):
-            b.box((x, y, foot / 2), (0.05, 0.035, foot), "case_dark", ("+z", "-z"))
-    # The mains socket and switch on the back belong to the panel (no label).
-    yb = PANEL_OUT
-    zc = foot + 0.025 + 0.0625
-    b.box((0.17, yb + 0.003, zc - 0.03), (0.02, 0.006, 0.014), "case_dark", ("-y",))
-    # The motherboard is a part of its own (assets/parts/base/motherboard/mb386), put in the point slot.motherboard.
-    obj = b.finish("case_at_desktop")
-    # The camera limits for the closed case: eye minimum, maximum and start in degrees, then the
-    # zoom-out and zoom-in distances in metres (docs/model-data.md).
-    obj["view.closed"] = VIEW_CLOSED
-
-    parts: list[bpy.types.Object] = []
-
-    # Two blank 5.25 inch bay covers on the right of the front, and a blank 3.5 inch one: flat plates in a dark
-    # surround, with no slot, because nothing is behind them to take a disk (0017).
-    for name, z in (("bay_525_upper", zc + 0.03), ("bay_525_lower", zc - 0.03)):
-        p = Builder()
-        p.box((0.13, -0.2225, z), (0.150, 0.006, 0.048), "case_dark", ("+y",))
-        p.box((0.13, -0.2255, z), (0.138, 0.006, 0.036), "case", ("+y",))
-        parts.append(p.finish(name, "Blank 5.25-inch cover"))
-    p = Builder()
-    p.box((-0.02, -0.2225, zc + 0.03), (0.095, 0.006, 0.030), "case_dark", ("+y",))
-    p.box((-0.02, -0.2255, zc + 0.03), (0.085, 0.006, 0.022), "case", ("+y",))
-    parts.append(p.finish("bay_35", "Blank 3.5-inch cover"))
-
-    # The front panel's controls, on the lower front: LEDs, key lock, power switch, reset, turbo.
-    zl = zc - 0.045
-    # The two LEDs sit in the free space between the vents and the key lock, each LED_SIZE across with a
-    # gap between them. The game lights the power LED and the monitor light itself (PowerLights), each with
-    # a material of its own, so each is its own mesh; the ramp here is only what the part looks like unlit.
-    for name, label, x, ramp in (
-        ("power_led", "Power LED", LED_POWER_X, "ui"),
-        ("hard_disk_led", "Hard disk LED", LED_DISK_X, "case_dark"),
-    ):
-        p = Builder()
-        p.box((x, -0.2225, zl), LED_SIZE, ramp, ("+y",))
-        parts.append(p.finish(name, label))
-    p = Builder()
-    p.cylinder_y((-0.035, -0.2235, zl), 0.009, 0.005, 12, "case_dark", ("+y",))
-    parts.append(p.finish("key_lock", "Key lock"))
-    # The power switch is a big red rocker (the player's first click): a dark surround, and a stepped
-    # rocker whose upper half stands further out than its lower half.
-    p = Builder()
-    p.box((0.0, -0.2235, zl), (0.026, 0.007, 0.018), "case_dark", ("+y",))
-    p.box((0.0, -0.2275, zl - 0.003), (0.020, 0.005, 0.008), "red", ("+y",))
-    p.box((0.0, -0.2300, zl + 0.004), (0.020, 0.005, 0.008), "red", ("+y",))
-    parts.append(p.finish("power_switch", "Power switch"))
-    p = Builder()
-    p.box((0.025, -0.2235, zl), (0.012, 0.007, 0.012), "case_dark", ("+y",))
-    parts.append(p.finish("reset_button", "Reset button"))
-    p = Builder()
-    p.box((0.042, -0.2235, zl), (0.012, 0.007, 0.012), "case_dark", ("+y",))
-    parts.append(p.finish("turbo_button", "Turbo button"))
-
-    # Vents: a textured plate of slots on the front, left side.
-    p = Builder()
-    p.box((-0.2025, -0.2225, zc), (0.100, 0.004, 0.090), "tex_vents", ("+y",))
-    parts.append(p.finish("front_vents", "Front vents"))
-
-    # Back: the power supply's vents and rating sticker; keyboard socket; slot covers and the
-    # card bracket connectors on them. The fan is the power supply's own, on its side (#98).
-    p = Builder()
-    p.box((0.233, yb + 0.002, zc + 0.01), (0.044, 0.004, 0.070), "tex_vents", ("-y",))
-    parts.append(p.finish("psu_vents", "Power supply vents"))
-    p = Builder()
-    p.box((0.105, yb + 0.0015, zc + 0.02), (0.050, 0.003, 0.040), "tex_sticker", ("-y",))
-    parts.append(p.finish("psu_sticker", "Rating sticker"))
-    p = Builder()
-    p.cylinder_y((-0.20, yb + 0.003, zc + 0.03), 0.009, 0.006, 12, "case_dark", ("-y",))
-    parts.append(p.finish("keyboard_socket", "Keyboard socket"))
-    p = Builder()
-    for i in range(3):
-        p.box(
-            (-0.10 + i * 0.05, yb + 0.002, zc - 0.015),
-            (0.040, 0.004, 0.080),
-            "tex_slot_ribs",
-            ("-y",),
-        )
-    parts.append(p.finish("slot_covers", "Expansion slot covers"))
-    p = Builder()
-    for i in range(2):
-        p.box(
-            (-0.10 + i * 0.05, yb + 0.007, zc - 0.015),
-            (0.022, 0.006, 0.010),
-            "case",
-            ("-y",),
-        )
-    parts.append(p.finish("card_connectors", "Card bracket connectors"))
-
-    # The 386 AT badge on the front, between the vents and the floppy slot: our own lettering.
-    p = Builder()
-    p.box((BADGE_X, -0.2225, BADGE_Z), (0.070, 0.003, 0.022), "tex_badge", ("+y",))
-    parts.append(p.finish("badge_386", "386 AT badge"))
-    return obj, parts
-
-
 def circle_points(u: float, v: float, radius: float, segments: int) -> list[tuple[float, float]]:
     """Points round a circle centred at (u, v), half a step round from the axis."""
     return [
@@ -434,7 +203,7 @@ def circle_points(u: float, v: float, radius: float, segments: int) -> list[tupl
 
 def inlet_outline(grow: float) -> list[tuple[float, float]]:
     """The shroud's outline grown (or shrunk, when negative) by `grow` on each side, at the inlet's place."""
-    return c14_outline(INLET_X, PSU_CENTRE[2], INLET_SIZE[0] + 2 * grow, INLET_SIZE[1] + 2 * grow, INLET_CHAMFER + 0.4 * grow)
+    return c14_outline(INLET_X, INLET_Z, INLET_SIZE[0] + 2 * grow, INLET_SIZE[1] + 2 * grow, INLET_CHAMFER + 0.4 * grow)
 
 
 def build_power_cable() -> bpy.types.Object:
@@ -466,47 +235,6 @@ def build_power_cable() -> bpy.types.Object:
     for (px, pz), (w, h) in MAINS_PINS:
         p.box((end[0] + px, py + sy / 2 + MAINS_PIN_LENGTH / 2, sz / 2 + pz), (w, MAINS_PIN_LENGTH, h), "steel")
     return p.finish("power_cable", "Power cable")
-
-
-def build_cover() -> bpy.types.Object:
-    """The U-shaped cover: a top and two sides, and a lip over the back panel's top edge that the
-    screws go through. Open at the front (the bezel), the bottom and the back. Like the chassis it
-    has all its faces, since it is seen from inside once it is set aside (see build_case)."""
-    b = Builder()
-    wall = COVER_WALL
-    length = PANEL_IN + 0.205  # from the bezel's back (y = -0.205) to the panel's inner face
-    mid = (PANEL_IN - 0.205) / 2
-    b.box(
-        (0, mid, COVER_TOP - wall / 2),
-        (0.53 - 2 * wall, length, wall),
-        "tex_cover_ribs",
-        ("-y", "+y", "+x", "-x"),
-    )
-    b.box(
-        (-0.265 + wall / 2, mid, (BASE_TOP + COVER_TOP) / 2),
-        (wall, length, COVER_TOP - BASE_TOP),
-        "case",
-        ("-y", "+y", "-z"),
-    )
-    # The right wall has a round opening in front of the power supply's fan, so the fan shows through it (0017).
-    b.wall_with_hole(
-        "x",
-        (COVER_INNER_X, 0.265),
-        (-0.205, PANEL_IN),
-        (BASE_TOP, COVER_TOP),
-        circle_points(PSU_CENTRE[1], PSU_CENTRE[2], FAN_HOLE_RADIUS, FAN_HOLE_SEGMENTS),
-        "case",
-    )
-    # The lip over the back edge, with the screws on it.
-    b.box(
-        (0, (PANEL_IN + PANEL_OUT) / 2, (LIP_Z + COVER_TOP) / 2),
-        (0.53, PANEL_OUT - PANEL_IN, COVER_TOP - LIP_Z),
-        "case",
-    )
-    obj = b.finish("cover", "Cover")
-    # How far the cover slides back along its rails (+Y here) to come off, in metres.
-    obj["cover.travel"] = COVER_TRAVEL
-    return obj
 
 
 def build_screw() -> bpy.types.Object:
@@ -612,17 +340,12 @@ def main(out: str) -> None:
     scene = bpy.context.scene
     assert scene is not None
     scene.collection.children.link(models)
-    case, parts = build_case()
-    cover = build_cover()
     screw = build_screw()
     bench, backdrop = build_bench()
     monitor, screen, monitor_light = build_monitor()
     parts_box, parts_box_floor, parts_box_label = build_parts_box()
-    for obj in (case, cover, screw, bench, monitor, screen, monitor_light):
+    for obj in (screw, bench, monitor, screen, monitor_light):
         models.objects.link(obj)
-    for part in parts:
-        part.parent = case
-        models.objects.link(part)
     power_cable = build_power_cable()
     models.objects.link(power_cable)
     backdrop.parent = bench
@@ -630,19 +353,6 @@ def main(out: str) -> None:
     models.objects.link(parts_box)
     models.objects.link(parts_box_floor)
     models.objects.link(parts_box_label)
-    # Where the motherboard's origin goes: the middle of its plate. Its up axis is the case's (up), so it is not turned.
-    models.objects.link(add_empty("slot.motherboard", MOTHERBOARD_CENTRE, case))
-    # The two other drive bays, empty: a 5.25-inch one under the disk's and a 3.5-inch one beside it, each facing out of the front like the upper bay.
-    models.objects.link(add_empty("slot.bay_525_lower", BAY_525_LOWER, case, BAY_525_UPPER_TURN))
-    models.objects.link(add_empty("slot.bay_35", BAY_35, case, BAY_525_UPPER_TURN))
-    # Where the hard disk's origin goes, and which way it comes out (up for the point is out of the front).
-    models.objects.link(add_empty("slot.bay_525_upper", BAY_525_UPPER, case, BAY_525_UPPER_TURN))
-    # Where the power supply's origin goes: its middle. Its up axis is the case's (up), so it is not turned.
-    models.objects.link(add_empty("slot.power_supply", PSU_CENTRE, case))
-    # The cover's screws: one point per screw on the lip's outer face (the screw model's origin
-    # goes there). The game finds them by these names, `screw.M3.<nn>`, and nothing else.
-    for n, x in enumerate(SCREW_XS, start=1):
-        models.objects.link(add_empty(f"screw.M3.{n:02d}", (x, PANEL_OUT, SCREW_Z), case))
     models.objects.link(add_empty("case_origin", (0.0, 0.0, 0.0), bench))
     # Where the cover's origin goes, and how it is turned, when it rests in the background.
     where, tilt = cover_background()

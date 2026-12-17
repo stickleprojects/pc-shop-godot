@@ -270,11 +270,6 @@ public class PartCatalogueTests
             var folder = Path.GetDirectoryName(file)!;
             var id = Path.GetRelativePath(TestParts.Shipped, folder).Replace(Path.DirectorySeparatorChar, PartId.Separator);
             Assert.True(TestParts.Catalogue.Find(id).IsValid, id);
-            if (PartId.KindOf(id) == CaseModel.KindId)
-            {
-                continue; // the case's model and drawing move into its folder in the next step of 0019 M3
-            }
-
             Assert.True(File.Exists(Path.Combine(folder, "model.glb")), id + " has no model.glb");
             Assert.True(File.Exists(Path.Combine(folder, "build.py")), id + " has no build.py");
         }

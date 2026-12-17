@@ -14,7 +14,7 @@ namespace PcShop.Tests;
 public class AssetsTest
 {
     private const string Models = "res://assets/models/";
-    private const string CasePath = Models + "case_at_desktop.glb";
+    private const string CasePath = "res://assets/parts/base/case/at-desktop/model.glb";
     private const string BenchPath = Models + "bench.glb";
     private static readonly string MotherboardPath = MachineAssembly.ModelPath("base/motherboard/mb386");
     private static readonly string CardPath = MachineAssembly.ModelPath("base/graphics-card/vga16");

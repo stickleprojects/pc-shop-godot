@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://src/Game/Bench.cs" id="1"]
 [ext_resource type="Script" path="res://src/Game/CameraRig.cs" id="2"]
 [ext_resource type="PackedScene" path="res://assets/models/bench.glb" id="3"]
-[ext_resource type="PackedScene" path="res://assets/models/case_at_desktop.glb" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="5"]
 [ext_resource type="Script" path="res://src/Game/RetroLook.cs" id="6"]
 [ext_resource type="Script" path="res://src/Game/Outlines.cs" id="7"]
@@ -35,8 +34,6 @@ environment = SubResource("Environment_1")
 [node name="BenchModel" parent="." instance=ExtResource("3")]
 
 [node name="Turntable" type="Node3D" parent="."]
-
-[node name="Case" parent="Turntable" instance=ExtResource("4")]
 
 [node name="Stage" type="Node3D" parent="."]
 

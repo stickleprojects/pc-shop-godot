@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the model of every part that has its own folder, assets/parts/<library>/<kind>/<model>/: runs the folder's build.py in Blender
-# (headless) and either writes model.glb next to it (the default) or, with --check, compares what it makes with the committed model.glb, byte for byte,
+# (headless) and either writes model.glb (and any other .glb it makes, the case's cover.glb) next to it (the default) or, with --check, compares what it makes with the committed model.glb, byte for byte,
 # naming each part that differs or has no model. Needs Blender, which CI has not, so run it through heavy: `heavy tools/build_parts.sh [--check] [PARTS_DIR]`.
 # `make models-check` runs the check. BLENDER overrides the blender on the PATH.
 set -uo pipefail
@@ -28,16 +28,22 @@ while IFS= read -r script; do
     echo "build_parts: $id: build.py failed:"
     tail -15 "$tmp/blender.log"
     failures=$((failures + 1))
-  elif [ "$mode" = write ]; then
-    cp "$out/model.glb" "$folder/model.glb"
-    echo "build_parts: $id: wrote model.glb"
-  elif [ ! -f "$folder/model.glb" ]; then
-    echo "build_parts: $id has a build.py but no committed model.glb"
-    failures=$((failures + 1))
-  elif ! cmp -s "$out/model.glb" "$folder/model.glb"; then
-    echo "build_parts: $id: model.glb differs from what build.py makes"
-    failures=$((failures + 1))
+    continue
   fi
+  # every .glb the build makes (model.glb, and the case's cover.glb) is a file of the part's folder
+  for made in "$out"/*.glb; do
+    name="$(basename "$made")"
+    if [ "$mode" = write ]; then
+      cp "$made" "$folder/$name"
+      echo "build_parts: $id: wrote $name"
+    elif [ ! -f "$folder/$name" ]; then
+      echo "build_parts: $id has a build.py but no committed $name"
+      failures=$((failures + 1))
+    elif ! cmp -s "$made" "$folder/$name"; then
+      echo "build_parts: $id: $name differs from what build.py makes"
+      failures=$((failures + 1))
+    fi
+  done
 done < <(find "$parts" -mindepth 4 -maxdepth 4 -name build.py | LC_ALL=C sort)
 
 [ "$count" -gt 0 ] || { echo "build_parts: no build.py under $parts"; exit 2; }

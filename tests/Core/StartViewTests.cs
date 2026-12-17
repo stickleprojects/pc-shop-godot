@@ -15,8 +15,9 @@ public class StartViewTests
 {
     private const string BenchFile = "bench";
     private const string BoxFile = "parts_box";
-    private const string CaseFile = "case_at_desktop";
-    private const string CoverFile = "cover";
+    private const string CaseFile = "case_at_desktop"; // the case model's own root node
+    private const string CasePart = "base/case/at-desktop";
+    private const string CoverFile = "cover.glb";
     private const string ScrewFile = "screw_m3";
     private const string BoxPlace = "place.parts_box";
     private const string CaseOrigin = "case_origin";
@@ -38,8 +39,8 @@ public class StartViewTests
     {
         using var bench = GlbModel.Open(BenchFile);
         using var box = GlbModel.Open(BoxFile);
-        using var body = GlbModel.Open(CaseFile);
-        using var cover = GlbModel.Open(CoverFile);
+        using var body = GlbModel.OpenPart(CasePart);
+        using var cover = GlbModel.OpenPart(CasePart, CoverFile);
         using var screw = GlbModel.Open(ScrewFile);
         var limits = ModelData.ParseView(body.Extras(CaseFile));
         Assert.True(limits.IsValid, limits.Error);

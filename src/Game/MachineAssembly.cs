@@ -7,38 +7,101 @@ using PcShop.Core;
 namespace PcShop.Game;
 
 /// <summary>
-/// Puts the parts the job names into the machine's case: each part's model is loaded from its own folder and stands at the slot point it is
-/// fitted to, with the slot point's own transform. Core decides what fits where (<see cref="SlotFit"/>) and whether a model has the slots its data says
-/// (<see cref="SlotPoints"/>); this class only asks and places. It holds nothing about a part: each time the main scene starts, it builds the machine
-/// again from what the data says.
+/// The machine as the job builds it: the case on the turntable, its cover on it, and every part the job names in the slot it is fitted to, each model loaded from its own
+/// part's folder and standing at its slot point, with the slot point's own transform. Core decides what fits where (<see cref="SlotFit"/>) and whether a model has the slots its
+/// data says (<see cref="SlotPoints"/>); this class only asks and places. It holds nothing about a part in a static field: each time the main scene starts, it builds the machine
+/// again from what the data says, and everything else (the bench, its props, the frame-rate bench) asks the assembly for the case, the cover, the card and its slot.
 /// </summary>
-public static class MachineAssembly
+public sealed class MachineAssembly
 {
     /// <summary>The model file in a part's folder.</summary>
     public const string ModelFile = "model.glb";
 
+    /// <summary>The cover's model file, in the case's folder.</summary>
+    public const string CoverFile = "cover.glb";
+
+    private readonly string _cardModel;
+
+    private MachineAssembly(Node3D caseModel, Node3D cover, IReadOnlyList<Node3D> parts, Node3D card, string cardModel)
+    {
+        CaseModel = caseModel;
+        Cover = cover;
+        Parts = parts;
+        Card = card;
+        _cardModel = cardModel;
+    }
+
+    /// <summary>The case model's scene root, which stands on the turntable.</summary>
+    public Node3D CaseModel { get; }
+
+    /// <summary>The case's own node (the Blender root of its model), which carries its extras and the parts' slot points.</summary>
+    public Node3D CaseBody => BodyOf(CaseModel);
+
+    /// <summary>The cover, on the case's body: its own model from the case's folder.</summary>
+    public Node3D Cover { get; }
+
+    /// <summary>The parts the job names, each in its slot, each before the parts in its own slots, in the job's order (the case is not among them).</summary>
+    public IReadOnlyList<Node3D> Parts { get; }
+
+    /// <summary>The graphics card fitted in the machine, in the motherboard's slot.</summary>
+    public Node3D Card { get; }
+
+    /// <summary>The slot point the card stands at.</summary>
+    public Node3D CardSlot => (Node3D)Card.GetParent();
+
     /// <summary>The path of a part's model.</summary>
     public static string ModelPath(string partId) => $"{ShopLoader.PartsRoot}/{partId}/{ModelFile}";
 
+    /// <summary>The path of a case's cover model.</summary>
+    public static string CoverPath(string caseId) => $"{ShopLoader.PartsRoot}/{caseId}/{CoverFile}";
+
+    /// <summary>The model's own node under its scene root: the first one the model has (the Blender root, which carries the extras and holds the points).</summary>
+    public static Node3D BodyOf(Node3D model) =>
+        model.GetChildren().OfType<Node3D>().FirstOrDefault() ?? throw new InvalidOperationException($"the model '{model.Name}' has no node of its own");
+
     /// <summary>
-    /// Fits every part of the job into its slot of <paramref name="caseBody"/>, and the parts in each part's own slots into it, the same way at every depth.
-    /// Throws, naming the part and the slot, when the case's model has no point for a slot its data declares, when a part does not fit its slot, when a part's
-    /// model lacks a slot its data lists or has a slot point its data does not list: the game cannot start without them.
+    /// Builds the machine on <paramref name="turntable"/>: the case, its cover, and every part of the job in its slot, and the parts in each part's own slots, the same way at
+    /// every depth. Throws, naming the part and the slot, when a model lacks a slot its data lists or has a slot point its data does not list, when a part does not fit its
+    /// slot, or when a model is missing: the game cannot start without them.
     /// </summary>
-    /// <param name="caseBody">The case's own node, whose model holds the slot points.</param>
+    /// <param name="turntable">The node that turns the case.</param>
     /// <param name="data">The job's data, which names the parts and their slots.</param>
-    /// <returns>The parts' nodes, each before the parts in its own slots, in the order of the job.</returns>
-    public static IReadOnlyList<Node3D> Place(Node3D caseBody, ShopData data)
+    public static MachineAssembly Place(Node3D turntable, ShopData data)
     {
-        ArgumentNullException.ThrowIfNull(caseBody);
+        ArgumentNullException.ThrowIfNull(turntable);
         ArgumentNullException.ThrowIfNull(data);
-        var caseModel = data.CaseModel;
         var casePart = data.Parts.Build.Part;
+        var caseModel = Instantiate(casePart);
+        caseModel.Name = "Case";
         var slots = casePart.Slots.Select(slot => slot.Point).ToList();
-        Require(SlotPoints.MissingFromModel(casePart.Id, slots, PointNames(caseBody)));
+        try
+        {
+            // the case's model has meshes of its own whose names start like a slot's (the slot covers), so only the slots its data lists are looked for
+            Require(SlotPoints.MissingFromModel(casePart.Id, slots, PointNames(caseModel)));
+        }
+        catch (InvalidOperationException)
+        {
+            caseModel.Free();
+            throw;
+        }
+
+        turntable.AddChild(caseModel);
         var placed = new List<Node3D>();
-        Fit(caseBody, caseModel.Slots, data.Parts.Build.Parts, placed);
-        return placed;
+        Fit(caseModel, casePart.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes), data.Parts.Build.Parts, placed);
+        var cover = Load(CoverPath(casePart.Id), casePart.Id);
+        cover.Name = "Cover";
+        BodyOf(caseModel).AddChild(cover);
+        var cardPath = ModelPath(data.Parts.CardPart.Id);
+        return new MachineAssembly(caseModel, cover, placed, placed.Single(node => node.SceneFilePath == cardPath), cardPath);
+    }
+
+    /// <summary>A card model of the graphics card part, not yet put anywhere: the loose card, the carried one and the ones in the parts box are drawn from it.</summary>
+    /// <param name="name">The new node's name.</param>
+    public Node3D NewCard(string name)
+    {
+        var card = GD.Load<PackedScene>(_cardModel).Instantiate<Node3D>();
+        card.Name = name;
+        return card;
     }
 
     // The one place a part is put in a slot: asks SlotFit whether the slot takes it, loads its model, checks the model against the part's data and stands it at
@@ -73,11 +136,12 @@ public static class MachineAssembly
     }
 
     // The part's model, loaded from its folder; an id with no model is an error that names the part.
-    private static Node3D Instantiate(Part part)
+    private static Node3D Instantiate(Part part) => Load(ModelPath(part.Id), part.Id);
+
+    private static Node3D Load(string path, string partId)
     {
-        var path = ModelPath(part.Id);
         var scene = ResourceLoader.Exists(path) ? GD.Load<PackedScene>(path) : null;
-        return scene?.Instantiate<Node3D>() ?? throw new InvalidOperationException($"{part.Id}: there is no model at '{path}'");
+        return scene?.Instantiate<Node3D>() ?? throw new InvalidOperationException($"{partId}: there is no model at '{path}'");
     }
 
     // The names of every node under a model: the slot points among them are the ones that start with the slot prefix.

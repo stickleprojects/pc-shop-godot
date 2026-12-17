@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mf4csdi0c8dm"
-path="res://.godot/imported/case_at_desktop_tex_sticker.png-3c911ffdb0885336ad919ccde5d83ebb.ctex"
+uid="uid://df8nrcddnb80b"
+path="res://.godot/imported/model_tex_vents.png-9cbca7895a2a855ee65a4bf7c238eba0.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "ff7b7f651277ffcaff27ea39501b5153"
+"md5": "48b1cbf416170b997f7036c0eedc0cd6"
 }
 
 [deps]
 
-source_file="res://assets/models/case_at_desktop_tex_sticker.png"
-dest_files=["res://.godot/imported/case_at_desktop_tex_sticker.png-3c911ffdb0885336ad919ccde5d83ebb.ctex"]
+source_file="res://assets/parts/base/case/at-desktop/model_tex_vents.png"
+dest_files=["res://.godot/imported/model_tex_vents.png-9cbca7895a2a855ee65a4bf7c238eba0.ctex"]
 
 [params]
 
