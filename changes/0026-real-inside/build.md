@@ -55,7 +55,7 @@ None.
 
 ### M4. Recognisable, and the pictures
 
-- **Status:** done (code at SHA_HERE, 2026-12-18; whole Core project 1105 passed; in-engine PartTreeTest, InsidePartsTest, CardRemovalTest, CardFitTest, ScrewsTest, CardHoverTest, LookTest, PartSwapTest 54 run once (53 passed, the new PartTreeTest failed on a name match, fixed, 2 passed again); frames UnchangedLookFramesTest (6), InsidePartsFramesTest (8), InsideRegionsFramesTest (3), TexturesTest all passed; `tools/build_parts.sh --check` on the power supply ok; `make lint` ok; AC27 pictures and answers in `changes/0026-real-inside/ac27/power_supply/`)
+- **Status:** done (code at 3ed2fa8, 2026-12-18; whole Core project 1105 passed; in-engine PartTreeTest, InsidePartsTest, CardRemovalTest, CardFitTest, ScrewsTest, CardHoverTest, LookTest, PartSwapTest 54 run once (53 passed, the new PartTreeTest failed on a name match, fixed, 2 passed again); frames UnchangedLookFramesTest (6), InsidePartsFramesTest (8), InsideRegionsFramesTest (3), TexturesTest all passed; `tools/build_parts.sh --check` on the power supply ok; `make lint` ok; AC27 pictures and answers in `changes/0026-real-inside/ac27/power_supply/`)
 - **Goal:** every part reads at 640x480 without its label; the frame and in-engine tests of the real tree.
 - **Plan steps:** M4 steps 1-3
 - **Acceptance criteria:** AC1, AC4, AC6, AC7 (reference frame), AC11, AC13, AC14, AC15, AC16, AC18, AC20, AC27 (power supply)
