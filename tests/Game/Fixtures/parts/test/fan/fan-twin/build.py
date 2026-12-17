@@ -1,4 +1,4 @@
-"""TEST LIBRARY (never shipped): the fan fan-twin, a small square fan with a slot of its own, `slot.fan_rear`, the name of the second fan slot of the power supply psu-twin.
+"""TEST LIBRARY (never shipped): the fan fan-twin, a small square fan with a slot of its own, `slot.fan_rear`, the name of the second fan slot of the power supply psu-twin, and a screw point, `screw.M3.01`, named like the case's cover screws' points (a part's own screw point must not become a cover screw).
 
 Usage: blender -b --factory-startup --python build.py -- OUT_DIR       writes OUT_DIR/model.glb
 
@@ -30,6 +30,7 @@ def build_fan() -> bpy.types.Object:
     f.box((0.0, 0.0, 0.0), SIZE, "gold", ("-x",))
     fan = f.finish("twin_fan_unit", "Label in the model")
     add_empty("slot.fan_rear", (SIZE[0] / 2, 0.0, 0.0), fan, (0.0, OUT_OF_SIDE, 0.0))
+    add_empty("screw.M3.01", (0.0, 0.0, 0.0), fan)
     return fan
 
 

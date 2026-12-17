@@ -358,4 +358,15 @@ public class ScrewsTest
             main.Free();
         }
     }
+
+    // 0019 review: the cover's screws are the case model's own points. A part in the machine with a point named like them (the twin fan's screw.M3.01) gets no cover screw.
+    [TestCase]
+    public async Task A_part_with_a_point_named_like_a_cover_screws_gets_no_cover_screw()
+    {
+        using var libraries = PartsPaths.WithTestLibrary();
+        using var job = ShopDataPath.Use(PartsPaths.TwinJobFile);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(Screws(runner).Count).IsEqual(BenchPoints.ScrewsOnCase);
+    }
 }
