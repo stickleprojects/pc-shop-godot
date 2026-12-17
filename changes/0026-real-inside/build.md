@@ -34,13 +34,13 @@ None.
 
 ### M2. The board and its CPU and memory
 
-- **Status:** todo
+- **Status:** done (code at 1cbdbf4, 2026-12-18; whole Core project 1102 passed; filtered in-engine suites InsidePartsTest, ToolHoverTest, HoverTest, MachineAssemblyTest, ModelsTest, PartSwapTest, AssetsTest, SceneDressingTest, DataFixtureTest, PartPickerTest, CardHoverTest 112 passed; `tools/build_parts.sh --check` on cpu, memory, motherboard, drive-cage, hard-disk and the test library ok; `make lint` ok; AC27 pictures and answers in `changes/0026-real-inside/ac27/{motherboard,cpu,memory}/`)
 - **Goal:** a board with CPU, four memory modules and six ISA slots; start-up text counts 4096 KB from the modules.
 - **Plan steps:** M2 steps 1-3
 - **Acceptance criteria:** AC2, AC5, AC7 (board has chips and connectors; its reference frame in M4), AC8 (memory total is the sum of the modules), AC9, AC17 (board slots), AC27 (board, CPU, memory)
 - **Demo:** hover the board's CPU and memory by name; memory line shows 4096 KB.
 - **Done when:** the Core suites for kinds, facts and the memory total; `make lint`; filtered in-engine suites for the board; AC27: the AI check passes for the board, CPU and memory, pictures and answers kept for the PR.
-- **Notes:**
+- **Notes:** the board's ISA socket (`isa_slot`) and `slot.isa.1` are untouched (0027 moves them into a "fixed" entry later); `slot.isa.2` to `slot.isa.6` are drawn into the board's own mesh. The board plate is drawn 0.44 x 0.36 m, larger than a full AT board (0.351 x 0.305 m), because the case is drawn larger (README of mb386 says so). A job with no memory part is an error ("the machine has no memory"). READMEs were added for case, fan, card, power supply and board so every shipped part folder has one (the power supply's features list is M4). The CPU and the memory pictures are taken from above (`PART_PICTURES_VIEWS=above`): the level views hide a small part on the board behind the front panel (CPU round 1 missed for that reason).
 
 ### M3. Floppy drive and controller card
 
@@ -87,3 +87,4 @@ None.
 - 2026-12-18: drafted the build plan.
 - 2026-12-18: build plan approved (relayed by the PO session); M1 started.
 - 2026-12-18: M1 phase 2: READMEs and features drawn, `tools/part_pictures.sh`, AC27 check (disk passed round 1; cage missed in round 1, vent slots added, passed round 2), pictures and answers in `changes/0026-real-inside/ac27/`.
+- 2026-12-18: M2: Core (kinds cpu and memory, memory total from the modules, `post.memoryKb` removed from the job and the fixtures, new invalid fixtures), c386 and simm1m, the board redrawn with six ISA sockets, chips and connectors; READMEs; in-engine tests updated; AC27: board passed (4 of 4), memory passed (4 of 4, from above), CPU missed in round 1 (2 of 4), passed in round 2 (4 of 4).
