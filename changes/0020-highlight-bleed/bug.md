@@ -14,7 +14,13 @@ From the model, the edges beside it are the top of the power inlet and of the ho
 1 mm below the sticker. The highlight colours every edge inside the sticker's box widened by at least 4 mm, and
 by more when the camera is over a metre away, so it takes them in.
 
-This has not been pictured yet: the first step of the fix is a test that shows it.
+**A second case (Kieron, 17 Dec 2026, playtesting 0019 M3):** pointing at the expansion slot covers on the back of
+the case names them and turns their edges yellow, but the edges of the graphics card's bracket beside them turn yellow
+too, so the card looks highlighted as well. Kieron's screenshot shows it from behind, with the cover off: the bracket
+plate and its connector are outlined in yellow while only the slot covers are named. It has the same cause: the
+bracket's edges lie inside the slot covers' widened box. 0019 doesn't change the outline code, so it happens on `main` too.
+
+Neither case has a test yet: the first step of the fix is a test for each.
 
 ## What should happen
 
@@ -28,6 +34,8 @@ zoom to the whole bench in view.
 2. Turn the case round so that its back faces you, and zoom in on the power supply.
 3. Choose the hand and point at the rating sticker, above the power inlet.
 4. Look at the edges of the inlet just below the sticker: they are yellow as well.
+5. With the cover off and the card in its slot, point at the expansion slot covers on the back: the card's bracket
+   beside them is outlined in yellow too.
 
 It depends only on where the parts are, so it should happen every time.
 
