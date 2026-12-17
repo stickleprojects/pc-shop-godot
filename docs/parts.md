@@ -21,12 +21,20 @@ No `.blend` is committed. The Python is the source, and the exported `.glb` file
 
 1. **Make the folder** `assets/parts/<library>/<kind>/<model>/`. Copy a part of the same kind (`base/fan/f80` for a fan) and change it.
 2. **Draw it in `build.py`** with `tools/models/shared.py`, at real-world size, with generic designs: no brand and no text from a real product. The origin and the turn matter, because the part is placed at its slot's point (see *Which way a slot faces* below). Label the part's root node with a `label` extra: it marks where the player's hover name goes, and a part without one is an error.
-3. **Write `part.json`**: `name` (the hover name), `fits` (the kind of slot it goes in), `price` if the shop sells it, `slots` if other parts go into it, and the facts its kind requires (a fan `volumeDb`, a case `noiseReductionDb`, a hard disk `megabytes`, a graphics card `cardKind`). A kind the game does not know has only the common facts, so a new kind (memory, a CPU) needs no code. Every key and its rules are in `docs/model-data.md`, *Parts*; a missing or unknown key is an error that starts with the part's id.
+3. **Write `part.json`**: `name` (the hover name), `fits` (the kind of slot it goes in), `price` if the shop sells it, `slots` if other parts go into it, `pieces` if the part holds a part of its own in its folder (*A piece held in its parent's folder* below), and the facts its kind requires (a fan `volumeDb`, a case `noiseReductionDb`, a hard disk `megabytes`, a graphics card `cardKind`). A kind the game does not know has only the common facts, so a new kind (memory, a CPU) needs no code. Every key and its rules are in `docs/model-data.md`, *Parts*; a missing or unknown key is an error that starts with the part's id.
 4. **Export it** with `heavy tools/build_parts.sh <library folder>`, which writes `model.glb` next to `build.py`. Godot's import writes the `.import` file when the project is opened; commit both.
 5. **Check it** with `heavy make models-check`, which rebuilds every `build.py` and compares each `.glb` byte for byte with the committed one.
 6. **Use it** by naming its id in a job's `machine.build` or `stock`: no change to code under `src/` (`docs/shop-data.md`). Changing only the part a slot holds is a change to the job's data.
 
 `make blend` (through `heavy`) draws every part and prop of the shipped library into `build/models.blend`, one collection each, to look at them together in Blender. It is never committed.
+
+## A piece held in its parent's folder
+
+Some things are a part of their own but are made in their parent's model, such as the ISA slot on the motherboard: the slot is where a card stands, and it is a box of its own, 8 mm tall, over a plate 4 mm thick. A part lists such a thing under `pieces` in its `part.json` (`docs/model-data.md`, *Parts*), and the check treats it as a part of the tree with no id of its own:
+
+- `node` is the labelled node of the part's own `model.glb` that is the piece (the motherboard's `isa_slot`), and the piece's `slots` are the slots that node has: the card goes in the piece's slot (`slot.isa.1`), not in the plate's. A point is in `slots` or in a piece, never both.
+- No box and no place is written in the data: the piece's box and place are those of its node in the model, and the part's own box is its model without its pieces (the motherboard's is its plate alone). Each piece is a box of its own, so a supply standing at the plate's level is not run into by the socket's height, and a card in the socket is held by the piece.
+- `removable` must be given and must be `false`: a piece cannot be taken out of its parent yet, and `true` is an error that says it is not supported. The key is there so that pieces can grow into parts that can be taken out and replaced later.
 
 ## Adding a library
 

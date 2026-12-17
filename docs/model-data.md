@@ -29,6 +29,7 @@ A machine part that has been moved into its own folder lives in `assets/parts/<l
 | `fits` | non-empty text | The kind of slot the part goes in (`drive-5.25`). A slot takes a part when the slot's kind and this are the same (`PcShop.Core.SlotFit`). Required for every part but a case, which is the thing the others are fitted into and fits nowhere. |
 | `price` | whole number, more than 0, optional | What the part costs in pounds when the shop sells it: the graphics card's is the stock panel's price. |
 | `slots` | list of at least one `{ "point", "takes" }`, optional | The part's own slots, where other parts go in it. `point` is the slot's name, starts with `slot.` and is the name of a point in the part's model (`slot.fan`); a name is used once. `takes` is the kind of slot it is: a part goes in when its `fits` says the same. Most parts have none. |
+| `pieces` | list of at least one `{ "node", "name", "removable", "slots" }`, optional | The parts this part holds in its own folder (`PcShop.Core.PartPiece`): a labelled node of its own model that is a part of its own, such as a motherboard's ISA slot. `node` is the node's name in `model.glb`; `name` is what the player sees under the pointer (`ISA slot`); `removable` is required, and only `false` is accepted for now (`true` is an error that says it is not supported yet); `slots` is at least one `{ "point", "takes" }`, read like the part's own, and those slots are the piece's, not the part's: a point is in `slots` or in one piece, never two lists. A piece has no `fits`, price, folder or id of its own (in messages its id is `<part id>#<node>`, `base/motherboard/mb386#isa_slot`), and no box or place in the data: its box and place are the node's, read from the model, and the part's own box is its model without its pieces (`docs/parts.md`, *A piece held in its parent's folder*). A node the model lacks, a name used twice and an unknown key are errors that start with the part's id and name the key. |
 | `megabytes` | whole number, more than 0 | A hard disk only (the kind `hard-disk` in the id): how much it holds. The start-up text shows it. |
 | `noiseReductionDb` | number, 0 or more | A case only (the kind `case`): how many decibels quieter the fan is with the cover on than with it off. |
 | `cardKind` | text, `vga` | A graphics card only (the kind `graphics-card`): which kind of card it is. A kind the game does not know is an error. |
@@ -62,6 +63,32 @@ axis points out of the front. It fits `drive-5.25`, because the cage's side plat
 Blender custom properties export as glTF extras, and Godot imports them as the node's `extras`
 metadata. Godot allows no dots in node names, so `screw.M3.01` in Blender is the node `screw_M3_01`
 in Godot (`ModelNames`). Extras keys keep their dots.
+
+## Machine rules
+
+`data/machine_rules.json` holds the numbers the machine check works from (`make check-machines`, README, *The machine check*; read by `PcShop.Core.MachineRules`). Sizes of parts are not in it: they are read from each part's `model.glb`. A missing, mistyped or unknown key is an error that names the key (`'slotTypes.drive-3.5.opening.width' must be more than 0`), and all sizes are in metres.
+
+| Key | Value | Meaning |
+|---|---|---|
+| `touchAllowance` | number, more than 0 | How far two boxes may overlap and still only touch (the models' drawing and rounding error); also the thickness given to a flat side of a slot's opening. |
+| `containers` | list of kinds, may be empty | The kinds of part (`Part.Kind`) that hold other parts (`case`): such a part's box is not compared with what is fitted in it. |
+| `slotTypes` | object, at least one slot type | One entry for each type of slot a part can `fit` (`drive-5.25`, `isa`, ...), below. |
+
+Each `slotTypes.<type>` has:
+
+| Key | Value | Meaning |
+|---|---|---|
+| `opening` | object of measurements, may be `{}` (required) | The sizes of the slot's opening that a part may not exceed. A measurement it leaves out is free: a drive bay fixes `width` and leaves the height and depth free. A part wider than it, or a part with slots of its own that is smaller than the opening of the type each takes, is an error. |
+| `standard` | object `{ "sizes", "source", "starts" }`, optional | The standard size of a part for this type. A part larger than it that still fits, or a slot with no room for a part of that size, is a note, never an error. |
+| `standard.sizes` | object of measurements, at least one | The standard size in each measurement it names. |
+| `standard.source` | non-empty text | Where the size comes from (a URL and what it says): every standard size names its source. |
+| `standard.starts` | object, optional | Where the standard room starts along a measurement, in metres from the slot point (negative before it); a measurement left out is centred on the point. An ISA card stands up from its slot (`reach` starts at 0) and its bracket end is 0.127 m behind the point. Each key needs a size in `sizes`. |
+| `labels` | object of measurement to text, optional | What a message calls a measurement for this type, where the default would mislead. |
+| `sitIn` | number, more than 0, optional | How far a part fitted in a slot of this type may overlap the part it is fitted in: the depth it is meant to sit in the slot (the ISA slot's 0.005 m). Left out, 0. |
+
+The measurements are named by the slot's own axes (the axes of the slot point, which a fitted part's model shares): `width` across the slot, `reach` the way the slot points (how deep a drive goes into its bay, how high a card stands) and `length` along the third axis. Messages call them `width`, `depth` and `height` by default (a drive bay's reading), and `labels` changes that for a type: the power supply reads `reach` as `height` and `length` as `depth`, and an ISA card `reach` as `height` and `length` as `length`. Shipped: the motherboard, fan and ISA slots have an empty opening (the type is the check), the drive bays fix the `width` (0.150 m and 0.1016 m), and the standard sizes are the 5.25-inch and 3.5-inch drive, the power supply (Wikipedia, *Power supply unit (computer)*) and the 8-bit ISA card (a hobbyist ISA guide, `geekscomputer.blogspot.com`: Wikipedia gives no size for it; AT-class cards come 4.8 in high as well). The motherboard and fan have no standard size yet.
+
+A part's size comes from its model, so a part with a `pieces` entry has its own box (its model without the pieces' nodes) and a box for each piece (see `pieces` above). A piece's node is checked against the model when the part is read by the machine check command; a node the model lacks is an error naming `pieces[n].node`.
 
 ## Extras
 

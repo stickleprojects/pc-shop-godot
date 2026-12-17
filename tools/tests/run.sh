@@ -502,6 +502,9 @@ report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$t
 # 0019 M4: the models are kept in folders, with no .blend in git.
 report part_folders "$("$root/tools/tests/part_folders_test.sh" >"$tmp/part_folders.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/part_folders.out")"
 
+# 0027 M1: the machine check command on the shipped jobs, and on a job with a drive too wide for its bay.
+report machine_check "$("$root/tools/tests/machine_check_test.sh" >"$tmp/machine_check.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/machine_check.out")"
+
 # The probe builds the real projects several times (minutes).
 report standards_probe "$("$root/tools/tests/standards_probe.sh" >"$tmp/probe.out" 2>&1; echo $?)" "$(grep -E '^FAIL|case' "$tmp/probe.out")"
 

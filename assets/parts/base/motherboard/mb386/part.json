@@ -1,13 +1,20 @@
 {
   "name": "Motherboard",
   "fits": "motherboard",
+  "pieces": [
+    {
+      "node": "isa_slot",
+      "name": "ISA slot",
+      "removable": false,
+      "slots": [{ "point": "slot.isa.1", "takes": "isa" }]
+    }
+  ],
   "slots": [
     { "point": "slot.cpu", "takes": "cpu-socket" },
     { "point": "slot.memory.1", "takes": "memory-30pin" },
     { "point": "slot.memory.2", "takes": "memory-30pin" },
     { "point": "slot.memory.3", "takes": "memory-30pin" },
     { "point": "slot.memory.4", "takes": "memory-30pin" },
-    { "point": "slot.isa.1", "takes": "isa" },
     { "point": "slot.isa.2", "takes": "isa" },
     { "point": "slot.isa.3", "takes": "isa" },
     { "point": "slot.isa.4", "takes": "isa" },

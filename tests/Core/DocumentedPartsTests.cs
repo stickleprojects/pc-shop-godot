@@ -35,4 +35,15 @@ public class DocumentedPartsTests
     {
         Assert.Contains(part, Read(file), StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("docs/model-data.md", "`pieces`")]
+    [InlineData("docs/model-data.md", "`removable`")]
+    [InlineData("docs/parts.md", "## A piece held in its parent's folder")]
+    [InlineData("docs/parts.md", "`removable` must be given and must be `false`")]
+    [InlineData("docs/pc-architecture.md", "a part of the tree with no id of its own")]
+    public void Document_describes_the_pieces_a_part_holds_in_its_parents_folder(string file, string text)
+    {
+        Assert.Contains(text, Read(file), StringComparison.Ordinal);
+    }
 }
