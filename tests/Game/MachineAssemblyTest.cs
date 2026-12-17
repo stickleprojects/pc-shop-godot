@@ -11,8 +11,9 @@ using static PcShop.Tests.BenchHelpers;
 namespace PcShop.Tests;
 
 /// <summary>
-/// 0019 M1 (AC5, AC8, AC10, AC17, AC18 for the hard disk): the disk is loaded from its own folder and put in the case's slot by <see cref="MachineAssembly"/>,
-/// stands where it always stood, comes out of the front, is still called "Hard disk", and a case model without the slot its data declares is refused.
+/// 0019 M1 and M2 (AC5, AC8, AC10, AC17, AC18 for the hard disk, the power supply and its fan): each is loaded from its own folder and put in its slot by
+/// <see cref="MachineAssembly"/>, the fan in the power supply's own slot; each stands where it always stood, comes out the way its slot says, is still called what it
+/// was, and a case model without the slot its data declares is refused.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
@@ -22,12 +23,37 @@ public class MachineAssemblyTest
     private const string SlotName = "slot.bay_525_upper";
     private const string CasePath = "res://assets/models/case_at_desktop.glb";
     private const string DiskNode = "hard_disk";
+    private const string PowerSupplyId = "base/power-supply/abc1";
+    private const string PowerSupplySlot = "slot.power_supply";
+    private const string PowerSupplyNode = "power_supply";
+    private const string FanId = "base/fan/f80";
+    private const string FanSlot = "slot.fan";
+    private const string FanNode = "power_supply_fan";
 
     // Where the disk (its cage included) stood in the case when the case's model held it, written out from today's model: the box in the case's own frame, in metres,
     // as Godot reads the model (Blender's y is Godot's -z). Not read from the new files.
     private static readonly Aabb OldDiskBox = new(new Vector3(0.055f, 0.041f, 0.021f), new Vector3(0.150f, 0.104f, 0.152f));
 
-    private static Node3D Fitted(ISceneRunner runner) => BenchOf(runner).FittedParts.Single();
+    // Where the power supply (the box, its inlet's shroud and its pins) and the fan stood in the case when the case's model held them, written out from today's
+    // model: the box in the case's own frame, in metres, as Godot reads the model (Blender's y is Godot's -z). Not read from the new files.
+    private static readonly Aabb OldPowerSupplyBox = new(new Vector3(0.079f, 0.041f, -0.2115f), new Vector3(0.172f, 0.085f, 0.1495f));
+    private static readonly Aabb OldFanBox = new(new Vector3(0.251f, 0.0495f, -0.16625f), new Vector3(0.007f, 0.068f, 0.068f));
+
+    private static Node3D Fitted(ISceneRunner runner, string id = DiskId) =>
+        BenchOf(runner).FittedParts.Single(node => node.SceneFilePath == MachineAssembly.ModelPath(id));
+
+    private static Aabb InCase(ISceneRunner runner, string id, string node)
+    {
+        var mesh = Nodes.Find<MeshInstance3D>(Fitted(runner, id), node);
+        return BenchOf(runner).CaseBody.GlobalTransform.AffineInverse() * (mesh.GlobalTransform * mesh.GetAabb());
+    }
+
+    private static void AssertBox(Aabb box, Aabb expected)
+    {
+        var tolerance = new Vector3(Tolerances.Placed, Tolerances.Placed, Tolerances.Placed);
+        AssertThat(box.Position).IsEqualApprox(expected.Position, tolerance);
+        AssertThat(box.Size).IsEqualApprox(expected.Size, tolerance);
+    }
 
     [TestCase]
     public async Task The_hard_disk_is_loaded_from_its_own_model_and_stands_at_its_slot_in_the_case()
@@ -40,7 +66,88 @@ public class MachineAssemblyTest
         AssertThat(node.SceneFilePath).IsEqual(MachineAssembly.ModelPath(DiskId));
         AssertThat(node.GetParent()).IsEqual(slot);
         AssertThat(bench.CaseBody.IsAncestorOf(node)).IsTrue();
-        AssertThat(bench.Shop.Data.Parts.FittedParts.Single().Part.Id).IsEqual(DiskId);
+        AssertThat(bench.Shop.Data.Parts.FittedParts.Select(f => f.Part.Id).ToList()).IsEqual(new[] { PowerSupplyId, DiskId }.ToList());
+    }
+
+    // AC5, AC10: all three parts are placed by the one method, each from its own model; the fan stands in the power supply's own slot, which is a point in the
+    // power supply's model, and not in the case.
+    [TestCase]
+    public async Task The_power_supply_is_in_the_cases_slot_and_the_fan_in_the_power_supplys_slot_each_from_its_own_model()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var bench = BenchOf(runner);
+        var supply = Fitted(runner, PowerSupplyId);
+        var fan = Fitted(runner, FanId);
+        AssertThat(supply.SceneFilePath).IsEqual(MachineAssembly.ModelPath(PowerSupplyId));
+        AssertThat(fan.SceneFilePath).IsEqual(MachineAssembly.ModelPath(FanId));
+        AssertThat(supply.GetParent()).IsEqual(Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName(PowerSupplySlot)));
+        AssertThat(fan.GetParent()).IsEqual(Nodes.Find<Node3D>(supply, ModelNames.ToGodotName(FanSlot)));
+        AssertThat(bench.CaseBody.IsAncestorOf(fan)).IsTrue();
+        AssertThat(bench.FittedParts.Select(node => node.SceneFilePath).ToList())
+            .IsEqual(new[] { PowerSupplyId, FanId, DiskId }.Select(MachineAssembly.ModelPath).ToList());
+    }
+
+    [TestCase]
+    public void The_case_model_no_longer_holds_the_power_supply_or_its_fan_and_has_the_slot_point()
+    {
+        var scene = GD.Load<PackedScene>(CasePath).Instantiate();
+        var names = Nodes.FindAll<Node>(scene, "*", atLeast: 0).Select(n => n.Name.ToString()).ToList();
+        scene.Free();
+        AssertThat(names.Contains(PowerSupplyNode)).OverrideFailureMessage("the case's model still holds the power supply").IsFalse();
+        AssertThat(names.Contains(FanNode)).OverrideFailureMessage("the case's model still holds the fan").IsFalse();
+        AssertThat(names.Contains(ModelNames.ToGodotName(PowerSupplySlot))).IsTrue();
+        AssertThat(names.Contains("psu_fan")).OverrideFailureMessage("the old unused point psu_fan is still in the model").IsFalse();
+    }
+
+    [TestCase]
+    public async Task The_power_supply_and_the_fan_stand_where_they_stood_in_the_case_to_a_millimetre()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertBox(InCase(runner, PowerSupplyId, PowerSupplyNode), OldPowerSupplyBox);
+        AssertBox(InCase(runner, FanId, FanNode), OldFanBox);
+    }
+
+    // The power supply's slot comes out up, like the case; the fan's slot comes out of the power supply's right side (the way the cover's wall is, +x in the case's frame).
+    [TestCase]
+    public async Task The_power_supplys_slot_faces_up_and_the_fans_slot_faces_out_of_the_side()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var body = BenchOf(runner).CaseBody;
+        var supplySlot = Nodes.Find<Node3D>(body, ModelNames.ToGodotName(PowerSupplySlot));
+        AssertThat(supplySlot.GlobalBasis.Y.Dot(body.GlobalBasis.Y)).OverrideFailureMessage("the power supply's slot does not point up").IsEqualApprox(1.0f, Tolerances.Placed);
+        var fanSlot = Nodes.Find<Node3D>(Fitted(runner, PowerSupplyId), ModelNames.ToGodotName(FanSlot));
+        AssertThat(fanSlot.GlobalBasis.Y.Dot(body.GlobalBasis.X)).OverrideFailureMessage("the fan's slot does not point out of the side").IsEqualApprox(1.0f, Tolerances.Placed);
+    }
+
+    [TestCase]
+    public async Task The_power_supply_and_the_fan_are_still_called_what_they_were_and_the_part_files_say_the_same()
+    {
+        using var runner = SceneRunners.Load(MainScene);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var parts = BenchOf(runner).Shop.Data.Parts.FittedParts;
+        var supplyLabel = ModelData.ParseLabel(ModelExtras.Of(Nodes.Find<MeshInstance3D>(Fitted(runner, PowerSupplyId), PowerSupplyNode)));
+        var fanLabel = ModelData.ParseLabel(ModelExtras.Of(Nodes.Find<MeshInstance3D>(Fitted(runner, FanId), FanNode)));
+        AssertThat(supplyLabel.Value).IsEqual("Power supply");
+        AssertThat(fanLabel.Value).IsEqual("Power supply fan");
+        AssertThat(parts[0].Part.Name).IsEqual(supplyLabel.Value);
+        AssertThat(parts[0].Parts.Single().Part.Name).IsEqual(fanLabel.Value);
+    }
+
+    [TestCase]
+    public void The_power_supplys_own_model_has_exactly_the_slot_point_its_data_lists()
+    {
+        var part = ShopDataPath.Shipped().Parts.FittedParts[0].Part;
+        var scene = GD.Load<PackedScene>(MachineAssembly.ModelPath(PowerSupplyId)).Instantiate();
+        var names = Nodes.FindAll<Node>(scene, "*", atLeast: 0).Select(n => n.Name.ToString()).ToList();
+        scene.Free();
+        var points = part.Slots.Select(slot => slot.Point).ToList();
+        AssertThat(points).IsEqual(new[] { FanSlot }.ToList());
+        AssertThat(SlotPoints.MissingFromModel(PowerSupplyId, points, names)).IsNull();
+        AssertThat(SlotPoints.MissingFromData(PowerSupplyId, points, names)).IsNull();
+        AssertThat(SlotPoints.MissingFromData(PowerSupplyId, Array.Empty<string>(), names)).OverrideFailureMessage("the model has a slot its data does not list").IsNotNull();
     }
 
     [TestCase]
@@ -59,11 +166,7 @@ public class MachineAssemblyTest
     {
         using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        var body = BenchOf(runner).CaseBody;
-        var mesh = Nodes.Find<MeshInstance3D>(Fitted(runner), DiskNode);
-        var box = body.GlobalTransform.AffineInverse() * (mesh.GlobalTransform * mesh.GetAabb());
-        AssertThat(box.Position).IsEqualApprox(OldDiskBox.Position, new Vector3(Tolerances.Placed, Tolerances.Placed, Tolerances.Placed));
-        AssertThat(box.Size).IsEqualApprox(OldDiskBox.Size, new Vector3(Tolerances.Placed, Tolerances.Placed, Tolerances.Placed));
+        AssertBox(InCase(runner, DiskId, DiskNode), OldDiskBox);
     }
 
     // The slot's up axis (+Y in Godot) points the way the part comes out: for a drive bay, out of the front of the case (the way the case faces, +Z in Godot).
@@ -88,7 +191,7 @@ public class MachineAssemblyTest
         var label = ModelData.ParseLabel(ModelExtras.Of(mesh));
         AssertThat(label.IsValid).IsTrue();
         AssertThat(label.Value).IsEqual("Hard disk");
-        AssertThat(BenchOf(runner).Shop.Data.Parts.FittedParts.Single().Part.Name).IsEqual(label.Value);
+        AssertThat(BenchOf(runner).Shop.Data.Parts.FittedParts.Single(f => f.Part.Id == DiskId).Part.Name).IsEqual(label.Value);
     }
 
     [TestCase]

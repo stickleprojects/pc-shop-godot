@@ -105,7 +105,7 @@ public partial class Bench : Node3D
     /// <summary>The roots the picker looks under: the turntable and the stage.</summary>
     public Node3D[] PickRoots => _pickRoots ??= new[] { _turntable!, _stage! };
 
-    /// <summary>The parts the job names, each in its slot of the case (the hard disk): from their own folders, in the job's order.</summary>
+    /// <summary>The parts the job names, each in its slot (the power supply, its fan in the power supply's slot, the hard disk): from their own folders, each before the parts in its own slots, in the job's order.</summary>
     public IReadOnlyList<Node3D> FittedParts => _fittedParts;
 
     /// <summary>The case's own node (the Blender root of case_at_desktop), which carries its extras.</summary>

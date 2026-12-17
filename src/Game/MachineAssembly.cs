@@ -21,12 +21,13 @@ public static class MachineAssembly
     public static string ModelPath(string partId) => $"{ShopLoader.PartsRoot}/{partId}/{ModelFile}";
 
     /// <summary>
-    /// Fits every part of the job into its slot of <paramref name="caseBody"/>. Throws, naming the part and the slot, when the case's model has no point for a
-    /// slot its data declares, when a part does not fit its slot or when its model has a slot point its data does not declare: the game cannot start without them.
+    /// Fits every part of the job into its slot of <paramref name="caseBody"/>, and the parts in each part's own slots into it, the same way at every depth.
+    /// Throws, naming the part and the slot, when the case's model has no point for a slot its data declares, when a part does not fit its slot, when a part's
+    /// model lacks a slot its data lists or has a slot point its data does not list: the game cannot start without them.
     /// </summary>
     /// <param name="caseBody">The case's own node, whose model holds the slot points.</param>
     /// <param name="data">The job's data, which names the parts and their slots.</param>
-    /// <returns>The parts' nodes, in the order of the job.</returns>
+    /// <returns>The parts' nodes, each before the parts in its own slots, in the order of the job.</returns>
     public static IReadOnlyList<Node3D> Place(Node3D caseBody, ShopData data)
     {
         ArgumentNullException.ThrowIfNull(caseBody);
@@ -34,18 +35,39 @@ public static class MachineAssembly
         var caseModel = data.CaseModel;
         Require(SlotPoints.MissingFromModel(data.Machine.CaseId, caseModel.Slots.Keys, PointNames(caseBody)));
         var placed = new List<Node3D>();
-        foreach (var fitted in data.Parts.FittedParts)
+        Fit(caseBody, caseModel.Slots, data.Parts.FittedParts, placed);
+        return placed;
+    }
+
+    // The one place a part is put in a slot: asks SlotFit whether the slot takes it, loads its model, checks the model against the part's data and stands it at
+    // the slot's point; then does the same for the parts in the part's own slots, with the part's node as the owner.
+    private static void Fit(Node3D owner, IReadOnlyDictionary<string, string> takes, IEnumerable<FittedPart> parts, List<Node3D> placed)
+    {
+        foreach (var fitted in parts)
         {
-            Require(SlotFit.Refusal(caseModel.Slots[fitted.Slot], fitted.Part) is { } refusal ? $"{fitted.Part.Id}: {refusal}" : null);
-            var node = Instantiate(fitted.Part);
-            node.Name = fitted.Part.Id.Replace(PartId.Separator, '_');
-            Require(SlotPoints.MissingFromData(fitted.Part.Id, [], PointNames(node)));
-            var point = (Node3D)caseBody.FindChild(ModelNames.ToGodotName(fitted.Slot), true, false);
+            var part = fitted.Part;
+            Require(Refusal(takes, fitted));
+            var node = Instantiate(part);
+            node.Name = part.Id.Replace(PartId.Separator, '_');
+            var slots = part.Slots.Select(slot => slot.Point).ToList();
+            Require(SlotPoints.MissingFromModel(part.Id, slots, PointNames(node)) ?? SlotPoints.MissingFromData(part.Id, slots, PointNames(node)));
+            var point = owner.FindChild(ModelNames.ToGodotName(fitted.Slot), true, false) as Node3D
+                ?? throw new InvalidOperationException($"{part.Id}: the model it goes in has no point '{fitted.Slot}'");
             point.AddChild(node);
             placed.Add(node);
+            Fit(node, part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes), fitted.Parts, placed);
+        }
+    }
+
+    // Why the part does not go in its slot, or null when it does: the owner has no such slot, or the slot does not take it.
+    private static string? Refusal(IReadOnlyDictionary<string, string> takes, FittedPart fitted)
+    {
+        if (!takes.TryGetValue(fitted.Slot, out var kind))
+        {
+            return $"{fitted.Part.Id}: there is no slot '{fitted.Slot}' to put it in";
         }
 
-        return placed;
+        return SlotFit.Refusal(kind, fitted.Part) is { } refusal ? $"{fitted.Part.Id}: {refusal}" : null;
     }
 
     // The part's model, loaded from its folder; an id with no model is an error that names the part.

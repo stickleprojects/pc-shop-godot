@@ -2,7 +2,7 @@
 
 The game reads positions, limits and names from the models, not from code. The props and the case are built by
 `tools/make_models_blend.py` into `assets/models/models.blend` and exported by `tools/export_gltf.py`
-to `.glb` files (committed). A part that has its own folder (0019: today only the hard disk) is built by its own
+to `.glb` files (committed). A part that has its own folder (0019: today the hard disk, the power supply and the fan) is built by its own
 `build.py` into its `model.glb`, by `tools/build_parts.sh`. Both share the drawing code in `tools/models/shared.py`.
 `PcShop.Core.ModelData` validates the values below; each parser returns
 a value or an error that names the key.
@@ -10,12 +10,12 @@ a value or an error that names the key.
 ## Parts
 
 A machine part that has been moved into its own folder lives in `assets/parts/<library>/<kind>/<model>/`, and its id is
-`<library>/<kind>/<model>` (`base/hard-disk/hd40`; each name is lower-case letters and digits with single hyphens). The game's own library is
+`<library>/<kind>/<model>` (`base/hard-disk/hd40`, `base/power-supply/abc1`, `base/fan/f80`; each name is lower-case letters and digits with single hyphens). The game's own library is
 `base`. The folder holds:
 
 | File | What |
 |---|---|
-| `build.py` | Draws the model in Blender (`blender -b --factory-startup --python build.py -- OUT_DIR` writes `OUT_DIR/model.glb`). It uses `tools/models/shared.py`. |
+| `build.py` | Draws the model in Blender (`blender -b --factory-startup --python build.py -- OUT_DIR` writes `OUT_DIR/model.glb`). It uses `tools/models/shared.py`, whose `add_empty` makes a named point (the part's own slots). |
 | `part.json` | The part's facts (below). |
 | `model.glb` | The exported model, committed, with its `.import` file. |
 
@@ -26,13 +26,19 @@ A machine part that has been moved into its own folder lives in `assets/parts/<l
 |---|---|---|
 | `name` | non-empty text | What the player sees: the part's hover name (`Hard disk`). The model's `label` says the same. |
 | `fits` | non-empty text | The kind of slot the part goes in (`drive-5.25`). A slot takes a part when the slot's kind and this are the same (`PcShop.Core.SlotFit`). |
+| `slots` | list of at least one `{ "point", "takes" }`, optional | The part's own slots, where other parts go in it. `point` is the slot's name, starts with `slot.` and is the name of a point in the part's model (`slot.fan`); a name is used once. `takes` is the kind of slot it is: a part goes in when its `fits` says the same. Most parts have none. |
 | `megabytes` | whole number, more than 0 | A hard disk only (the kind `hard-disk` in the id): how much it holds. The start-up text shows it. |
+| `volumeDb` | number, 0 or more | A fan only (the kind `fan`): how loud it is with the case's cover off, in decibels relative to `assets/sounds/fan.wav` as it is (`0` plays the file unchanged, `2.5` is 2.5 dB louder). With the cover on, the case's noise reduction is taken off it (`PcShop.Core.FanLevel`). |
 
-A part of a kind the game does not know has only `name` and `fits`. Prices, a part's own slots and power figures come in later milestones of 0019.
+A part of a kind the game does not know has only `name`, `fits` and perhaps `slots`. Prices and power figures come in later milestones of 0019. A part's slots are read from its `part.json`, checked against the slot points in its model in both directions (`PcShop.Core.SlotPoints`), and filled by the same one method at every depth (`PcShop.Game.MachineAssembly`): the power supply goes in the case's `slot.power_supply`, and the fan in the power supply's own `slot.fan`. The slots the case itself offers stay in the job's `caseModels.<id>.slots` until the case is a part (`docs/shop-data.md`).
 
 **Which way a slot faces.** A slot's point is where the fitted part's origin goes, with the point's own turn: its up axis (+Z in Blender, +Y in
 Godot) points the way the part comes out. For a drive bay that is out of the front of the case, so a part for it is drawn with its up axis out of
 its front. The part is parented to the point, so it stands at the point's whole transform.
+
+**The power supply** (`base/power-supply/abc1`, label "Power supply"): a steel box 0.172 x 0.1405 x 0.085 m, with its C14 mains inlet (the shroud and three pins, see 0017 below) on its back; its origin is the middle of the box and its up axis points up, as the case's `slot.power_supply` does. It fits `power-supply` and has one slot, `slot.fan`, a point in its model at the middle of its right side face whose up axis points out of the side. Its back face is against the case's back panel, and the shroud reaches out through the panel's hole.
+
+**The fan** (`base/fan/f80`, label "Power supply fan", `volumeDb` 2.5): a still grille, two crossed blade bars and a hub, 0.068 m across, drawn flat on the power supply's side face; its origin is the middle of the grille and its up axis points out of the power supply's side, as `slot.fan` does. It fits `fan`. It is look-only: the game plays the fan's sound, at the level the fan's `volumeDb` and the case give.
 
 **The hard disk** (`base/hard-disk/hd40`, label "Hard disk"): a 3.5-inch steel disk, 0.100 x 0.146 x 0.034 m, with its label strip and gold
 connector end, in a plain 5.25-inch cage (the rest of the description of the cage is under 0017 below); its origin is the middle of the disk and its up
@@ -59,9 +65,8 @@ Rating sticker (`psu_sticker`), Keyboard socket (`keyboard_socket`), Expansion s
 (`slot_covers`), Card bracket connectors (`card_connectors`); and the roots `cover` ("Cover") and
 `screw_m3` ("Screw"). The case body, the bench and the backdrop carry no label.
 
-Added for 0017 (a power supply and a hard disk you can see), in `case_at_desktop.glb`, all look-only dressing, made by `build_inside()` in
-`tools/make_models_blend.py` with no new texture and no lettering: `power_supply` ("Power supply"), a steel box at the back right against the back
-panel; `power_supply_fan` ("Power supply fan"), its child, a still grille, blades and hub on the box's right side face (the one that looks at the cover's right wall; the fan sounds as before); `hard_disk` ("Hard disk", since 0019 its own model, see Parts above, no longer part of `case_at_desktop.glb`), a steel
+Added for 0017 (a power supply and a hard disk you can see), in `case_at_desktop.glb`, all look-only dressing, made (since 0019 the power supply, its fan and the hard disk by their own `build.py`, the rest by `tools/make_models_blend.py`) with no new texture and no lettering: `power_supply` ("Power supply", since 0019 its own model, see Parts above, no longer part of `case_at_desktop.glb`), a steel box at the back right against the back
+panel; `power_supply_fan` ("Power supply fan", its own model too, fitted in the power supply's `slot.fan`, so still its descendant), a still grille, blades and hub on the box's right side face (the one that looks at the cover's right wall; the fan sounds as before); `hard_disk` ("Hard disk", since 0019 its own model, see Parts above, no longer part of `case_at_desktop.glb`), a steel
 disk (now its own model, `hd40`, with the 5.25-inch cage drawn in `assets/parts/base/hard-disk/hd40/build.py`; 3.5-inch, 0.100 m wide) held in a plain 5.25-inch cage (two side plates, each with a lip along its top edge and three plain screw heads on its outer face and on the lip, a rail on each side between plate and disk, and a plate under the disk, so it reads as a mounting frame for a smaller drive; 0.150 m wide, the same width and x as the bay covers on the front, so x from 0.055 to 0.205 m) at the front right, high enough to show over the bezel. Both stay right of x = 0.055 m, clear of the card and its
 bracket, and under the cover's inner top (0.156 m). The cover's right wall has a round opening (30 mm radius) in front of the fan, so the fan shows through it with the cover on (the cover is the only side wall; the base has none). The power supply's back face is against the back panel (y = 0.2025 m) and carries a C14-style mains inlet (our own simple drawing: a shroud with its two lower corners chamfered, 34 x 24 mm, and three male pins) centred at x = 0.105 m; the back panel has a hole of the same outline, 3 mm larger all round, opposite it, so the empty inlet shows from behind (the inlet is part of `power_supply`). The mains cable is its own model, `power_cable` ("Power cable", `power_cable.glb`, look-only), a loose prop on the bench: a C13 plug (the same outline), a flexible dark run and a UK three-pin plug (BS 1363 shape, three rectangular pins), lying on the bench at `place.power_cable`, front left of the case and in view at the start (the flexible run is wound into a round coil of two loops, with a straight tail at each end, so the plugs stick out of it). It is not part of the case and not plugged in, so it does not turn with the case; it lies outside the case's turning circle (0.34 m), inside the bench's front edge, and clear of the monitor and the parts box. The three drive bay covers are now flat plates without the dark slot, labelled as blank covers.
 
@@ -96,8 +101,10 @@ Added for 0008 (the parts box):
 | Node (Blender name) | On | Meaning |
 |---|---|---|
 | `screw.M3.01` to `screw.M3.05` | `case_at_desktop` | Where each screw sits (the screw model's origin goes there). |
-| `bay_lower`, `floppy`, `psu_fan` | `case_at_desktop` | Attachment points for later changes. (`bay_upper` is gone: `slot.bay_525_upper` took its place.) |
+| `bay_lower`, `floppy` | `case_at_desktop` | Attachment points for later changes. (`bay_upper` and `psu_fan` are gone: `slot.bay_525_upper` and, on the power supply, `slot.fan` took their places.) |
 | `slot.bay_525_upper` | `case_at_desktop` | The slot for a 5.25-inch drive, the upper bay (`drive-5.25`, declared in the job's `caseModels.<id>.slots`, `docs/shop-data.md`). Where the fitted part's origin goes: the middle of the hard disk, behind the bezel. Its up axis points out of the front of the case (see Which way a slot faces), so the point is turned a quarter turn about x. The game finds it by this name (in Godot, `slot_bay_525_upper`), and `PcShop.Core.SlotPoints` checks that every slot the data declares is a point in the model. |
+| `slot.power_supply` | `case_at_desktop` | The slot for the power supply (`power-supply`, declared in the job's `caseModels.<id>.slots`). Where the fitted part's origin goes: the middle of the power supply's box, at the back right against the back panel. Not turned: its up axis is the case's. |
+| `slot.fan` | `power_supply` (in the power supply's own model, `assets/parts/base/power-supply/abc1/model.glb`) | The slot for the power supply's fan (`fan`, declared in the power supply's `part.json`). Where the fan's origin goes: the middle of the power supply's right side face, turned a quarter turn about y so that its up axis points out of the side (+x in the case's frame), towards the cover's wall with its round opening. |
 | `slot.isa.1` | `case_at_desktop` | Where the VGA card's origin goes when it is seated, a few millimetres below the top of the ISA slot so the card's lower edge stands inside it (the card is aligned with the slot's front-to-back axis). The slot is a pale socket, so it shows against the board and in the card's shadow. |
 | `screw.bracket` | `vga_card` | Where the bracket screw sits, on the bracket's outer face under the cover's lip (the screw model's origin goes there, like `screw.M3.01`). Its position is in the card's own frame, so it follows the card. |
 | `place.monitor` | `bench` | Where the monitor's origin goes: behind the case and a little to its left, clear of it at any yaw and away from the cover's background place on the right, so the eye at the start view sees the whole screen above the case. The empty is turned a little to face the eye and scaled up (`MONITOR_SCALE` in `tools/make_models_blend.py`), so the POST text is at least 8 px tall at 640x480; the game puts the monitor at the point's whole transform. |

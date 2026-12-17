@@ -67,6 +67,8 @@ public class ModelsTest
             "res://assets/models/bench.glb",
             "res://assets/models/power_cable.glb",
             MachineAssembly.ModelPath("base/hard-disk/hd40"),
+            MachineAssembly.ModelPath("base/power-supply/abc1"),
+            MachineAssembly.ModelPath("base/fan/f80"),
         })
         {
             var scene = GD.Load<PackedScene>(path);
@@ -136,8 +138,6 @@ public class ModelsTest
             ["card_connectors"] = "Card bracket connectors",
             ["isa_slot"] = "ISA slot",
             ["badge_386"] = "386 AT badge",
-            ["power_supply"] = "Power supply",
-            ["power_supply_fan"] = "Power supply fan",
         };
         AssertThat(labels.Count).IsEqual(expected.Count);
         foreach (var pair in expected)
@@ -157,6 +157,27 @@ public class ModelsTest
         AssertThat(labels.Count).IsEqual(1);
         AssertThat(labels["hard_disk"]).IsEqual("Hard disk");
         AssertThat(mesh).IsNotNull();
+    }
+
+    // 0019 M2: the power supply and its fan are their own models in their parts' folders, named on hover as before; the fan is fitted in the power supply's slot.
+    [TestCase]
+    public void The_power_supply_and_the_fan_models_are_labelled_and_are_meshes()
+    {
+        var supply = Load(MachineAssembly.ModelPath("base/power-supply/abc1"));
+        var supplyLabels = LabelsIn(supply);
+        var supplyMesh = Nodes.Find<MeshInstance3D>(supply, "power_supply");
+        supply.Free();
+        AssertThat(supplyLabels.Count).IsEqual(1);
+        AssertThat(supplyLabels["power_supply"]).IsEqual("Power supply");
+        AssertThat(supplyMesh).IsNotNull();
+
+        var fan = Load(MachineAssembly.ModelPath("base/fan/f80"));
+        var fanLabels = LabelsIn(fan);
+        var fanMesh = Nodes.Find<MeshInstance3D>(fan, "power_supply_fan");
+        fan.Free();
+        AssertThat(fanLabels.Count).IsEqual(1);
+        AssertThat(fanLabels["power_supply_fan"]).IsEqual("Power supply fan");
+        AssertThat(fanMesh).IsNotNull();
     }
 
     [TestCase]
