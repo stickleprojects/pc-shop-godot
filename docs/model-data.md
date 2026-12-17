@@ -60,7 +60,7 @@ in Godot (`ModelNames`). Extras keys keep their dots.
 
 Labelled parts (a child mesh of the case unless noted): Blank 5.25-inch cover (`bay_525_upper`,
 `bay_525_lower`), Blank 3.5-inch cover (`bay_35`), Power LED (`power_led`), Hard disk LED (`hard_disk_led`), `key_lock`, `power_switch`, `reset_button`,
-`turbo_button`, `front_vents`, Power supply fan (`psu_fan_grille`), Power supply vents (`psu_vents`),
+`turbo_button`, `front_vents`, Power supply vents (`psu_vents`),
 Rating sticker (`psu_sticker`), Keyboard socket (`keyboard_socket`), Expansion slot covers
 (`slot_covers`), Card bracket connectors (`card_connectors`); and the roots `cover` ("Cover") and
 `screw_m3` ("Screw"). The case body, the bench and the backdrop carry no label.

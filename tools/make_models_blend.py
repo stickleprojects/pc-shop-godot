@@ -429,12 +429,8 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
     p.box((-0.2025, -0.2225, zc), (0.100, 0.004, 0.090), "tex_vents", ("+y",))
     parts.append(p.finish("front_vents", "Front vents"))
 
-    # Back: power supply fan, vents and rating sticker; keyboard socket; slot covers and the
-    # card bracket connectors on them.
-    p = Builder()
-    p.cylinder_y((0.17, yb + 0.002, zc + 0.02), 0.032, 0.004, 24, "case_dark", ("-y",))
-    p.cylinder_y((0.17, yb + 0.005, zc + 0.02), 0.008, 0.004, 12, "case", ("-y",))
-    parts.append(p.finish("psu_fan_grille", "Power supply fan"))
+    # Back: the power supply's vents and rating sticker; keyboard socket; slot covers and the
+    # card bracket connectors on them. The fan is the power supply's own, on its side (#98).
     p = Builder()
     p.box((0.233, yb + 0.002, zc + 0.01), (0.044, 0.004, 0.070), "tex_vents", ("-y",))
     parts.append(p.finish("psu_vents", "Power supply vents"))

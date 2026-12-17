@@ -128,6 +128,8 @@ The test runs listed under Done when are approved (Kieron, 17 Dec 2026). `make f
 
 - **`make play` added** (not in the plan): builds and opens the game for a playtest, with no faults in the job, or on any job file with `JOB=<file>`. Kieron, 17 Dec 2026, after playing M1: "for future tests we adjust the job to have no faults so i can just zip through it", and "maybe add a startup param for the job config file". Tooling only; nothing in `src/`. Tested by `tools/tests/play_test.sh`. Engineer decides: no.
 
+- **The second fan on the back of the case is deleted** (issue #98, not in the plan). Kieron, 17 Dec 2026, after playing M2: "whilst you have the bonnet up please delete the extra fan on the back of the case (we have a bug for it)". It is the one other visible change against R9's "as before", with the "Motherboard" name. The failing test came first (`c1ee9dd`). Only the `behind` baseline frame was recorded again; the other three still match `main`'s. Moving the fan's sound to a future CPU fan, which #98 raises, is not part of this. Engineer decides: yes, under `## Plan changes` in the PR, which also says `Fixes #98`.
+
 ## Flaky tests
 
 None.
@@ -139,3 +141,4 @@ None.
 - 17 Dec 2026: Kieron played M1: "done, it says 40mb". `make play` added for the next playtests.
 - 17 Dec 2026: the five suites M1 left out (`DataFixtureTest`, `StockTest`, `TicketTest`, `CaptionsCoverageTest`, `AssetsTest`) run with Kieron's approval: 44 passed. M2 approved.
 - 17 Dec 2026: M2 built by a worker session (`62fcf1a` models, `1f6004d` Core, `584db58` Game and documents, pushed to `build/0019-part-folders`). Run: the commands under M2's Notes. M3 to M6 not started: waiting for Kieron to play M2.
+- 17 Dec 2026: Kieron played M2: "played it, all good". Issue #98 fixed. The suites M2 left out run with Kieron's approval: HandViewTest, PauseMenuTest, PowerTest, ToolHoverTest and LookTest, with HoverTest, ModelsTest and InsidePartsTest for the fix (115 passed); UnchangedLookFramesTest (5), InsidePartsFramesTest (6) and TexturesTest (7) passed one at a time. Run together at a load of 19, the three frame suites hit the 180 s session limit in `.runsettings.frames` and were cut off; alone they take 111 s in all.
