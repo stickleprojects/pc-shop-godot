@@ -59,4 +59,18 @@ A slot's point is where the fitted part's origin goes, with the point's own turn
 
 ## Power
 
-Nothing in the game acts on power figures yet. A part's draw or supply on each rail (+5V, +12V, -5V, -12V) is stored in `part.json` as `power`, each figure with its source recorded beside it, and a test checks each against a range typical for the period. They are not in the shipped parts yet; change 0019's last milestone adds them. The parts validator (the next change) will check the power drawn against the power supplied, with part sizes against a standard size for each slot type, slots that overlap or face each other, and the real size of stacked parts.
+Nothing in the game acts on power figures yet: the game stores and checks them (`PcShop.Core.PartPower`, `PartPowerTests`). A part's draw or supply on each rail (`+5V`, `+12V`, `-5V`, `-12V`) is its `power` in `part.json` (format: `docs/model-data.md`), and every figure carries its `source` in the file: a real period manual or data sheet, the place in it and what the figure is there. A figure with no trustworthy source is left out, never guessed. Part names, brands and model numbers stay our own inventions; only the amperes come from the references.
+
+`PartPowerTests` checks that every figure has a source and lies within the range `tests/Core/typical_power.json` holds as typical for the period for that kind of part, direction and rail, with the source of the range beside it. A new kind of part, or a rail a kind has not used before, needs an entry there with its source.
+
+The shipped figures:
+
+| Part | Rail | Figure | Source |
+|---|---|---|---|
+| `base/power-supply/abc1` | +5V, +12V, -5V, -12V (supplies) | 19.8 A, 7.3 A, 0.3 A, 0.3 A | IBM PC AT (5170) Technical Reference, power supply: the maximum of each line, as quoted at minuszerodegrees.net (`5170_psu_line_ratings.htm`). The page is a quotation of the reference, not a scan of it. |
+| `base/hard-disk/hd40` | +12V (draws) | 0.7 A | Conner CP3044 Product Manual, Rev. II, October 1990, section 3.5: the average over spin-up (idle 0.1 A, up to 0.9 A for 500 microseconds). |
+| `base/hard-disk/hd40` | +5V (draws) | 0.18 A | The same, at spin-up (idle 0.16 A). |
+| `base/graphics-card/vga16` | +5V (draws) | 0.75 A | Paradise VGA Plus Card Specifications, 1988 (document 09880314), Electrical: nominal current demand. |
+| `base/motherboard/mb386`, `base/fan/f80` | | none | No period source found for a 386 board's draw or a fan's; left out until one is (a fan's draw is part of its supply's load anyway). |
+
+The parts validator (the next change) will check the power drawn against the power supplied, with part sizes against a standard size for each slot type, slots that overlap or face each other, and the real size of stacked parts.
