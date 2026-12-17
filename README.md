@@ -246,6 +246,23 @@ When a workflow has to change, Claude prepares the commit if Kieron asks for it,
 
 The setting is in the [App's permissions](https://github.com/settings/apps/pc-shop-dos-claude/permissions). It covers only sessions that act as the App.
 
+## The PO agent's GitHub App
+
+The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the ADRs and Kieron's recorded decisions, then comments with an opinion and may request changes. It has a GitHub App of its own, `pc-shop-godot-po-claude`, identity `po`, so that its comments and reviews appear under its own name and a PR is never reviewed by the identity that wrote it. It never approves or merges: Kieron approves every PR himself ([change 0024](changes/0024-po-app-identity/)).
+
+**How the PO calls it.** A session's `gh` is a shim that pins the `agent` App, so the PO runs `tools/as_po.sh gh <arguments>`. That fetches the `po` token (`.sdlc/scripts/agent-identity.sh token`, config `~/.config/sdlc/stickleprojects_pc-shop-godot/po.env`) and runs the real `gh` with it for that one call. If `po` isn't set up it stops with a message; it never falls back to the `agent` App or to Kieron's login. The command stays written as `gh pr review …`, so the production-gate hook still sees it.
+
+**The App's permissions:** contents read, pull requests write, issues write, and metadata, checks and statuses read. No contents or workflows write, so it can't push code or change a workflow.
+
+**Limits.** GitHub gives approving and requesting changes the same permission (pull requests write), so the App could approve if it were used some other way. What holds it back is the production-gate hook, which blocks `gh pr review --approve`, an `APPROVE` review through the API, `gh pr merge` and the merge endpoint, for the PO's calls as for any session (`tools/tests/as_po_test.sh`), and branch protection, which still needs Kieron's approval. The hook reads command text: it stops honest mistakes, not a determined bypass.
+
+**Setting it up** (once, by Kieron: it needs his GitHub login, and the key never passes through Claude):
+1. GitHub, Settings, Developer settings, GitHub Apps, New GitHub App. Name `pc-shop-godot-po-claude`, no webhook, installable only by this account. Repository permissions: Contents read, Pull requests read and write, Issues read and write, Metadata read, Checks read, Commit statuses read. Nothing else.
+2. Generate a private key (a `.pem` file) and note the App ID. Install the App on `stickleprojects/pc-shop-godot` only.
+3. In this checkout run `.sdlc/scripts/agent-identity.sh setup --identity po --app-id <id> --key <file.pem>`, then `SDLC_AGENT_IDENTITY_NAME=po .sdlc/scripts/agent-identity.sh doctor`, and delete the `.pem` file.
+
+**Trial.** What GitHub does with the PO's reviews (whether a request for changes blocks the merge, whether the App can dismiss its own review, which workflows start) is tried once on a throwaway PR after setup, and the result is written here. Not yet tried.
+
 ## Repository layout
 
 ```
@@ -261,7 +278,7 @@ tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real
 assets/models/     models.blend and its exported .glb files
 shaders/           the outline and post-process shaders
 assets/palette/    palette.gpl (our 256 colours) and the lookup texture made from it
-tools/             Blender scripts (build models.blend, export glTF), the palette, font and click scripts, fetch_godot.sh, ci_packages.sh and fps.sh
+tools/             Blender scripts (build models.blend, export glTF), the palette, font and click scripts, fetch_godot.sh, ci_packages.sh, fps.sh and as_po.sh (calls gh as the PO's App)
 tools/release/     the release scripts (version, notes, credits, notices, packaging, smoke test, publish)
 export_presets.cfg the Windows and Linux export presets (x86_64, unsigned)
 .github/workflows/release.yml  the hand-started release workflow
