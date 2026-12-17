@@ -17,7 +17,7 @@ None.
 
 ### M1. The size check, end to end (the MVP)
 
-- **Status:** todo
+- **Status:** done (18 Dec 2026, last code commit `dabc0bd`)
 - **Goal:** `make check-machines` checks the first job's real machine for parts that don't fit their slots, and prints the notes.
 - **Plan steps:** M1 steps 1–3
 - **Acceptance criteria:** AC1, AC2, AC3 (size texts), AC4, AC11, AC12 (partial: shipped jobs and the fixture; the outside-folder option is M2), AC13, AC14 (partial)
@@ -29,6 +29,8 @@ None.
   - `make check-machines`
   - `make test-tools`
 - **Notes:** A shipped part that can't go in its slot stops the build: ask Kieron through the PO session.
+- **Result (M1):** `make lint` passes; `make coverage`: core 1174 tests, 99.82% lines, 98.14% branches; analyzers 77 tests, 98.92% lines, 93.02% branches; the filtered core suites 55 passed (83 with the rules, report and measurement suites); `make check-machines` exits 0 and prints 0 errors, 1 note (the hard disk's); `make test-tools` passes, including `machine_check_test.sh`.
+- **Decisions in M1 (for the PO to see):** measurements are named `width`, `reach`, `length` (the slot frame's x, y, z); the rules file is `slotTypes.<type>.opening` and `.standard.{sizes,source}`; the drive-5.25 opening is the case's own 0.150 m width and its standard size is from Wikipedia, *Drive bay* (146.1 mm wide, 203.2 mm deep, 41.3 mm half-height). The shipped case's 3.5-inch bay is only 0.095 m wide (the standard drive is 101.6 mm), so the drive-3.5 opening fixes nothing for now: no shipped part uses it. Slot types with no known standard (motherboard, power-supply, fan, isa) have none yet; M3 adds the power supply's when `RoomNoteRule` needs it. Every part must have a `model.glb` (an error otherwise, R11). The command takes `--rules`, `--parts` (repeatable, first folder that has the part wins) and `--job` (repeatable), so the outside-folder option of M2 already works. New `.cs.uid` files are made by Godot on import and are not committed here.
 
 ### M2. Slots
 
@@ -97,4 +99,5 @@ None.
 ## Session log
 
 - 2026-12-18: wrote the draft build plan.
+- 2026-12-18: M1 built: GlbBounds, OpeningRule, SizeNoteRule, MachineRules, MachineReport, tools/MachineCheck, make check-machines, machine_check_test.sh.
 - 2026-12-18: plan approved; starting M1. M2 to M5 test runs, the in-engine MachineAssemblyTest, the full make check and any CI push need Kieron's OK again (asked through the PO session).
