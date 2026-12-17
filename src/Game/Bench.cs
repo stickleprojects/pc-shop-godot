@@ -27,6 +27,7 @@ public partial class Bench : Node3D
     private Node3D? _stage;
     private Node3D[]? _pickRoots;
     private Node3D? _caseModel;
+    private IReadOnlyList<Node3D> _fittedParts = [];
     private CameraRig? _camera;
     private Node3D? _monitor;
     private Node3D? _powerCable;
@@ -104,6 +105,9 @@ public partial class Bench : Node3D
     /// <summary>The roots the picker looks under: the turntable and the stage.</summary>
     public Node3D[] PickRoots => _pickRoots ??= new[] { _turntable!, _stage! };
 
+    /// <summary>The parts the job names, each in its slot of the case (the hard disk): from their own folders, in the job's order.</summary>
+    public IReadOnlyList<Node3D> FittedParts => _fittedParts;
+
     /// <summary>The case's own node (the Blender root of case_at_desktop), which carries its extras.</summary>
     public Node3D CaseBody => (Node3D)_caseModel!.FindChild(CasePointsName, true, false);
 
@@ -118,6 +122,9 @@ public partial class Bench : Node3D
         var origin = (Node3D)benchModel.FindChild(ModelNames.ToGodotName("case_origin"), true, false);
         _turntable.GlobalPosition = origin.GlobalPosition;
 
+        var data = ShopLoader.Load();
+        // the parts stand in the case before the view is set up from it, as the disk always was part of its bounds
+        _fittedParts = MachineAssembly.Place(CaseBody, data);
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
@@ -129,7 +136,7 @@ public partial class Bench : Node3D
             _camera.StartWide();
         }
 
-        SetUpShop(benchModel, hud);
+        SetUpShop(benchModel, hud, data);
 
         var outlines = GetNode<Outlines>("Outlines");
         outlines.Watch(_camera, () => _camera.Dragging);
@@ -185,9 +192,9 @@ public partial class Bench : Node3D
         new(CoverControl.State is { IsClosed: true }, CoverControl.ScrewsIn(), _screws.Count);
 
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
-    private void SetUpShop(Node3D benchModel, Hud hud)
+    private void SetUpShop(Node3D benchModel, Hud hud, ShopData data)
     {
-        Shop = Shop.Open(ShopLoader.Load());
+        Shop = Shop.Open(data);
         hud.Setup(Shop, CaseClosureNow);
         (_slotCard, _bracketScrew) = BenchProps.FitCard(CaseBody);
         _carriedCard = BenchProps.PlaceCarriedCard(_stage!);

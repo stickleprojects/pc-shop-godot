@@ -66,6 +66,7 @@ public class ModelsTest
             "res://assets/models/screw_m3.glb",
             "res://assets/models/bench.glb",
             "res://assets/models/power_cable.glb",
+            MachineAssembly.ModelPath("base/hard-disk/hd40"),
         })
         {
             var scene = GD.Load<PackedScene>(path);
@@ -137,13 +138,25 @@ public class ModelsTest
             ["badge_386"] = "386 AT badge",
             ["power_supply"] = "Power supply",
             ["power_supply_fan"] = "Power supply fan",
-            ["hard_disk"] = "Hard disk",
         };
         AssertThat(labels.Count).IsEqual(expected.Count);
         foreach (var pair in expected)
         {
             AssertThat(labels[pair.Key]).IsEqual(pair.Value);
         }
+    }
+
+    // 0019: the hard disk is its own model in its part's folder, named "Hard disk" on hover; its cage and disk are one mesh.
+    [TestCase]
+    public void The_hard_disk_model_is_labelled_and_is_a_mesh()
+    {
+        var disk = Load(MachineAssembly.ModelPath("base/hard-disk/hd40"));
+        var labels = LabelsIn(disk);
+        var mesh = Nodes.Find<MeshInstance3D>(disk, "hard_disk");
+        disk.Free();
+        AssertThat(labels.Count).IsEqual(1);
+        AssertThat(labels["hard_disk"]).IsEqual("Hard disk");
+        AssertThat(mesh).IsNotNull();
     }
 
     [TestCase]
