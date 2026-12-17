@@ -19,7 +19,7 @@ None.
 
 ### M1. Cage and disk (the MVP)
 
-- **Status:** in progress
+- **Status:** done (code at SHA_HERE, 2026-12-18; Core/in-engine filtered runs were reported with phase 1; phase 2 ran no test suites, only `tools/build_parts.sh --check` on both folders, 2 parts ok, and the picture script's one test, passed 3 times)
 - **Goal:** the drive cage and the hard disk are two parts, each with a first drawing, hover names "Drive cage" and "Hard disk", the first job plays as before.
 - **Plan steps:** M1 steps 1, 2, 4, and step 3 except the `containers` entry (waits for 0027)
 - **Acceptance criteria:** AC3 (hover names for cage and disk), AC17 (disk in the cage's slot, partial), AC18 (cage and disk, partial), AC27 (cage, disk); AC4 and AC21/AC26 follow in later milestones or after 0027
@@ -86,3 +86,4 @@ None.
 
 - 2026-12-18: drafted the build plan.
 - 2026-12-18: build plan approved (relayed by the PO session); M1 started.
+- 2026-12-18: M1 phase 2: READMEs and features drawn, `tools/part_pictures.sh`, AC27 check (disk passed round 1; cage missed in round 1, vent slots added, passed round 2), pictures and answers in `changes/0026-real-inside/ac27/`.

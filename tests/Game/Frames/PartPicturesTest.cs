@@ -30,23 +30,26 @@ public class PartPicturesTest
         (0, 0, 0),
         (40, 0, 0),
         (-40, 0, 0),
-        (0, 25, 2),
+        (0, 25, 5),
     ];
+
+    // Chosen, not derived: the number each view's file carries, in a shuffled order, so a name says nothing about the view or the part.
+    private static readonly int[] FileNumbers = [3, 1, 4, 2];
 
     [TestCase]
     public async Task Pictures_of_the_part_in_place()
     {
-        var id = Environment.GetEnvironmentVariable(PartVariable);
+        var id = System.Environment.GetEnvironmentVariable(PartVariable);
         if (string.IsNullOrEmpty(id))
         {
             return;
         }
 
-        var outDir = Environment.GetEnvironmentVariable(OutVariable) ?? throw new InvalidOperationException($"{OutVariable} is not set");
+        var outDir = System.Environment.GetEnvironmentVariable(OutVariable) ?? throw new InvalidOperationException($"{OutVariable} is not set");
         Directory.CreateDirectory(outDir);
         using var data = ShopDataPath.Use("res://data/first_job.json");
         using var runner = SceneRunners.Load(MainScene);
-        HideJobPanels(runner);
+        BenchHelpers.HudOf(runner).Visible = false;
         HideMonitor(runner);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeCoverOff(runner);
@@ -55,8 +58,6 @@ public class PartPicturesTest
         var outlines = Nodes.Find<Outlines>(runner, "Outlines");
         outlines.SetHighlight(part);
         var mapping = new StringBuilder($"part {id}\n");
-        // the file names are numbers in a shuffled order, so a name says nothing about the view or the part
-        int[] order = [3, 1, 4, 2];
         for (var i = 0; i < Views.Length; i++)
         {
             var (turn, tilt, zoom) = Views[i];
@@ -69,11 +70,12 @@ public class PartPicturesTest
                 view.ZoomStep(true);
             }
 
+            Apply(camera);
             await runner.SimulateFrames(TestFrames.CaptureFrames);
             outlines.SetHighlight(part);
             await runner.SimulateFrames(TestFrames.CaptureFrames);
             var frame = await Capture(runner);
-            var name = $"view_{order[i]}.png";
+            var name = $"view_{FileNumbers[i]}.png";
             frame.SavePng(Path.Combine(outDir, name));
             mapping.Append(CultureInfoLine(name, turn, tilt, zoom));
             // back to the start view for the next one
@@ -84,10 +86,15 @@ public class PartPicturesTest
 
             view.Tilt(elevation - view.Elevation);
             view.Turn(-turn);
+            Apply(camera);
         }
 
         File.WriteAllText(Path.Combine(outDir, "mapping.txt"), mapping.ToString());
     }
+
+    // The rig puts the eye in place after its own input; this does the same after the view was moved here (its Apply is private, a view is not changed by hand in the game).
+    private static void Apply(CameraRig camera) =>
+        typeof(CameraRig).GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(camera, null);
 
     private static string CultureInfoLine(string name, double turn, double tilt, int zoom) =>
         string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{name}: case turned {turn} degrees, eye tilted up {tilt} degrees, {zoom} zoom steps in\n");

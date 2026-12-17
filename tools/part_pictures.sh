@@ -6,7 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "$#" -eq 2 ] || { echo "usage: tools/part_pictures.sh PART_ID OUT_DIR" >&2; exit 2; }
-export PART_PICTURES_ID="$1" PART_PICTURES_OUT="$(realpath -m "$2")"
+out="$(realpath -m "$2")"
+export PART_PICTURES_ID="$1" PART_PICTURES_OUT="$out"
 export GODOT_BIN="${GODOT_BIN:-$PWD/.tools/godot/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64}"
 dotnet build PcShop.csproj -c Debug -m:2 -nodeReuse:false
 xvfb-run -a -s "-screen 0 2048x1536x24" dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings.frames --filter "FullyQualifiedName~PartPicturesTest"

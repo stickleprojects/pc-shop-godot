@@ -36,6 +36,7 @@ CAGE_LIP, CAGE_LIP_THICK = 0.014, 0.003  # the lip folded in along each side pla
 CAGE_RAIL_FRACTION, CAGE_RAIL_HEIGHT = 0.8, 0.012  # the side rail between plate and disk: its length as a fraction of the disk's, and its height
 CAGE_SCREWS, CAGE_SCREW_PITCH, CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT = 3, 0.040, 0.0045, 0.003  # screw heads on each plate's outer face: how many, their spacing, size
 CAGE_STRAP_DEPTH = 0.010  # the cross strap at each end of the cage: its length along the cage
+CAGE_SLOT_PITCH, CAGE_SLOT_LENGTH, CAGE_SLOT_HEIGHT, CAGE_SLOT_RISE = 0.020, 0.030, 0.010, 0.020  # the vent slots in each plate: spacing from the middle, length, height, how far under the disk's underside
 CAGE_SHELF = 0.003  # the plate across the cage under the disk that carries it
 CAGE_SCREW_SEGMENTS = 8
 OUT_OF_FRONT = math.radians(90)  # the turn about x that takes the case's up (+Z) to out of the front (-Y): the slot point's rotation
@@ -66,6 +67,13 @@ def build_drive_cage() -> bpy.types.Object:
             (rail_w, DISK_SIZE[1] * CAGE_RAIL_FRACTION, CAGE_RAIL_HEIGHT),
             "steel",
         )
+        # the long vent slots punched in the plate, between the screw rows, dark so the plate reads as pressed sheet steel
+        for k in (-1, 1):
+            d.box(
+                (CAGE_X + sx * (plate_out + 0.0002), dy + k * CAGE_SLOT_PITCH, DISK_BOTTOM - CAGE_SLOT_RISE),
+                (0.0006, CAGE_SLOT_LENGTH, CAGE_SLOT_HEIGHT),
+                "case_dark",
+            )
         # screw heads: on the plate's outer face, and on the lip's top
         for k in range(CAGE_SCREWS):
             sy = dy + (k - (CAGE_SCREWS - 1) / 2) * CAGE_SCREW_PITCH

@@ -16,6 +16,7 @@ A drive cage or bracket is a plain bent-steel frame, as the bay mounting bracket
 2. Screw heads in a row along the outside of each plate (the drive mounting screws), three per side.
 3. A plate across the cage under the drive that carries it, and a rail on each side between plate and drive.
 4. A cross strap at each end joining the plates over the drive.
-5. Open on the front, with the drive standing inside it, so the cage reads as a frame round a drive.
+5. Long dark vent slots punched in each side plate.
+6. Open on the front, with the drive standing inside it, so the cage reads as a frame round a drive.
 
 The check on pictures is in `changes/0026-real-inside/ac27/drive_cage/`.
