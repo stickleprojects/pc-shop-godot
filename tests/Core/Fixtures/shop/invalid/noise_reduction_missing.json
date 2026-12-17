@@ -6,13 +6,13 @@
     "startUpSeconds": 2.5,
     "case": "slim-tower",
     "powerSupply": { "fan": "quiet-fan" },
-    "drives": [{ "kind": "hard-disk", "megabytes": 40 }],
+    "drives": [{ "part": "base/hard-disk/hd40", "slot": "slot.bay_525_upper" }],
     "card": { "kind": "vga", "faults": ["dead-card"] }
   },
   "caseModels": {
     "slim-tower": {},
     "at-desktop": {
-      "noiseReductionDb": 2.5
+      "noiseReductionDb": 2.5, "slots": { "slot.bay_525_upper": "drive-5.25" }
     }
   },
   "fanModels": {

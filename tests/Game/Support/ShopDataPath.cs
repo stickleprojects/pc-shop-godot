@@ -28,7 +28,7 @@ internal sealed class ShopDataPath : IDisposable
     /// <returns>The shop data as <c>data/first_job.json</c> gives it.</returns>
     public static ShopData Shipped()
     {
-        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopLoader.DefaultDataPath));
+        var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopLoader.DefaultDataPath), ShopLoader.Catalogue());
         return parsed.IsValid ? parsed.Value : throw new InvalidOperationException(parsed.Error);
     }
 

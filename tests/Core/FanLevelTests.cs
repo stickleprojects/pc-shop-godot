@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Xunit;
 
@@ -12,6 +13,9 @@ public class FanLevelTests
     private const double ThickReduction = 5;
     private const double LimitAboveTodays = 3; // R7: about 3 dB louder than today at most
 
+    // The fan level does not look at the case's slots.
+    private static readonly IReadOnlyDictionary<string, string> NoSlots = new Dictionary<string, string>();
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -23,7 +27,7 @@ public class FanLevelTests
         return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
     }
 
-    private static ShopData Shipped() => ShopData.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "data", "first_job.json"))).Value;
+    private static ShopData Shipped() => ShopData.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "data", "first_job.json")), TestParts.Catalogue).Value;
 
     private static double RmsOf(string soundFile) =>
         Loudness.Rms(WavFile.Parse(File.ReadAllBytes(Path.Combine(RepoRoot(), "assets", "sounds", soundFile))).Value.Samples);
@@ -35,7 +39,7 @@ public class FanLevelTests
     public void With_the_cover_off_the_level_is_the_fans_volume_and_with_it_on_the_noise_reduction_is_taken_off(double volume, double reduction)
     {
         var fan = new FanModel(volume);
-        var model = new CaseModel(reduction);
+        var model = new CaseModel(reduction, NoSlots);
         Assert.Equal(volume, FanLevel.Decibels(fan, model, coverClosed: false), Tolerance);
         Assert.Equal(volume - reduction, FanLevel.Decibels(fan, model, coverClosed: true), Tolerance);
     }
@@ -45,8 +49,8 @@ public class FanLevelTests
     {
         var loud = new FanModel(LoudVolume);
         var quiet = new FanModel(1);
-        var thin = new CaseModel(1);
-        var thick = new CaseModel(ThickReduction);
+        var thin = new CaseModel(1, NoSlots);
+        var thick = new CaseModel(ThickReduction, NoSlots);
         Assert.NotEqual(FanLevel.Decibels(loud, thin, true), FanLevel.Decibels(loud, thick, true));
         Assert.NotEqual(FanLevel.Decibels(loud, thin, true), FanLevel.Decibels(quiet, thin, true));
         Assert.Equal(FanLevel.Decibels(loud, thin, false), FanLevel.Decibels(loud, thick, false));
@@ -55,7 +59,7 @@ public class FanLevelTests
     [Fact]
     public void A_null_model_is_a_programming_error()
     {
-        Assert.Throws<ArgumentNullException>(() => FanLevel.Decibels(null!, new CaseModel(0), true));
+        Assert.Throws<ArgumentNullException>(() => FanLevel.Decibels(null!, new CaseModel(0, NoSlots), true));
         Assert.Throws<ArgumentNullException>(() => FanLevel.Decibels(new FanModel(0), null!, true));
         Assert.Throws<ArgumentNullException>(() => FanLevel.Decibels(null!, true));
     }

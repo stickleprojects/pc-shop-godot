@@ -20,10 +20,10 @@ public class ShopDataTests
 
     private static string Read(params string[] path) => File.ReadAllText(Path.Combine([RepoRoot(), .. path]));
 
-    private static ShopData Shipped() => ShopData.Parse(Read("data", "first_job.json")).Value;
+    private static ShopData Shipped() => ShopData.Parse(Read("data", "first_job.json"), TestParts.Catalogue).Value;
 
     private static ModelDataResult<ShopData> Invalid(string name) =>
-        ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "invalid", name + ".json"));
+        ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "invalid", name + ".json"), TestParts.Catalogue);
 
     [Fact]
     public void The_shipped_data_is_valid_and_holds_the_job_the_spec_describes()
@@ -59,7 +59,7 @@ public class ShopDataTests
     [Fact]
     public void The_shop_builds_its_machine_from_the_data_parts()
     {
-        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value;
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
         var machine = Shop.Open(alt).Machine;
         Assert.Equal(new PowerSupply("quiet-fan"), machine.PowerSupply);
         Assert.Equal(alt.Parts.Drives, machine.Drives);
@@ -90,16 +90,19 @@ public class ShopDataTests
     public void The_disk_line_follows_the_drive_list_for_each_size_and_each_drive()
     {
         const int AltMegabytes = 120;
-        const int OtherMegabytes = 200;
         Assert.Contains("Fixed disk 0 ... 40 MB", Shipped().Post.Lines);
         var post = Shipped().Post;
         Assert.Equal("Fixed disk 0 ... 40 MB", post.Lines[post.DiskLineIndex!.Value]);
-        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value;
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
         Assert.Equal([new HardDisk(AltMegabytes)], alt.Parts.Drives);
         Assert.Equal(["Tanner Test ROM 2.0", "Disk 0 ... 120 MB"], alt.Post.Lines);
         var two = Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")
-            .Replace($"\"megabytes\": {AltMegabytes} }}", $"\"megabytes\": {AltMegabytes} }}, {{ \"kind\": \"hard-disk\", \"megabytes\": {OtherMegabytes} }}", StringComparison.Ordinal);
-        Assert.Equal(["Tanner Test ROM 2.0", "Disk 0 ... 120 MB", "Disk 1 ... 200 MB"], ShopData.Parse(two).Value.Post.Lines);
+            .Replace(
+                "\"drives\": [{ \"part\": \"test/hard-disk/td120\", \"slot\": \"slot.bay_525_upper\" }]",
+                "\"drives\": [{ \"part\": \"test/hard-disk/td120\", \"slot\": \"slot.bay_525_upper\" }, { \"part\": \"test/hard-disk/td200\", \"slot\": \"slot.bay_525_lower\" }]",
+                StringComparison.Ordinal);
+        Assert.NotEqual(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), two);
+        Assert.Equal(["Tanner Test ROM 2.0", "Disk 0 ... 120 MB", "Disk 1 ... 200 MB"], ShopData.Parse(two, TestParts.Catalogue).Value.Post.Lines);
     }
 
     [Fact]
@@ -126,7 +129,7 @@ public class ShopDataTests
     {
         var docs = Read("docs", "shop-data.md");
         Assert.All(
-            new[] { "machine.powerSupply.fan", "machine.drives", "machine.drives[].kind", "machine.drives[].megabytes", "machine.card.kind", "machine.card.faults", "{disk}", "{mb}" },
+            new[] { "machine.powerSupply.fan", "machine.drives", "machine.drives[].part", "machine.drives[].slot", "caseModels.<id>.slots", "machine.card.kind", "machine.card.faults", "{disk}", "{mb}" },
             key => Assert.Contains(key, docs, StringComparison.Ordinal));
     }
 
@@ -148,7 +151,7 @@ public class ShopDataTests
     public void The_shipped_data_has_replies_for_both_kinds_of_problem_and_the_alternative_has_its_own()
     {
         var shipped = Shipped().NotDoneReplies;
-        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value.NotDoneReplies;
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value.NotDoneReplies;
         Assert.All(Enum.GetValues<HandBackProblem>(), problem => Assert.NotEmpty(shipped[problem]));
         Assert.All(Enum.GetValues<HandBackProblem>(), problem => Assert.NotEmpty(alt[problem]));
         Assert.All(shipped.Values.SelectMany(replies => replies), reply => Assert.False(string.IsNullOrWhiteSpace(reply)));
@@ -169,7 +172,7 @@ public class ShopDataTests
     [Fact]
     public void A_criterion_is_an_entry_with_named_fields_and_the_alternative_fixture_lists_other_ones()
     {
-        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value;
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
         Assert.Equal([CriterionCheck.ShowsPicture, CriterionCheck.BootsWithoutFault], alt.Criteria.Select(c => c.Check));
         Assert.NotEqual(Shipped().Criteria.Select(c => c.Check), alt.Criteria.Select(c => c.Check));
     }
@@ -205,7 +208,7 @@ public class ShopDataTests
     public void The_alternative_fixture_changes_every_value_the_game_must_follow()
     {
         var shipped = Shipped();
-        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value;
+        var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
         Assert.NotEqual(shipped.StartMoney, alt.StartMoney);
         Assert.NotEqual(shipped.Pay, alt.Pay);
         Assert.NotEqual(shipped.Card.Price, alt.Card.Price);
@@ -224,7 +227,7 @@ public class ShopDataTests
     {
         const double DelayInFile = 2.5; // valid_alt.json's machine.startUpSeconds
         const double JustUnder = 2.4;
-        var machine = Shop.Open(ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")).Value).Machine;
+        var machine = Shop.Open(ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value).Machine;
         var checks = 0;
         machine.Checked += _ => checks++;
         machine.PowerOn();
@@ -321,9 +324,22 @@ public class ShopDataTests
     [InlineData("drives_missing", "missing 'machine.drives'")]
     [InlineData("drives_empty", "'machine.drives' must hold at least one entry")]
     [InlineData("drives_not_list", "'machine.drives' must be a list of objects")]
-    [InlineData("drive_kind_unknown", "'machine.drives[0].kind' names 'floppy', which is not a drive the game knows")]
-    [InlineData("drive_megabytes_zero", "'machine.drives[0].megabytes' must be more than 0")]
-    [InlineData("drive_megabytes_missing", "missing 'machine.drives[0].megabytes'")]
+    [InlineData("drive_kind_unknown", "base/floppy/fd144: 'machine.drives[0].part' is a floppy, which is not a drive the game knows")]
+    [InlineData("drive_megabytes_zero", "test/hard-disk/mb-zero: 'megabytes' must be more than 0 (named by 'machine.drives[0].part')")]
+    [InlineData("drive_megabytes_missing", "test/hard-disk/mb-missing: missing 'megabytes' (named by 'machine.drives[0].part')")]
+    [InlineData("drive_old_kind", "'machine.drives[0].kind' is the old format")]
+    [InlineData("drive_old_megabytes", "'machine.drives[0].megabytes' is the old format")]
+    [InlineData("drive_old_format", "'machine.drives[0].kind' is the old format")]
+    [InlineData("drive_part_missing", "missing 'machine.drives[0].part'")]
+    [InlineData("drive_slot_missing", "missing 'machine.drives[0].slot'")]
+    [InlineData("drive_part_unknown", "base/hard-disk/hd99: there is no such part (no part.json for it) (named by 'machine.drives[0].part')")]
+    [InlineData("drive_part_bad_id", "'hd40' is not a part id")]
+    [InlineData("drive_slot_unknown", "base/hard-disk/hd40: 'machine.drives[0].slot' names 'slot.bay_9', which the case 'at-desktop' does not have")]
+    [InlineData("drive_slot_wrong_kind", "test/hard-disk/td35: does not fit 'slot.bay_525_upper' ('machine.drives[0].slot'): the slot takes 'drive-5.25' and test/hard-disk/td35 fits 'drive-3.5'")]
+    [InlineData("drive_slot_repeated", "base/hard-disk/hd40: 'machine.drives[1].slot' names 'slot.bay_525_upper', which another drive already fills")]
+    [InlineData("case_slots_missing", "missing 'caseModels.at-desktop.slots'")]
+    [InlineData("case_slot_not_a_slot", "'caseModels.at-desktop.slots.bay_525_upper' is not a slot: a slot's name starts with 'slot.'")]
+    [InlineData("case_slot_takes_blank", "'caseModels.at-desktop.slots.slot.bay_525_upper' must not be empty")]
     [InlineData("card_kind_unknown", "'machine.card.kind' names 'sound', which is not a card the game knows")]
     [InlineData("card_fault_unknown", "'machine.card.faults' names 'melted', which is not a card fault the game knows")]
     [InlineData("card_faults_missing", "missing 'machine.card.faults'")]
@@ -347,7 +363,29 @@ public class ShopDataTests
     [Fact]
     public void A_null_text_is_a_programming_error()
     {
-        Assert.Throws<ArgumentNullException>(() => ShopData.Parse(null!));
+        Assert.Throws<ArgumentNullException>(() => ShopData.Parse(null!, TestParts.Catalogue));
+        Assert.Throws<ArgumentNullException>(() => ShopData.Parse("{}", null!));
+    }
+
+    [Fact]
+    public void The_shipped_job_names_the_hard_disk_part_and_its_slot_and_takes_its_size_from_the_part_file()
+    {
+        const int DiskMegabytes = 40;
+        var fitted = Assert.Single(Shipped().Parts.FittedParts);
+        Assert.Equal("base/hard-disk/hd40", fitted.Part.Id);
+        Assert.Equal("slot.bay_525_upper", fitted.Slot);
+        Assert.Equal("Hard disk", fitted.Part.Name);
+        Assert.Equal(DiskMegabytes, Shipped().Parts.Drives[0].Megabytes);
+        Assert.Equal("drive-5.25", Shipped().CaseModel.Slots[fitted.Slot]);
+    }
+
+    [Fact]
+    public void The_shipped_job_holds_no_fact_of_the_hard_disk()
+    {
+        // 0019 R3: the job names the disk and its slot; its size, name and fit are in its own file
+        var job = Read("data", "first_job.json");
+        Assert.DoesNotContain("megabytes", job, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"kind\": \"hard-disk\"", job, StringComparison.Ordinal);
     }
 }
 

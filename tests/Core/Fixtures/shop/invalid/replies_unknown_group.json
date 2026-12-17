@@ -6,10 +6,10 @@
     "startUpSeconds": 1,
     "case": "at-desktop",
     "powerSupply": { "fan": "psu-fan" },
-    "drives": [{ "kind": "hard-disk", "megabytes": 40 }],
+    "drives": [{ "part": "base/hard-disk/hd40", "slot": "slot.bay_525_upper" }],
     "card": { "kind": "vga", "faults": ["dead-card"] }
   },
-  "caseModels": { "at-desktop": { "noiseReductionDb": 2.5 } },
+  "caseModels": { "at-desktop": { "noiseReductionDb": 2.5, "slots": { "slot.bay_525_upper": "drive-5.25" } } },
   "fanModels": { "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "won't show a picture",
   "notDoneReplies": { "notWorking": ["It is still broken."], "leftUndone": ["Forgot something?"], "angry": ["Hmph."] },

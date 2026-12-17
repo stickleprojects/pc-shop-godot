@@ -10,8 +10,8 @@
     },
     "drives": [
       {
-        "kind": "floppy",
-        "megabytes": 40
+        "part": "base/floppy/fd144",
+        "slot": "slot.bay_525_upper"
       }
     ],
     "card": {
@@ -23,7 +23,7 @@
   },
   "caseModels": {
     "at-desktop": {
-      "noiseReductionDb": 4.5
+      "noiseReductionDb": 4.5, "slots": { "slot.bay_525_upper": "drive-5.25" }
     }
   },
   "fanModels": {

@@ -188,7 +188,7 @@ public class JobTests
     {
         var text = ShopTests.ShippedText().Replace("\"prompt\": \"C:\\\\>\"", "\"prompt\": \"No system disk\"", StringComparison.Ordinal);
         Assert.Contains("No system disk", text, StringComparison.Ordinal);
-        var data = ShopData.Parse(text).Value;
+        var data = ShopData.Parse(text, TestParts.Catalogue).Value;
         Assert.Equal("No system disk", data.Post.Prompt);
         var job = Accepted(data.Criteria);
         var machine = BootedWithWorkingCard();

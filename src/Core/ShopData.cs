@@ -17,7 +17,8 @@ public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, s
 /// <param name="PowerSupply">The power supply, which names its fan.</param>
 /// <param name="Drives">The drives, in the order the start-up text lists them.</param>
 /// <param name="Card">The card fitted when the job starts, with its faults.</param>
-public sealed record MachineParts(PowerSupply PowerSupply, IReadOnlyList<HardDisk> Drives, Card Card);
+/// <param name="FittedParts">The parts the job names and puts in a slot of the case, from their own files: today the drives, in the same order as <paramref name="Drives"/>.</param>
+public sealed record MachineParts(PowerSupply PowerSupply, IReadOnlyList<HardDisk> Drives, Card Card, IReadOnlyList<FittedPart> FittedParts);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -46,6 +47,9 @@ public sealed record BeepSettings(BeepTimings Timings, string VideoPattern, stri
 /// </summary>
 public sealed class ShopData
 {
+    // What a drive's entry used to hold: its kind and its size, which now belong to the part's own file.
+    private static readonly string[] OldDriveKeys = ["kind", "megabytes"];
+
     private readonly IReadOnlyDictionary<string, string> _captions;
 
     private ShopData(
@@ -140,13 +144,16 @@ public sealed class ShopData
     public SoundCue CueFor(BeepKind kind) => CueFor(SoundIds.For(kind));
 
     /// <summary>Reads and checks the data text: the data, or the first error found, naming its key.</summary>
-    public static ModelDataResult<ShopData> Parse(string json)
+    /// <param name="json">The job's data text.</param>
+    /// <param name="catalogue">Where the parts the job names are read from.</param>
+    public static ModelDataResult<ShopData> Parse(string json, PartCatalogue catalogue)
     {
         ArgumentNullException.ThrowIfNull(json);
+        ArgumentNullException.ThrowIfNull(catalogue);
         try
         {
             using var document = JsonDocument.Parse(json);
-            return ModelDataResult<ShopData>.Ok(Read(ShopJson.Root(document.RootElement)));
+            return ModelDataResult<ShopData>.Ok(Read(ShopJson.Root(document.RootElement), catalogue));
         }
         catch (ShopDataException e)
         {
@@ -158,7 +165,7 @@ public sealed class ShopData
         }
     }
 
-    private static ShopData Read(ShopJson root)
+    private static ShopData Read(ShopJson root, PartCatalogue catalogue)
     {
         var customer = root.Text("customer");
         var machineJson = root.Object("machine");
@@ -167,7 +174,9 @@ public sealed class ShopData
             machineJson.PositiveWholeNumber("year"),
             machineJson.NonNegativeNumber("startUpSeconds"),
             machineJson.Text("case"));
-        var parts = ReadParts(machineJson);
+        var caseModels = ReadModels(root.Object("caseModels"), ReadCaseModel);
+        RequireModel(caseModels, machine.CaseId, "machine.case", "caseModels");
+        var parts = ReadParts(machineJson, caseModels[machine.CaseId], machine.CaseId, catalogue);
         machineJson.End();
         var complaint = root.Text("complaint");
         var moneyJson = root.Object("money");
@@ -182,15 +191,32 @@ public sealed class ShopData
         var beeps = ReadBeeps(root.Object("beeps"));
         var post = ReadPost(root.Object("post"), parts.Drives);
         var captions = ReadCaptions(root.Object("sounds"));
-        var caseModels = ReadModels(root.Object("caseModels"), model => new CaseModel(model.NonNegativeNumber("noiseReductionDb")));
         var fanModels = ReadModels(root.Object("fanModels"), model => new FanModel(model.NonNegativeNumber("volumeDb")));
         root.End();
-        RequireModel(caseModels, machine.CaseId, "machine.case", "caseModels");
         RequireModel(fanModels, parts.PowerSupply.FanId, "machine.powerSupply.fan", "fanModels");
         return new ShopData(customer, machine, parts, complaint, start, pay, card, beeps, post, captions, caseModels, fanModels, criteria, notDoneReplies);
     }
 
-    private static MachineParts ReadParts(ShopJson machine)
+    private static CaseModel ReadCaseModel(ShopJson model)
+    {
+        var noiseReduction = model.NonNegativeNumber("noiseReductionDb");
+        var slotsJson = model.Object("slots");
+        var slots = new Dictionary<string, string>();
+        foreach (var slot in slotsJson.Keys)
+        {
+            if (!slot.StartsWith(SlotPoints.Prefix, StringComparison.Ordinal))
+            {
+                throw new ShopDataException($"'{slotsJson.Where(slot)}' is not a slot: a slot's name starts with '{SlotPoints.Prefix}'");
+            }
+
+            slots[slot] = slotsJson.Text(slot);
+        }
+
+        slotsJson.End();
+        return new CaseModel(noiseReduction, slots);
+    }
+
+    private static MachineParts ReadParts(ShopJson machine, CaseModel caseModel, string caseId, PartCatalogue catalogue)
     {
         if (machine.Has("fan"))
         {
@@ -201,15 +227,11 @@ public sealed class ShopData
         var supply = new PowerSupply(supplyJson.Text("fan"));
         supplyJson.End();
         var drives = new List<HardDisk>();
+        var fitted = new List<FittedPart>();
         foreach (var entry in machine.Objects("drives"))
         {
-            var kind = entry.Text("kind");
-            if (kind != HardDisk.KindId)
-            {
-                throw new ShopDataException($"'{entry.Where("kind")}' names '{kind}', which is not a drive the game knows");
-            }
-
-            drives.Add(new HardDisk(entry.PositiveWholeNumber("megabytes")));
+            var part = ReadDrive(entry, caseModel, caseId, catalogue, fitted);
+            drives.Add(new HardDisk((int)part.Facts[PartKinds.Megabytes]));
             entry.End();
         }
 
@@ -225,7 +247,51 @@ public sealed class ShopData
         }
 
         cardJson.End();
-        return new MachineParts(supply, drives, new Card(cardKind, faults));
+        return new MachineParts(supply, drives, new Card(cardKind, faults), fitted);
+    }
+
+    // One entry of the drive list: the part it names, from its own file, and the slot of the case it goes in. The old keys, kind and megabytes, are refused by name.
+    private static Part ReadDrive(ShopJson entry, CaseModel caseModel, string caseId, PartCatalogue catalogue, List<FittedPart> fitted)
+    {
+        foreach (var oldKey in OldDriveKeys)
+        {
+            if (entry.Has(oldKey))
+            {
+                throw new ShopDataException($"'{entry.Where(oldKey)}' is the old format: a drive names its part and its slot ('part' and 'slot'), and the part's own file gives its facts");
+            }
+        }
+
+        var partId = entry.Text("part");
+        var found = catalogue.Find(partId);
+        if (!found.IsValid)
+        {
+            throw new ShopDataException($"{found.Error} (named by '{entry.Where("part")}')");
+        }
+
+        var part = found.Value;
+        if (part.Kind != HardDisk.KindId)
+        {
+            throw new ShopDataException($"{part.Id}: '{entry.Where("part")}' is a {part.Kind}, which is not a drive the game knows");
+        }
+
+        var slot = entry.Text("slot");
+        if (!caseModel.Slots.TryGetValue(slot, out var takes))
+        {
+            throw new ShopDataException($"{part.Id}: '{entry.Where("slot")}' names '{slot}', which the case '{caseId}' does not have");
+        }
+
+        if (SlotFit.Refusal(takes, part) is { } refusal)
+        {
+            throw new ShopDataException($"{part.Id}: does not fit '{slot}' ('{entry.Where("slot")}'): {refusal}");
+        }
+
+        if (fitted.Any(f => f.Slot == slot))
+        {
+            throw new ShopDataException($"{part.Id}: '{entry.Where("slot")}' names '{slot}', which another drive already fills");
+        }
+
+        fitted.Add(new FittedPart(part, slot));
+        return part;
     }
 
     private static Dictionary<HandBackProblem, IReadOnlyList<string>> ReadReplies(ShopJson replies)

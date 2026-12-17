@@ -17,7 +17,7 @@
   },
   "caseModels": {
     "at-desktop": {
-      "noiseReductionDb": 4.5
+      "noiseReductionDb": 4.5, "slots": { "slot.bay_525_upper": "drive-5.25" }
     }
   },
   "fanModels": {

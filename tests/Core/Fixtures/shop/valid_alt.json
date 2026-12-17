@@ -6,10 +6,10 @@
     "startUpSeconds": 2.5,
     "case": "slim-tower",
     "powerSupply": { "fan": "quiet-fan" },
-    "drives": [{ "kind": "hard-disk", "megabytes": 120 }],
+    "drives": [{ "part": "test/hard-disk/td120", "slot": "slot.bay_525_upper" }],
     "card": { "kind": "vga", "faults": [] }
   },
-  "caseModels": { "slim-tower": { "noiseReductionDb": 4 }, "at-desktop": { "noiseReductionDb": 2.5 } },
+  "caseModels": { "slim-tower": { "noiseReductionDb": 4, "slots": { "slot.bay_525_upper": "drive-5.25", "slot.bay_525_lower": "drive-5.25" } }, "at-desktop": { "noiseReductionDb": 2.5, "slots": { "slot.bay_525_upper": "drive-5.25" } } },
   "fanModels": { "quiet-fan": { "volumeDb": 1.5 }, "psu-fan": { "volumeDb": 2.5 } },
   "complaint": "won't show a picture",
   "notDoneReplies": { "notWorking": ["No good."], "leftUndone": ["Not finished."] },
