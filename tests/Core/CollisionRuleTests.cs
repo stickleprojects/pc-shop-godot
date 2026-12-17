@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Xunit;
 using static PcShop.Core.Tests.MachineTestData;
@@ -194,5 +196,87 @@ public class CollisionRuleTests
         Assert.True(rule.Applies(machine));
         Assert.Throws<System.ArgumentNullException>(() => rule.Problems(null!, Conditions(models)));
         Assert.Throws<System.ArgumentNullException>(() => rule.Problems(machine, null!));
+    }
+
+    // A board of a plate and a socket on it (a piece with the card's slot), a card in the socket, and a part standing over the socket's level beside the plate (as a supply does).
+    private const string SocketNode = "socket";
+    private const double SocketHeight = 0.008;
+    private const double PlateThickness = 0.004;
+    private const double CardSeat = 0.004;
+    private const int SocketIndex = 1; // the socket and the card point are the second and third nodes of the board model
+    private const int CardPointIndex = 2;
+    private const int BoardPlace = 1; // where the board, its piece and the card come in the placed list
+    private const int PiecePlace = 2;
+    private const int CardPlace = 3;
+    private const double SizeTolerance = 1e-6;
+    private const double Twice = 2; // the drive stands beside the socket, clear of it
+
+    private static (FittedPart Machine, Dictionary<string, byte[]> Models) BoardWithSocket(bool withSupply, bool withPiece = true)
+    {
+        var socket = new PartPiece(SocketNode, "Socket", [new PartSlot(CardSlot, CardSlotType)]);
+        var boardPart = WithSlots(BoardId, BoardSlotType, (CardSlot, CardSlotType)) with { PieceList = withPiece ? [socket] : null };
+        var card = Fitted(Plain(CardId, CardSlotType), CardSlot);
+        var board = Fitted(boardPart, SlotA, card);
+        var supply = Fitted(Plain(DriveId, DriveSlotType), SlotB);
+        var machine = Fitted(WithSlots(CaseId, null, (SlotA, BoardSlotType), (SlotB, DriveSlotType)), string.Empty, [board, .. withSupply ? [supply] : Array.Empty<FittedPart>()]);
+        var models = new Dictionary<string, byte[]>
+        {
+            [CaseId] = Block(1, Point(SlotA, 0, 0, 0), Point(SlotB, Small * Twice, 0, PlateThickness)),
+            // the plate, the socket on it over a small part of it, and the card's point in the socket, as the shipped board is
+            [BoardId] = BoxGlb.Make(
+                new BoxNode("plate", Min: [0, 0, 0], Max: [Part, Part, PlateThickness], Children: [SocketIndex, CardPointIndex]),
+                new BoxNode(SocketNode, Min: [0, 0, PlateThickness], Max: [Small, Part, PlateThickness + SocketHeight]),
+                Point(CardSlot, Small * Half, 0, PlateThickness + SocketHeight - CardSeat)),
+            [CardId] = Block(Small),
+            [DriveId] = Block(Part),
+        };
+        return (machine, models);
+    }
+
+    [Fact]
+    public void A_board_is_its_plate_so_a_part_standing_over_the_sockets_level_is_not_run_into()
+    {
+        var (machine, models) = BoardWithSocket(withSupply: true);
+        Assert.Empty(Collisions(machine, models));
+
+        // the same board with its socket as part of one box is run into: that is what a piece avoids
+        var (whole, _) = BoardWithSocket(withSupply: true, withPiece: false);
+        Assert.Contains(Collisions(whole, models), problem => problem.Message.Contains(DriveId, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_card_in_a_socket_is_held_by_the_piece_and_is_named_by_it_and_a_deeper_seat_than_the_slot_type_allows_collides()
+    {
+        var (machine, models) = BoardWithSocket(withSupply: false);
+        var placed = PlacedPart.Of(machine, Conditions(models));
+        Assert.Equal([CaseId, BoardId, $"{BoardId}#{SocketNode}", CardId], placed.Select(part => part.Part.Part.Id));
+        var piece = placed[PiecePlace];
+        Assert.True(piece.IsPieceOf(placed[BoardPlace]));
+        Assert.False(placed[BoardPlace].IsPieceOf(piece));
+        Assert.Same(piece, placed[CardPlace].Holder);
+        Assert.Equal($"{BoardId}#{SocketNode}", piece.Name);
+        Assert.Equal($"{CardId} (in {CardSlot} of {BoardId}#{SocketNode})", placed[CardPlace].Name);
+        Assert.Equal(PlateThickness, placed[BoardPlace].Box.Size.Z, SizeTolerance);
+        Assert.Equal(SocketHeight, piece.Box.Size.Z, SizeTolerance);
+        Assert.Empty(Collisions(machine, models));
+
+        // the card stands in the socket's own box by the seat, within the sit-in depth, and so does not collide; a deeper seat does
+        var deep = models.ToDictionary(entry => entry.Key, entry => entry.Value);
+        deep[BoardId] = BoxGlb.Make(
+            new BoxNode("plate", Min: [0, 0, 0], Max: [Part, Part, PlateThickness], Children: [SocketIndex, CardPointIndex]),
+            new BoxNode(SocketNode, Min: [0, 0, PlateThickness], Max: [Small, Part, PlateThickness + SocketHeight]),
+            Point(CardSlot, Small * Half, 0, PlateThickness + SocketHeight - Deep));
+        Assert.Contains(Collisions(machine, deep), problem => problem.Message.Contains($"{BoardId}#{SocketNode}", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_shipped_first_job_has_no_collision_and_its_board_does_not_run_into_the_supply_or_the_disk()
+    {
+        var shipped = MachineConditions.Standard(
+            MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "data", "machine_rules.json"))).Value,
+            id => GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);
+        var problems = ShopTests.Shipped().Parts.Build.Problems(shipped);
+        Assert.DoesNotContain(problems, problem => problem.Severity == Severity.Error);
+        Assert.Contains(PlacedPart.Of(ShopTests.Shipped().Parts.Build, shipped), part => part.Part.Part.Id == "base/motherboard/mb386#isa_slot");
     }
 }

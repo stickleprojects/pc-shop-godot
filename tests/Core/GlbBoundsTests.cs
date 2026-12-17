@@ -24,6 +24,9 @@ public class GlbBoundsTests
     private const string Name = "test/part/model";
     private const float Side = 0.1f;
     private const float Offset = 0.5f;
+    private const float Twice = 2; // a socket is as tall as the plate again, and the lever on it as tall again
+    private const float Thrice = 3;
+    private const int LeverIndex = 2; // the lever is the third node
     private const float Scale = 2; // a model's scale, to see it applied to the box
 
     // The places of the numbers in a vector and a quaternion.
@@ -101,6 +104,54 @@ public class GlbBoundsTests
               "accessors": [ { "min": [0, 0, 0], "max": [1, 1, 1] }, { "min": [0, 0, 0], "max": [2, 1, 1] } ] }
             """;
         Assert.Equal(new Vector3(1 + WiderBy, ExtraWidth, 1), GlbBounds.Read(BoxGlb.FromJson(json), Name).Value.Size);
+    }
+
+    // A plate with a socket standing on it (a child of the plate), and a part under the socket (a child of the socket), as a board's piece is.
+    private static GlbBounds Plate() => GlbBounds.Read(
+        BoxGlb.Make(
+            new BoxNode("plate", Min: [0, 0, 0], Max: [Side, Side, Side], Children: [1]),
+            new BoxNode("socket", Min: [0, 0, Side], Max: [Side, Side, Side * Twice], Translation: [Offset, 0, 0], Children: [LeverIndex]),
+            new BoxNode("lever", Min: [0, 0, Side * Twice], Max: [Side, Side, Side * Thrice]),
+            new BoxNode("slot.one", Translation: [0, 0, Side])),
+        Name).Value;
+
+    [Fact]
+    public void The_box_of_a_node_is_its_meshes_and_those_under_it_placed_in_the_models_space()
+    {
+        var socket = Plate().NodeBox("socket")!.Value;
+        Assert.Equal(new Vector3(Offset, 0, Side), socket.Position);
+        Assert.Equal(Side, socket.Size.X, VertexTolerance);
+        Assert.Equal(Side * Twice, socket.Size.Z, VertexTolerance);
+        Assert.Equal(Side, Plate().NodeBox("lever")!.Value.Size.Z, VertexTolerance);
+        Assert.Null(Plate().NodeBox("slot.one"));
+        Assert.Null(Plate().NodeBox("nowhere"));
+        Assert.Throws<ArgumentNullException>(() => Plate().NodeBox(null!));
+    }
+
+    [Fact]
+    public void The_model_without_a_node_has_the_box_of_what_remains_and_keeps_its_points()
+    {
+        var plate = Plate();
+        var without = plate.Without(["socket"]);
+        Assert.Equal(new Vector3(Side, Side, Side), without.Size);
+        Assert.Equal(Vector3.Zero, without.Box.Position);
+        Assert.Equal(new Vector3(Offset + Side, Side, Side * Thrice), plate.Box.End);
+        Assert.Equal(["slot.one"], without.PointNames);
+        Assert.Equal(without.Size, without.Without(["socket"]).Size);
+        Assert.Equal(Side, plate.Without(["lever"]).Size.Z - Side, VertexTolerance);
+        Assert.Same(plate, plate.Without([]));
+        Assert.Equal(plate.Size, plate.Without(["nowhere"]).Size);
+        Assert.Throws<ArgumentNullException>(() => plate.Without(null!));
+    }
+
+    [Fact]
+    public void A_model_knows_which_nodes_it_has_with_a_mesh_or_without()
+    {
+        var plate = Plate();
+        Assert.True(plate.HasNode("socket"));
+        Assert.True(plate.HasNode("slot.one"));
+        Assert.False(plate.HasNode("nowhere"));
+        Assert.Throws<ArgumentNullException>(() => plate.HasNode(null!));
     }
 
     [Fact]
