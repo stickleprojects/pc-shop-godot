@@ -116,7 +116,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0021-test-speed](../changes/0021-test-speed/) | `make test` back under 2 minutes in CI, and kept there | ✅ done |
 | [0022-check-pr](../changes/0022-check-pr/) | Workflow-only PRs skip the game tests | ✅ done |
 | [0023-check-docs](../changes/0023-check-docs/) | Documents-only PRs run the core tests | ✅ done |
-| [0027-machine-validator](../changes/0027-machine-validator/) | A machine can check that it is put together properly: room, slots and power | planned |
+| [0027-machine-validator](../changes/0027-machine-validator/) | A machine can check that it is put together properly: room, slots and power | ✅ done |
 | [0028-part-test-bench](../changes/0028-part-test-bench/) | A report on one part, alone and in place: pictures, size against slot, plugs, power, start-up answers | planned |
 
 ## M4: Power and diagnosis · `draft`
