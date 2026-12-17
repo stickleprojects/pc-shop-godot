@@ -1,6 +1,6 @@
 """Drawing code shared by every model: the colour ramps, the Builder that collects boxes and cylinders into one mesh, and the materials.
 
-Used by tools/make_models_blend.py (the props and the case) and by each part's own build.py under assets/parts/. It only runs inside Blender
+Used by the build.py of every part (assets/parts/) and prop (assets/props/). It only runs inside Blender
 (it needs bpy and bmesh). Units are metres, Z is up, and a model faces -Y. A model that carries pixel textures registers them in TEXTURES
 (name to a painter that returns rows of RGB pixels, top row first) and in SMOOTH (if filtered smoothly) before it builds.
 """
@@ -8,6 +8,7 @@ Used by tools/make_models_blend.py (the props and the case) and by each part's o
 from __future__ import annotations
 
 import math
+import os
 from collections.abc import Callable
 
 import bmesh
@@ -540,3 +541,9 @@ def export_glb(root: bpy.types.Object, path: str) -> None:
         export_apply=True,
         export_extras=True,
     )
+
+
+def reset_scene() -> None:
+    """Empties the scene before a build.py draws its model. `make blend` sets PCSHOP_KEEP_SCENE to draw every model into one scene instead."""
+    if not os.environ.get("PCSHOP_KEEP_SCENE"):
+        bpy.ops.wm.read_factory_settings(use_empty=True)

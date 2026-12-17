@@ -22,7 +22,7 @@ from mathutils import Matrix, Vector
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 5, "tools"))
 
-from models.shared import Builder, export_glb  # noqa: E402
+from models.shared import Builder, export_glb, reset_scene  # noqa: E402
 
 # The disk is first drawn in the frame it stands in, in the case (x across, y front to back, z up), as it was when the case's model held it.
 CAGE_X, CAGE_WIDTH = 0.13, 0.150  # the disk's cage is a 5.25-inch one: as wide as the bay covers on the front (0017, Kieron, 16 Dec 2026), on the same x
@@ -87,7 +87,7 @@ def build_hard_disk() -> bpy.types.Object:
 
 
 def main(out_dir: str) -> None:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    reset_scene()
     os.makedirs(out_dir, exist_ok=True)
     export_glb(build_hard_disk(), os.path.join(out_dir, "model.glb"))
 

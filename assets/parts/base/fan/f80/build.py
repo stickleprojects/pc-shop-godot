@@ -21,7 +21,7 @@ from mathutils import Matrix, Vector
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 5, "tools"))
 
-from models.shared import Builder, export_glb  # noqa: E402
+from models.shared import Builder, export_glb, reset_scene  # noqa: E402
 
 # The fan is first drawn in the frame it stands in, in the case, with the power supply's box at CENTRE (the power supply's own numbers,
 # assets/parts/base/power-supply/abc1/build.py).
@@ -54,7 +54,7 @@ def build_fan() -> bpy.types.Object:
 
 
 def main(out_dir: str) -> None:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    reset_scene()
     os.makedirs(out_dir, exist_ok=True)
     export_glb(build_fan(), os.path.join(out_dir, "model.glb"))
 
