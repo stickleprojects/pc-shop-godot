@@ -180,10 +180,21 @@ make test-tools # the shell tooling's own tests, and tools/tests/scope_test.sh, 
 make audio     # plays the game's sounds through a private PulseAudio null sink and checks the recording's tones (needs pulseaudio; CI runs it)
 make audio-repeat RUNS=20 # make audio RUNS times in a row, failing if any run fails: the check for a flaky audio test
 make fmt       # dotnet format
-make check     # the full check (lint, test-tools, test, frames, audio, validate, exec-bits)
+make check-machines # the machine check: each shipped job's machine asked for its problems and notes (see below)
+make check     # the full check (lint, test-tools, test, frames, audio, machines, validate, exec-bits)
 make check-pr  # what CI runs on a PR, once the repo variable SDLC_PR_CHECK_TARGET is check-pr (see below)
 make check-docs # validate and the core tests: what CI runs on a documents-only PR, once SDLC_PR_DOCS_TARGET is check-docs (see below)
 ```
+
+### The machine check
+
+`make check-machines` builds the machine of every shipped job (`data/*_job.json`) and asks it whether it is put together properly (change 0027). The rules are in `src/Core` (one small class each, in the list `MachineConditions.Standard` makes), and their numbers are data: `data/machine_rules.json` (`docs/model-data.md`, *Machine rules*). Part sizes are never written by hand: they are read from each part's committed `model.glb`. The check prints, for each job, a line with the counts (`data/first_job.json: 0 errors, 5 notes`), then one line for each **error** and each **note**, each naming the part and where it is fitted:
+
+- **Errors** make the command exit 1: a part of the wrong type for its slot, or wider than the slot's opening; a part with a slot of its own that it is too small to hold (a 1-inch cage with a 5.25-inch slot); two slots of one part whose openings overlap, or that face each other so that one cannot be used; fitted parts whose boxes run into each other (parts are compared as simple boxes; boxes that only touch, or overlap by the depth a part is meant to sit in its slot, do not count); a power rail drawn over what the power supply gives (each part's own draw plus that of the parts in it, per rail, worked out when asked). A dead chip or card is a fault, not a problem: a machine with a dead graphics card still passes.
+- **Notes** never fail the command: a part larger than the standard size for its slot that still fits (a double-length card in a roomy case; the hard disk with its cage in the upper bay); two slots whose standard-size parts would overlap; a slot with no room for a standard-size part (a case too tight for a standard power supply); a part that sticks out of the case's box, and by how much. A part's way through a wall of the case is not checked yet (the case's walls and holes are not boxes), so that is a note, not an error.
+- The exit code is 0 with no errors (however many notes), 1 with an error, and 2 when an argument or a file cannot be read (a bad rules file, a part without its `model.glb`, an unknown part).
+
+The command is `MachineCheck --rules RULES.json --parts FOLDER [--parts FOLDER]... --job JOB.json [--job JOB.json]...` (`tools/MachineCheck`): `--job` and `--parts` are each repeatable and a part comes from the first `--parts` folder that has it, so a job and parts from a folder outside the game can be checked, for example `dotnet run --project tools/MachineCheck/PcShop.MachineCheck.csproj -- --rules data/machine_rules.json --parts ../my-library --parts assets/parts --job ../my-job.json`. `make check-machines` runs it on the shipped jobs, and `make check` runs `make check-machines` as its group "machines". Its own test is `tools/tests/machine_check_test.sh` (`make test-tools`).
 
 ### Test speed
 

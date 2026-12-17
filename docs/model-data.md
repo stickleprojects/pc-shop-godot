@@ -64,6 +64,32 @@ Blender custom properties export as glTF extras, and Godot imports them as the n
 metadata. Godot allows no dots in node names, so `screw.M3.01` in Blender is the node `screw_M3_01`
 in Godot (`ModelNames`). Extras keys keep their dots.
 
+## Machine rules
+
+`data/machine_rules.json` holds the numbers the machine check works from (`make check-machines`, README, *The machine check*; read by `PcShop.Core.MachineRules`). Sizes of parts are not in it: they are read from each part's `model.glb`. A missing, mistyped or unknown key is an error that names the key (`'slotTypes.drive-3.5.opening.width' must be more than 0`), and all sizes are in metres.
+
+| Key | Value | Meaning |
+|---|---|---|
+| `touchAllowance` | number, more than 0 | How far two boxes may overlap and still only touch (the models' drawing and rounding error); also the thickness given to a flat side of a slot's opening. |
+| `containers` | list of kinds, may be empty | The kinds of part (`Part.Kind`) that hold other parts (`case`): such a part's box is not compared with what is fitted in it. |
+| `slotTypes` | object, at least one slot type | One entry for each type of slot a part can `fit` (`drive-5.25`, `isa`, ...), below. |
+
+Each `slotTypes.<type>` has:
+
+| Key | Value | Meaning |
+|---|---|---|
+| `opening` | object of measurements, may be `{}` (required) | The sizes of the slot's opening that a part may not exceed. A measurement it leaves out is free: a drive bay fixes `width` and leaves the height and depth free. A part wider than it, or a part with slots of its own that is smaller than the opening of the type each takes, is an error. |
+| `standard` | object `{ "sizes", "source", "starts" }`, optional | The standard size of a part for this type. A part larger than it that still fits, or a slot with no room for a part of that size, is a note, never an error. |
+| `standard.sizes` | object of measurements, at least one | The standard size in each measurement it names. |
+| `standard.source` | non-empty text | Where the size comes from (a URL and what it says): every standard size names its source. |
+| `standard.starts` | object, optional | Where the standard room starts along a measurement, in metres from the slot point (negative before it); a measurement left out is centred on the point. An ISA card stands up from its slot (`reach` starts at 0) and its bracket end is 0.127 m behind the point. Each key needs a size in `sizes`. |
+| `labels` | object of measurement to text, optional | What a message calls a measurement for this type, where the default would mislead. |
+| `sitIn` | number, more than 0, optional | How far a part fitted in a slot of this type may overlap the part it is fitted in: the depth it is meant to sit in the slot (the ISA slot's 0.005 m). Left out, 0. |
+
+The measurements are named by the slot's own axes (the axes of the slot point, which a fitted part's model shares): `width` across the slot, `reach` the way the slot points (how deep a drive goes into its bay, how high a card stands) and `length` along the third axis. Messages call them `width`, `depth` and `height` by default (a drive bay's reading), and `labels` changes that for a type: the power supply reads `reach` as `height` and `length` as `depth`, and an ISA card `reach` as `height` and `length` as `length`. Shipped: the motherboard, fan and ISA slots have an empty opening (the type is the check), the drive bays fix the `width` (0.150 m and 0.1016 m), and the standard sizes are the 5.25-inch and 3.5-inch drive, the power supply (Wikipedia, *Power supply unit (computer)*) and the 8-bit ISA card (a hobbyist ISA guide, `geekscomputer.blogspot.com`: Wikipedia gives no size for it; AT-class cards come 4.8 in high as well). The motherboard and fan have no standard size yet.
+
+A part's size comes from its model, so a part with a `pieces` entry has its own box (its model without the pieces' nodes) and a box for each piece (see `pieces` above). A piece's node is checked against the model when the part is read by the machine check command; a node the model lacks is an error naming `pieces[n].node`.
+
 ## Extras
 
 | Key | On | Value | Meaning |

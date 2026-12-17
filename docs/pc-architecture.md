@@ -40,6 +40,12 @@ A piece (the motherboard's ISA slot) is a part of the tree with no id of its own
 
 Every part has a connection state (fitted or not, connected or not) as well as its faults.
 
+## Problems and notes: worked out when asked
+
+A machine can be asked whether it is put together properly (`FittedPart.Problems`, change 0027; `make check-machines` asks every shipped job). Each part checks itself and asks the parts fitted in it, down the whole tree, and a rule is one small class (`IMachineRule`, in `src/Core`) that a new kind of problem adds to a list, with no change to the parts. A finding is an error (a part that cannot go in its slot, parts that run into each other, a power rail overdrawn) or a note (larger than standard, no room, sticking out of the case).
+
+**Only lasting facts are stored; the rest is worked out when asked.** A part stores what is true of it until the part is replaced: its data, what is fitted in it, and its faults (a dead chip stays on its part). Whether a machine has a problem is never stored on a part: it is worked out from the parts' figures and sizes each time it is asked, so fitting a bigger supply and asking again clears the overdraw, with no state to reset. A fault is not a problem either: a machine with a dead graphics card is put together properly, and its card is not listed.
+
 ## Faults
 
 A fault belongs to a part. Nothing outside the part inspects it: other code sees only the part's answer. A healthy part needs no code of its own beyond its data and the standard behaviour of its kind.
