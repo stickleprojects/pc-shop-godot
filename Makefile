@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play coverage validate check check-pr check-docs
+.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play coverage validate check-machines check check-pr check-docs
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -146,9 +146,16 @@ test:
 validate:
 	@$(SDLC) check
 
+# The machine check (0027): each shipped job's machine, asked for its problems (parts that cannot go in their slots) and notes (parts larger than standard).
+# Any problem fails it; a note is printed and never does. tools/MachineCheck is a thin console project over src/Core.
+# Jobs are data/*_job.json; the rules are data/machine_rules.json; the parts are assets/parts.
+check-machines:
+	dotnet run --project tools/MachineCheck/PcShop.MachineCheck.csproj -c Debug -- --rules data/machine_rules.json --parts assets/parts $(foreach job,$(wildcard data/*_job.json),--job $(job))
+
 # Every part prints a banner and its time (tools/group.sh), so a long log shows which group is running.
 check:
 	tools/group.sh "lint" $(MAKE) lint
+	tools/group.sh "machines" $(MAKE) check-machines
 	tools/group.sh "tools tests" $(MAKE) test-tools
 	tools/group.sh "tests: groups 1 to 3" $(MAKE) test
 	tools/group.sh "group 4: the first job, played start to finish" $(MAKE) test-job
