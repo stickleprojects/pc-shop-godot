@@ -71,5 +71,6 @@ and room for 16 boxes, so it can't show several highlights at once, or in differ
 
 ## Open questions
 
-None. Which reason wins when two set the same part's outline (hover over a selected part, say) is for the game logic that adds the
-second reason, not for the part. The colours for other reasons, and how a slot is drawn, are decided by the changes that need them.
+None. Decided by Kieron, 17 Dec 2026, for when selection arrives: "hover supersedes selected". A selected part that is hovered
+shows yellow, and when the pointer leaves it shows purple again, not off. Applying that is the game logic's job, not the part's, but
+this change must leave room for it, so that ending a hover doesn't lose an outline set for another reason. The colours for other reasons, and how a slot is drawn, are decided by the changes that need them.
