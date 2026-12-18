@@ -56,4 +56,4 @@ Clause coverage: each requirement clause (R1 doc contents; R2 neutral prompt and
 ## Descopes
 
 - Descope: AC17's "opens no visible window and plays no sound" is checked by configuration (the script and `.runsettings.frames` keep `xvfb-run` and `--audio-driver Dummy`), not by measuring that nothing was heard, because a test cannot measure silence on the laptop without a private PulseAudio rig. Approved: Kieron, 2026-12-18.
-- Descope: AC18's `make test-job` is not run locally, because the change touches nothing that alters play (one method made public) and CI runs it. Approved: Kieron, 2026-12-18 (as part of approving the plan's list of local runs).
+- Descope: AC18's `make test-job` is not run locally, because the change touches nothing that alters play (one method made public) and CI runs it. Approved: Kieron, 2026-12-18 (PO terminal: "yes its fine").
