@@ -40,7 +40,7 @@ public static class PartReportText
             string.Empty,
             $"- Name: {report.Name}",
             $"- Kind: {report.Kind}",
-            $"- Pretend PC: {report.PretendPc} (the first job's machine)",
+            $"- Pretend machine: {report.PretendPc} (the first job's machine)",
             string.Empty,
         };
         lines.AddRange(Pictures(pictures));

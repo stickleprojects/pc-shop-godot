@@ -2,7 +2,7 @@
 
 - Name: Hard disk
 - Kind: hard-disk
-- Pretend PC: 386 AT (the first job's machine)
+- Pretend machine: 386 AT (the first job's machine)
 
 ## The part alone
 
