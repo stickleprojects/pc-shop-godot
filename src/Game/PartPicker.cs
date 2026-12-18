@@ -561,7 +561,8 @@ public partial class PartPicker : Node
         return nearest;
     }
 
-    private static StandardMaterial3D NewTint() => new()
+    /// <summary>The game's own highlight tint: the material laid over a hovered part's own meshes. Public so the picture tools can mark a part exactly as the game does.</summary>
+    public static StandardMaterial3D NewTint() => new()
     {
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
