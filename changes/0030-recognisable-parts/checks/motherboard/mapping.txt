@@ -1,0 +1,5 @@
+part motherboard, marked part motherboard
+view_3.png: case turned 0 degrees, eye tilted up 38 degrees, 2 zoom steps in; reason: From the front and high above, wide: the whole board with its processor, memory sockets, ISA row, chips and connectors.
+view_1.png: case turned 30 degrees, eye tilted up 30 degrees, 2 zoom steps in; reason: Turned to one side and above: the sockets and the chips in perspective.
+view_4.png: case turned -30 degrees, eye tilted up 30 degrees, 2 zoom steps in; reason: Turned to the other side and above: the ISA row and the battery.
+view_2.png: case turned 180 degrees, eye tilted up 38 degrees, 2 zoom steps in; reason: Turned right round to the back edge and from above: the keyboard connector on the back edge.
