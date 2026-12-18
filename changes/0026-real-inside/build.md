@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage` (core xUnit: 90% lines, 80% branches; analyzer suite the same). Run once before the PR; during milestones only the filtered suites below. Game code has no line coverage (approved descope, change 0001).
 - **First demo:** after M1: `make play` (cover off), hover the cage ("Drive cage") and the disk ("Hard disk"). Needs Kieron's OK for the window.
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#132)
 - **Approved:** Kieron, 18 Dec 2026 ("approved", at aae23b4), relayed by the PO session
 
 ## Questions before approval
