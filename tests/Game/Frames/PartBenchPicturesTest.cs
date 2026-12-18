@@ -66,6 +66,8 @@ public class PartBenchPicturesTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var box = BoundsOf(stage);
         var floor = Nodes.Find<MeshInstance3D>(runner, "Floor");
+        // the floor only receives the part's shadow: as a caster it adds nothing and its big box coarsens the shadow map
+        floor.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         var widest = Mathf.Max(box.Size.X, Mathf.Max(box.Size.Y, box.Size.Z));
         floor.Scale = new Vector3(widest * FloorSpread, FloorThickness, widest * FloorSpread);
         floor.Position = new Vector3(box.GetCenter().X, box.Position.Y - (FloorThickness * Half), box.GetCenter().Z);
@@ -93,6 +95,12 @@ public class PartBenchPicturesTest
     {
         foreach (var library in Libraries)
         {
+            // a part the game imports is loaded as the game loads it (with the import's shadow meshes, so no shadow acne); one that is not (the test library's) is read from its glb
+            if (ResourceLoader.Exists($"{library}/{id}/{ModelFile}") && GD.Load<PackedScene>($"{library}/{id}/{ModelFile}") is { } imported)
+            {
+                return imported.Instantiate<Node3D>();
+            }
+
             var path = ProjectSettings.GlobalizePath($"{library}/{id}/{ModelFile}");
             if (!File.Exists(path))
             {
