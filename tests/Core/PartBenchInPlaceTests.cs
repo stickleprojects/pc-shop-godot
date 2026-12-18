@@ -12,9 +12,15 @@ namespace PcShop.Core.Tests;
 /// </summary>
 public class PartBenchInPlaceTests : IDisposable
 {
-    // The merge commit of 0030's PR #183 (recognisable parts), the version of the picture script and its test the bench calls unchanged.
-    private const string PictureScriptMerge = "3bc5aaf";
+    // Git blob ids (git rev-parse 3bc5aaf:<path>) of the files as at 0030's merge commit 3bc5aaf (PR #183, recognisable parts): the picture script, its test and the views file the bench calls unchanged.
     private const int GitTimeoutMilliseconds = 30_000;
+    private static readonly (string Path, string Blob)[] PictureFilesAtMerge =
+    [
+        ("tools/part_pictures.sh", "935ba9480942d613b2af6a5bccb49a8b310e2c8d"),
+        ("tests/Game/Frames/PartPicturesTest.cs", "09261bebd3346fc3fbb3910fe7613d5716cad394"),
+        ("tools/part_views.json", "003a3196bfbed3819fee43f4cad6e02199918f67"),
+    ];
+
     private const string SecondRunVariable = "PART_BENCH_SECOND_RUN";
     // Chosen, not derived: stand-in picture bytes, and the same with the last byte changed.
     private static readonly byte[] Same = "picture"u8.ToArray();
@@ -37,20 +43,6 @@ public class PartBenchInPlaceTests : IDisposable
     private static string[] ViewNames() => InPlacePictures.ViewNames(File.ReadAllText(Path.Combine(PartBenchRepo.Root(), PartBenchRepo.ViewsFile))).ToArray();
 
     private static string? NodeOf(string id) => InPlacePictures.NodeName(PartBenchRepo.JobBuild(), id, PartBenchRepo.ModelOf(id), ViewNames());
-
-    private static (int Exit, string Output) Git(params string[] arguments)
-    {
-        var start = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = PartBenchRepo.Root() };
-        foreach (var argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEnd();
-        Assert.True(process.WaitForExit(GitTimeoutMilliseconds), "git did not finish");
-        return (process.ExitCode, output);
-    }
 
     [Fact]
     public void The_hard_disk_is_the_hard_disk_node_of_the_first_jobs_machine()
@@ -104,15 +96,28 @@ public class PartBenchInPlaceTests : IDisposable
     [Fact]
     public void The_picture_script_and_its_test_are_as_0030_merged_them()
     {
-        if (Git("cat-file", "-e", PictureScriptMerge + "^{commit}").Exit != 0)
+        // AC19 of 0030's spec, and AC3 of this change: "unchanged" means unchanged from 0030's version, the one at its merge commit 3bc5aaf (PR #183). Held as git blob ids, so the
+        // check needs no git history (a shallow clone has none).
+        foreach (var (path, blob) in PictureFilesAtMerge)
         {
-            return; // a clone without that commit (a shallow one): nothing to compare with
+            Assert.Equal(blob, GitBlobId(path));
         }
+    }
 
-        var diff = Git("diff", PictureScriptMerge, "--", "tools/part_pictures.sh", "tests/Game/Frames/PartPicturesTest.cs", "tools/part_views.json");
+    // git hash-object reads the file's bytes as they are and needs no history; the blob id is SHA-1 by git's format, which the analyzer rejects in C# (CA5350).
+    private static string GitBlobId(string path)
+    {
+        var start = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = PartBenchRepo.Root() };
+        start.ArgumentList.Add("hash-object");
+        start.ArgumentList.Add("--no-filters");
+        start.ArgumentList.Add("--");
+        start.ArgumentList.Add(path);
 
-        Assert.Equal(0, diff.Exit);
-        Assert.Equal(string.Empty, diff.Output);
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEnd();
+        Assert.True(process.WaitForExit(GitTimeoutMilliseconds), "git did not finish");
+        Assert.Equal(0, process.ExitCode);
+        return output.Trim();
     }
 
     [Fact]
