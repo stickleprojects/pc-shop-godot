@@ -44,7 +44,7 @@ None.
 
 ### M3. Other parts, PR template, docs
 
-- **Status:** todo
+- **Status:** done (code 1c92a82, 2026-12-18)
 - **Goal:** the command works for the second test part and the faulty graphics card; `.github/pull_request_template.md`; README and `CLAUDE.md` text (one line there).
 - **Plan steps:** 3
 - **Acceptance criteria:** AC11, AC13, AC15, AC17 (window described as later)
@@ -52,7 +52,7 @@ None.
 - **Done when:**
   - `make check-docs`
   - the core tests for AC11
-- **Notes:** `.github/pull_request_template.md` is not a workflow; name it in the PR body. `part_bench.sh` gets Dummy audio the way `part_pictures.sh` does (`.runsettings.frames`).
+- **Notes:** `dotnet test --filter PartReport|PartBench`: 60 passed (3 new in PartBenchOtherPartsTests, 14 new cases in PartBenchDocumentedTests); `make check-docs` through `heavy` and `make lint` pass. The command was not changed: the second part is `test/hard-disk/hd-120` (test library given as a second `--parts` folder), the faulty card `base/graphics-card/vga16` (its Video line says the checks stop there, answered by the part). `PartPowerTests.Nothing_in_src_reads_the_figures...` failed since M1 (PartReport.cs, PartReportText.cs read the power figures): both added to its holders list. NAME `.github/pull_request_template.md` IN THE PR BODY. `.github/pull_request_template.md` is not a workflow; name it in the PR body. `part_bench.sh` gets Dummy audio the way `part_pictures.sh` does (`.runsettings.frames`).
 
 ### M4. The window
 
@@ -90,3 +90,4 @@ None.
 - 2026-12-18: build plan drafted.
 - 2026-12-18: M1 built: core report, command, script, hard disk report.
 - 2026-12-18: M2 built: bench scene, four-angle picture test, pictures linked in the report.
+- 2026-12-18: M3 built: PR template, tests for the second part and the faulty card, README section and CLAUDE.md line.
