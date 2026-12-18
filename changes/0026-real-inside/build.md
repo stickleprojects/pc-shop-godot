@@ -65,7 +65,7 @@ None.
 
 ### M5. Documents, the whole check and the PR
 
-- **Status:** todo
+- **Status:** in progress (stage 1 and 2 done at the last M5 commit, 2026-12-18: 0027 items, documents, tool checks; the full `make check` is NOT yet green: `LidOffFramesTest.With_the_cover_off_no_angle_shows_a_large_solid_black_area` fails, 116 near-black pixels at yaw 50 tilt 20, 220 at yaw 60 tilt 0, limit 60 (the black blocks are the controller card's and the memory modules' near-black chips and the outline bands between the memory sockets; it was not run in M1 to M4). Left: that decision, then one more full `make check` and `make models-check` (through `heavy`), `make fps`, the verifier, change.toml and the roadmap, the PR.)
 - **Goal:** documents, power ranges, full check, fps, PR. Needs 0027 merged and merged into this branch first.
 - **Plan steps:** M5; plus the items waiting on 0027 from M1
 - **Acceptance criteria:** AC19, AC21, AC22, AC23, AC24, AC25, AC26 and the rest
@@ -89,6 +89,13 @@ None.
 - **The power supply AC27 pictures were from above** (as CPU and memory), the level views hide the box behind the front panel. The wire bundle (front face) and the mains inlet and switch were not seen by the agent. Engineer decides: no.
 - **AC14's `ModelsTest` count was not added**: ModelsTest was not in the approved run list; the frame test of the power supply's label and vents (`InsidePartsFramesTest`) and the hidden-power-supply baseline test carry AC14. Engineer decides: no.
 - **Plan's Risks call 0.152 m the cage's height;** it is the depth (0.150 x 0.104 x 0.152 m, w x h x d). Engineer decides: no.
+
+- **M5 edits 0027's plan sentence** (*The container limit*): it now says that until the cage is in `containers`, a part running into the disk-and-cage is an error, not a note (current behaviour only; the approved Descopes entry is untouched). The PO asked for it (18 Dec 2026). Engineer decides: no.
+- **The board's raised parts are pieces** (0027's design: the board's box is its plate alone). `mb386/part.json` has a `pieces` key (no `fixed` key: that is not what main's code reads) with 13 pieces: the row of six ISA sockets (`isa_slot`, `slot.isa.1` to `.6`), `cpu_socket` (`slot.cpu`), `memory_sockets` (`slot.memory.1` to `.4`) and ten with no slots (ROM chips, support chips, crystal, capacitors, battery, connectors, speaker header). The instruction said the new slots stay in `slots`; they cannot: a part in a slot outside a piece overlaps the socket piece (error), and a board that is tall as one box runs into the supply, the cage and the card. Core change: a piece's `slots` may be left out (`PartCatalogue`, `PartPieceTests`). Engineer decides: no.
+- **The power supply is 22.5 mm higher** (`PSU_LIFT` in the case's `build.py`: inlet, fan hole and slot follow) so it stands over the board's tallest part; the speaker header and the chip column moved clear of the drive cage; the battery and the keyboard connector moved to the back left (in view from above, and the keyboard connector now meets the case's keyboard socket). The floppy drive's side screw heads stand out 5 micrometres, not 0.5 mm, so the drive is no wider than its bay. Engineer decides: no.
+- **Machine rules data:** `cpu-socket` (sitIn 3 mm; standard 31 x 5 x 31 mm: the 132-lead flat pack with its corner bumpers as drawn), `memory-30pin` (sitIn 4 mm; 88.9 x 12.7 x 5.5 mm: the module with its chips), the fan type sitIn 3 mm; both new types' rooms start at the point. Sizes read from the `.glb` files. Engineer decides: no.
+- **Tests changed for the new tree:** `HardDiskNoteTests` and `MachineCheckTests` (the disk has no note, the cage has the size note, a second cage in the lower bay is the collision error), `machine_check_test.sh`, `MachineAssemblyTest` boxes (plate alone, row of sockets, lifted supply and its drawn size), `ModelsTest` board test (14 labels), `DressingParts`, three rows in the coverage table, a `## Credits` line in each part README (the release credits script needs it), `tools/part_pictures.sh` reads the Godot version from `version.env`. Engineer decides: no.
+- **Validate on main:** PO note: main's `make validate` fails on 0027's `build.md` status line; not fixed here; this branch takes main again after the fix.
 
 ## Flaky tests
 

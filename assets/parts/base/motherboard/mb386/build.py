@@ -128,15 +128,15 @@ def _capacitors_side(b: Builder) -> None:
 
 
 def _battery(b: Builder) -> None:
-    """A blue barrel lying across the board, in a dark holder, near the back."""
-    b.box((0.12, 0.17, TOP + 0.0045), (0.060, 0.018, 0.009), "case_dark", ("-z",))
-    b.cylinder_x((0.12, 0.17, TOP + 0.0135), 0.0075, 0.050, 10, "cap_blue")
+    """A blue barrel lying across the board, in a dark holder, at the back left, in view from above (under the supply it could not be seen)."""
+    b.box((-0.18, 0.15, TOP + 0.0045), (0.060, 0.018, 0.009), "case_dark", ("-z",))
+    b.cylinder_x((-0.18, 0.15, TOP + 0.0135), 0.0075, 0.050, 10, "cap_blue")
 
 
 def _keyboard_connector(b: Builder) -> None:
-    """A round steel DIN socket on the back edge."""
-    b.cylinder_y((0.185, 0.185, TOP + 0.010), 0.011, 0.024, 10, "steel")
-    b.cylinder_y((0.185, 0.1855, TOP + 0.010), 0.0075, 0.024, 8, "case_dark")
+    """A round steel DIN socket on the back edge, at the back left where the case's keyboard socket is."""
+    b.cylinder_y((-0.19, 0.185, TOP + 0.010), 0.011, 0.024, 10, "steel")
+    b.cylinder_y((-0.19, 0.1855, TOP + 0.010), 0.0075, 0.024, 8, "case_dark")
 
 
 def _power_connectors(b: Builder) -> None:
