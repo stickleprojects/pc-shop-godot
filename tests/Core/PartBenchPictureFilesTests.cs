@@ -28,6 +28,9 @@ public sealed class PartBenchPictureFilesTests
     // Chosen, not derived: the fewest angles the report must show of the part alone (spec AC3).
     private const int FewestAngles = 3;
 
+    // Chosen, not derived: the fewest angles the report must show of the part in place (spec AC3 left it to the plan; 0030's script takes four views).
+    private const int FewestInPlaceAngles = 4;
+
     private static string ReportFolder() => Path.Combine(PartBenchRepo.Root(), ReportsFolder, PartBenchRepo.HardDiskId.Replace('/', '-'));
 
     private static string[] LinkedPictures(string report) =>
@@ -39,6 +42,15 @@ public sealed class PartBenchPictureFilesTests
         var links = LinkedPictures(File.ReadAllText(Path.Combine(ReportFolder(), "report.md")));
 
         Assert.True(links.Count(link => PartReportText.AlonePictures.Contains(link)) >= FewestAngles);
+    }
+
+    [Fact]
+    public void The_committed_report_links_at_least_four_angles_of_the_part_in_place()
+    {
+        var links = LinkedPictures(File.ReadAllText(Path.Combine(ReportFolder(), "report.md")));
+        var expected = InPlacePictures.Files.Select(file => $"{InPlacePictures.Folder}/{file}").ToList();
+
+        Assert.True(links.Count(link => expected.Contains(link)) >= FewestInPlaceAngles);
     }
 
     [Fact]

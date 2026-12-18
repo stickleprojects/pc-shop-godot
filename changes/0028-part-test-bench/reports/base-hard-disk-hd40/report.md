@@ -11,6 +11,13 @@
 ![alone_right](alone_right.png)
 ![alone_above](alone_above.png)
 
+## The part in place
+
+![view_1](in_place/view_1.png)
+![view_2](in_place/view_2.png)
+![view_3](in_place/view_3.png)
+![view_4](in_place/view_4.png)
+
 ## What it plugs into
 
 - Fitted in `slot.drive_35` of `base/drive-cage/cage525`, a slot that takes `drive-3.5`
