@@ -120,7 +120,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0023-check-docs](../changes/0023-check-docs/) | Documents-only PRs run the core tests | ✅ done |
 | [0027-machine-validator](../changes/0027-machine-validator/) | A machine can check that it is put together properly: room, slots and power | ✅ done |
 | [0028-part-test-bench](../changes/0028-part-test-bench/) | A report on one part, alone and in place: pictures, size against slot, plugs, power, start-up answers | planned |
-| [0029-progress-board](../changes/0029-progress-board/) | A progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script | planned |
+| [0029-progress-board](../changes/0029-progress-board/) | A progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script | done |
 | [0030-recognisable-parts](../changes/0030-recognisable-parts/) | A stricter, written check that a part is recognisable: recorded prompts, views per feature, a negative control, 0026's parts checked again | planned |
 
 ## M4: Power and diagnosis · `draft`
