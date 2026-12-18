@@ -27,6 +27,7 @@ public class PartBenchLookTest
     private const float HalfTurnPixels = QuarterTurnPixels + QuarterTurnPixels;
     private const float EighthTurnPixels = 112.5f;
     private const float TiltPixels = 20;
+    private const float UpsideDownPixels = 450;
     private const int ZoomNotches = 3;
 
     private static async Task Turn(ISceneRunner runner, Vector2 by) => await Drag(runner, MouseButton.Left, DragFrom, DragFrom + by);
@@ -40,6 +41,13 @@ public class PartBenchLookTest
         }
 
         await runner.AwaitInputProcessed();
+    }
+
+    private static async Task ResetAndTurn(ISceneRunner runner, Vector2 by)
+    {
+        runner.SimulateKeyPress(Key.Z);
+        await runner.AwaitInputProcessed();
+        await Turn(runner, by);
     }
 
     private static async Task Shot(ISceneRunner runner, string folder, string name)
@@ -86,6 +94,10 @@ public class PartBenchLookTest
             await runner.AwaitInputProcessed();
             await Turn(runner, new Vector2(0, TiltPixels));
             await Shot(runner, folder, "bench_7_tilted_a_little");
+            runner.SimulateKeyPress(Key.Z);
+            await runner.AwaitInputProcessed();
+            await Turn(runner, new Vector2(0, UpsideDownPixels));
+            await Shot(runner, folder, "bench_8_upside_down");
         }
 
         using var game = SceneRunners.Load(MainScene, TestClock.Fast);
@@ -100,5 +112,18 @@ public class PartBenchLookTest
         await Shot(game, folder, "game_1_close_view");
         await Drag(game, MouseButton.Left, DragFrom, DragFrom + new Vector2(0, TiltPixels));
         await Shot(game, folder, "game_2_tilted_a_little");
+        await ResetAndTurn(game, new Vector2(EighthTurnPixels, EighthTurnPixels));
+        await Notch(game, MouseButton.WheelUp);
+        await Shot(game, folder, "game_3_zoomed_in");
+        for (var i = 0; i < ZoomNotches; i++)
+        {
+            await Notch(game, MouseButton.WheelDown);
+        }
+
+        await Shot(game, folder, "game_4_zoomed_out");
+        await ResetAndTurn(game, new Vector2(0, UpsideDownPixels));
+        await Shot(game, folder, "game_5_upside_down");
+        await ResetAndTurn(game, new Vector2(0, QuarterTurnPixels));
+        await Shot(game, folder, "game_6_flat_above");
     }
 }
