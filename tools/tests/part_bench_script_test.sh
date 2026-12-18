@@ -17,5 +17,6 @@ need '--settings .runsettings.frames'
 need 'PartBenchPicturesTest'
 need 'PART_BENCH_ID'
 need 'PART_BENCH_OUT'
+need 'tools/part_pictures.sh'
 grep -q '<Parameters>.*--audio-driver Dummy' "$root/.runsettings.frames" || { echo ".runsettings.frames lacks --audio-driver Dummy"; status=1; }
 exit "$status"

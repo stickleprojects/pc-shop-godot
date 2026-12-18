@@ -7,8 +7,8 @@ using PcShop.Core;
 namespace PcShop.Tools;
 
 /// <summary>
-/// <c>PartBench --rules RULES.json [--parts FOLDER]... --job JOB.json --out FOLDER PART_ID</c>: writes <c>FOLDER/report.md</c>, the test bench's report for the part
-/// <c>PART_ID</c>, with the machine of the job as the pretend PC. Pictures of the part alone (<c>alone_front.png</c> and the others of <see cref="PartReportText.AlonePictures"/>) found beside it are linked. Each <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and
+/// <c>PartBench --rules RULES.json [--parts FOLDER]... --job JOB.json --out FOLDER [--views part_views.json] PART_ID</c>: writes <c>FOLDER/report.md</c>, the test bench's report for the part
+/// <c>PART_ID</c>, with the machine of the job as the pretend PC. Pictures of the part alone (<c>alone_front.png</c> and the others of <see cref="PartReportText.AlonePictures"/>) found beside it are linked; with <c>--views</c> the report also has the part-in-place section (the pictures of <c>tools/part_pictures.sh</c> in <c>FOLDER/in_place</c>, or why there are none). With <c>--node-only</c> (and no <c>--out</c>) it prints the part's node name in the machine for that script, empty when there is none. Each <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and
 /// <c>model.glb</c>; a part is read from the first folder that has it, and only read. Exits 0 whenever the report was written, whatever its marks; 1, naming the id,
 /// when there is no such part; 2 for arguments or files it cannot read.
 /// </summary>
@@ -21,6 +21,8 @@ internal static class Program
     private const string PartsFlag = "--parts";
     private const string JobFlag = "--job";
     private const string OutFlag = "--out";
+    private const string ViewsFlag = "--views";
+    private const string NodeOnlyFlag = "--node-only";
     private const string PartFile = "part.json";
     private const string ModelFile = "model.glb";
     private const string ReportFile = "report.md";
@@ -44,6 +46,9 @@ internal static class Program
         string? jobPath = null;
         string? outFolder = null;
         string? partId = null;
+        string? viewsPath = null;
+        var nodeOnly = args.Contains(NodeOnlyFlag);
+        args = args.Where(arg => arg != NodeOnlyFlag).ToArray();
         var folders = new List<string>();
         var index = 0;
         while (index < args.Length)
@@ -76,6 +81,9 @@ internal static class Program
                 case JobFlag:
                     jobPath = args[index + 1];
                     break;
+                case ViewsFlag:
+                    viewsPath = args[index + 1];
+                    break;
                 case OutFlag:
                     outFolder = args[index + 1];
                     break;
@@ -86,7 +94,7 @@ internal static class Program
             index += FlagAndValue;
         }
 
-        if (rulesPath is null || jobPath is null || outFolder is null || partId is null || folders.Count == 0)
+        if (rulesPath is null || jobPath is null || (outFolder is null && !nodeOnly) || partId is null || folders.Count == 0 || (nodeOnly && viewsPath is null))
         {
             return Usage();
         }
@@ -105,6 +113,19 @@ internal static class Program
             throw new InvalidDataException($"{jobPath}: {job.Error}");
         }
 
+        var viewNames = viewsPath is null ? null : InPlacePictures.ViewNames(File.ReadAllText(viewsPath));
+        var node = viewNames is null ? null : InPlacePictures.NodeName(job.Value.Parts.Build, partId, ReadModel(folders, partId), viewNames);
+        if (nodeOnly)
+        {
+            Console.WriteLine(node ?? string.Empty);
+            return 0;
+        }
+
+        if (outFolder is null)
+        {
+            return Usage();
+        }
+
         var report = PartReport.Of(partId, catalogue, conditions, job.Value.Parts, job.Value.Machine.Name);
         if (!report.IsValid)
         {
@@ -115,14 +136,23 @@ internal static class Program
         Directory.CreateDirectory(outFolder);
         var path = Path.Combine(outFolder, ReportFile);
         var pictures = PartReportText.AlonePictures.Where(file => File.Exists(Path.Combine(outFolder, file))).ToList();
-        File.WriteAllText(path, PartReportText.Of(report.Value, pictures));
+        var inPlace = viewNames is null ? null : InPlaceOf(job.Value.Parts.Build, partId, node, outFolder);
+        File.WriteAllText(path, PartReportText.Of(report.Value, pictures, inPlace));
         Console.WriteLine($"PartBench: wrote {path}");
         return 0;
     }
 
+    // The in-place section: the pictures part_pictures.sh left in the in-place folder beside the report, else the reason there are none.
+    private static InPlaceSection InPlaceOf(FittedPart build, string partId, string? node, string outFolder)
+    {
+        var files = InPlacePictures.Files.Where(file => File.Exists(Path.Combine(outFolder, InPlacePictures.Folder, file))).ToList();
+        var reason = InPlacePictures.IsFitted(build, partId) ? InPlacePictures.NoViews : InPlacePictures.NotInTheJob;
+        return new InPlaceSection(node is null ? [] : files, reason);
+    }
+
     private static int Usage()
     {
-        Console.Error.WriteLine($"usage: PartBench {RulesFlag} RULES.json {PartsFlag} FOLDER [{PartsFlag} FOLDER]... {JobFlag} JOB.json {OutFlag} FOLDER PART_ID");
+        Console.Error.WriteLine($"usage: PartBench {RulesFlag} RULES.json {PartsFlag} FOLDER [{PartsFlag} FOLDER]... {JobFlag} JOB.json {OutFlag} FOLDER [{ViewsFlag} part_views.json] PART_ID, or ... {ViewsFlag} part_views.json {NodeOnlyFlag} PART_ID");
         return Unreadable;
     }
 

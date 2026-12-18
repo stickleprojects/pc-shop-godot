@@ -30,7 +30,8 @@ public static class PartReportText
     /// <summary>The report as markdown, with a line break after each line.</summary>
     /// <param name="report">What the report says.</param>
     /// <param name="pictures">The files of the part's pictures beside the report, each linked as a picture; none for no pictures section.</param>
-    public static string Of(PartReport report, IReadOnlyList<string>? pictures = null)
+    /// <param name="inPlace">The in-place section: the files of the part in place (each under <see cref="InPlacePictures.Folder"/>) and, when there are none, why; null for no such section.</param>
+    public static string Of(PartReport report, IReadOnlyList<string>? pictures = null, InPlaceSection? inPlace = null)
     {
         ArgumentNullException.ThrowIfNull(report);
         var lines = new List<string>
@@ -43,6 +44,7 @@ public static class PartReportText
             string.Empty,
         };
         lines.AddRange(Pictures(pictures));
+        lines.AddRange(InPlace(inPlace));
         lines.AddRange(Placement(report));
         lines.AddRange(Size(report));
         lines.AddRange(Slots(report));
@@ -61,6 +63,27 @@ public static class PartReportText
 
         var lines = new List<string> { "## The part alone", string.Empty };
         lines.AddRange(pictures.Select(file => $"![{Path.GetFileNameWithoutExtension(file)}]({file})"));
+        lines.Add(string.Empty);
+        return lines;
+    }
+
+    private static List<string> InPlace(InPlaceSection? inPlace)
+    {
+        if (inPlace is null)
+        {
+            return [];
+        }
+
+        var lines = new List<string> { "## The part in place", string.Empty };
+        if (inPlace.Files.Count == 0)
+        {
+            lines.Add(inPlace.Reason);
+        }
+        else
+        {
+            lines.AddRange(inPlace.Files.Select(file => $"![{Path.GetFileNameWithoutExtension(file)}]({InPlacePictures.Folder}/{file})"));
+        }
+
         lines.Add(string.Empty);
         return lines;
     }
