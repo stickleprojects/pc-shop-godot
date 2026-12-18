@@ -56,10 +56,15 @@ if args[:2] == ["api", "graphql"]:
     else:
         nodes = [{"id": "F_title", "name": "Title"}] + state["fields"]
         print(json.dumps({"data": {"user": {"projectV2": {"id": "P_1", "title": "Board", "fields": {"nodes": nodes}}}}}))
-elif args[:2] == ["pr", "list"]:
-    note("pr-list"); print(json.dumps(state["prs"]))
-elif args[:2] == ["issue", "list"]:
-    note("issue-list"); print(json.dumps(state["issues"]))
+elif args[:2] == ["api", "--paginate"] and "/pulls?" in args[3]:
+    note("pr-list")
+    print(json.dumps([[{"number": p["number"], "body": p.get("body"), "head": {"ref": p["headRefName"]}} for p in state["prs"]]]))
+elif args[:2] == ["api", "--paginate"] and "/issues?" in args[3]:
+    note("issue-list")
+    print(json.dumps([[{"node_id": i["id"], "number": i["number"], "title": i["title"], "state": i["state"].lower(),
+                        "labels": i.get("labels", [])} for i in state["issues"]]]))
+elif args[:2] == ["api", "--paginate"] and "/labels?" in args[3]:
+    print(json.dumps([[{"name": n} for n in state.get("labels", [])]]))
 elif args[:2] == ["issue", "create"]:
     number = max([i["number"] for i in state["issues"]] + [100]) + 1
     title = args[args.index("--title") + 1]
@@ -67,8 +72,6 @@ elif args[:2] == ["issue", "create"]:
     state["issues"].append({"id": "I_%d" % number, "number": number, "title": title, "state": "OPEN", "labels": labels})
     save(); note("issue-create", title=title, labels=[l["name"] for l in labels], milestone=args[args.index("--milestone") + 1] if "--milestone" in args else None)
     print("https://github.com/o/r/issues/%d" % number)
-elif args[:2] == ["label", "list"]:
-    print(json.dumps([{"name": n} for n in state.get("labels", [])]))
 elif args[:2] == ["label", "create"]:
     state.setdefault("labels", []).append(args[2]); save(); note("label-create", name=args[2]); print("ok")
 elif args[:2] == ["issue", "view"]:

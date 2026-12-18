@@ -187,19 +187,24 @@ def read_changes():
     return changes
 
 
-def open_prs():
-    done = _run([plain_gh(), "pr", "list", "--repo", REPO, "--state", "open", "--limit", "200", "--json", "number,headRefName,body"])
+def rest_list(path, what):
+    """Every item of a REST list (all pages), through gh api."""
+    done = _run([plain_gh(), "api", "--paginate", "--slurp", path])
     if done.returncode != 0:
-        raise Problem(f"gh pr list failed: {done.stderr.strip()}")
-    return json.loads(done.stdout or "[]")
+        raise Problem(f"gh api {what} failed: {done.stderr.strip()}")
+    return [item for page in json.loads(done.stdout or "[]") for item in page]
+
+
+def open_prs():
+    found = rest_list(f"repos/{REPO}/pulls?state=open&per_page=100", "pulls")
+    return [{"number": p["number"], "headRefName": p["head"]["ref"], "body": p.get("body") or ""} for p in found]
 
 
 def issues():
-    done = _run([plain_gh(), "issue", "list", "--repo", REPO, "--state", "all", "--limit", "500",
-                 "--json", "id,number,title,state,labels"])
-    if done.returncode != 0:
-        raise Problem(f"gh issue list failed: {done.stderr.strip()}")
-    return json.loads(done.stdout or "[]")
+    found = rest_list(f"repos/{REPO}/issues?state=all&per_page=100", "issues")
+    return [{"id": i["node_id"], "number": i["number"], "title": i["title"], "state": i["state"],
+             "labels": [{"name": label["name"]} for label in i.get("labels") or []]}
+            for i in found if "pull_request" not in i]
 
 
 def work_out_stages(changes, prs):
@@ -354,10 +359,8 @@ def check_public(*texts):
 
 
 def ensure_label(name):
-    done = _run([plain_gh(), "label", "list", "--repo", REPO, "--limit", "200", "--json", "name"])
-    if done.returncode != 0:
-        raise Problem(f"gh label list failed: {done.stderr.strip()}")
-    if name not in [label["name"] for label in json.loads(done.stdout or "[]")]:
+    labels = rest_list(f"repos/{REPO}/labels?per_page=100", "labels")
+    if name not in [label["name"] for label in labels]:
         made = _run([plain_gh(), "label", "create", name, "--repo", REPO, "--description", "An idea, not yet a change"])
         if made.returncode != 0:
             raise Problem(f"could not create the label {name}: {made.stderr.strip()}")
