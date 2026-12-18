@@ -96,6 +96,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Process tooling: the PO agent gets its own GitHub App, so its PR opinions and requested changes show under their own name ([adjustment 0020](roadmap/adjustments/0020-po-app-identity.md)).
 - A test bench for single parts: one command makes a report on a part alone and in place, so a part's PR needs no playthrough ([adjustment 0023](roadmap/adjustments/0023-part-test-bench.md)).
 - Process tooling: a progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script ([adjustment 0024](roadmap/adjustments/0024-progress-board.md)).
+- A stricter written check that a part is recognisable, run again on 0026's parts, before the test bench builds on it ([adjustment 0025](roadmap/adjustments/0025-recognisable-parts.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -120,6 +121,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0027-machine-validator](../changes/0027-machine-validator/) | A machine can check that it is put together properly: room, slots and power | ✅ done |
 | [0028-part-test-bench](../changes/0028-part-test-bench/) | A report on one part, alone and in place: pictures, size against slot, plugs, power, start-up answers | planned |
 | [0029-progress-board](../changes/0029-progress-board/) | A progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script | planned |
+| [0030-recognisable-parts](../changes/0030-recognisable-parts/) | A stricter, written check that a part is recognisable: recorded prompts, views per feature, a negative control, 0026's parts checked again | planned |
 
 ## M4: Power and diagnosis · `draft`
 
