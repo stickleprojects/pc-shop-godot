@@ -56,14 +56,14 @@ None.
 
 ### M4. The window
 
-- **Status:** todo
+- **Status:** done (code 567998e, 2026-12-18)
 - **Goal:** `make bench PART=<id>`: turn the part by mouse, step through the start-up checks, nothing else.
 - **Plan steps:** 4
 - **Acceptance criteria:** AC16, AC17 (how to open it)
 - **Demo:** a window (needs Kieron's OK before any live window; tests are headless)
 - **Done when:**
   - `make test-game FILTER=PartBench` through `heavy`
-- **Notes:**
+- **Notes:** `dotnet test --filter PartReport|PartBench`: 70 passed (7 new in PartBenchWindowCoreTests, 3 new README cases); `make test-game FILTER=PartBench` through `heavy`: 4 passed (3 new in PartBenchWindowTest, plus the M2 picture test, which the filter also matches); `make lint` and `tools/tests/bench_test.sh` (fake Godot, no window) pass. Core: `PartTurn` (yaw wraps, pitch limited to 80 degrees), `StageStepper`, and `PartReportText.StageLine` (the report and the window share it). Window: `scenes/part_bench_window.tscn` instances the M2 bench scene; the part comes after `--part`. `make bench PART=<id>` runs `tools/bench.sh` (CPU lock, quiet marker, like `make play`); not in `check`. Stepping is by keys (Right/Space, Left); turning is a left drag. No live window was opened. Not run: `make coverage`, `make test`, frames.
 
 ### M5. Pictures in place (after 0030's build PR has merged)
 
@@ -91,3 +91,4 @@ None.
 - 2026-12-18: M1 built: core report, command, script, hard disk report.
 - 2026-12-18: M2 built: bench scene, four-angle picture test, pictures linked in the report.
 - 2026-12-18: M3 built: PR template, tests for the second part and the faulty card, README section and CLAUDE.md line.
+- 2026-12-18: M4 built: bench window, `make bench`, tests, README and CLAUDE.md.
