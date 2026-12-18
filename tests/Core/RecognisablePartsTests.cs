@@ -367,4 +367,281 @@ public class RecognisablePartsTests
             }
         }
     }
+
+    // The re-check folders (AC2 to AC14): everything a check was given and said, read from what is committed.
+    private const string ChangeFolder = "changes/0030-recognisable-parts";
+    private const string ControlFolder = "control";
+    private const string PromptFile = "prompt.md";
+    private const string AnswerFile = "answer.md";
+    private const string MappingFile = "mapping.txt";
+    private const string ResultFile = "result.md";
+    private const string ControlFile = "control.md";
+    private const string NotesFile = "notes.md";
+    private const string PicturesHeading = "Picture files:";
+    private const string PairsHeading = "## Pairs that cannot pass";
+    private const string FailedHeading = "## Failed parts";
+    private const string OrderHeading = "## Parts checked, in the order checked";
+    private const string CannotPass = "cannot pass";
+    private const string Pass = "pass";
+    private const string Fail = "fail";
+    private const string Sure = "sure";
+    private const int RequiredViews = 3;
+    private const int FirstChecked = 2; // the drive cage and the hard disk come before the other six
+
+    private static readonly string[] FirstCheckedIds = ["drive_cage", "hard_disk"];
+
+    public enum Kind { Right, Forbidden, Other }
+
+    private sealed record ViewAnswer(int Number, string Best, bool IsSure);
+
+    private sealed record Result(int Views, int RightViews, bool ConfidentOther, int ControlFailures, string Verdict, string Text);
+
+    private static string CheckPath(string id, params string[] more) =>
+        Path.Combine([Root(), .. ChangeFolder.Split('/'), "checks", id, .. more]);
+
+    private static string ReadCheck(string id, params string[] more) => File.ReadAllText(CheckPath(id, more));
+
+    private static string ReadNotes() => File.ReadAllText(Path.Combine(Root(), ChangeFolder, NotesFile));
+
+    private static string[] NotesSection(string heading) =>
+        ReadNotes().Split('\n').SkipWhile(line => line.TrimEnd() != heading).Skip(1)
+            .TakeWhile(line => !line.StartsWith(SectionStart, StringComparison.Ordinal)).ToArray();
+
+    private static List<ViewAnswer> ReadAnswers(string id, params string[] folder)
+    {
+        var answers = new List<ViewAnswer>();
+        foreach (var line in File.ReadAllLines(CheckPath(id, [.. folder, AnswerFile])))
+        {
+            var match = Regex.Match(line.Trim(), @"^view_(?<n>\d+): best=(?<best>.+); (?<sure>sure|unsure)$");
+            if (match.Success)
+            {
+                answers.Add(new ViewAnswer(
+                    int.Parse(match.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture),
+                    match.Groups["best"].Value.Trim().ToLowerInvariant(),
+                    match.Groups["sure"].Value == Sure));
+            }
+        }
+
+        return answers;
+    }
+
+    private static bool StartsAtWordBoundary(string text, string phrase) =>
+        text.StartsWith(phrase, StringComparison.Ordinal) && (text.Length == phrase.Length || !char.IsLetterOrDigit(text[phrase.Length]));
+
+    /// <summary>The longest listed phrase the best answer begins with decides: a kind or synonym of the part, a forbidden near-synonym, or another kind.</summary>
+    private static Kind Classify(string best, PartRow row)
+    {
+        var candidates = row.Kinds.Select(kind => (Phrase: kind, Kind: Kind.Right))
+            .Concat(row.Forbidden.Select(phrase => (Phrase: phrase, Kind: Kind.Forbidden)))
+            .Where(candidate => StartsAtWordBoundary(best, candidate.Phrase))
+            .OrderByDescending(candidate => candidate.Phrase.Length)
+            .ToArray();
+        return candidates.Length == 0 ? Kind.Other : candidates[0].Kind;
+    }
+
+    private static Result ReadResult(string id)
+    {
+        var text = ReadCheck(id, ResultFile);
+        int Number(string pattern) => int.Parse(Regex.Match(text, pattern).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        return new Result(
+            Number(@"- Views: (\d+)"),
+            Number(@"- Views naming the right kind: (\d+)"),
+            Regex.Match(text, @"- Confident other kind: (yes|no)").Groups[1].Value == "yes",
+            Number(@"control views naming the tested part's kind: (\d+)"),
+            Regex.Match(text, @"- Verdict: (\w+)").Groups[1].Value,
+            text);
+    }
+
+    private static string NormalisedPrompt(string id, params string[] folder) =>
+        string.Join('\n', File.ReadAllLines(CheckPath(id, [.. folder, PromptFile])).Select(line => Regex.IsMatch(line, @"view_\d+\.png$") ? "<picture>" : line));
+
+    [Fact]
+    public void Each_part_folder_holds_the_files_the_document_names()
+    {
+        foreach (var row in LoadTable())
+        {
+            foreach (var number in Enumerable.Range(1, ViewsPerPart))
+            {
+                Assert.True(File.Exists(CheckPath(row.Id, $"view_{number}.png")), $"{row.Id}: view_{number}.png is missing");
+            }
+
+            foreach (var file in new[] { MappingFile, PromptFile, AnswerFile, ResultFile })
+            {
+                Assert.True(File.Exists(CheckPath(row.Id, file)), $"{row.Id}: {file} is missing");
+            }
+
+            Assert.True(File.Exists(CheckPath(row.Id, ControlFolder, ControlFile)), $"{row.Id}: {ControlFolder}/{ControlFile} is missing");
+        }
+    }
+
+    [Fact]
+    public void Each_prompt_names_no_part_no_list_of_kinds_and_no_pc_or_computer()
+    {
+        var rows = LoadTable();
+        var forbiddenWords = rows.SelectMany(row => row.Kinds).Concat(rows.Select(row => row.Id)).Concat(["pc", "computer"]).ToArray();
+        foreach (var row in rows)
+        {
+            foreach (var folder in new[] { Array.Empty<string>(), [ControlFolder] })
+            {
+                var prompt = File.ReadAllText(CheckPath(row.Id, [.. folder, PromptFile])).ToLowerInvariant();
+                var text = Regex.Replace(prompt, @"[^a-z0-9.\-/ ]", " ");
+                foreach (var word in forbiddenWords)
+                {
+                    Assert.False(ContainsWords(text, word), $"{row.Id}/{string.Join('/', folder)}: the prompt contains '{word}'");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Each_answer_file_holds_one_line_per_view()
+    {
+        foreach (var row in LoadTable())
+        {
+            foreach (var folder in new[] { Array.Empty<string>(), [ControlFolder] })
+            {
+                var answers = ReadAnswers(row.Id, folder);
+                Assert.Equal(Enumerable.Range(1, ViewsPerPart), answers.Select(answer => answer.Number).Order());
+            }
+        }
+    }
+
+    [Fact]
+    public void Every_prompt_is_the_same_text_except_for_the_lines_naming_the_picture_files()
+    {
+        var rows = LoadTable();
+        var reference = NormalisedPrompt(rows[0].Id);
+        foreach (var row in rows)
+        {
+            foreach (var folder in new[] { Array.Empty<string>(), [ControlFolder] })
+            {
+                Assert.Equal(reference, NormalisedPrompt(row.Id, folder));
+                var lines = File.ReadAllLines(CheckPath(row.Id, [.. folder, PromptFile]));
+                var pictures = lines.SkipWhile(line => line != PicturesHeading).Skip(1).Where(line => line.Trim().Length > 0).ToArray();
+                Assert.Equal(ViewsPerPart, pictures.Length);
+                for (var number = 1; number <= ViewsPerPart; number++)
+                {
+                    Assert.EndsWith($"view_{number}.png", pictures[number - 1], StringComparison.Ordinal);
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Each_control_folder_has_pictures_that_differ_from_the_part_and_names_the_table_control()
+    {
+        foreach (var row in LoadTable())
+        {
+            var named = ReadCheck(row.Id, ControlFolder, ControlFile);
+            Assert.True(named.Contains(row.Control, StringComparison.Ordinal), $"{row.Id}: {ControlFile} does not name the table control {row.Control}");
+            foreach (var file in new[] { MappingFile, PromptFile, AnswerFile })
+            {
+                Assert.True(File.Exists(CheckPath(row.Id, ControlFolder, file)), $"{row.Id}: {ControlFolder}/{file} is missing");
+            }
+
+            foreach (var number in Enumerable.Range(1, ViewsPerPart))
+            {
+                var own = File.ReadAllBytes(CheckPath(row.Id, $"view_{number}.png"));
+                var control = File.ReadAllBytes(CheckPath(row.Id, ControlFolder, $"view_{number}.png"));
+                Assert.False(own.AsSpan().SequenceEqual(control), $"{row.Id}: control view_{number}.png is the same picture as the part's own");
+            }
+        }
+    }
+
+    [Fact]
+    public void Each_result_is_what_the_answers_and_the_table_give()
+    {
+        foreach (var row in LoadTable())
+        {
+            var result = ReadResult(row.Id);
+            var answers = ReadAnswers(row.Id);
+            var kinds = answers.Select(answer => (Answer: answer, Kind: Classify(answer.Best, row))).ToArray();
+            var right = kinds.Count(entry => entry.Kind == Kind.Right);
+            var confidentOther = kinds.Any(entry => entry.Kind == Kind.Other && entry.Answer.IsSure);
+            var controlFailures = ReadAnswers(row.Id, ControlFolder).Count(answer => Classify(answer.Best, row) == Kind.Right);
+            var verdict = right >= RequiredViews && !confidentOther && controlFailures == 0 ? Pass : Fail;
+
+            Assert.Equal(ViewsPerPart, result.Views);
+            Assert.True(result.Views == answers.Count, $"{row.Id}: the answer has {answers.Count} views");
+            Assert.True(result.RightViews == right, $"{row.Id}: result says {result.RightViews} right views, the answers give {right}");
+            Assert.True(result.ConfidentOther == confidentOther, $"{row.Id}: result says confident other kind {result.ConfidentOther}, the answers give {confidentOther}");
+            Assert.True(result.ControlFailures == controlFailures, $"{row.Id}: result says {result.ControlFailures} control failures, the answers give {controlFailures}");
+            Assert.True(result.Verdict == verdict, $"{row.Id}: result says {result.Verdict}, the answers give {verdict}");
+        }
+    }
+
+    [Theory]
+    [InlineData("hard disk drive in its mounting cage", "hard_disk", Kind.Right)]
+    [InlineData("hard disk drive in a mounting cage", "drive_cage", Kind.Other)]
+    [InlineData("disk drive", "hard_disk", Kind.Forbidden)]
+    [InlineData("drive", "hard_disk", Kind.Forbidden)]
+    [InlineData("memory chip", "memory", Kind.Forbidden)]
+    [InlineData("memory module", "memory", Kind.Right)]
+    [InlineData("rams", "memory", Kind.Other)]
+    [InlineData("floppy disk drive (the box)", "floppy_drive", Kind.Right)]
+    public void The_answer_rule_reads_the_longest_listed_phrase_at_a_word_boundary(string best, string id, Kind expected)
+    {
+        Assert.Equal(expected, Classify(best, LoadTable().Single(row => row.Id == id)));
+    }
+
+    [Fact]
+    public void Each_notes_entry_follows_the_order_and_verdict_of_its_result_with_the_cage_and_disk_first()
+    {
+        var entries = NotesSection(OrderHeading).Select(line => Regex.Match(line, @"^\d+\. (?<id>\w+): (?<verdict>pass|fail)")).Where(match => match.Success).ToArray();
+
+        Assert.Equal(PartIds.Order(), entries.Select(match => match.Groups["id"].Value).Order());
+        Assert.Equal(FirstCheckedIds.Order(), entries.Take(FirstChecked).Select(match => match.Groups["id"].Value).Order());
+        foreach (var entry in entries)
+        {
+            var id = entry.Groups["id"].Value;
+            Assert.True(ReadResult(id).Verdict == entry.Groups["verdict"].Value, $"{id}: notes.md and its result.md give different verdicts");
+        }
+    }
+
+    [Fact]
+    public void Notes_list_every_failed_part_and_no_other()
+    {
+        var listed = NotesSection(FailedHeading).SelectMany(line => PartIds.Where(id => Regex.IsMatch(line, $@"\b{id}\b"))).ToHashSet();
+        var failed = PartIds.Where(id => ReadResult(id).Verdict == Fail).ToHashSet();
+
+        Assert.Equal(failed.Order(), listed.Order());
+    }
+
+    [Fact]
+    public void A_pair_is_cannot_pass_only_where_both_results_say_the_marks_overlap_and_notes_say_so()
+    {
+        var pairs = new HashSet<string>();
+        foreach (var id in PartIds)
+        {
+            foreach (Match match in Regex.Matches(ReadResult(id).Text, @"- Pair (?<a>\w+) and (?<b>\w+): the marked regions overlap .*?(?<pixels>\d+) pixels"))
+            {
+                Assert.True(match.Groups["a"].Value == id, $"{id}: a pair line of its result does not start with its own id");
+                Assert.True(int.Parse(match.Groups["pixels"].Value, System.Globalization.CultureInfo.InvariantCulture) > 0, $"{id}: the overlap is no pixels");
+                pairs.Add(string.Join('+', new[] { id, match.Groups["b"].Value }.Order()));
+            }
+        }
+
+        Assert.NotEmpty(pairs);
+        var notes = string.Join('\n', NotesSection(PairsHeading));
+        foreach (var pair in pairs)
+        {
+            var ids = pair.Split('+');
+            foreach (var id in ids)
+            {
+                Assert.True(Regex.IsMatch(ReadResult(id).Text, $@"- Pair {id} and {ids.Single(other => other != id)}: the marked regions overlap"), $"{id}: its result does not state the pair {pair}");
+            }
+
+            Assert.True(ids.All(id => Regex.IsMatch(notes, $@"\b{id}\b")), $"notes.md does not name the pair {pair} as one that cannot pass");
+        }
+
+        var claimed = PartIds.Where(id => Regex.IsMatch(notes, $@"\b{id}\b")).ToArray();
+        Assert.Equal(pairs.SelectMany(pair => pair.Split('+')).Distinct().Order(), claimed.Order());
+        foreach (var entry in NotesSection(OrderHeading).Where(line => line.Contains(CannotPass, StringComparison.Ordinal)))
+        {
+            var id = Regex.Match(entry, @"^\d+\. (\w+):").Groups[1].Value;
+            Assert.Contains(id, claimed);
+        }
+
+        Assert.Contains(CannotPass, ReadNotes(), StringComparison.Ordinal);
+    }
 }
