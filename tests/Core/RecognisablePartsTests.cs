@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -25,6 +27,16 @@ public class RecognisablePartsTests
     private const int ForbiddenCell = 4;
     private const int ControlCell = 5;
     private const string TableHeaderStart = "| Part id |";
+    private const string ViewsPath = "tools/part_views.json";
+    private const string FeaturesHeading = "## Recognisable features";
+    private const string SectionStart = "## ";
+    private const string NotVisible = "not visible to the player";
+    private const string NoRearFeatures = "Rear or connector end: no features there.";
+    private const string CasePart = "base/case/at-desktop";
+    private const string CaseFile = "case_at_desktop"; // the case model's own root node
+    private const string HardDiskId = "hard_disk";
+    private const int ViewsPerPart = 4;
+    private const double Tolerance = 1e-9;
 
     // The 8 parts of change 0026 (AC27), by node name in the first job's machine.
     private static readonly string[] PartIds =
@@ -218,6 +230,141 @@ public class RecognisablePartsTests
             Assert.True(control is not null, $"{row.Id}: control {row.Control} is not a part of the table");
             Assert.NotEqual(row.Id, control!.Id);
             Assert.Empty(row.Kinds.Intersect(control.Kinds));
+        }
+    }
+
+    private sealed record PartView(int Number, double Turn, double Tilt, int ZoomSteps, string Reason, int[] Features, bool ShowsRear);
+
+    private sealed record Feature(int Number, string Text, string[] Views, bool IsNotVisible);
+
+    private static Dictionary<string, PartView[]> LoadViews()
+    {
+        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(), ViewsPath)));
+        var views = new Dictionary<string, PartView[]>();
+        foreach (var part in json.RootElement.GetProperty("parts").EnumerateObject())
+        {
+            views[part.Name] = part.Value.EnumerateArray().Select(view => new PartView(
+                view.GetProperty("number").GetInt32(),
+                view.GetProperty("turn").GetDouble(),
+                view.GetProperty("tilt").GetDouble(),
+                view.GetProperty("zoomSteps").GetInt32(),
+                view.GetProperty("reason").GetString() ?? string.Empty,
+                view.GetProperty("features").EnumerateArray().Select(feature => feature.GetInt32()).ToArray(),
+                view.GetProperty("showsRear").GetBoolean())).ToArray();
+        }
+
+        return views;
+    }
+
+    private static string[] ReadmeSection(PartRow row)
+    {
+        var lines = File.ReadAllLines(Path.Combine(Root(), row.Readme));
+        var start = Array.FindIndex(lines, line => line == FeaturesHeading);
+        Assert.True(start >= 0, $"{row.Id}: the README has no '{FeaturesHeading}' section");
+        return lines.Skip(start + 1).TakeWhile(line => !line.StartsWith(SectionStart, StringComparison.Ordinal)).ToArray();
+    }
+
+    private static List<Feature> ReadmeFeatures(PartRow row)
+    {
+        var features = new List<Feature>();
+        foreach (var line in ReadmeSection(row).Where(line => char.IsDigit(line.FirstOrDefault())))
+        {
+            var match = Regex.Match(line, @"^(?<number>\d+)\. (?<text>.+) \((?<views>.+)\)$");
+            Assert.True(match.Success, $"{row.Id}: the feature line has no view or '{NotVisible}': {line}");
+            var cited = match.Groups["views"].Value.Split(',', StringSplitOptions.TrimEntries);
+            features.Add(new Feature(int.Parse(match.Groups["number"].Value, System.Globalization.CultureInfo.InvariantCulture), match.Groups["text"].Value, cited, cited.Contains(NotVisible)));
+        }
+
+        return features;
+    }
+
+    [Fact]
+    public void The_views_file_has_four_views_for_each_part_with_numbers_one_to_four()
+    {
+        var views = LoadViews();
+
+        Assert.Equal(PartIds.Order(), views.Keys.Order());
+        foreach (var (id, partViews) in views)
+        {
+            Assert.Equal(ViewsPerPart, partViews.Length);
+            Assert.Equal(Enumerable.Range(1, ViewsPerPart), partViews.Select(view => view.Number).Order());
+        }
+    }
+
+    [Fact]
+    public void Each_readme_feature_cites_existing_views_or_is_not_visible_and_agrees_with_the_views_file()
+    {
+        var views = LoadViews();
+        foreach (var row in LoadTable())
+        {
+            var features = ReadmeFeatures(row);
+            Assert.NotEmpty(features);
+            Assert.Equal(Enumerable.Range(1, features.Count), features.Select(feature => feature.Number));
+            foreach (var feature in features)
+            {
+                var shown = views[row.Id].Where(view => view.Features.Contains(feature.Number)).Select(view => $"view_{view.Number}").Order().ToArray();
+                if (feature.IsNotVisible)
+                {
+                    // AC5b: a feature that is not visible is in no view's list, so it is never counted
+                    Assert.True(shown.Length == 0, $"{row.Id}: feature {feature.Number} is not visible but view {string.Join(", ", shown)} lists it");
+                    continue;
+                }
+
+                Assert.Equal(feature.Views.Order(), shown);
+            }
+
+            var all = features.Select(feature => feature.Number).ToHashSet();
+            Assert.All(views[row.Id].SelectMany(view => view.Features), number => Assert.Contains(number, all));
+        }
+    }
+
+    [Fact]
+    public void Each_view_has_a_reason_and_the_hard_disk_has_a_rear_view()
+    {
+        var views = LoadViews();
+
+        Assert.All(views.Values.SelectMany(partViews => partViews), view => Assert.False(string.IsNullOrWhiteSpace(view.Reason)));
+        Assert.Contains(views[HardDiskId], view => view.ShowsRear);
+    }
+
+    [Fact]
+    public void Each_part_has_a_rear_view_or_its_readme_says_it_has_no_features_there()
+    {
+        var views = LoadViews();
+        foreach (var row in LoadTable())
+        {
+            var hasRearView = views[row.Id].Any(view => view.ShowsRear);
+            var saysNone = ReadmeSection(row).Contains(NoRearFeatures);
+            Assert.True(hasRearView != saysNone, $"{row.Id}: it needs exactly one of a rear view and the README line '{NoRearFeatures}' (rear view: {hasRearView})");
+        }
+    }
+
+    [Fact]
+    public void Every_view_is_inside_the_cases_view_limits_with_no_limit_on_the_turn()
+    {
+        using var body = GlbModel.OpenPart(CasePart);
+        var parsed = ModelData.ParseView(body.Extras(CaseFile));
+        Assert.True(parsed.IsValid, parsed.Error);
+        var limits = parsed.Value;
+        foreach (var (id, partViews) in LoadViews())
+        {
+            foreach (var view in partViews)
+            {
+                var orbit = new OrbitView(limits);
+                var start = orbit.Distance;
+                orbit.Turn(view.Turn);
+                orbit.Tilt(view.Tilt);
+                for (var step = 0; step < view.ZoomSteps; step++)
+                {
+                    orbit.ZoomStep(true);
+                }
+
+                var where = $"{id} view_{view.Number}";
+                Assert.True(Math.Abs(orbit.Yaw - view.Turn) < Tolerance, $"{where}: the turn was changed");
+                Assert.True(Math.Abs(orbit.Elevation - (limits.ElevationStart + view.Tilt)) < Tolerance, $"{where}: the tilt is clamped by the limits");
+                Assert.True(Math.Abs(orbit.Distance - (start * Math.Pow(1 - OrbitView.ZoomPerStep, view.ZoomSteps))) < Tolerance, $"{where}: the zoom is clamped by the limits");
+                Assert.True(orbit.Distance >= limits.ZoomIn && orbit.Distance <= limits.ZoomOut, $"{where}: the zoom is outside the limits");
+            }
         }
     }
 }

@@ -1,0 +1,444 @@
+{
+  "parts": {
+    "cpu": [
+      {
+        "number": 3,
+        "turn": 0,
+        "tilt": 38,
+        "zoomSteps": 4,
+        "reason": "From the front and high above: the top of the chip, its label and pin-1 dot, and the socket pad, with the drives and front panel out of the way.",
+        "features": [
+          1,
+          2,
+          3,
+          6
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 1,
+        "turn": 30,
+        "tilt": 30,
+        "zoomSteps": 4,
+        "reason": "Turned to one side and above: the leads along the side of the chip show beside the label.",
+        "features": [
+          1,
+          2,
+          4
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 4,
+        "turn": -30,
+        "tilt": 30,
+        "zoomSteps": 4,
+        "reason": "Turned to the other side and above: the leads on the other side, and the board round the socket.",
+        "features": [
+          1,
+          2,
+          4
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 2,
+        "turn": 0,
+        "tilt": 20,
+        "zoomSteps": 3,
+        "reason": "Lower and from the front, wider: the chip as the biggest on the board, with the neighbouring parts for scale.",
+        "features": [
+          1,
+          6
+        ],
+        "showsRear": false
+      }
+    ],
+    "drive_cage": [
+      {
+        "number": 3,
+        "turn": 0,
+        "tilt": 0,
+        "zoomSteps": 3,
+        "reason": "Straight on from the front at the level of the bay: the open front, with the drive standing inside the frame.",
+        "features": [
+          6
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 1,
+        "turn": 40,
+        "tilt": 10,
+        "zoomSteps": 2,
+        "reason": "Turned to one side: the side plate with its lip, screw heads and vent slots, and the rail beside the drive.",
+        "features": [
+          1,
+          2,
+          3,
+          5
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 4,
+        "turn": -40,
+        "tilt": 10,
+        "zoomSteps": 2,
+        "reason": "Turned to the other side: the other side plate with its screw heads and vent slots.",
+        "features": [
+          1,
+          2,
+          5
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 2,
+        "turn": 0,
+        "tilt": 38,
+        "zoomSteps": 3,
+        "reason": "From above: the cross straps over the drive and the plate and rails under it.",
+        "features": [
+          3,
+          4
+        ],
+        "showsRear": false
+      }
+    ],
+    "drive_controller_card": [
+      {
+        "number": 3,
+        "turn": -60,
+        "tilt": 35,
+        "zoomSteps": 4,
+        "reason": "Turned well round to the side its parts face, and above: the board with its headers, chips and jumpers.",
+        "features": [
+          1,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 1,
+        "turn": -50,
+        "tilt": 30,
+        "zoomSteps": 4,
+        "reason": "A little less turned, from lower: the headers and chips with the board edge and fingers.",
+        "features": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 4,
+        "turn": -70,
+        "tilt": 35,
+        "zoomSteps": 3,
+        "reason": "Turned further, wider: the whole card in its socket.",
+        "features": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 2,
+        "turn": -45,
+        "tilt": 25,
+        "zoomSteps": 3,
+        "reason": "The lowest and least turned view: the bracket end and the edge fingers against the board.",
+        "features": [
+          1,
+          2,
+          4
+        ],
+        "showsRear": false
+      }
+    ],
+    "floppy_drive": [
+      {
+        "number": 3,
+        "turn": 0,
+        "tilt": 0,
+        "zoomSteps": 3,
+        "reason": "Straight on from the front: the bezel with its disk slot, eject button and LED.",
+        "features": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 1,
+        "turn": 25,
+        "tilt": 10,
+        "zoomSteps": 3,
+        "reason": "Turned a little and above: the bezel's slot and button in perspective, with the body behind.",
+        "features": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 4,
+        "turn": 0,
+        "tilt": 38,
+        "zoomSteps": 3,
+        "reason": "From above: the flat steel body and the circuit board over its rear half on the lid.",
+        "features": [
+          5
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 2,
+        "turn": 180,
+        "tilt": 38,
+        "zoomSteps": 3,
+        "reason": "Turned right round to the rear and from above: the 34-pin header and the power plug at the rear end.",
+        "features": [
+          5,
+          6
+        ],
+        "showsRear": true
+      }
+    ],
+    "hard_disk": [
+      {
+        "number": 3,
+        "turn": 0,
+        "tilt": 38,
+        "zoomSteps": 3,
+        "reason": "From above and the front: the lid with its paper label and the flat box shape in its cage.",
+        "features": [
+          1,
+          5
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 1,
+        "turn": 40,
+        "tilt": 15,
+        "zoomSteps": 3,
+        "reason": "Turned to one side: the side of the box with its mounting holes, standing in the cage.",
+        "features": [
+          2,
+          5
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 4,
+        "turn": -40,
+        "tilt": 15,
+        "zoomSteps": 3,
+        "reason": "Turned to the other side: the other side of the box with its mounting holes.",
+        "features": [
+          2,
+          5
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 2,
+        "turn": 180,
+        "tilt": 38,
+        "zoomSteps": 3,
+        "reason": "Turned right round to the rear and from above: the 40-pin header and the 4-pin power plug at the connector end.",
+        "features": [
+          3,
+          4
+        ],
+        "showsRear": true
+      }
+    ],
+    "memory": [
+      {
+        "number": 3,
+        "turn": 0,
+        "tilt": 38,
+        "zoomSteps": 4,
+        "reason": "From the front and high above: the board's face with its three chips, standing in the socket.",
+        "features": [
+          1,
+          3,
+          4,
+          6
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 1,
+        "turn": 30,
+        "tilt": 30,
+        "zoomSteps": 4,
+        "reason": "Turned to one side and above: the face and the capacitors between the chips.",
+        "features": [
+          1,
+          3,
+          4,
+          6
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 4,
+        "turn": -30,
+        "tilt": 30,
+        "zoomSteps": 4,
+        "reason": "Turned to the other side and above: the face seen from the other side, with the neighbouring modules.",
+        "features": [
+          1,
+          3,
+          6
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 2,
+        "turn": 0,
+        "tilt": 20,
+        "zoomSteps": 3,
+        "reason": "Lower and wider: the module as one of four standing side by side in their long socket.",
+        "features": [
+          1,
+          6
+        ],
+        "showsRear": false
+      }
+    ],
+    "motherboard": [
+      {
+        "number": 3,
+        "turn": 0,
+        "tilt": 38,
+        "zoomSteps": 2,
+        "reason": "From the front and high above, wide: the whole board with its processor, memory sockets, ISA row, chips and connectors.",
+        "features": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 1,
+        "turn": 30,
+        "tilt": 30,
+        "zoomSteps": 2,
+        "reason": "Turned to one side and above: the sockets and the chips in perspective.",
+        "features": [
+          1,
+          2,
+          3,
+          4,
+          8
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 4,
+        "turn": -30,
+        "tilt": 30,
+        "zoomSteps": 2,
+        "reason": "Turned to the other side and above: the ISA row and the battery.",
+        "features": [
+          3,
+          4,
+          5,
+          7
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 2,
+        "turn": 180,
+        "tilt": 38,
+        "zoomSteps": 2,
+        "reason": "Turned right round to the back edge and from above: the keyboard connector on the back edge.",
+        "features": [
+          6
+        ],
+        "showsRear": true
+      }
+    ],
+    "power_supply": [
+      {
+        "number": 3,
+        "turn": 0,
+        "tilt": 25,
+        "zoomSteps": 3,
+        "reason": "From the front and above: the top with its rating label and vents, and the front face with its switch and wires.",
+        "features": [
+          1,
+          2,
+          3,
+          5,
+          6
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 1,
+        "turn": 40,
+        "tilt": 15,
+        "zoomSteps": 3,
+        "reason": "Turned to one side: the side face with the vent slots and (on the fan side) the round fan opening.",
+        "features": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 4,
+        "turn": -40,
+        "tilt": 15,
+        "zoomSteps": 3,
+        "reason": "Turned to the other side: the other side face, which has the fan opening or the vent slots.",
+        "features": [
+          3,
+          4
+        ],
+        "showsRear": false
+      },
+      {
+        "number": 2,
+        "turn": 180,
+        "tilt": 38,
+        "zoomSteps": 3,
+        "reason": "Turned right round to the back and from above: the mains inlet with its pins on the back face.",
+        "features": [
+          1,
+          7
+        ],
+        "showsRear": true
+      }
+    ]
+  }
+}
