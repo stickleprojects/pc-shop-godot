@@ -20,6 +20,19 @@ A processor is the biggest and most prominent chip on the board: a square black 
 
 The check on pictures is in `changes/0026-real-inside/ac27/cpu/`.
 
+## Recognisable features
+
+Each feature of the part that makes it recognisable, with the views that show it (`view_N`, as in `tools/part_views.json`), or the words "not visible to the player" (such a feature does not count towards recognition).
+
+1. A square black body, the biggest chip on the board (view_1, view_2, view_3, view_4)
+2. A pale label on top with a dark print band (view_1, view_3, view_4)
+3. A pale pin-1 dot in one corner (view_3)
+4. A row of 33 thin metal leads out of each of the four sides (view_1, view_4)
+5. A bumper at each corner. Too small to make out at 640x480 from a view the player can reach (not visible to the player)
+6. It stands on a pale metal square socket pad of the board, towards the back of the board (view_2, view_3)
+
+Rear or connector end: no features there.
+
 ## Credits
 
 Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.
