@@ -6,7 +6,7 @@ Usage: blender -b --factory-startup --python build.py -- OUT_DIR       writes OU
 The model's origin is the middle of the drive it holds, and its up axis (+Z in Blender, +Y in Godot) points out of the front of the case: the way a
 part fitted in a drive bay comes out (docs/model-data.md, "Which way a slot faces"). The case's point `slot.bay_525_upper` has the same origin and
 turn, so the cage stands where the disk and its frame always stood. Its own slot `slot.drive_35` is at the origin, turned the same way, so the
-3.5-inch disk goes where it always stood. The side plates reach down to the motherboard, so the cage is a 5.25-inch part (`fits` is `drive-5.25`).
+3.5-inch disk goes where it always stood. The side plates run down 0.067 m below the disk's underside (the cage's own plate height), so the cage is a 5.25-inch part (`fits` is `drive-5.25`).
 
 This file only runs inside Blender.
 """
@@ -30,8 +30,8 @@ CAGE_X, CAGE_WIDTH = 0.13, 0.150  # the disk's cage is a 5.25-inch one: as wide 
 DISK_CENTRE = (CAGE_X, -0.10, 0.125)  # a 3.5-inch disk held in the cage, front right behind the bays, high so it shows over the bezel
 DISK_SIZE = (0.100, 0.146, 0.034)
 DISK_BOTTOM = DISK_CENTRE[2] - DISK_SIZE[2] / 2
-CAGE_FLOOR = 0.041  # the top of the case's motherboard (z), where the cage's side plates stand
-BRACKET_RAIL = 0.008  # the cage's two side plates, at the bay's left and right edges, from the motherboard up to the disk's underside
+PLATE_BASE = 0.041  # the z the cage's side plates start at, in the frame the cage is drawn in: the cage's own plate height (they run 0.067 m below the disk's underside), not a measure of anything else in the case
+BRACKET_RAIL = 0.008  # the cage's two side plates, at the bay's left and right edges, from their base up to the disk's underside
 CAGE_LIP, CAGE_LIP_THICK = 0.014, 0.003  # the lip folded in along each side plate's top edge
 CAGE_RAIL_FRACTION, CAGE_RAIL_HEIGHT = 0.8, 0.012  # the side rail between plate and disk: its length as a fraction of the disk's, and its height
 CAGE_SCREWS, CAGE_SCREW_PITCH, CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT = 3, 0.040, 0.0045, 0.003  # screw heads on each plate's outer face: how many, their spacing, size
@@ -47,14 +47,14 @@ def build_drive_cage() -> bpy.types.Object:
     """The cage's shelf, side plates, lips, rails and screw heads, turned from the case's frame into the part's own: origin at the middle of the drive."""
     d = Builder()
     _, dy, dz = DISK_CENTRE
-    rail_h = DISK_BOTTOM - CAGE_FLOOR
+    rail_h = DISK_BOTTOM - PLATE_BASE
     d.box((CAGE_X, dy, DISK_BOTTOM - CAGE_SHELF / 2), (CAGE_WIDTH, DISK_SIZE[1], CAGE_SHELF), "steel_dark", ("-z",))
     plate_out = CAGE_WIDTH / 2 - CAGE_SCREW_HEIGHT  # the plates' outer face: the screw heads on it reach the cage's full width
     plate_x = plate_out - BRACKET_RAIL / 2
     for sx in (-1, 1):
-        # a side plate from the motherboard to the top of the disk, with an inward lip along its top edge
+        # a side plate from the plates' base to the top of the disk, with an inward lip along its top edge
         plate_h = rail_h + DISK_SIZE[2]
-        d.box((CAGE_X + sx * plate_x, dy, CAGE_FLOOR + plate_h / 2), (BRACKET_RAIL, DISK_SIZE[1], plate_h), "steel_dark", ("-z",))
+        d.box((CAGE_X + sx * plate_x, dy, PLATE_BASE + plate_h / 2), (BRACKET_RAIL, DISK_SIZE[1], plate_h), "steel_dark", ("-z",))
         d.box(
             (CAGE_X + sx * (plate_out - BRACKET_RAIL - CAGE_LIP / 2), dy, DISK_BOTTOM + DISK_SIZE[2] - CAGE_LIP_THICK / 2),
             (CAGE_LIP, DISK_SIZE[1], CAGE_LIP_THICK),
