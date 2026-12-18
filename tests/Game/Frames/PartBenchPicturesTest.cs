@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using GdUnit4;
+using static GdUnit4.Assertions;
 using Godot;
 using static PcShop.Tests.Frames.FrameHelpers;
 
@@ -9,7 +10,7 @@ namespace PcShop.Tests.Frames;
 
 /// <summary>
 /// The pictures of one part alone, for the test bench's report (0028), made by <c>tools/part_bench.sh PART_ID</c>: the part's committed <c>model.glb</c>, read from its
-/// own folder and not changed, on a neutral floor under the game's lighting, 640x480, from four angles: front, left, right and above. It checks nothing: with no
+/// own folder and not changed, on a neutral floor under the game's lighting, 640x480, from four angles: front, left, right and above. It checks, with the variable set, that two renderings of each angle in one run are the same picture (AC4; the frame suites compare pixels exactly); with no
 /// <c>PART_BENCH_ID</c> in the environment it ends at once, so <c>make frames</c> is not slowed by it.
 /// </summary>
 [TestSuite]
@@ -71,6 +72,8 @@ public class PartBenchPicturesTest
             camera.LookAt(box.GetCenter(), Vector3.Up);
             await runner.SimulateFrames(TestFrames.CaptureFrames);
             var frame = await Capture(runner);
+            var again = await Capture(runner);
+            AssertThat(Differing(frame, again)).OverrideFailureMessage($"two renderings of the {name} angle differ").IsEqual(0);
             frame.SavePng(Path.Combine(outDir, $"alone_{name}.png"));
         }
 
