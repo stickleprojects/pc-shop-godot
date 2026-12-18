@@ -11,7 +11,9 @@
 
 ## Questions before approval
 
-None. (Settled by the PO, 18 Dec: one PR, opened after M5; M1 to M4 are pushed and tryable on the branch meanwhile.)
+None.
+
+<!-- Settled by the PO, 18 Dec: one PR, opened after M5; M1 to M4 are pushed and tryable on the branch meanwhile. -->
 
 ## Milestones
 
