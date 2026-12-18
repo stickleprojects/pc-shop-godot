@@ -3,7 +3,7 @@
 
 Usage: blender -b --factory-startup --python build.py -- OUT_DIR       writes OUT_DIR/model.glb
 
-The model's origin is the middle of the disk, and its up axis (+Z in Blender, +Y in Godot) points out of the front of the case: the way a
+The model's origin is the middle of the disk, and its up axis (+Z in Blender, +Y in Godot) points out of the disk's front: the way a
 part fitted in a drive bay comes out (docs/model-data.md, "Which way a slot faces"). The cage's point `slot.drive_35` has the same origin and
 turn, so the disk stands where it always stood.
 
@@ -24,17 +24,16 @@ sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirnam
 
 from models.shared import Builder, export_glb, reset_scene  # noqa: E402
 
-# The disk is first drawn in the frame it stands in, in the case (x across, y front to back, z up), as it was when the case's model held it.
-CAGE_X = 0.13  # the cage's middle (x), where the disk stands
-DISK_CENTRE = (CAGE_X, -0.10, 0.125)  # a 3.5-inch disk held in the cage, front right behind the bays, high so it shows over the bezel
+# The disk is first drawn in a frame of its own (x across, y front to back, z up), then turned into the part's own (the last step of build_hard_disk).
+DISK_CENTRE = (0.13, -0.10, 0.125)  # the disk's middle in the drawing frame
 DISK_SIZE = (0.100, 0.146, 0.034)
 LABEL_SIZE = (0.070, 0.090)  # the paper label on the lid: width and length
 HOLE_PITCH, HOLE_RISE, HOLE_RADIUS, HOLE_DEPTH, HOLE_SEGMENTS = 0.040, 0.006, 0.0025, 0.001, 8  # the side mounting holes: spacing, height above the base, size
-OUT_OF_FRONT = math.radians(90)  # the turn about x that takes the case's up (+Z) to out of the front (-Y): the slot point's rotation
+OUT_OF_FRONT = math.radians(90)  # the turn about x that takes up (+Z) to out of the front (-Y): the slot point's rotation
 
 
 def build_hard_disk() -> bpy.types.Object:
-    """The disk, turned from the case's frame into the part's own: origin at the middle of the disk, up axis out of the front."""
+    """The disk, turned from the drawing frame into the part's own: origin at the middle of the disk, up axis out of the front."""
     d = Builder()
     dx, dy, dz = DISK_CENTRE
     d.box(DISK_CENTRE, DISK_SIZE, "steel", ("-z",))

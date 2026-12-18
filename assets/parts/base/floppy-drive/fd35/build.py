@@ -1,10 +1,10 @@
 """The floppy drive fd35: a 3.5-inch floppy drive (steel body, grey front bezel with its disk slot, eject button and LED, rear connectors), our own drawing with no brand.
-It goes in the case's slot `slot.bay_35`, and its bezel stands out in front of the case's front, where the blank cover used to be.
+It goes in a `slot.bay_35` drive bay, and its bezel stands out in front of the body.
 
 Usage: blender -b --factory-startup --python build.py -- OUT_DIR       writes OUT_DIR/model.glb
 
-The model's origin is the middle of the drive's body (not its bezel), and its up axis (+Z in Blender, +Y in Godot) points out of the front of the case: the
-way a part fitted in a drive bay comes out (docs/model-data.md, "Which way a slot faces"). The case's point `slot.bay_35` has the same origin and turn.
+The model's origin is the middle of the drive's body (not its bezel), and its up axis (+Z in Blender, +Y in Godot) points out of the drive's front: the
+way a part fitted in a drive bay comes out (docs/model-data.md, "Which way a slot faces"). The bay's point `slot.bay_35` has the same origin and turn.
 
 This file only runs inside Blender.
 """
@@ -23,11 +23,11 @@ sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirnam
 
 from models.shared import Builder, export_glb, reset_scene  # noqa: E402
 
-# The drive is first drawn in the frame it stands in, in the case (x across, y front to back, z up), then turned into its own.
+# The drive is first drawn in a frame of its own (x across, y front to back, z up), then turned into the part's own (the last step of build_floppy).
 WIDTH, HEIGHT, DEPTH = 0.1016, 0.0254, 0.145  # 4.00 in, 1.00 in, 145 mm: the body, without its bezel (README)
-BEZEL_DEPTH = 0.009  # how far the bezel stands in front of the body: it reaches 0.0085 m past the case's front, where the blank covers' plates did
-CENTRE = (-0.02, -0.147, 0.125)  # the body's middle: the case's slot.bay_35 point, with the body's front 0.0005 m behind the case's front face (y = -0.22)
-OUT_OF_FRONT = math.radians(90)  # the turn about x that takes the case's up (+Z) to out of the front (-Y): the slot point's rotation
+BEZEL_DEPTH = 0.009  # how far the bezel stands in front of the body
+CENTRE = (-0.02, -0.147, 0.125)  # the body's middle in the drawing frame
+OUT_OF_FRONT = math.radians(90)  # the turn about x that takes up (+Z) to out of the front (-Y): the slot point's rotation
 SLOT_SIZE = (0.064, 0.0035)  # the disk slot's width and height
 SLOT_X, SLOT_Z = -0.008, 0.0045  # its middle from the bezel's middle: left of centre, in the upper half
 BUTTON_SIZE = (0.0090, 0.0045)  # the eject button
@@ -39,7 +39,7 @@ HOLE_STAND = 0.000005  # a hole's dark disc stands this far out of the side (5 m
 
 
 def build_floppy() -> bpy.types.Object:
-    """The drive in the case's frame, turned into the part's own: origin at the middle of the body, up axis out of the front."""
+    """The drive in the drawing frame, turned into the part's own: origin at the middle of the body, up axis out of the front."""
     d = Builder()
     cx, cy, cz = CENTRE
     front = cy - DEPTH / 2

@@ -22,25 +22,15 @@ sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirnam
 
 from models.shared import Builder, export_glb, reset_scene  # noqa: E402
 
-# The case's own numbers, as the graphics card (vga16) takes them: the board's back end is at the case's back panel.
-FOOT = 0.012
-BASE_TOP = FOOT + 0.025
-LIP_Z = 0.142
-PANEL_OUT = 0.2075
-ISA_Y = 0.095  # the slot's centre along y
-ISA_HEIGHT = 0.008
-CARD_SEAT = 0.004
-CARD_ORIGIN_Z = BASE_TOP + 0.004 + ISA_HEIGHT - CARD_SEAT  # the slot point's height
-
-BOARD_BACK = PANEL_OUT - ISA_Y  # where the bracket plate meets the panel
+BOARD_BACK = 0.1125  # the board's back end (y), where the bracket plate stands: the same as the graphics card's (vga16)
 BOARD_LENGTH = 0.165  # a short card (6.5 in), about three quarters of the longest ISA card
 BOARD_FRONT = BOARD_BACK - BOARD_LENGTH
 BOARD_HEIGHT = 0.085
 BOARD_THICK = 0.0016
-BRACKET_X0, BRACKET_X1 = 0.0005, 0.0195  # the bracket's sides from the board's plane: one slot wide (0.8 in pitch), clear of the graphics card's bracket beside it
-BRACKET_Z0 = 0.0445 - CARD_ORIGIN_Z
-BRACKET_Z1 = LIP_Z - 0.004 - CARD_ORIGIN_Z
-BRACKET_FACE = BOARD_BACK + 0.0065
+BRACKET_X0, BRACKET_X1 = 0.0005, 0.0195  # the bracket's sides from the board's plane: one slot wide (0.8 in pitch), one slot wide too, so two cards' brackets sit side by side
+BRACKET_Z0 = -0.0005  # the bracket's bottom (z): 0.0005 m below the board's lower edge
+BRACKET_Z1 = 0.093  # its top: 0.008 m above the board's top edge
+BRACKET_FACE = BOARD_BACK + 0.0065  # the bracket's outer face, 0.0065 m beyond the board's back end
 BRACKET_THICK = 0.006
 FINGERS = 18  # gold edge fingers on each face, in two runs with the ISA gap between
 FINGER_REACH = 0.010
@@ -80,7 +70,7 @@ def build_controller() -> bpy.types.Object:
         b.cylinder_x((top + 0.004, y, z), 0.0030, 0.008, 10, "cap_blue", ("-x",))
     # silkscreen: a line along the bracket end
     b.box((top + 0.0001, 0.088 - 0.0, 0.045), (0.0002, 0.0004, 0.060), "silk", ("-x",))
-    # the bracket: a steel plate with the flange over the panel's top left plain (the card has no screw point: it cannot be taken out)
+    # the bracket: a plain steel plate (the card has no screw point: it cannot be taken out)
     bx = (BRACKET_X0 + BRACKET_X1) / 2
     bz = (BRACKET_Z0 + BRACKET_Z1) / 2
     br = Builder()
