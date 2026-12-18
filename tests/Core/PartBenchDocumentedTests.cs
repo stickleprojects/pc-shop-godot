@@ -7,7 +7,7 @@ namespace PcShop.Core.Tests;
 
 /// <summary>
 /// AC13, AC15 and AC17 (change 0028): the PR template asks for the report, the check chain and the workflows never call the bench command, and the README and CLAUDE.md
-/// describe the command, its report folder and the PR checklist line, with the window described as a later milestone.
+/// describe the command, its report folder and the PR checklist line, with the window and how to open it.
 /// </summary>
 public class PartBenchDocumentedTests
 {
@@ -68,7 +68,10 @@ public class PartBenchDocumentedTests
     [InlineData("README.md", "~/.local/bin/heavy")]
     [InlineData("README.md", "changes/<slug>/reports/<part-id>/")]
     [InlineData("README.md", ".github/pull_request_template.md")]
-    [InlineData("README.md", "later milestone")]
+    [InlineData("README.md", "make bench PART=base/hard-disk/hd40")]
+    [InlineData("README.md", "scenes/part_bench_window.tscn")]
+    [InlineData("README.md", "no tool bar or other control")]
+    [InlineData("README.md", "takes the CPU lock and the quiet marker")]
     [InlineData("README.md", "not part of `make check`")]
     [InlineData("CLAUDE.md", Command)]
     [InlineData("CLAUDE.md", "The part test bench")]
