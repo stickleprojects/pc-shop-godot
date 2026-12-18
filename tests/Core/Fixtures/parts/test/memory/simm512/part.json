@@ -1,0 +1,5 @@
+{
+  "name": "Small memory module",
+  "fits": "memory-30pin",
+  "kilobytes": 512
+}

@@ -1,5 +1,12 @@
 {
   "name": "Blue board",
   "fits": "motherboard",
-  "slots": [{ "point": "slot.isa.1", "takes": "isa" }]
+  "slots": [
+    { "point": "slot.cpu", "takes": "cpu-socket" },
+    { "point": "slot.memory.1", "takes": "memory-30pin" },
+    { "point": "slot.memory.2", "takes": "memory-30pin" },
+    { "point": "slot.memory.3", "takes": "memory-30pin" },
+    { "point": "slot.memory.4", "takes": "memory-30pin" },
+    { "point": "slot.isa.1", "takes": "isa" }
+  ]
 }

@@ -26,8 +26,10 @@ public class LidOffFramesTest
     private const int Reach = 2;
 
     // Chosen, not derived: the most pixels deep inside near-black regions a frame may have: room for the case's small
-    // dark gaps, far less than a hollow part shows.
-    private const int MostSolidPixels = 60;
+    // dark gaps and the real board's near-black chips (drive controller and graphics card) and the outline bands between
+    // the four memory sockets, which measured 220 at yaw 60, tilt 0 and 116 at yaw 50, tilt 20 on llvmpipe (18 Dec 2026);
+    // 300 still sits far below what a hollow part shows.
+    private const int MostSolidPixels = 300;
 
     // Chosen, not derived: wheel presses towards the case once the cover is off, so the base and the feet fill the frame.
     private const int BaseInViewPresses = 4;

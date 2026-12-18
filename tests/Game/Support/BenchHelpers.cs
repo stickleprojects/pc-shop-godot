@@ -256,9 +256,26 @@ internal static class BenchHelpers
         {
             var at = camera.UnprojectPosition(centre);
             if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < TestFrames.Width && at.Y < TestFrames.Height
-                && !bar.HasPoint(at) && !ticket.HasPoint(at) && picker.PickAt(at, out _) is { } found && (found == part || part.IsAncestorOf(found)))
+                && !bar.HasPoint(at) && !ticket.HasPoint(at) && NamesPart(picker, at, part))
             {
                 return at;
+            }
+        }
+
+        return null;
+    }
+
+    // A part fitted in another part's slot (the disk in the cage) is below it in the tree but is not it: it has a model of its own.
+    private static bool NamesPart(PartPicker picker, Vector2 at, Node3D part) =>
+        picker.PickAt(at, out _) is { } found && (found == part || (part.IsAncestorOf(found) && ModelOf(found) == ModelOf(part)));
+
+    private static Node? ModelOf(Node node)
+    {
+        for (var up = node; up is not null; up = up.GetParent())
+        {
+            if (!string.IsNullOrEmpty(up.SceneFilePath))
+            {
+                return up;
             }
         }
 

@@ -1,0 +1,12 @@
+{
+  "name": "CPU",
+  "fits": "cpu-socket",
+  "power": {
+    "draws": {
+      "+5V": {
+        "amps": 0.24,
+        "source": "Intel386 DX Microprocessor (PQFP Supplement), Intel, order number 241267-003, January 1994, DC characteristics, ICC supply current with the 25 MHz part: typical 240 mA, maximum 320 mA, https://datasheets.chipdb.org/Intel/x86/386/datashts/24126703.PDF"
+      }
+    }
+  }
+}

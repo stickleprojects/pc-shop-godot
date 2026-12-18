@@ -37,7 +37,8 @@ public class SlotFitTests
     [Theory]
     [InlineData("base/power-supply/abc1", "power-supply")]
     [InlineData("base/fan/f80", "fan")]
-    [InlineData("base/hard-disk/hd40", "drive-5.25")]
+    [InlineData("base/hard-disk/hd40", "drive-3.5")]
+    [InlineData("base/drive-cage/cage525", "drive-5.25")]
     [InlineData("base/motherboard/mb386", "motherboard")]
     [InlineData("base/graphics-card/vga16", "isa")]
     public void Each_shipped_part_is_accepted_by_its_own_slot_kind_only(string id, string takes)

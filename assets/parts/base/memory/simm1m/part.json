@@ -1,0 +1,13 @@
+{
+  "name": "Memory module",
+  "fits": "memory-30pin",
+  "kilobytes": 1024,
+  "power": {
+    "draws": {
+      "+5V": {
+        "amps": 0.2,
+        "source": "MSC 991100J3NS 1Mx9 DRAM SIMM data sheet, MSC Vertriebs GmbH, DS-1.02.01.02, Rev. 09 / 1999, DC and operating characteristics: fast page mode current ICC4 at most 200 mA (operating current at most 300 mA, standby 6 mA); https://zxgit.org/RomanRom2/simm30/raw/branch/master/datasheet/dram-module-1Mx4.pdf"
+      }
+    }
+  }
+}

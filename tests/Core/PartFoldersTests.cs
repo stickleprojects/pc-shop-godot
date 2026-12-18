@@ -88,7 +88,10 @@ public class PartFoldersTests
             [("slot.motherboard", "motherboard"), ("slot.power_supply", "power-supply"), ("slot.bay_525_upper", "drive-5.25"), ("slot.bay_525_lower", "drive-5.25"), ("slot.bay_35", "drive-3.5")],
             parts.Find("base/case/at-desktop").Value.Slots.Select(slot => (slot.Point, slot.Takes)));
         Assert.Equal([("slot.fan", "fan")], parts.Find("base/power-supply/abc1").Value.Slots.Select(slot => (slot.Point, slot.Takes)));
-        Assert.Equal([("slot.isa.1", "isa")], parts.Find("base/motherboard/mb386").Value.Slots.Select(slot => (slot.Point, slot.Takes)));
+        Assert.Equal(
+            [("slot.cpu", "cpu-socket"), ("slot.memory.1", "memory-30pin"), ("slot.memory.2", "memory-30pin"), ("slot.memory.3", "memory-30pin"), ("slot.memory.4", "memory-30pin"),
+                ("slot.isa.1", "isa"), ("slot.isa.2", "isa"), ("slot.isa.3", "isa"), ("slot.isa.4", "isa"), ("slot.isa.5", "isa"), ("slot.isa.6", "isa")],
+            parts.Find("base/motherboard/mb386").Value.Slots.Select(slot => (slot.Point, slot.Takes)));
         foreach (var id in ShippedIds.Where(id => PartId.KindOf(id) != "case"))
         {
             Assert.False(string.IsNullOrEmpty(parts.Find(id).Value.Fits), id + " does not say what it fits");
@@ -130,12 +133,13 @@ public class PartFoldersTests
         Assert.Equal(bays + SlotsBesidesBays, catalogue.Find(caseId).Value.Slots.Count);
 
         var job = ShopTests.ShippedText()
+            .Replace(", \"slot.bay_35\": { \"part\": \"base/floppy-drive/fd35\" }", string.Empty, StringComparison.Ordinal)
             .Replace("base/case/at-desktop", caseId, StringComparison.Ordinal)
             .Replace("slot.bay_525_upper", $"slot.drive_{bays}", StringComparison.Ordinal);
         var data = ShopData.Parse(job, catalogue);
         Assert.True(data.IsValid, data.Error);
         Assert.Equal(caseId, data.Value.Parts.Build.Part.Id);
-        Assert.Contains(data.Value.Parts.Build.Parts, fitted => fitted.Slot == $"slot.drive_{bays}" && fitted.Part.Id == "base/hard-disk/hd40");
+        Assert.Contains(data.Value.Parts.Build.Parts, fitted => fitted.Slot == $"slot.drive_{bays}" && fitted.Part.Id == "base/drive-cage/cage525" && fitted.Parts.Any(disk => disk.Part.Id == "base/hard-disk/hd40"));
     }
 
     // AC20: nothing a player sees or a library names is a real brand or a real model number. The list is kept here, with the makers of the period.
@@ -200,5 +204,47 @@ public class PartFoldersTests
 
         Assert.Equal(["bench", "monitor", "parts-box", "power-cable", "screw"], Directory.GetDirectories(props).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(seen, IsRealName);
+    }
+
+    // AC2 and AC27 of change 0026: each part folder of the shipped library has the part's data, its drawing, its model and a README that names a source for its sizes.
+    // The parts whose README also lists what makes them recognisable are the ones the stereotype check has been run on so far; the list grows with the milestones.
+    private static readonly string[] WithStereotype =
+        ["drive-cage/cage525", "hard-disk/hd40", "motherboard/mb386", "cpu/c386", "memory/simm1m", "floppy-drive/fd35", "drive-controller/dc16", "power-supply/abc1"];
+
+    private const int FeaturesAtLeast = 5;
+
+    private static IEnumerable<string> BaseFolders() =>
+        Directory.GetDirectories(Path.Combine(TestParts.Shipped, "base")).SelectMany(Directory.GetDirectories).Order(StringComparer.Ordinal);
+
+    [Fact]
+    public void Every_shipped_part_folder_has_its_data_drawing_model_and_a_readme_that_names_a_source_for_its_sizes()
+    {
+        var folders = BaseFolders().ToList();
+        Assert.Contains(folders, folder => folder.EndsWith("cpu/c386", StringComparison.Ordinal));
+        foreach (var folder in folders)
+        {
+            foreach (var file in new[] { "part.json", "build.py", "model.glb", "README.md" })
+            {
+                Assert.True(File.Exists(Path.Combine(folder, file)), $"{folder} has no {file}");
+            }
+
+            var readme = File.ReadAllText(Path.Combine(folder, "README.md"));
+            Assert.Contains("## Sizes (source)", readme, StringComparison.Ordinal);
+            Assert.Contains("https://", readme, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void The_readme_of_every_part_the_stereotype_check_has_run_on_lists_its_recognisable_features_with_a_source()
+    {
+        foreach (var part in WithStereotype)
+        {
+            var readme = File.ReadAllText(Path.Combine(TestParts.Shipped, "base", part.Replace('/', Path.DirectorySeparatorChar), "README.md"));
+            var at = readme.IndexOf("## What makes it recognisable", StringComparison.Ordinal);
+            Assert.True(at >= 0, $"{part}: its README has no features list");
+            var section = readme[at..];
+            Assert.Contains("source:", section, StringComparison.Ordinal);
+            Assert.True(Regex.Count(section, @"^\d+\. ", RegexOptions.Multiline) >= FeaturesAtLeast, $"{part}: its README lists fewer than {FeaturesAtLeast} features");
+        }
     }
 }

@@ -26,11 +26,19 @@ public class InsidePartsTest
     {
         ("power_supply", "Power supply"),
         ("power_supply_fan", "Power supply fan"),
+        ("drive_cage", "Drive cage"),
         ("hard_disk", "Hard disk"),
+        ("cpu", "CPU"),
+        ("memory", "Memory module"),
+        ("floppy_drive", "Floppy drive"),
+        ("drive_controller_card", "Drive controller card"),
     };
 
     // The parts that are the case's own, and the loose prop on the bench: hover and look-only cover both (AC32).
     private static readonly (string Node, string Label)[] AllLookOnly = Inside.Append(("power_cable", "Power cable")).ToArray();
+
+    // The board's ISA slots that the first job leaves empty (the job fills the first and the third).
+    private static readonly string[] EmptyIsaSlots = ["slot.isa.2", "slot.isa.4", "slot.isa.5", "slot.isa.6"];
 
     // Chosen, not derived: how far up, in pixels, a part is dragged: well past the lift threshold.
     private const float DragUp = 80;
@@ -86,14 +94,13 @@ public class InsidePartsTest
         AssertThat(cable.IsVisibleInTree()).IsTrue();
     }
 
-    // The hard disk's cage is a 5.25-inch one (Kieron, 16 Dec 2026): as wide as the bay covers on the front, on the same x. The disk's mesh holds
-    // the cage (its plates and the shelf), so its box is the cage's.
+    // The drive cage is a 5.25-inch one (Kieron, 16 Dec 2026): as wide as the bay covers on the front, on the same x.
     [TestCase]
-    public async Task The_disks_cage_is_as_wide_as_the_bay_and_on_the_same_x()
+    public async Task The_drive_cage_is_as_wide_as_the_bay_and_on_the_same_x()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
-        var disk = Nodes.Find<MeshInstance3D>(runner, "hard_disk");
+        var disk = Nodes.Find<MeshInstance3D>(runner, "drive_cage");
         var bay = Nodes.Find<MeshInstance3D>(runner, "bay_525_upper");
         var cage = disk.GlobalTransform * disk.GetAabb();
         var cover = bay.GlobalTransform * bay.GetAabb();
@@ -190,7 +197,7 @@ public class InsidePartsTest
             var at = await ShowPart(runner, part) ?? throw new InvalidOperationException($"no view shows {node}");
             await MoveTo(runner, at);
             var picker = PickerOf(runner);
-            AssertThat(picker.HoveredLabel).OverrideFailureMessage($"{node}: not named").IsEqual(label);
+            AssertThat(picker.HoveredLabel).OverrideFailureMessage($"{node}: not named, hovered {picker.HoveredLabel ?? "nothing"}").IsEqual(label);
             AssertThat(picker.HoveredPart is not null && Related(picker.HoveredPart, part)).OverrideFailureMessage($"{node}: the wrong part is hovered").IsTrue();
             AssertThat(HudOf(runner).LabelText.Text).IsEqual(label);
         }
@@ -265,7 +272,7 @@ public class InsidePartsTest
         var seconds = post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds);
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.EndsWith("C:\\>", StringComparison.Ordinal), TestTimings.Beyond(seconds), "the prompt");
         var text = bench.MonitorDisplay.Text;
-        string[] today = { "Millbrook System ROM v1.04", "Keyboard ... found", "Fixed disk 0 ... 40 MB", "Video ... VGA found" };
+        string[] today = { "Millbrook System ROM v1.04", "Keyboard ... found", "Fixed disk 0 ... 40 MB", "Floppy drive 0 ... 1440 KB", "Video ... VGA found" };
         var at = 0;
         foreach (var line in today)
         {
@@ -275,6 +282,7 @@ public class InsidePartsTest
         }
 
         AssertThat(text.Split('\n').Count(l => l.StartsWith("Fixed disk", StringComparison.Ordinal))).IsEqual(1);
+        AssertThat(text.Split('\n').Count(l => l.StartsWith("Floppy drive", StringComparison.Ordinal))).IsEqual(1);
     }
 
     [TestCase]
@@ -298,6 +306,56 @@ public class InsidePartsTest
             {
                 AssertThat(lower.Contains(word, StringComparison.Ordinal)).OverrideFailureMessage($"'{text}' contains '{word}'").IsFalse();
             }
+        }
+    }
+
+    // 0026 (AC18): every new part's meshes are inside its own node, each part has its own label, and no Mesh resource is used by two parts.
+    [TestCase]
+    public async Task Every_part_has_its_own_label_and_its_own_mesh_resources()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var bench = BenchOf(runner);
+        var owner = new Dictionary<Mesh, string>();
+        foreach (var model in bench.FittedParts)
+        {
+            // the meshes that belong to this model and not to a part fitted in one of its slots
+            var own = Nodes.FindAll<MeshInstance3D>(model, "*", atLeast: 1).Where(m => bench.FittedParts.All(other => other == model || !other.IsAncestorOf(m) || !model.IsAncestorOf(other))).ToList();
+            AssertThat(own.Any(m => ModelData.ParseLabel(ModelExtras.Of(m)).IsValid)).OverrideFailureMessage($"{model.Name}: no mesh carries a label").IsTrue();
+            foreach (var mesh in own)
+            {
+                AssertThat(mesh.Mesh is not null).OverrideFailureMessage($"{model.Name}/{mesh.Name}: no mesh").IsTrue();
+                if (owner.TryGetValue(mesh.Mesh!, out var other) && other != model.Name.ToString())
+                {
+                    AssertThat(false).OverrideFailureMessage($"{model.Name}/{mesh.Name} shares its Mesh resource with {other}").IsTrue();
+                }
+
+                owner[mesh.Mesh!] = model.Name;
+            }
+        }
+    }
+
+    // 0026 (AC11): the case's front has the two blank 5.25-inch covers and no 3.5-inch one; the floppy drive stands at slot.bay_35 with its front in front of the case's
+    // front plane (the face of the blank covers); the board's second and fourth to sixth ISA slots hold no part.
+    [TestCase]
+    public async Task The_front_has_two_blank_covers_and_the_floppy_drive_stands_in_front_of_its_plane_and_the_other_slots_are_empty()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var bench = BenchOf(runner);
+        var upper = Nodes.Find<MeshInstance3D>(bench.CaseBody, "bay_525_upper");
+        var lower = Nodes.Find<MeshInstance3D>(bench.CaseBody, "bay_525_lower");
+        AssertThat(Nodes.FindAll<MeshInstance3D>(bench.CaseBody, "bay_35", atLeast: 0).Count).OverrideFailureMessage("the case still has a blank 3.5-inch cover").IsEqual(0);
+        var plane = OwnBox(upper).End.Z;
+        AssertThat(OwnBox(lower).End.Z).IsEqual(plane);
+        var floppy = OwnBox(Nodes.Find<MeshInstance3D>(runner, "floppy_drive"));
+        AssertThat(floppy.End.Z > plane).OverrideFailureMessage($"the floppy drive's front ({floppy.End.Z}) is not in front of the case's front plane ({plane})").IsTrue();
+        AssertThat(Nodes.Find<Node3D>(bench.CaseBody, "slot_bay_35").GetChildren().OfType<Node3D>().Count(n => n.SceneFilePath == MachineAssembly.ModelPath("base/floppy-drive/fd35"))).IsEqual(1);
+        var board = bench.FittedParts.Single(node => node.SceneFilePath == MachineAssembly.ModelPath("base/motherboard/mb386"));
+        foreach (var empty in EmptyIsaSlots)
+        {
+            var point = Nodes.Find<Node3D>(board, ModelNames.ToGodotName(empty));
+            AssertThat(point.GetChildren().OfType<Node3D>().Count()).OverrideFailureMessage($"{empty} holds a part").IsEqual(0);
         }
     }
 }

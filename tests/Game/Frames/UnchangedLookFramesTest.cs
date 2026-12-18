@@ -162,4 +162,23 @@ public class UnchangedLookFramesTest
         var changed = Changed(frame, baseline);
         AssertThat(changed).OverrideFailureMessage($"hiding the hard disk changed only {changed} pixels: the comparison would miss a missing part").IsGreater(MostChanged);
     }
+
+    // 0026 (AC14): the power supply's drawn features are in the cover-off baseline, so a baseline taken without it would not pass.
+    [TestCase]
+    public async Task With_the_power_supply_hidden_the_cover_off_frame_is_outside_the_tolerance()
+    {
+        if (Recording)
+        {
+            return;
+        }
+
+        using var runner = await Prepared(coverOff: true);
+        Nodes.Find<MeshInstance3D>(runner, "power_supply").Visible = false;
+        var frame = await Look(runner, 0);
+        Save(frame, "unchanged_cover_off_without_power_supply.png");
+        var baseline = Image.LoadFromFile(BaselinePath("cover_off"));
+        baseline.Convert(Image.Format.Rgb8);
+        var changed = Changed(frame, baseline);
+        AssertThat(changed).OverrideFailureMessage($"hiding the power supply changed only {changed} pixels: the comparison would miss a missing part").IsGreater(MostChanged);
+    }
 }

@@ -21,7 +21,7 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 | `machine.build.slots.<slot>.part` | text, a part id | The part in that slot, read from its own file. |
 | `machine.build.slots.<slot>.faults` | list of texts, may be empty | For a graphics card (and only for one, which must have it): what is wrong with this customer's card, by id: `dead-card` (gives no answer at all, shows a scorch mark). An id the game does not know is an error; an empty list is a card that works. The faults stay in the job because they describe this card and not the model. |
 
-The machine must hold exactly one power supply (with a fan in one of its slots), at least one hard disk and exactly one graphics card, each found in the tree; the drives are listed in the order of the tree, which is the order of the start-up text. Their facts come from the parts' own files: the disk's `megabytes`, the fan's `volumeDb`, the card's `cardKind`.
+The machine must hold exactly one power supply (with a fan in one of its slots), at least one hard disk, exactly one graphics card and at least one memory module, each found in the tree; the first job's tree is the case with the motherboard (the CPU, four memory modules, the graphics card and the drive controller card in its sockets), the power supply and its fan, the drive cage with the hard disk in it, and the floppy drive; the drives are listed in the order of the tree, which is the order of the start-up text. Their facts come from the parts' own files: the disk's `megabytes`, each memory module's and floppy drive's `kilobytes`, the fan's `volumeDb`, the card's `cardKind`.
 
 | `complaint` | text | What the customer says is wrong. |
 | `criteria` | list of at least one entry | What counts as done: what the ticket lists and what Hand back checks, in this order (see below). |
@@ -33,11 +33,11 @@ The machine must hold exactly one power supply (with a fan in one of its slots),
 | `beeps.longMs`, `beeps.shortMs`, `beeps.gapMs` | whole numbers, more than 0 | The length of a long tone, a short tone and the silence between tones, in milliseconds. |
 | `beeps.patterns.video` | text of `-` (long) and `.` (short) | The video fault's beep code. |
 | `beeps.patterns.ok` | text of `-` and `.` | The good boot's beep code. |
-| `post.memoryKb` | whole number, more than 0 | The memory count the POST screen counts up to. |
+| (none) | | There is no `post.memoryKb`: the count is the sum of the `kilobytes` of the memory parts in the machine's tree. A job file that has the key is an error. |
 | `post.countSeconds` | number, more than 0 | How long the count takes. |
 | `post.lineSeconds` | number, more than 0 | The time between the following lines appearing, and before the prompt. |
 | `post.memoryLine` | text containing `{kb}` | The count's line; `{kb}` is replaced by the number counted so far. |
-| `post.lines` | list of at least one text | The lines shown, one after another, once the count is done. Exactly one line must hold both `{disk}` and `{mb}`: it is the disk line, written once for each drive in `machine.drives`, in order, with `{disk}` replaced by the drive's number (the first is `0`) and `{mb}` by its size in megabytes (`Fixed disk {disk} ... {mb} MB` shows `Fixed disk 0 ... 40 MB`). |
+| `post.lines` | list of at least one text | The lines shown, one after another, once the count is done. Exactly one line must hold both `{disk}` and `{mb}`: it is the disk line, written once for each drive in `machine.drives`, in order, with `{disk}` replaced by the drive's number (the first is `0`) and `{mb}` by its size in megabytes (`Fixed disk {disk} ... {mb} MB` shows `Fixed disk 0 ... 40 MB`). One line may hold both `{floppy}` and `{floppyKb}`: it is the floppy line, written once for each floppy drive in the machine's tree (`{floppy}` is its number from 0, `{floppyKb}` its `kilobytes`); it is required when the machine has a floppy drive, and left out of the text when it has none. |
 | `post.prompt` | text | The last line (`C:\>`). |
 | `sounds.<id>.caption` | text | The caption of each sound, free text shown as written (`Beep: 1 long, 2 short`, `♪ weird music ♪`). |
 

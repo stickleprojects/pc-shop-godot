@@ -1,6 +1,6 @@
 {
   "touchAllowance": 0.001,
-  "containers": ["case"],
+  "containers": ["case", "drive-cage"],
   "slotTypes": {
     "motherboard": { "opening": {} },
     "power-supply": {
@@ -11,7 +11,25 @@
         "source": "Wikipedia, Power supply unit (computer) (https://en.wikipedia.org/wiki/Power_supply_unit_(computer)): AT and ATX units share one footprint of 150 mm by 86 mm, typically 140 mm deep"
       }
     },
-    "fan": { "opening": {} },
+    "fan": { "opening": {}, "sitIn": 0.003 },
+    "cpu-socket": {
+      "opening": {},
+      "sitIn": 0.003,
+      "standard": {
+        "sizes": { "width": 0.031, "reach": 0.005, "length": 0.031 },
+        "starts": { "reach": 0 },
+        "source": "Intel386 DX Microprocessor (PQFP Supplement), Intel, order number 241267-003, January 1994, Table 2.1 (132 lead plastic quad flat pack): body 24.1 mm square, leads out to 27.4 mm, 4.2 mm high with its standoff; the drawn package with its corner bumpers measures 30.6 mm square (the c386 model, read from its .glb)"
+      }
+    },
+    "memory-30pin": {
+      "opening": {},
+      "sitIn": 0.004,
+      "standard": {
+        "sizes": { "width": 0.0889, "reach": 0.0127, "length": 0.0055 },
+        "starts": { "reach": 0 },
+        "source": "MSC Vertriebs GmbH, MSC 991100J3NS 1Mx9 DRAM SIMM data sheet, DS-1.02.01.02, Rev. 09 / 1999, package dimensions: a 30-pin SIMM is 3.5 in (88.9 mm) long, 0.5 in (12.7 mm) high and 1.19 to 1.35 mm thick; the chips on one side stand about 4 mm proud of that, so the drawn module is 5.0 mm thick overall (the simm1m model, read from its .glb)"
+      }
+    },
     "isa": {
       "opening": {},
       "labels": { "reach": "height", "length": "length" },

@@ -21,6 +21,9 @@ namespace PcShop.Tests;
 public class MachineAssemblyTest
 {
     private const string DiskId = "base/hard-disk/hd40";
+    private const string CageId = "base/drive-cage/cage525";
+    private const string CageNode = "drive_cage";
+    private const string DiskSlotName = "slot.drive_35";
     private const string SlotName = "slot.bay_525_upper";
     private const string CasePath = "res://assets/parts/base/case/at-desktop/model.glb";
     private const string DiskNode = "hard_disk";
@@ -35,16 +38,20 @@ public class MachineAssemblyTest
     private const string MotherboardNode = "motherboard";
     private const string SocketNode = "isa_slot";
     private const string CardId = "base/graphics-card/vga16";
+    private const string CpuId = "base/cpu/c386";
+    private const string MemoryId = "base/memory/simm1m";
+    private const string ControllerId = "base/drive-controller/dc16";
+    private const string FloppyId = "base/floppy-drive/fd35";
     private const string CardSlot = "slot.isa.1";
     private const string EmptyBay525 = "slot.bay_525_lower";
-    private const string EmptyBay35 = "slot.bay_35";
     private const string CaseId = "base/case/at-desktop";
     private const string UndeclaredSlot = "slot.bay_99";
 
     // Where the motherboard's plate and its socket stood in the case when the case's model held them, written out from today's model: the box in the case's own frame,
     // in metres, as Godot reads the model (Blender's y is Godot's -z). The card's origin stood at the old slot point (x -0.018, y 0.095, z 0.045 in Blender).
+    // The board's mesh is the plate with what stands on it now (0026): the same footprint and underside as the old plate, 25 mm tall (the battery's top is the highest point).
     private static readonly Aabb OldPlateBox = new(new Vector3(-0.22f, 0.037f, -0.20f), new Vector3(0.44f, 0.004f, 0.36f));
-    private static readonly Aabb OldSocketBox = new(new Vector3(-0.023f, 0.041f, -0.19f), new Vector3(0.010f, 0.008f, 0.19f));
+    private static readonly Aabb OldSocketBox = new(new Vector3(-0.023f, 0.041f, -0.19f), new Vector3(0.110f, 0.008f, 0.19f)); // the row of six sockets, the first where the one stood
     private static readonly Vector3 OldCardOrigin = new(-0.018f, 0.045f, -0.095f);
 
     // Where the disk (its cage included) stood in the case when the case's model held it, written out from today's model: the box in the case's own frame, in metres,
@@ -53,8 +60,8 @@ public class MachineAssemblyTest
 
     // Where the power supply (the box, its inlet's shroud and its pins) and the fan stood in the case when the case's model held them, written out from today's
     // model: the box in the case's own frame, in metres, as Godot reads the model (Blender's y is Godot's -z). Not read from the new files.
-    private static readonly Aabb OldPowerSupplyBox = new(new Vector3(0.079f, 0.041f, -0.2115f), new Vector3(0.172f, 0.085f, 0.1495f));
-    private static readonly Aabb OldFanBox = new(new Vector3(0.251f, 0.0495f, -0.16625f), new Vector3(0.007f, 0.068f, 0.068f));
+    private static readonly Aabb OldPowerSupplyBox = new(new Vector3(0.0784f, 0.0635f, -0.2115f), new Vector3(0.1746f, 0.0862f, 0.1985f));
+    private static readonly Aabb OldFanBox = new(new Vector3(0.251f, 0.072f, -0.16625f), new Vector3(0.007f, 0.068f, 0.068f));
 
     private static Node3D Fitted(ISceneRunner runner, string id = DiskId) =>
         BenchOf(runner).FittedParts.Single(node => node.SceneFilePath == MachineAssembly.ModelPath(id));
@@ -99,9 +106,11 @@ public class MachineAssemblyTest
         await runner.SimulateFrames(TestFrames.SettleFrames);
         var bench = BenchOf(runner);
         var node = Fitted(runner);
+        var cage = Fitted(runner, CageId);
         var slot = Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName(SlotName));
         AssertThat(node.SceneFilePath).IsEqual(MachineAssembly.ModelPath(DiskId));
-        AssertThat(node.GetParent()).IsEqual(slot);
+        AssertThat(cage.GetParent()).IsEqual(slot);
+        AssertThat(node.GetParent()).IsEqual(Nodes.Find<Node3D>(cage, ModelNames.ToGodotName(DiskSlotName)));
         AssertThat(bench.CaseBody.IsAncestorOf(node)).IsTrue();
     }
 
@@ -121,7 +130,7 @@ public class MachineAssemblyTest
         AssertThat(fan.GetParent()).IsEqual(Nodes.Find<Node3D>(supply, ModelNames.ToGodotName(FanSlot)));
         AssertThat(bench.CaseBody.IsAncestorOf(fan)).IsTrue();
         AssertThat(bench.FittedParts.Select(node => node.SceneFilePath).ToList())
-            .IsEqual(new[] { MotherboardId, CardId, PowerSupplyId, FanId, DiskId }.Select(MachineAssembly.ModelPath).ToList());
+            .IsEqual(new[] { MotherboardId, CpuId, MemoryId, MemoryId, MemoryId, MemoryId, CardId, ControllerId, PowerSupplyId, FanId, CageId, DiskId, FloppyId }.Select(MachineAssembly.ModelPath).ToList());
     }
 
     [TestCase]
@@ -169,11 +178,23 @@ public class MachineAssemblyTest
     }
 
     [TestCase]
-    public async Task The_disk_with_its_cage_stands_where_it_stood_in_the_case_to_a_millimetre()
+    public async Task The_disk_and_its_cage_together_stand_where_they_stood_in_the_case_to_a_millimetre()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.SettleFrames);
-        AssertBox(InCase(runner, DiskId, DiskNode), OldDiskBox);
+        AssertBox(InCase(runner, DiskId, DiskNode).Merge(InCase(runner, CageId, CageNode)), OldDiskBox);
+    }
+
+    [TestCase]
+    public async Task The_cage_is_called_drive_cage_on_hover_and_the_part_file_says_the_same()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        var mesh = Nodes.Find<MeshInstance3D>(Fitted(runner, CageId), CageNode);
+        var label = ModelData.ParseLabel(ModelExtras.Of(mesh));
+        AssertThat(label.IsValid).IsTrue();
+        AssertThat(label.Value).IsEqual("Drive cage");
+        AssertThat(BenchOf(runner).Shop.Data.Parts.Build.Parts.Single(f => f.Part.Id == CageId).Part.Name).IsEqual(label.Value);
     }
 
     [TestCase]
@@ -185,7 +206,7 @@ public class MachineAssemblyTest
         var label = ModelData.ParseLabel(ModelExtras.Of(mesh));
         AssertThat(label.IsValid).IsTrue();
         AssertThat(label.Value).IsEqual("Hard disk");
-        AssertThat(BenchOf(runner).Shop.Data.Parts.Build.Parts.Single(f => f.Part.Id == DiskId).Part.Name).IsEqual(label.Value);
+        AssertThat(BenchOf(runner).Shop.Data.Parts.Build.Parts.Single(f => f.Part.Id == CageId).Parts.Single().Part.Name).IsEqual(label.Value);
     }
 
     [TestCase]
@@ -194,7 +215,7 @@ public class MachineAssemblyTest
         // the case's own file lists a bay the model does not have
         var shipped = ShopLoader.Catalogue();
         var caseText = Godot.FileAccess.GetFileAsString("res://assets/parts/base/case/at-desktop/part.json")
-            .Replace("slot.bay_35", "slot.bay_9", StringComparison.Ordinal);
+            .Replace("slot.bay_525_lower", "slot.bay_9", StringComparison.Ordinal);
         var catalogue = new PartCatalogue(id => id == "base/case/at-desktop" ? caseText : Godot.FileAccess.GetFileAsString($"res://assets/parts/{id}/part.json"));
         var data = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopDataPath.TestJobFile), catalogue).Value;
         AssertThat(shipped).IsNotNull();

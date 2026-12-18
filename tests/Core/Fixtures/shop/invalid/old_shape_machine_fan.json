@@ -61,7 +61,6 @@
     }
   },
   "post": {
-    "memoryKb": 4096,
     "countSeconds": 1.6,
     "lineSeconds": 0.4,
     "memoryLine": "Memory test: {kb} KB",

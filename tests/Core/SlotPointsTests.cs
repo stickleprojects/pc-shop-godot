@@ -70,6 +70,7 @@ public class SlotPointsTests
         AssertFaces("base/case/at-desktop", "slot.bay_35", Vector3.Back);
         AssertFaces("base/motherboard/mb386", "slot.isa.1", Vector3.Up);
         AssertFaces("base/power-supply/abc1", "slot.fan", Vector3.Right);
+        AssertFaces("base/drive-cage/cage525", "slot.drive_35", Vector3.Up);
     }
 
     private static void AssertFaces(string part, string slot, Vector3 expected)
@@ -108,6 +109,8 @@ public class SlotPointsTests
         Assert.NotNull(LibraryChecks.Direction("p", Slot("fan"), Vector3.Up));
         Assert.Null(LibraryChecks.Direction("p", Slot("drive-3.5"), Vector3.Back));
         Assert.NotNull(LibraryChecks.Direction("p", Slot("drive-3.5"), Vector3.Forward));
+        Assert.Null(LibraryChecks.Direction("p", Slot("drive-3.5"), Vector3.Up, inACase: false));
+        Assert.NotNull(LibraryChecks.Direction("p", Slot("drive-3.5"), Vector3.Back, inACase: false));
         Assert.Null(LibraryChecks.Direction("p", Slot("isa"), Vector3.Up));
         Assert.NotNull(LibraryChecks.Direction("p", Slot("isa"), Vector3.Down));
     }

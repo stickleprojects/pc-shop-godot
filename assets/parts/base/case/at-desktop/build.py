@@ -6,7 +6,7 @@ The model's origin is the middle of the case's footprint on the bench top, Z up,
 the fitted part's origin goes and turned so that its up axis points the way the part comes out (docs/model-data.md, "Which way a slot faces"):
 `slot.motherboard` and `slot.power_supply` up, and the drive bays `slot.bay_525_upper`, `slot.bay_525_lower` and `slot.bay_35` out of the
 front. The screw points `screw.M3.01` to `screw.M3.05` are not slots. The cover is a model of its own with `cover.travel`, put on the case by the
-game from this folder. The motherboard, power supply, fan and hard disk are parts of their own, and the bench props are drawn by
+game from this folder. The motherboard, power supply, fan, hard disk and floppy drive are parts of their own, and the bench props are drawn by
 the build.py of each folder under assets/props.
 
 This file only runs inside Blender.
@@ -42,7 +42,8 @@ LED_POWER_X = -0.115  # clear of the vents' edge (-0.1525) and 7 mm clear of the
 LED_DISK_X = -0.094  # clear of the key lock's edge (-0.044)
 BADGE_X, BADGE_Z = -0.1085, 0.135  # the badge's centre on the front, clear of the vents and the floppy slot
 PSU_FRONT_Y = 0.062
-PSU_CENTRE = (0.165, (PSU_FRONT_Y + PANEL_IN) / 2, MOTHERBOARD_TOP + 0.0425)
+PSU_LIFT = 0.0225  # the supply stands this far above the board's plate, on its standoffs: over the board's tallest part (the keyboard connector, 0.023 m), so the machine check finds no run-in
+PSU_CENTRE = (0.165, (PSU_FRONT_Y + PANEL_IN) / 2, MOTHERBOARD_TOP + PSU_LIFT + 0.0425)
 COVER_WALL = 0.006  # the cover's wall and top thickness
 COVER_INNER_X = 0.265 - COVER_WALL  # the right wall's inner face, 8 mm outside the power supply's side face (x = 0.251), so the fan stands clear of it
 FAN_HOLE_RADIUS = 0.030  # the round opening in that wall, a little smaller than the fan so the wall's edge frames it
@@ -52,7 +53,7 @@ HOLE_MARGIN = 0.003  # the hole's outline stands this far outside the shroud's, 
 BAY_525_UPPER = (0.13, -0.10, 0.125)  # front right behind the bays, high so the disk shows over the bezel
 BAY_525_UPPER_TURN = (math.radians(90), 0.0, 0.0)
 BAY_525_LOWER = (0.13, -0.10, 0.065)  # under the upper bay, a bay cover's height (0.06) lower
-BAY_35 = (-0.02, -0.10, 0.125)  # the 3.5-inch bay, behind its blank cover on the front left
+BAY_35 = (-0.02, -0.147, 0.125)  # the 3.5-inch bay, front left: the floppy drive's body (0.145 m deep) ends 0.0005 m behind the front face (y = -0.22) and its bezel stands out of it
 MOTHERBOARD_CENTRE = (0.0, MOTHERBOARD_Y, BASE_TOP + MOTHERBOARD_THICK / 2)
 COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
 
@@ -196,17 +197,13 @@ def build_case() -> tuple[bpy.types.Object, list[bpy.types.Object]]:
 
     parts: list[bpy.types.Object] = []
 
-    # Two blank 5.25 inch bay covers on the right of the front, and a blank 3.5 inch one: flat plates in a dark
+    # Two blank 5.25 inch bay covers on the right of the front: flat plates in a dark
     # surround, with no slot, because nothing is behind them to take a disk (0017).
     for name, z in (("bay_525_upper", zc + 0.03), ("bay_525_lower", zc - 0.03)):
         p = Builder()
         p.box((0.13, -0.2225, z), (0.150, 0.006, 0.048), "case_dark", ("+y",))
         p.box((0.13, -0.2255, z), (0.138, 0.006, 0.036), "case", ("+y",))
         parts.append(p.finish(name, "Blank 5.25-inch cover"))
-    p = Builder()
-    p.box((-0.02, -0.2225, zc + 0.03), (0.095, 0.006, 0.030), "case_dark", ("+y",))
-    p.box((-0.02, -0.2255, zc + 0.03), (0.085, 0.006, 0.022), "case", ("+y",))
-    parts.append(p.finish("bay_35", "Blank 3.5-inch cover"))
 
     # The front panel's controls, on the lower front: LEDs, key lock, power switch, reset, turbo.
     zl = zc - 0.045
@@ -336,7 +333,7 @@ def main(out_dir: str) -> None:
         part.parent = case
     # Where the motherboard's origin goes: the middle of its plate. Its up axis is the case's (up), so it is not turned.
     add_empty("slot.motherboard", MOTHERBOARD_CENTRE, case)
-    # The two other drive bays, empty: a 5.25-inch one under the disk's and a 3.5-inch one beside it, each facing out of the front like the upper bay.
+    # The two other drive bays: a 5.25-inch one under the disk's, empty, and the 3.5-inch one beside it, where the floppy drive goes (its bezel is the front of the bay, so the case draws no cover there), each facing out of the front like the upper bay.
     add_empty("slot.bay_525_lower", BAY_525_LOWER, case, BAY_525_UPPER_TURN)
     add_empty("slot.bay_35", BAY_35, case, BAY_525_UPPER_TURN)
     # Where the hard disk's origin goes, and which way it comes out (up for the point is out of the front).

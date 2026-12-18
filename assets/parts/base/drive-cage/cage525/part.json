@@ -1,0 +1,10 @@
+{
+  "name": "Drive cage",
+  "fits": "drive-5.25",
+  "slots": [
+    {
+      "point": "slot.drive_35",
+      "takes": "drive-3.5"
+    }
+  ]
+}

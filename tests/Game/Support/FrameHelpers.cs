@@ -153,6 +153,22 @@ internal static class FrameHelpers
         return parsed.IsValid ? parsed.Value : throw new InvalidOperationException(parsed.Error);
     }
 
+    /// <summary>The eye turned, tilted and zoomed in, inside the player's limits (the rig's own Apply is private: the view is moved here as PartPicturesTest does).</summary>
+    public static async Task LookFrom(ISceneRunner runner, double turn, double tilt, int zoomSteps)
+    {
+        var camera = BenchHelpers.CameraOf(runner);
+        var view = camera.View ?? throw new InvalidOperationException("the camera has no view");
+        view.Turn(turn);
+        view.Tilt(tilt);
+        for (var z = 0; z < zoomSteps; z++)
+        {
+            view.ZoomStep(true);
+        }
+
+        typeof(PcShop.Game.CameraRig).GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(camera, null);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+    }
+
     /// <summary>The screen position of a world point, in the game's frame.</summary>
     public static Vector2 ToScreen(Camera3D camera, Vector3 world) => camera.UnprojectPosition(world);
 

@@ -34,7 +34,7 @@ public class PartCatalogueTests
         Assert.Equal(ShippedDiskId, part.Id);
         Assert.Equal("hard-disk", part.Kind);
         Assert.Equal("Hard disk", part.Name);
-        Assert.Equal("drive-5.25", part.Fits);
+        Assert.Equal("drive-3.5", part.Fits);
         Assert.Equal(ShippedMegabytes, part.Facts[PartKinds.Megabytes]);
     }
 
@@ -200,7 +200,10 @@ public class PartCatalogueTests
         const double ShippedNoiseReduction = 4.5; // today's case
         var board = TestParts.Catalogue.Find("base/motherboard/mb386").Value;
         Assert.Equal(("Motherboard", "motherboard"), (board.Name, board.Fits));
-        Assert.Equal([new PartSlot("slot.isa.1", "isa")], board.Slots);
+        Assert.Equal(
+            [new PartSlot("slot.cpu", "cpu-socket"), new PartSlot("slot.memory.1", "memory-30pin"), new PartSlot("slot.memory.2", "memory-30pin"), new PartSlot("slot.memory.3", "memory-30pin"), new PartSlot("slot.memory.4", "memory-30pin"),
+                new PartSlot("slot.isa.1", "isa"), new PartSlot("slot.isa.2", "isa"), new PartSlot("slot.isa.3", "isa"), new PartSlot("slot.isa.4", "isa"), new PartSlot("slot.isa.5", "isa"), new PartSlot("slot.isa.6", "isa")],
+            board.Slots);
         var card = TestParts.Catalogue.Find("base/graphics-card/vga16").Value;
         Assert.Equal(("VGA card", "isa", ShippedCardPrice), (card.Name, card.Fits, card.Price));
         Assert.Equal("vga", card.TextFacts[PartKinds.CardKindFact]);

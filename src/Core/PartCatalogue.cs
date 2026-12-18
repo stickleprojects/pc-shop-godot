@@ -75,7 +75,7 @@ public sealed class PartCatalogue
         }
     }
 
-    // The part's pieces, each a labelled node of its own model with its own name and slots. A piece is not removable yet: the key is there so that it can be one later.
+    // The part's pieces, each a labelled node of its own model with its own name and, if it holds any part, its slots (a socket does; a chip or a connector drawn as a piece of its own, so that its box is its own, has none). A piece is not removable yet: the key is there so that it can be one later.
     private List<PartPiece> ReadPieces(ShopJson json, string id, List<PartSlot> own)
     {
         var pieces = new List<PartPiece>();
@@ -99,7 +99,7 @@ public sealed class PartCatalogue
                 throw new ShopDataException($"'{entry.Where(NodeKey)}' is '{node}', which is not a node of the part's model");
             }
 
-            var slots = ReadSlots(entry, SlotsKey, known);
+            var slots = entry.Has(SlotsKey) ? ReadSlots(entry, SlotsKey, known) : [];
             known.AddRange(slots);
             entry.End();
             pieces.Add(new PartPiece(node, name, slots));

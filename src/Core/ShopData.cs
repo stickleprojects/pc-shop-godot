@@ -51,6 +51,7 @@ public sealed class ShopData
     private const string SlotsKey = "slots";
     private const string PartKey = "part";
     private const string FaultsKey = "faults";
+    private const string OldMemoryKey = "memoryKb";
 
     // The keys the machine used to have before it was a tree of parts: each is refused by name.
     private static readonly string[] OldMachineKeys = ["case", "powerSupply", "drives", "card", "fan"];
@@ -183,7 +184,7 @@ public sealed class ShopData
         var criteria = ReadCriteria(root);
         var notDoneReplies = ReadReplies(root.Object("notDoneReplies"));
         var beeps = ReadBeeps(root.Object("beeps"));
-        var post = ReadPost(root.Object("post"), parts.Drives);
+        var post = ReadPost(root.Object("post"), parts.Drives, Floppies(parts.Build), MemoryKilobytes(parts.Build));
         var captions = ReadCaptions(root.Object("sounds"));
         root.End();
         return new ShopData(customer, machine, parts, complaint, start, pay, stock, beeps, post, captions, caseModel, fan, criteria, notDoneReplies);
@@ -395,9 +396,24 @@ public sealed class ShopData
             : throw new ShopDataException($"'beeps.patterns.{key}' must be made of '{BeepCode.LongSymbol}' (long) and '{BeepCode.ShortSymbol}' (short)");
     }
 
-    private static PostScript ReadPost(ShopJson post, IReadOnlyList<HardDisk> drives)
+    // The machine's memory: the sum of what its modules hold. A machine with none has nothing to count, which is an error.
+    private static int MemoryKilobytes(FittedPart build)
     {
-        var memoryKb = post.PositiveWholeNumber("memoryKb");
+        var total = Walk(build).Where(f => f.Part.Kind == PartKinds.MemoryKindId).Sum(f => (int)f.Part.Facts[PartKinds.Kilobytes]);
+        return total > 0 ? total : throw new ShopDataException($"{build.Part.Id}: the machine has no memory: its '{SlotsKey}' must fill a slot with a memory part");
+    }
+
+    // The floppy drives of the machine, in the order of the job's tree.
+    private static List<FloppyDrive> Floppies(FittedPart build) =>
+        [.. Walk(build).Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes]))];
+
+    private static PostScript ReadPost(ShopJson post, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, int memoryKb)
+    {
+        if (post.Has(OldMemoryKey))
+        {
+            throw new ShopDataException($"'{post.Where(OldMemoryKey)}' is the old format: the memory is the sum of the memory parts in the machine, each giving its 'kilobytes'");
+        }
+
         var countSeconds = post.PositiveNumber("countSeconds");
         var lineSeconds = post.PositiveNumber("lineSeconds");
         var memoryLine = post.Text("memoryLine");
@@ -406,7 +422,7 @@ public sealed class ShopData
             throw new ShopDataException($"'post.memoryLine' must contain {PostScreen.KbPlaceholder}, where the count goes");
         }
 
-        var lines = WithDriveLines(post.Texts("lines"), drives, out var diskLine);
+        var lines = WithDriveLines(post.Texts("lines"), drives, floppies, out var diskLine);
         var prompt = post.Text("prompt");
         post.End();
         return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt, diskLine);
@@ -414,8 +430,17 @@ public sealed class ShopData
 
     // The one line that holds both placeholders is the disk line; it is written once for every drive in the list, in the list's order.
     // diskLine is where the first drive's line lands in the result, or null when there is no drive.
-    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives, out int? diskLine)
+    // The floppy line is written the same way, with its own two placeholders: it appears once for each floppy drive and not at all when there is none.
+    // The data may leave it out only when the machine has no floppy drive.
+    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, out int? diskLine)
     {
+        var floppyLines = lines.Count(PostScreen.IsFloppyLine);
+        if (floppyLines > 1 || (floppyLines == 0 && floppies.Count > 0))
+        {
+            throw new ShopDataException(
+                $"'post.lines' must hold exactly one line with both {PostScreen.FloppyPlaceholder} and {PostScreen.FloppyKilobytesPlaceholder} when the machine has a floppy drive, and at most one without (found {floppyLines.ToString(CultureInfo.InvariantCulture)})");
+        }
+
         var diskLines = lines.Count(PostScreen.IsDiskLine);
         if (diskLines != 1)
         {
@@ -431,6 +456,10 @@ public sealed class ShopData
             {
                 diskLine = drives.Count > 0 ? result.Count : null;
                 result.AddRange(drives.Select((drive, index) => PostScreen.DriveLine(line, index, drive)));
+            }
+            else if (PostScreen.IsFloppyLine(line))
+            {
+                result.AddRange(floppies.Select((drive, index) => PostScreen.FloppyLine(line, index, drive)));
             }
             else
             {

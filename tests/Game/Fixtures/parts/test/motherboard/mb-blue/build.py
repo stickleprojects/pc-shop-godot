@@ -54,6 +54,10 @@ def build_motherboard() -> bpy.types.Object:
     socket.finish("expansion_socket", "ISA slot").parent = board
     # the card's slot: the socket's top less the seat, not turned (up is up)
     add_empty("slot.isa.1", (ISA_X - CENTRE[0], ISA_Y - CENTRE[1], CARD_ORIGIN_Z - CENTRE[2]), board)
+    # the processor's and the memory modules' points, bare: this test board draws nothing for them, they stand on its plate
+    add_empty("slot.cpu", (-0.12 - CENTRE[0], 0.05 - CENTRE[1], TOP - CENTRE[2]), board)
+    for i in range(4):
+        add_empty(f"slot.memory.{i + 1}", (-0.15 - CENTRE[0], -0.14 + i * 0.02 - CENTRE[1], TOP - CENTRE[2]), board)
     return board
 
 

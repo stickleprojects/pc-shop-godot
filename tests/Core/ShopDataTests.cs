@@ -58,6 +58,43 @@ public class ShopDataTests
     }
 
     [Fact]
+    public void The_memory_total_is_the_sum_of_the_modules_kilobytes_and_changes_with_a_module_size()
+    {
+        const int ModuleKb = 1024;
+        const int Modules = 4;
+        const int SmallModuleKb = 512;
+        var shipped = Read("data", "first_job.json");
+        Assert.Equal(ModuleKb * Modules, Shipped().Post.MemoryKb);
+        var smaller = shipped.Replace("\"slot.memory.4\": { \"part\": \"base/memory/simm1m\" }", "\"slot.memory.4\": { \"part\": \"test/memory/simm512\" }", StringComparison.Ordinal);
+        Assert.NotEqual(shipped, smaller);
+        Assert.Equal((ModuleKb * (Modules - 1)) + SmallModuleKb, ShopData.Parse(smaller, TestParts.Catalogue).Value.Post.MemoryKb);
+        var one = shipped.Replace("\"slot.memory.2\": { \"part\": \"base/memory/simm1m\" }, \"slot.memory.3\": { \"part\": \"base/memory/simm1m\" }, \"slot.memory.4\": { \"part\": \"base/memory/simm1m\" }, ", string.Empty, StringComparison.Ordinal);
+        Assert.NotEqual(shipped, one);
+        Assert.Equal(ModuleKb, ShopData.Parse(one, TestParts.Catalogue).Value.Post.MemoryKb);
+    }
+
+    [Fact]
+    public void The_cpu_and_memory_stages_pass_for_the_fuller_tree_of_the_first_job()
+    {
+        var parts = Shipped().Parts;
+        var machine = new Machine(parts.PowerSupply, Card.WorkingVga, parts.Drives, 0);
+        Assert.Equal(StageAnswer.Healthy, machine.AnswerAt(PostStage.Cpu));
+        Assert.Equal(StageAnswer.Healthy, machine.AnswerAt(PostStage.Memory));
+        Assert.True(machine.Post().Boots);
+        Assert.Contains(parts.Build.Parts.Single(f => f.Slot == "slot.motherboard").Parts, f => f.Part.Kind == PartKinds.CpuKindId);
+    }
+
+    [Fact]
+    public void The_shipped_job_has_no_memory_count_of_its_own_and_fills_the_cpu_four_memory_sockets_and_the_first_isa_socket()
+    {
+        Assert.DoesNotContain("memoryKb", Read("data", "first_job.json"), StringComparison.Ordinal);
+        var board = Shipped().Parts.Build.Parts.Single(f => f.Slot == "slot.motherboard");
+        Assert.Equal(["slot.cpu", "slot.memory.1", "slot.memory.2", "slot.memory.3", "slot.memory.4", "slot.isa.1", "slot.isa.3"], board.Parts.Select(f => f.Slot));
+        Assert.Equal(["cpu-socket", "memory-30pin", "memory-30pin", "memory-30pin", "memory-30pin", "isa", "isa", "isa", "isa", "isa", "isa"], board.Part.Slots.Select(s => s.Takes));
+        Assert.Equal(["slot.cpu", "slot.memory.1", "slot.memory.2", "slot.memory.3", "slot.memory.4", "slot.isa.1", "slot.isa.2", "slot.isa.3", "slot.isa.4", "slot.isa.5", "slot.isa.6"], board.Part.Slots.Select(s => s.Point));
+    }
+
+    [Fact]
     public void The_shop_builds_its_machine_from_the_data_parts()
     {
         var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
@@ -75,16 +112,83 @@ public class ShopDataTests
         var result = machine.Post();
         Assert.True(result.Boots);
         Assert.Equal(BeepKind.GoodBoot, result.Beep);
+        // AC12 of change 0026: the whole text is the recorded one, with the floppy drive's line after the disk's.
         Assert.Equal(
-            [
-                "Memory test: 4096 KB",
-                "Millbrook System ROM v1.04",
-                "Keyboard ... found",
-                "Fixed disk 0 ... 40 MB",
-                "Video ... VGA found",
-                @"C:\>",
-            ],
+            Read("tests", "Core", "Fixtures", "shop", "first_job_start_up.txt").ReplaceLineEndings("\n").TrimEnd('\n').Split('\n'),
             new PostScreen(Shipped().Post).LinesAt(double.MaxValue));
+    }
+
+    [Fact]
+    public void The_floppy_line_appears_once_for_each_floppy_drive_and_not_when_there_is_none()
+    {
+        const int FloppyKilobytes = 1440;
+        const string Floppy = "\"slot.bay_35\": { \"part\": \"base/floppy-drive/fd35\" }";
+        const string FloppyLine = "\"Floppy drive {floppy} ... {floppyKb} KB\",";
+        var shipped = Read("data", "first_job.json");
+        Assert.Equal(["Floppy drive 0 ... 1440 KB"], Shipped().Post.Lines.Where(line => line.StartsWith("Floppy", StringComparison.Ordinal)));
+        Assert.Equal([new FloppyDrive(FloppyKilobytes)], Floppies(shipped));
+
+        // two floppy drives (the second in the lower 5.25-inch bay's place is not a 3.5-inch bay, so it goes in a cage of its own): one line each, numbered
+        var none = shipped.Replace(", " + Floppy, string.Empty, StringComparison.Ordinal);
+        Assert.NotEqual(shipped, none);
+        Assert.Empty(Floppies(none));
+        Assert.DoesNotContain(ShopData.Parse(none, TestParts.Catalogue).Value.Post.Lines, line => line.StartsWith("Floppy", StringComparison.Ordinal));
+        var twoCages = none.Replace(
+            "\"slot.bay_525_upper\": { \"part\": \"base/drive-cage/cage525\", \"slots\": {\"slot.drive_35\": {\"part\": \"base/hard-disk/hd40\"}} }",
+            "\"slot.bay_525_upper\": { \"part\": \"base/drive-cage/cage525\", \"slots\": {\"slot.drive_35\": {\"part\": \"base/floppy-drive/fd35\"}} }, \"slot.bay_525_lower\": { \"part\": \"base/drive-cage/cage525\", \"slots\": {\"slot.drive_35\": {\"part\": \"base/floppy-drive/fd35\"}} }, "
+            + "\"slot.bay_35\": { \"part\": \"base/hard-disk/hd40\" }",
+            StringComparison.Ordinal);
+        Assert.NotEqual(none, twoCages);
+        var two = ShopData.Parse(twoCages, TestParts.Catalogue);
+        Assert.True(two.IsValid, two.Error);
+        Assert.Equal(["Floppy drive 0 ... 1440 KB", "Floppy drive 1 ... 1440 KB"], two.Value.Post.Lines.Where(line => line.StartsWith("Floppy", StringComparison.Ordinal)));
+
+        // the data may leave the line out when there is no floppy drive, and then nothing shows; with a floppy drive and no line, or two lines, it is an error
+        var noLine = none.Replace(FloppyLine, string.Empty, StringComparison.Ordinal);
+        Assert.NotEqual(none, noLine);
+        Assert.True(ShopData.Parse(noLine, TestParts.Catalogue).IsValid);
+        var floppyNoLine = shipped.Replace(FloppyLine, string.Empty, StringComparison.Ordinal);
+        Assert.Contains("'post.lines' must hold exactly one line with both {floppy} and {floppyKb}", ShopData.Parse(floppyNoLine, TestParts.Catalogue).Error, StringComparison.Ordinal);
+        var twoLines = shipped.Replace(FloppyLine, FloppyLine + " " + FloppyLine, StringComparison.Ordinal);
+        Assert.Contains("found 2", ShopData.Parse(twoLines, TestParts.Catalogue).Error, StringComparison.Ordinal);
+    }
+
+    private static List<FloppyDrive> Floppies(string job)
+    {
+        var data = ShopData.Parse(job, TestParts.Catalogue);
+        Assert.True(data.IsValid, data.Error);
+        return [.. Flatten(data.Value.Parts.Build).Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes]))];
+    }
+
+    private static IEnumerable<FittedPart> Flatten(FittedPart part) => part.Parts.SelectMany(child => Flatten(child).Prepend(child));
+
+    [Fact]
+    public void The_floppy_line_helpers_refuse_nothing_but_null_and_need_both_placeholders()
+    {
+        Assert.False(PostScreen.IsFloppyLine("Floppy {floppy}"));
+        Assert.True(PostScreen.IsFloppyLine("Floppy {floppy} {floppyKb}"));
+        Assert.Throws<ArgumentNullException>(() => PostScreen.IsFloppyLine(null!));
+        Assert.Throws<ArgumentNullException>(() => PostScreen.FloppyLine(null!, 0, new FloppyDrive(1)));
+        Assert.Throws<ArgumentNullException>(() => PostScreen.FloppyLine("x", 0, null!));
+    }
+
+    [Fact]
+    public void The_first_job_has_one_hard_disk_one_floppy_drive_the_graphics_card_and_the_controller_card_each_in_its_named_slot()
+    {
+        // AC10 and AC17 of change 0026
+        var build = Shipped().Parts.Build;
+        var all = Flatten(build).ToList();
+        Assert.Single(all, f => f.Part.Kind == HardDisk.KindId);
+        Assert.Single(all, f => f.Part.Kind == FloppyDrive.KindId);
+        Assert.Single(all, f => f.Part.Kind == "graphics-card");
+        Assert.Single(all, f => f.Part.Kind == "drive-controller");
+        Assert.Equal(("slot.drive_35", "base/drive-cage/cage525"), all.Where(f => f.Part.Kind == HardDisk.KindId).Select(f => (f.Slot, Owner(f))).Single());
+        Assert.Equal(("slot.bay_35", "base/case/at-desktop"), all.Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => (f.Slot, Owner(f))).Single());
+        Assert.Equal("slot.isa.1", all.Single(f => f.Part.Kind == "graphics-card").Slot);
+        Assert.Equal("slot.isa.3", all.Single(f => f.Part.Kind == "drive-controller").Slot);
+        Assert.Equal("base/motherboard/mb386", Owner(all.Single(f => f.Part.Kind == "drive-controller")));
+
+        string Owner(FittedPart fitted) => Flatten(build).Prepend(build).Single(p => p.Parts.Contains(fitted)).Part.Id;
     }
 
     [Fact]
@@ -291,6 +395,12 @@ public class ShopDataTests
     [InlineData("long_ms_zero", "'beeps.longMs' must be more than 0")]
     [InlineData("count_seconds_zero", "'post.countSeconds' must be a number more than 0")]
     [InlineData("count_seconds_text", "'post.countSeconds' must be a number")]
+    [InlineData("post_memory_kb_old", "'post.memoryKb' is the old format: the memory is the sum of the memory parts in the machine, each giving its 'kilobytes'")]
+    [InlineData("memory_kilobytes_missing", "test/memory/kb-missing: missing 'kilobytes'")]
+    [InlineData("floppy_kilobytes_missing", "test/floppy-drive/kb-missing: missing 'kilobytes'")]
+    [InlineData("machine_no_memory", "base/case/at-desktop: the machine has no memory: its 'slots' must fill a slot with a memory part")]
+    [InlineData("card_in_cpu_socket", "base/graphics-card/vga16: does not fit 'slot.cpu' ('machine.build.slots.slot.motherboard.slots.slot.cpu'): the slot takes 'cpu-socket' and base/graphics-card/vga16 fits 'isa'")]
+    [InlineData("memory_in_cpu_socket", "base/memory/simm1m: does not fit 'slot.cpu' ('machine.build.slots.slot.motherboard.slots.slot.cpu'): the slot takes 'cpu-socket' and base/memory/simm1m fits 'memory-30pin'")]
     [InlineData("memory_line_no_placeholder", "'post.memoryLine' must contain {kb}")]
     [InlineData("lines_empty", "'post.lines' must hold at least one text")]
     [InlineData("lines_not_list", "'post.lines' must be a list of texts")]
@@ -317,7 +427,7 @@ public class ShopDataTests
     [InlineData("fan_part_missing", "missing 'machine.build.slots.slot.power_supply.slots.slot.fan.part'")]
     [InlineData("fan_part_unknown_in_slot", "base/fan/nope: there is no such part (no part.json for it) (named by 'machine.build.slots.slot.power_supply.slots.slot.fan.part')")]
     [InlineData("fan_slot_unknown", "base/fan/f80: 'machine.build.slots.slot.power_supply.slots.slot.fan2' names 'slot.fan2', which the part 'base/power-supply/abc1' does not have")]
-    [InlineData("fan_slot_wrong_kind", "base/hard-disk/hd40: does not fit 'slot.fan' ('machine.build.slots.slot.power_supply.slots.slot.fan'): the slot takes 'fan' and base/hard-disk/hd40 fits 'drive-5.25'")]
+    [InlineData("fan_slot_wrong_kind", "base/hard-disk/hd40: does not fit 'slot.fan' ('machine.build.slots.slot.power_supply.slots.slot.fan'): the slot takes 'fan' and base/hard-disk/hd40 fits 'drive-3.5'")]
     [InlineData("fan_unknown_key", "unknown key 'machine.build.slots.slot.power_supply.slots.slot.fan.rpm'")]
     [InlineData("unknown_case_model", "base/case/tower: there is no such part (no part.json for it) (named by 'machine.build.part')")]
     [InlineData("criteria_missing", "missing 'criteria'")]
@@ -344,7 +454,7 @@ public class ShopDataTests
     [InlineData("drive_part_bad_id", "'hd40' is not a part id")]
     [InlineData("drive_slot_unknown", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_9' names 'slot.bay_9', which the case 'base/case/at-desktop' does not have")]
     [InlineData("drive_slot_wrong_kind", "test/hard-disk/td35: does not fit 'slot.bay_525_upper' ('machine.build.slots.slot.bay_525_upper'): the slot takes 'drive-5.25' and test/hard-disk/td35 fits 'drive-3.5'")]
-    [InlineData("drive_slot_repeated", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_525_upper' names 'slot.bay_525_upper', which another part already fills")]
+    [InlineData("drive_slot_repeated", "base/drive-cage/cage525: 'machine.build.slots.slot.bay_525_upper' names 'slot.bay_525_upper', which another part already fills")]
     [InlineData("case_slot_not_a_slot", "test/case/slot-not-a-slot: 'slots[0].point' is not a slot: a slot's name starts with 'slot.' (named by 'machine.build.part')")]
     [InlineData("case_slot_takes_blank", "test/case/takes-blank: 'slots[0].takes' must not be empty (named by 'machine.build.part')")]
     [InlineData("card_kind_unknown", "test/graphics-card/kind-sound: 'cardKind' names 'sound', which is not a card the game knows (named by 'machine.build.slots.slot.motherboard.slots.slot.isa.1.part')")]
@@ -357,7 +467,7 @@ public class ShopDataTests
     [InlineData("build_part_missing", "missing 'machine.build.part'")]
     [InlineData("build_slot_key_in_root", "unknown key 'machine.build.slot'")]
     [InlineData("build_slots_not_object", "'machine.build.slots' must be an object")]
-    [InlineData("card_fits_no_other_slot", "base/graphics-card/vga16: 'machine.build.slots.slot.motherboard.slots.slot.isa.2' names 'slot.isa.2', which the part 'base/motherboard/mb386' does not have")]
+    [InlineData("card_fits_no_other_slot", "base/graphics-card/vga16: 'machine.build.slots.slot.motherboard.slots.slot.isa.7' names 'slot.isa.7', which the part 'base/motherboard/mb386' does not have")]
     [InlineData("card_in_a_drive_bay", "base/graphics-card/vga16: does not fit 'slot.bay_525_lower' ('machine.build.slots.slot.bay_525_lower'): the slot takes 'drive-5.25' and base/graphics-card/vga16 fits 'isa'")]
     [InlineData("card_kind_missing_in_part", "test/graphics-card/kind-missing: missing 'cardKind' (named by 'machine.build.slots.slot.motherboard.slots.slot.isa.1.part')")]
     [InlineData("card_missing", "base/case/at-desktop: 'machine.build.slots' must fill a slot with a graphics card part: the machine has none")]
@@ -365,10 +475,10 @@ public class ShopDataTests
     [InlineData("case_not_a_case", "base/fan/f80: 'machine.build.part' is a fan, which is not a case the game knows")]
     [InlineData("case_with_no_slots", "base/motherboard/mb386: 'machine.build.slots.slot.motherboard' names 'slot.motherboard', which the case 'test/case/no-slots' does not have")]
     [InlineData("disk_missing", "base/case/at-desktop: 'machine.build.slots' must fill a slot with a hard disk part: the machine has no drive")]
-    [InlineData("drive_entry_old_kind", "unknown key 'machine.build.slots.slot.bay_525_upper.kind'")]
-    [InlineData("drive_entry_old_megabytes", "unknown key 'machine.build.slots.slot.bay_525_upper.megabytes'")]
-    [InlineData("drive_in_the_bay_for_3_5", "base/hard-disk/hd40: does not fit 'slot.bay_35' ('machine.build.slots.slot.bay_35'): the slot takes 'drive-3.5' and base/hard-disk/hd40 fits 'drive-5.25'")]
-    [InlineData("faults_on_a_disk", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_525_upper.faults' is for a graphics card, and this is a hard-disk: no fault of it is known to the game")]
+    [InlineData("drive_entry_old_kind", "unknown key 'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.kind'")]
+    [InlineData("drive_entry_old_megabytes", "unknown key 'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.megabytes'")]
+    [InlineData("drive_in_the_bay_for_3_5", "base/drive-cage/cage525: does not fit 'slot.bay_35' ('machine.build.slots.slot.bay_35'): the slot takes 'drive-3.5' and base/drive-cage/cage525 fits 'drive-5.25'")]
+    [InlineData("faults_on_a_disk", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.faults' is for a graphics card, and this is a hard-disk: no fault of it is known to the game")]
     [InlineData("motherboard_missing_slot_on_case", "base/motherboard/mb386: 'machine.build.slots.slot.mainboard' names 'slot.mainboard', which the case 'base/case/at-desktop' does not have")]
     [InlineData("old_card_name_and_price", "'card' is the old format: 'stock' names the part for sale, and its own file gives its name and price")]
     [InlineData("old_case_models", "'caseModels' is the old format: the case is a part, and its own file gives its slots and 'noiseReductionDb'")]
@@ -406,12 +516,16 @@ public class ShopDataTests
     public void The_shipped_job_names_the_hard_disk_part_and_its_slot_and_takes_its_size_from_the_part_file()
     {
         const int DiskMegabytes = 40;
-        var fitted = Shipped().Parts.Build.Parts.Single(f => f.Slot == "slot.bay_525_upper");
+        var cage = Shipped().Parts.Build.Parts.Single(f => f.Slot == "slot.bay_525_upper");
+        Assert.Equal("base/drive-cage/cage525", cage.Part.Id);
+        Assert.Equal("Drive cage", cage.Part.Name);
+        Assert.Equal("drive-5.25", Shipped().CaseModel.Slots[cage.Slot]);
+        var fitted = Assert.Single(cage.Parts);
         Assert.Equal("base/hard-disk/hd40", fitted.Part.Id);
-        Assert.Equal("slot.bay_525_upper", fitted.Slot);
+        Assert.Equal("slot.drive_35", fitted.Slot);
         Assert.Equal("Hard disk", fitted.Part.Name);
         Assert.Equal(DiskMegabytes, Shipped().Parts.Drives[0].Megabytes);
-        Assert.Equal("drive-5.25", Shipped().CaseModel.Slots[fitted.Slot]);
+        Assert.Equal("drive-3.5", Assert.Single(cage.Part.Slots).Takes);
     }
 
     [Fact]
@@ -420,10 +534,11 @@ public class ShopDataTests
         const double FanDecibels = 2.5; // today's fan, written out here and not read from its file (0019 AC3)
         var parts = Shipped().Parts;
         Assert.Equal("base/case/at-desktop", parts.Build.Part.Id);
-        Assert.Equal(["base/motherboard/mb386", "base/power-supply/abc1", "base/hard-disk/hd40"], parts.Build.Parts.Select(f => f.Part.Id));
-        Assert.Equal(["slot.motherboard", "slot.power_supply", "slot.bay_525_upper"], parts.Build.Parts.Select(f => f.Slot));
+        Assert.Equal(["base/motherboard/mb386", "base/power-supply/abc1", "base/drive-cage/cage525", "base/floppy-drive/fd35"], parts.Build.Parts.Select(f => f.Part.Id));
+        Assert.Equal(["slot.motherboard", "slot.power_supply", "slot.bay_525_upper", "slot.bay_35"], parts.Build.Parts.Select(f => f.Slot));
         var board = parts.Build.Parts[0];
-        var card = Assert.Single(board.Parts);
+        Assert.Equal(["base/cpu/c386", "base/memory/simm1m", "base/memory/simm1m", "base/memory/simm1m", "base/memory/simm1m", "base/graphics-card/vga16", "base/drive-controller/dc16"], board.Parts.Select(f => f.Part.Id));
+        var card = board.Parts.Single(f => f.Part.Kind == CardKinds.GraphicsCardKindId);
         Assert.Equal("base/graphics-card/vga16", card.Part.Id);
         Assert.Equal("slot.isa.1", card.Slot);
         Assert.IsType<DeadCardFault>(Assert.Single(card.Faults));

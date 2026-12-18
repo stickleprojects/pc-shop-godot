@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using GdUnit4;
 using Godot;
 using PcShop.Core;
@@ -67,6 +68,7 @@ public class ModelsTest
             "res://assets/props/bench/model.glb",
             "res://assets/props/power-cable/model.glb",
             MachineAssembly.ModelPath("base/hard-disk/hd40"),
+            MachineAssembly.ModelPath("base/drive-cage/cage525"),
             MachineAssembly.ModelPath("base/power-supply/abc1"),
             MachineAssembly.ModelPath("base/fan/f80"),
         })
@@ -122,7 +124,6 @@ public class ModelsTest
         {
             ["bay_525_upper"] = "Blank 5.25-inch cover",
             ["bay_525_lower"] = "Blank 5.25-inch cover",
-            ["bay_35"] = "Blank 3.5-inch cover",
             ["power_led"] = "Power LED",
             ["hard_disk_led"] = "Hard disk LED",
             ["key_lock"] = "Key lock",
@@ -144,7 +145,79 @@ public class ModelsTest
         }
     }
 
-    // 0019: the hard disk is its own model in its part's folder, named "Hard disk" on hover; its cage and disk are one mesh.
+    // 0026: the drive cage is its own model, named "Drive cage" on hover, and the hard disk its own, named "Hard disk"; each is one mesh.
+    [TestCase]
+    public void The_drive_cage_model_is_labelled_and_is_a_mesh()
+    {
+        var cage = Load(MachineAssembly.ModelPath("base/drive-cage/cage525"));
+        var labels = LabelsIn(cage);
+        var mesh = Nodes.Find<MeshInstance3D>(cage, "drive_cage");
+        cage.Free();
+        AssertThat(labels.Count).IsEqual(1);
+        AssertThat(labels["drive_cage"]).IsEqual("Drive cage");
+        AssertThat(mesh).IsNotNull();
+    }
+
+    // 0026 M2: the CPU and the memory module are their own models, each one labelled mesh; the board is drawn with chips and connectors (many surfaces), and
+    // keeps its one labelled socket node (the ISA socket's own node, `isa_slot`, which another change reads).
+    [TestCase]
+    public void The_cpu_and_the_memory_module_models_are_labelled_meshes()
+    {
+        var cpu = Load(MachineAssembly.ModelPath("base/cpu/c386"));
+        var cpuLabels = LabelsIn(cpu);
+        var cpuMesh = Nodes.Find<MeshInstance3D>(cpu, "cpu");
+        cpu.Free();
+        AssertThat(cpuLabels.Count).IsEqual(1);
+        AssertThat(cpuLabels["cpu"]).IsEqual("CPU");
+        AssertThat(cpuMesh).IsNotNull();
+        var memory = Load(MachineAssembly.ModelPath("base/memory/simm1m"));
+        var memoryLabels = LabelsIn(memory);
+        var memoryMesh = Nodes.Find<MeshInstance3D>(memory, "memory");
+        memory.Free();
+        AssertThat(memoryLabels.Count).IsEqual(1);
+        AssertThat(memoryLabels["memory"]).IsEqual("Memory module");
+        AssertThat(memoryMesh).IsNotNull();
+    }
+
+    // 0026 M3: the floppy drive and the drive controller card are their own models, each one labelled mesh (the card's bracket is an unlabelled child, as the graphics card's is).
+    [TestCase]
+    public void The_floppy_drive_and_the_controller_card_models_are_labelled_meshes()
+    {
+        var floppy = Load(MachineAssembly.ModelPath("base/floppy-drive/fd35"));
+        var floppyLabels = LabelsIn(floppy);
+        var floppyMesh = Nodes.Find<MeshInstance3D>(floppy, "floppy_drive");
+        floppy.Free();
+        AssertThat(floppyLabels.Count).IsEqual(1);
+        AssertThat(floppyLabels["floppy_drive"]).IsEqual("Floppy drive");
+        AssertThat(floppyMesh).IsNotNull();
+        var controller = Load(MachineAssembly.ModelPath("base/drive-controller/dc16"));
+        var controllerLabels = LabelsIn(controller);
+        var controllerMesh = Nodes.Find<MeshInstance3D>(controller, "drive_controller_card");
+        controller.Free();
+        AssertThat(controllerLabels.Count).IsEqual(1);
+        AssertThat(controllerLabels["drive_controller_card"]).IsEqual("Drive controller card");
+        AssertThat(controllerMesh).IsNotNull();
+    }
+
+    // Chosen, not derived: the board's plate was one colour; with its sockets, chips, battery, connectors and capacitors (each a piece of its own, a node with its own meshes)
+    // it has at least this many surfaces over all its meshes (the plate, sockets, chips, pins, labels, metal, capacitors, the battery and the contacts: nine).
+    private const int BoardSurfacesAtLeast = 9;
+    private const int BoardLabels = 14; // the board itself, the ISA and memory sockets, the CPU socket, and the ten chips, capacitors and connectors drawn as pieces
+
+    [TestCase]
+    public void The_board_model_has_chips_and_connectors_each_a_labelled_node_and_still_its_isa_socket_node()
+    {
+        var board = Load(MachineAssembly.ModelPath("base/motherboard/mb386"));
+        var labels = LabelsIn(board);
+        var surfaces = Nodes.FindAll<MeshInstance3D>(board, "*").Sum(mesh => mesh.Mesh.GetSurfaceCount());
+        board.Free();
+        AssertThat(surfaces).IsGreaterEqual(BoardSurfacesAtLeast);
+        AssertThat(labels.Count).IsEqual(BoardLabels);
+        AssertThat(labels["motherboard"]).IsEqual("Motherboard");
+        AssertThat(labels["isa_slot"]).IsEqual("ISA slot");
+    }
+
+    // 0019: the hard disk is its own model in its part's folder, named "Hard disk" on hover.
     [TestCase]
     public void The_hard_disk_model_is_labelled_and_is_a_mesh()
     {
@@ -157,6 +230,10 @@ public class ModelsTest
         AssertThat(mesh).IsNotNull();
     }
 
+    // Chosen, not derived: the power supply was a plain box (one surface); with its label, printed lines, vents, fan opening, screws, switch, inlet pins and wires
+    // it has at least this many surfaces, one per material (steel, dark steel, gold pins, label, printed lines, dark vents: six).
+    private const int SupplySurfacesAtLeast = 6;
+
     // 0019 M2: the power supply and its fan are their own models in their parts' folders, named on hover as before; the fan is fitted in the power supply's slot.
     [TestCase]
     public void The_power_supply_and_the_fan_models_are_labelled_and_are_meshes()
@@ -164,7 +241,9 @@ public class ModelsTest
         var supply = Load(MachineAssembly.ModelPath("base/power-supply/abc1"));
         var supplyLabels = LabelsIn(supply);
         var supplyMesh = Nodes.Find<MeshInstance3D>(supply, "power_supply");
+        var supplySurfaces = Nodes.FindAll<MeshInstance3D>(supply, "*").Sum(mesh => mesh.Mesh.GetSurfaceCount());
         supply.Free();
+        AssertThat(supplySurfaces).IsGreaterEqual(SupplySurfacesAtLeast);
         AssertThat(supplyLabels.Count).IsEqual(1);
         AssertThat(supplyLabels["power_supply"]).IsEqual("Power supply");
         AssertThat(supplyMesh).IsNotNull();

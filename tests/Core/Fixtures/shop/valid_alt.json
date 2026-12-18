@@ -4,7 +4,7 @@
     "name": "386 AT",
     "year": 1989,
     "startUpSeconds": 2.5,
-    "build": { "part": "test/case/slim-tower", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.isa.1": { "part": "test/graphics-card/vga60", "faults": [] } } }, "slot.power_supply": { "part": "base/power-supply/abc1", "slots": {"slot.fan": {"part": "test/fan/quiet"}} }, "slot.bay_525_upper": { "part": "test/hard-disk/td120" } } }
+    "build": { "part": "test/case/slim-tower", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.cpu": { "part": "base/cpu/c386" }, "slot.memory.1": { "part": "base/memory/simm1m" }, "slot.memory.2": { "part": "base/memory/simm1m" }, "slot.memory.3": { "part": "base/memory/simm1m" }, "slot.memory.4": { "part": "base/memory/simm1m" }, "slot.isa.1": { "part": "test/graphics-card/vga60", "faults": [] } } }, "slot.power_supply": { "part": "base/power-supply/abc1", "slots": {"slot.fan": {"part": "test/fan/quiet"}} }, "slot.bay_525_upper": { "part": "test/hard-disk/td120" } } }
   },
   "complaint": "won't show a picture",
   "notDoneReplies": { "notWorking": ["No good."], "leftUndone": ["Not finished."] },
@@ -27,7 +27,6 @@
     }
   },
   "post": {
-    "memoryKb": 4096,
     "countSeconds": 1.6,
     "lineSeconds": 0.4,
     "memoryLine": "Memory test: {kb} KB",

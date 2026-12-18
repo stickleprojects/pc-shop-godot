@@ -1,0 +1,5 @@
+part floppy_drive
+view_3.png: case turned 0 degrees, eye tilted up 0 degrees, 3 zoom steps in
+view_1.png: case turned 25 degrees, eye tilted up 0 degrees, 3 zoom steps in
+view_4.png: case turned -25 degrees, eye tilted up 0 degrees, 3 zoom steps in
+view_2.png: case turned 0 degrees, eye tilted up 25 degrees, 4 zoom steps in

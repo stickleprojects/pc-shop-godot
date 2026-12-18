@@ -34,6 +34,12 @@ public sealed class PostScreen
     /// <summary>Where a drive's size goes in the disk line, in megabytes.</summary>
     public const string MegabytesPlaceholder = "{mb}";
 
+    /// <summary>Where a floppy drive's number goes in the floppy line: 0 for the first drive.</summary>
+    public const string FloppyPlaceholder = "{floppy}";
+
+    /// <summary>Where a floppy drive's size goes in the floppy line, in kilobytes.</summary>
+    public const string FloppyKilobytesPlaceholder = "{floppyKb}";
+
     /// <summary>How long the hard disk LED stays lit, then dark, while the machine reads the disk, in seconds.</summary>
     public const double DiskFlickerSeconds = 0.1;
 
@@ -60,6 +66,23 @@ public sealed class PostScreen
     {
         ArgumentNullException.ThrowIfNull(line);
         return line.Contains(DiskPlaceholder, StringComparison.Ordinal) && line.Contains(MegabytesPlaceholder, StringComparison.Ordinal);
+    }
+
+    /// <summary>True when <paramref name="line"/> is the data's floppy line: it holds both <see cref="FloppyPlaceholder"/> and <see cref="FloppyKilobytesPlaceholder"/>.</summary>
+    public static bool IsFloppyLine(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.Contains(FloppyPlaceholder, StringComparison.Ordinal) && line.Contains(FloppyKilobytesPlaceholder, StringComparison.Ordinal);
+    }
+
+    /// <summary>The floppy line filled in for the floppy drive at <paramref name="index"/> in the machine's list of floppy drives.</summary>
+    public static string FloppyLine(string floppyLine, int index, FloppyDrive drive)
+    {
+        ArgumentNullException.ThrowIfNull(floppyLine);
+        ArgumentNullException.ThrowIfNull(drive);
+        return floppyLine
+            .Replace(FloppyPlaceholder, index.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace(FloppyKilobytesPlaceholder, drive.Kilobytes.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     /// <summary>The disk line filled in for the drive at <paramref name="index"/> in the machine's drive list.</summary>
