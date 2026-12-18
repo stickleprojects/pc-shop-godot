@@ -28,7 +28,7 @@ None.
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~PartReport`
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~PartBench`
   - `make lint`, `make validate`
-- **Notes:** `dotnet test --filter PartReport|PartBench`: 38 passed (PartReportTests 18, wording 7, no-rules 6, tool 5, the rest of the filter's matches in other suites); `make lint` and `make validate` pass; shellcheck clean. Not run (heavy, to go to a PO first): `make coverage` (core 90% lines / 80% branches), `make check-docs`. The pretend PC's card is a working one unless the part is the card (the first job's dead card would stop every report at Video). `reports/` is git-ignored, so `.gitignore` lets `changes/*/reports/` through. A part the first job does not hold is fitted into the first slot that takes it, looking in the case and then in the parts in it, replacing the occupant in a copy.
+- **Notes:** `dotnet test --filter PartReport|PartBench`: 38 passed (PartReportTests 18, wording 8, no-rules 7, tool 5); `make lint` and `make validate` pass; shellcheck clean. Not run (heavy, to go to a PO first): `make coverage` (core 90% lines / 80% branches), `make check-docs`. The pretend PC's card is a working one unless the part is the card (the first job's dead card would stop every report at Video). `reports/` is git-ignored, so `.gitignore` lets `changes/*/reports/` through. A part the first job does not hold is fitted into the first slot that takes it, looking in the case and then in the parts in it, replacing the occupant in a copy.
 
 ### M2. Pictures of the part alone
 
