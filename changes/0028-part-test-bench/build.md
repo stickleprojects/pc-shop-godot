@@ -19,7 +19,7 @@ None.
 
 ### M1. The report, no pictures
 
-- **Status:** todo
+- **Status:** done (code a1bc947, 2026-12-18)
 - **Goal:** `tools/part_bench.sh base/hard-disk/hd40` writes a markdown report (size against slot, slots and plugs, power, start-up answers, 0027's marks) for the hard disk, and it is committed.
 - **Plan steps:** 1
 - **Acceptance criteria:** AC1 (exit codes; pictures later), AC2, AC5, AC6, AC7, AC8, AC9 (incl. no-rules and no-verdict tests), AC10, AC14 (exit code)
@@ -28,7 +28,7 @@ None.
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~PartReport`
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~PartBench`
   - `make lint`, `make validate`
-- **Notes:**
+- **Notes:** `dotnet test --filter PartReport|PartBench`: 38 passed (PartReportTests 18, wording 7, no-rules 6, tool 5, the rest of the filter's matches in other suites); `make lint` and `make validate` pass; shellcheck clean. Not run (heavy, to go to a PO first): `make coverage` (core 90% lines / 80% branches), `make check-docs`. The pretend PC's card is a working one unless the part is the card (the first job's dead card would stop every report at Video). `reports/` is git-ignored, so `.gitignore` lets `changes/*/reports/` through. A part the first job does not hold is fitted into the first slot that takes it, looking in the case and then in the parts in it, replacing the occupant in a copy.
 
 ### M2. Pictures of the part alone
 
@@ -88,3 +88,4 @@ None.
 ## Session log
 
 - 2026-12-18: build plan drafted.
+- 2026-12-18: M1 built: core report, command, script, hard disk report.
