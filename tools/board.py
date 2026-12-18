@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 """The progress board (GitHub Project 4 of stickleprojects): a mirror of the repo, never its source of truth.
 
-Usage: tools/board.py check | setup | sync [--write] [--create] | idea "title" --body-file F [--write] | link ISSUE SLUG
+Usage: tools/board.py doctor [--yes] | check | setup | sync [--write] [--create] | idea "title" --body-file F [--write] | link ISSUE SLUG
+  doctor  the one command (make board-doctor): checks each step, fixes what it can and says in one line what it did.
+          Token (stores one if there is none; offers to replace one that fails), the Stage field (creates it), old
+          change issues not titled `<slug>: <title>` (retitled when exactly one issue matches a change, by its title or
+          its change number; ambiguous ones are listed, not guessed), then the sync report and one question
+          ("write these N changes to the board? [y/N]"); --yes answers it. Run again with nothing to do it says
+          "board is up to date".
   check   is the token stored, does it reach the board, is the Stage field there with its seven options.
   setup   creates the Stage field (Idea, Intent, Spec, Plan, Building, PR, Done) if it is missing; nothing else.
   sync    works out each change's Stage and prints it. --write updates the board (one update per changed card,
@@ -23,7 +29,7 @@ How a Stage is worked out (changes/0029-progress-board/plan.md):
 The board token (tools/board_token.sh) is read from the keyring and put in GH_TOKEN for the calls that touch the board
 only, and never printed. Issue work (list, create) uses the plain `gh` of the session.
 Env, for the tests: BOARD_GH (the real gh for the board), BOARD_PLAIN_GH, BOARD_SECRET_TOOL, BOARD_ROOT, BOARD_REF,
-BOARD_NO_FETCH, BOARD_OWNER, BOARD_NUMBER, BOARD_REPO.
+BOARD_NO_FETCH, BOARD_OWNER, BOARD_NUMBER, BOARD_REPO, BOARD_TOKEN_TOOL (the token script).
 """
 import argparse
 import json
@@ -306,6 +312,12 @@ def set_stage(project, field, options, item, stage):
 
 
 def cmd_sync(write, create):
+    run_sync(write, create)
+    return 0
+
+
+def run_sync(write, create, no_issue_for=()):
+    """Prints the report (and writes with `write`). Returns how many cards or issues differ from the board (0 once written)."""
     changes = read_changes()
     prs = open_prs()
     stages, notes = work_out_stages(changes, prs)
@@ -316,15 +328,17 @@ def cmd_sync(write, create):
     options = stage_options(field)
     items = board_items()
     updates = 0
+    pending = 0
 
     def apply(name, issue, stage):
-        nonlocal updates
+        nonlocal updates, pending
         number = issue["number"]
         item, current = items.get(number, (None, None))
         if item is not None and current == stage:
             print(f"{name}: {stage} (#{number}, up to date)")
             return
         if not write:
+            pending += 1
             print(f"{name}: {stage} (#{number}, board has {current or 'no card'}; --write updates it)")
             return
         if item is None:
@@ -339,7 +353,11 @@ def cmd_sync(write, create):
     for slug, stage in stages.items():
         issue = issue_for(slug, all_issues)
         if issue is None:
+            if slug in no_issue_for:
+                print(f"{slug}: {stage} (no issue opened: an old issue may be its own, see above)")
+                continue
             if not create:
+                pending += 1
                 print(f"{slug}: {stage} (no issue yet; --create opens it)")
                 continue
             number = create_issue(slug, changes[slug])
@@ -351,6 +369,117 @@ def cmd_sync(write, create):
     for note in notes:
         print(note)
     print(f"{updates} card(s) updated" if write else "report only: --write updates the board")
+    return pending
+
+
+def number_word(slug):
+    return slug.split("-", 1)[0]
+
+
+def old_issue_matches(changes, all_issues):
+    """([(issue, slug)] to retitle, [lines about ambiguous ones]). Only changes with no `<slug>: ...` issue yet.
+    An issue matches a change by its title equal to the change's title, or by the change number as a whole word
+    ("0021"); it is retitled only when it matches exactly one change and the change has exactly one such issue."""
+    def norm(text):
+        return re.sub(r"\W+", " ", text).strip().lower()
+
+    claimed = {}
+    for slug, info in changes.items():
+        if issue_for(slug, all_issues):
+            continue
+        for issue in all_issues:
+            if has_label(issue, "idea") or has_label(issue, "chore"):
+                continue
+            if any(re.match(rf"^{re.escape(s)}\b", issue["title"]) for s in changes):
+                continue
+            by_title = norm(issue["title"]) in (norm(info["title"]), norm(slug))
+            by_number = re.search(rf"\b{re.escape(number_word(slug))}\b", issue["title"]) is not None
+            if by_title or by_number:
+                claimed.setdefault(slug, []).append(issue)
+    found, ambiguous = [], []
+    for slug, issues_of in sorted(claimed.items()):
+        others = [s for s, lst in claimed.items() if s != slug and any(i in lst for i in issues_of)]
+        if len(issues_of) == 1 and not others:
+            found.append((issues_of[0], slug))
+        else:
+            numbers = ", ".join(f"#{i['number']}" for i in issues_of)
+            ambiguous.append(f"{slug}: could be {numbers}; retitle one by hand to `{slug}: <title>`")
+    return found, ambiguous, sorted(claimed)
+
+
+def retitle(issue, slug, title):
+    new_title = f"{slug}: {title}"
+    done = _run([plain_gh(), "issue", "edit", str(issue["number"]), "--repo", REPO, "--title", new_title])
+    if done.returncode != 0:
+        raise Problem(f"could not retitle #{issue['number']}: {done.stderr.strip()}")
+    return new_title
+
+
+def ask(question, yes):
+    if yes:
+        print(f"{question} yes (--yes)")
+        return True
+    try:
+        answer = input(f"{question} [y/N] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() in ("y", "yes")
+
+
+def token_script():
+    return os.environ.get("BOARD_TOKEN_TOOL") or str(ROOT / "tools" / "board_token.sh")
+
+
+def store_token():
+    if subprocess.run([token_script(), "create"], cwd=ROOT).returncode != 0:
+        raise Problem("the token was not stored; run `make board-doctor` again when you have one")
+    token()
+
+
+def cmd_doctor(yes):
+    """Every step: check, fix what can be fixed, say in one line what happened."""
+    try:
+        token()
+        print("token: stored")
+    except Problem:
+        print("token: none stored, starting the token steps")
+        store_token()
+        print("token: stored")
+    try:
+        project, field = load_project()
+    except Problem as error:
+        print(f"token: stored but not working ({error})")
+        if not ask("replace the token?", yes):
+            return 1
+        store_token()
+        project, field = load_project()
+        print("token: replaced")
+    print(f"board: {project['title']} reachable")
+    if field is None:
+        cmd_setup()
+    elif list(stage_options(field)) != STAGES:
+        print(f"field {FIELD}: options are {list(stage_options(field))}, wanted {STAGES}; fix it on the board by hand")
+        return 1
+    else:
+        print(f"field {FIELD}: ok")
+    changes = read_changes()
+    found, ambiguous, held = old_issue_matches(changes, issues())
+    held = [slug for slug in held if slug not in {s for _, s in found}]
+    for issue, slug in found:
+        print(f"issue #{issue['number']}: retitled {issue['title']!r} -> {retitle(issue, slug, changes[slug]['title'])!r}")
+    for line in ambiguous:
+        print(f"issue: {line}")
+    if not found and not ambiguous:
+        print("issues: titles ok")
+    pending = run_sync(False, False, held)
+    if pending == 0:
+        print("board is up to date")
+        return 0
+    if not ask(f"write these {pending} changes to the board?", yes):
+        print("nothing written")
+        return 0
+    run_sync(True, True, held)
+    print("board written; run `make board-doctor` again to see it is up to date")
     return 0
 
 
@@ -415,6 +544,8 @@ def cmd_link(number, slug):
 def main(argv):
     parser = argparse.ArgumentParser(description="The progress board")
     sub = parser.add_subparsers(dest="command", required=True)
+    doctor = sub.add_parser("doctor")
+    doctor.add_argument("--yes", action="store_true", help="answer the write question with yes")
     sub.add_parser("check")
     sub.add_parser("setup")
     sync = sub.add_parser("sync")
@@ -441,6 +572,8 @@ def main(argv):
             fetched = git("fetch", "-q", "origin", "main")
             if fetched.returncode != 0:
                 print(f"warning: could not fetch origin/main, using what is here ({fetched.stderr.strip()})", file=sys.stderr)
+        if args.command == "doctor":
+            return cmd_doctor(args.yes)
         return cmd_sync(args.write, args.create)
     except Problem as error:
         print(f"board: {error}", file=sys.stderr)
