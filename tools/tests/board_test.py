@@ -63,9 +63,21 @@ elif args[:2] == ["issue", "list"]:
 elif args[:2] == ["issue", "create"]:
     number = max([i["number"] for i in state["issues"]] + [100]) + 1
     title = args[args.index("--title") + 1]
-    state["issues"].append({"id": "I_%d" % number, "number": number, "title": title, "state": "OPEN"})
-    save(); note("issue-create", title=title, milestone=args[args.index("--milestone") + 1] if "--milestone" in args else None)
+    labels = [{"name": args[args.index("--label") + 1]}] if "--label" in args else []
+    state["issues"].append({"id": "I_%d" % number, "number": number, "title": title, "state": "OPEN", "labels": labels})
+    save(); note("issue-create", title=title, labels=[l["name"] for l in labels], milestone=args[args.index("--milestone") + 1] if "--milestone" in args else None)
     print("https://github.com/o/r/issues/%d" % number)
+elif args[:2] == ["label", "list"]:
+    print(json.dumps([{"name": n} for n in state.get("labels", [])]))
+elif args[:2] == ["label", "create"]:
+    state.setdefault("labels", []).append(args[2]); save(); note("label-create", name=args[2]); print("ok")
+elif args[:2] == ["issue", "view"]:
+    print(json.dumps([i for i in state["issues"] if i["number"] == int(args[2])][0]))
+elif args[:2] == ["issue", "edit"]:
+    issue = [i for i in state["issues"] if i["number"] == int(args[2])][0]
+    issue["title"] = args[args.index("--title") + 1]
+    issue["labels"] = [l for l in issue.get("labels", []) if l["name"] != args[args.index("--remove-label") + 1]]
+    save(); note("issue-edit", number=issue["number"], title=issue["title"])
 elif args[:2] == ["issue", "close"]:
     note("issue-close", number=int(args[2]))
 else:
@@ -236,7 +248,7 @@ class BoardTest(unittest.TestCase):
         for done in outputs:
             self.assertNotIn(TOKEN, done.stdout + done.stderr)
         for entry in self.log():
-            if entry["what"] in ("pr-list", "issue-list", "issue-create", "issue-close"):
+            if entry["what"] in ("pr-list", "issue-list", "issue-create", "issue-close", "issue-edit", "label-create"):
                 self.assertEqual(entry["token"], "plain", entry)
             else:
                 self.assertEqual(entry["token"], "board", entry)
@@ -270,6 +282,71 @@ class BoardTest(unittest.TestCase):
         done = self.run_board("setup")
         self.assertEqual(done.returncode, 1)
         self.assertEqual(self.log("create-field"), [])
+
+    def lone(self, number, title, label, state="OPEN"):
+        self.state["issues"].append({"id": f"I_{number}", "number": number, "title": title, "state": state,
+                                     "labels": [{"name": label}]})
+
+    def test_chores_by_pr_state(self):
+        self.lone(1, "chore with a pr", "chore")
+        self.lone(2, "chore alone", "chore")
+        self.lone(3, "chore finished", "chore", "CLOSED")
+        self.state["prs"].append({"number": 50, "headRefName": "fix/x", "body": "Does it. Refs #1 only"})
+        self.state["prs"].append({"number": 51, "headRefName": "fix/y", "body": "mentions #10 and #21 only"})
+        self.publish()
+        done = self.run_board("sync", "--write")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual({e["number"] for e in self.log("add")}, {1, 2, 3})
+        self.assertEqual(self.stages(), {1: "PR", 2: "Building", 3: "Done"})
+
+    def test_open_ideas_are_idea_and_never_missing_an_issue(self):
+        self.lone(5, "a plain idea", "idea")
+        self.lone(6, "a closed idea", "idea", "CLOSED")
+        self.change("0001-a", ["intent.md"])
+        self.card("0001-a", 1, "Intent")
+        self.publish()
+        done = self.run_board("sync", "--write", "--create")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.log("issue-create"), [])
+        self.assertEqual(self.stages(), {1: "Intent", 5: "Idea"})
+        self.assertNotIn("a plain idea: no issue", done.stdout)
+
+    def test_idea_opens_a_labelled_issue_and_makes_the_label_once(self):
+        body = self.tmp / "body.md"
+        body.write_text("A short public summary.\n")
+        first = self.run_board("idea", "Faulty fan", "--body-file", str(body))
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(self.stages(), {})
+        self.run_board("idea", "Second", "--body-file", str(body), "--write")
+        self.assertEqual(len(self.log("label-create")), 1)
+        created = self.log("issue-create")
+        self.assertEqual([(e["title"], e["labels"]) for e in created], [("Faulty fan", ["idea"]), ("Second", ["idea"])])
+        self.assertEqual(self.stages(), {102: "Idea"})
+        self.assertTrue(all(e["token"] == "plain" for e in created))
+
+    def test_idea_refuses_private_text(self):
+        for text in ("see /home/someone/notes.md", "mail me at a.b@example.com", "path=/home/x"):
+            body = self.tmp / "body.md"
+            body.write_text(text)
+            done = self.run_board("idea", "Fine title", "--body-file", str(body))
+            self.assertEqual(done.returncode, 1, text)
+            self.assertIn("public", done.stderr)
+        body.write_text("Nothing private; /usr/home is a word, not a path")
+        self.assertEqual(self.run_board("idea", "Email a@b.example in title", "--body-file", str(body)).returncode, 1)
+        self.assertEqual(self.log("issue-create"), [])
+
+    def test_link_retitles_and_drops_the_idea_label(self):
+        self.lone(5, "A fan idea", "idea")
+        done = self.run_board("link", "5", "0031-fan")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([(e["number"], e["title"]) for e in self.log("issue-edit")], [(5, "0031-fan: A fan idea")])
+        self.assertEqual(self.state["issues"][0]["labels"], [])
+        self.change("0031-fan", ["intent.md"])
+        self.publish()
+        self.run_board("sync", "--write", "--create")
+        self.assertEqual(self.log("issue-create"), [])
+        self.assertEqual(self.stages(), {5: "Intent"})
+        self.assertEqual(self.run_board("link", "5", "0031-fan").returncode, 1)  # no longer an idea
 
 
 if __name__ == "__main__":

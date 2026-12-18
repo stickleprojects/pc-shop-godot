@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The progress board (GitHub Project 4 of stickleprojects): a mirror of the repo, never its source of truth.
 
-Usage: tools/board.py check | setup | sync [--write] [--create]
+Usage: tools/board.py check | setup | sync [--write] [--create] | idea "title" --body-file F [--write] | link ISSUE SLUG
   check   is the token stored, does it reach the board, is the Stage field there with its seven options.
   setup   creates the Stage field (Idea, Intent, Spec, Plan, Building, PR, Done) if it is missing; nothing else.
   sync    works out each change's Stage and prints it. --write updates the board (one update per changed card,
@@ -13,6 +13,12 @@ How a Stage is worked out (changes/0029-progress-board/plan.md):
   2. An open PR from intent/<slug>, spec/<slug>, plan/<slug> moves it to that stage; build/<slug> is the code PR: PR.
      The highest wins, and it never goes back from what main says.
   3. A Stage it cannot place is printed and left alone.
+  4. An open issue labelled `idea` is Idea (a closed one is ignored).
+  5. An issue labelled `chore` that is no change: closed is Done; open with an open PR whose body mentions #N is PR;
+     open with no PR is Building.
+  idea    opens an issue labelled `idea` (the label is made if missing); --write also puts it on the board at Idea.
+          Ideas are public: a body or title with a path under /home or an email address is refused.
+  link    turns an idea into a change: the issue is retitled `<slug>: <title>` and loses the `idea` label.
 
 The board token (tools/board_token.sh) is read from the keyring and put in GH_TOKEN for the calls that touch the board
 only, and never printed. Issue work (list, create) uses the plain `gh` of the session.
@@ -182,7 +188,7 @@ def read_changes():
 
 
 def open_prs():
-    done = _run([plain_gh(), "pr", "list", "--repo", REPO, "--state", "open", "--limit", "200", "--json", "number,headRefName"])
+    done = _run([plain_gh(), "pr", "list", "--repo", REPO, "--state", "open", "--limit", "200", "--json", "number,headRefName,body"])
     if done.returncode != 0:
         raise Problem(f"gh pr list failed: {done.stderr.strip()}")
     return json.loads(done.stdout or "[]")
@@ -190,7 +196,7 @@ def open_prs():
 
 def issues():
     done = _run([plain_gh(), "issue", "list", "--repo", REPO, "--state", "all", "--limit", "500",
-                 "--json", "id,number,title,state"])
+                 "--json", "id,number,title,state,labels"])
     if done.returncode != 0:
         raise Problem(f"gh issue list failed: {done.stderr.strip()}")
     return json.loads(done.stdout or "[]")
@@ -216,8 +222,29 @@ def work_out_stages(changes, prs):
     return result, notes
 
 
+def has_label(issue, name):
+    return any(label.get("name") == name for label in issue.get("labels") or [])
+
+
 def issue_for(slug, all_issues):
-    return next((i for i in all_issues if re.match(rf"^{re.escape(slug)}\b", i["title"])), None)
+    return next((i for i in all_issues
+                 if not has_label(i, "idea") and re.match(rf"^{re.escape(slug)}\b", i["title"])), None)
+
+
+def other_stages(all_issues, prs, slugs):
+    """{issue number: (label, Stage)} for the open ideas and the chores (rules 4 and 5); issues of a change are skipped."""
+    found = {}
+    for issue in all_issues:
+        if any(re.match(rf"^{re.escape(s)}\b", issue["title"]) for s in slugs):
+            continue
+        is_open = issue.get("state", "").upper() == "OPEN"
+        if has_label(issue, "idea"):
+            if is_open:
+                found[issue["number"]] = (issue["title"], "Idea")
+        elif has_label(issue, "chore"):
+            mentioned = any(re.search(rf"#{issue['number']}\b", pr.get("body") or "") for pr in prs)
+            found[issue["number"]] = (issue["title"], "PR" if is_open and mentioned else "Building" if is_open else "Done")
+    return found
 
 
 ITEMS_QUERY = """query { user(login: %s) { projectV2(number: %d) { items(first: 100%s) {
@@ -255,9 +282,21 @@ def create_issue(slug, info):
     return number
 
 
+def add_card(project, content_id):
+    return graphql("mutation { addProjectV2ItemById(input: {projectId: %s, contentId: %s}) { item { id } } }"
+                   % (q(project["id"]), q(content_id)))["addProjectV2ItemById"]["item"]["id"]
+
+
+def set_stage(project, field, options, item, stage):
+    graphql("mutation { updateProjectV2ItemFieldValue(input: {projectId: %s, itemId: %s, fieldId: %s,"
+            " value: {singleSelectOptionId: %s}}) { projectV2Item { id } } }"
+            % (q(project["id"]), q(item), q(field["id"]), q(options[stage])))
+
+
 def cmd_sync(write, create):
     changes = read_changes()
-    stages, notes = work_out_stages(changes, open_prs())
+    prs = open_prs()
+    stages, notes = work_out_stages(changes, prs)
     all_issues = issues()
     project, field = load_project()
     if field is None:
@@ -265,6 +304,26 @@ def cmd_sync(write, create):
     options = stage_options(field)
     items = board_items()
     updates = 0
+
+    def apply(name, issue, stage):
+        nonlocal updates
+        number = issue["number"]
+        item, current = items.get(number, (None, None))
+        if item is not None and current == stage:
+            print(f"{name}: {stage} (#{number}, up to date)")
+            return
+        if not write:
+            print(f"{name}: {stage} (#{number}, board has {current or 'no card'}; --write updates it)")
+            return
+        if item is None:
+            if not issue.get("id"):
+                print(f"{name}: #{number} has no node id yet, run sync again")
+                return
+            item = add_card(project, issue["id"])
+        set_stage(project, field, options, item, stage)
+        updates += 1
+        print(f"{name}: {stage} (#{number}, was {current or 'no card'}, updated)")
+
     for slug, stage in stages.items():
         issue = issue_for(slug, all_issues)
         if issue is None:
@@ -274,28 +333,72 @@ def cmd_sync(write, create):
             number = create_issue(slug, changes[slug])
             print(f"{slug}: opened issue #{number}")
             issue = next((i for i in issues() if i["number"] == number), {"id": None, "number": number})
-        number = issue["number"]
-        item, current = items.get(number, (None, None))
-        if item is not None and current == stage:
-            print(f"{slug}: {stage} (#{number}, up to date)")
-            continue
-        if not write:
-            print(f"{slug}: {stage} (#{number}, board has {current or 'no card'}; --write updates it)")
-            continue
-        if item is None:
-            if not issue.get("id"):
-                print(f"{slug}: #{number} has no node id yet, run sync again")
-                continue
-            item = graphql("mutation { addProjectV2ItemById(input: {projectId: %s, contentId: %s}) { item { id } } }"
-                           % (q(project["id"]), q(issue["id"])))["addProjectV2ItemById"]["item"]["id"]
-        graphql("mutation { updateProjectV2ItemFieldValue(input: {projectId: %s, itemId: %s, fieldId: %s,"
-                " value: {singleSelectOptionId: %s}}) { projectV2Item { id } } }"
-                % (q(project["id"]), q(item), q(field["id"]), q(options[stage])))
-        updates += 1
-        print(f"{slug}: {stage} (#{number}, was {current or 'no card'}, updated)")
+        apply(slug, issue, stage)
+    for number, (title, stage) in sorted(other_stages(all_issues, prs, list(changes)).items()):
+        apply(title, next(i for i in all_issues if i["number"] == number), stage)
     for note in notes:
         print(note)
     print(f"{updates} card(s) updated" if write else "report only: --write updates the board")
+    return 0
+
+
+PRIVATE = re.compile(r"(^|[\s\"'(=:])/home/|[\w.+-]+@[\w-]+\.[\w.-]+")
+
+
+def check_public(*texts):
+    for text in texts:
+        found = PRIVATE.search(text)
+        if found:
+            raise Problem("ideas are public: remove the path under /home or the email address from the text "
+                          f"(found near {found.group(0).strip()[:12]!r}...)")
+
+
+def ensure_label(name):
+    done = _run([plain_gh(), "label", "list", "--repo", REPO, "--limit", "200", "--json", "name"])
+    if done.returncode != 0:
+        raise Problem(f"gh label list failed: {done.stderr.strip()}")
+    if name not in [label["name"] for label in json.loads(done.stdout or "[]")]:
+        made = _run([plain_gh(), "label", "create", name, "--repo", REPO, "--description", "An idea, not yet a change"])
+        if made.returncode != 0:
+            raise Problem(f"could not create the label {name}: {made.stderr.strip()}")
+
+
+def cmd_idea(title, body_file, write):
+    body = pathlib.Path(body_file).read_text()
+    check_public(title, body)
+    ensure_label("idea")
+    done = _run([plain_gh(), "issue", "create", "--repo", REPO, "--title", title, "--body", body, "--label", "idea"])
+    if done.returncode != 0:
+        raise Problem(f"could not open the idea: {done.stderr.strip()}")
+    number = int(done.stdout.strip().splitlines()[-1].rsplit("/", 1)[1])
+    print(f"opened idea #{number}: {title}")
+    if not write:
+        print("report only: --write puts it on the board at Idea (or run sync --write)")
+        return 0
+    project, field = load_project()
+    if field is None:
+        raise Problem("the Stage field is missing: run tools/board.py setup first")
+    issue = next((i for i in issues() if i["number"] == number), None)
+    if issue is None:
+        raise Problem(f"issue #{number} not found yet, run sync --write")
+    set_stage(project, field, stage_options(field), add_card(project, issue["id"]), "Idea")
+    print(f"#{number}: Idea (added to the board)")
+    return 0
+
+
+def cmd_link(number, slug):
+    done = _run([plain_gh(), "issue", "view", str(number), "--repo", REPO, "--json", "title,labels"])
+    if done.returncode != 0:
+        raise Problem(f"gh issue view failed: {done.stderr.strip()}")
+    issue = json.loads(done.stdout)
+    if not has_label(issue, "idea"):
+        raise Problem(f"#{number} is not labelled idea; nothing to link")
+    title = issue["title"]
+    new_title = title if re.match(rf"^{re.escape(slug)}\b", title) else f"{slug}: {title}"
+    edited = _run([plain_gh(), "issue", "edit", str(number), "--repo", REPO, "--title", new_title, "--remove-label", "idea"])
+    if edited.returncode != 0:
+        raise Problem(f"could not retitle #{number}: {edited.stderr.strip()}")
+    print(f"#{number}: now {new_title!r}, idea label removed; sync --write moves it to its Stage")
     return 0
 
 
@@ -307,12 +410,23 @@ def main(argv):
     sync = sub.add_parser("sync")
     sync.add_argument("--write", action="store_true", help="update the board")
     sync.add_argument("--create", action="store_true", help="open the issue of a change that has none")
+    idea = sub.add_parser("idea")
+    idea.add_argument("title")
+    idea.add_argument("--body-file", required=True)
+    idea.add_argument("--write", action="store_true", help="also put it on the board at Idea")
+    link = sub.add_parser("link")
+    link.add_argument("issue", type=int)
+    link.add_argument("slug")
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
             return cmd_check()
         if args.command == "setup":
             return cmd_setup()
+        if args.command == "idea":
+            return cmd_idea(args.title, args.body_file, args.write)
+        if args.command == "link":
+            return cmd_link(args.issue, args.slug)
         if not os.environ.get("BOARD_NO_FETCH"):
             fetched = git("fetch", "-q", "origin", "main")
             if fetched.returncode != 0:
