@@ -27,3 +27,7 @@ drive_cage, hard_disk, cpu, drive_controller_card, memory. Reported, not redrawn
 ## 0028
 
 0028 starts from this change's `tools/part_pictures.sh` (views from `tools/part_views.json`, the tint-only mark, the optional control id as third argument).
+
+## Spec amendment (R9, AC19)
+
+Kieron changed the order of 0030 and 0028 (PO terminal, 18 Dec ~16:30, as reported by the PO: "build the parts of 0028 that can be built without 0030"). R9 and AC19 now say this change merges before 0028's in-place picture milestone begins, not before 0028's build starts. This is a spec amendment for the review's "Session decisions: needs approval" thread; the wording is the PO's relay, and Kieron's reply on GitHub is the approval.

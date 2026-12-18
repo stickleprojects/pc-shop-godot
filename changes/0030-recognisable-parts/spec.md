@@ -16,7 +16,7 @@ Intent: ./intent.md
 - R6. The bar is unchanged from 0026: 4 views per part; the right kind (the hover name or a plain synonym) named in at least 3; never confidently another kind in any.
 - R7. All 8 of 0026's parts (CPU, drive cage, drive controller, floppy drive, hard disk, memory, motherboard, power supply) are checked again under this protocol, the drive cage and the hard disk first. Each has its pictures, `prompt.md`, answers, control pictures and answers, and a result (pass, or fail with its pictures and answers) committed and posted on the PR. A part that fails is not redrawn in this change.
 - R8. `tools/part_pictures.sh` and `PartPicturesTest` make the pictures of R3 to R5: per-feature views, the mark on the part's own meshes only, and the control pictures with a named neighbour marked. They still end at once without `PART_PICTURES_ID`, so `make frames` is not slowed, and they open no visible window and play no sound.
-- R9. This change merges before 0028's build starts, and changes nothing in the game as played.
+- R9. This change merges before 0028's in-place picture milestone begins, and changes nothing in the game as played.
 
 ## Acceptance criteria
 
@@ -42,7 +42,7 @@ Intent: ./intent.md
 - AC16 (R8): `PartPicturesTest`, run with no `PART_PICTURES_ID`, ends at once and passes, and `make frames` stays inside its limit in `tests/time_limits.json`.
 - AC17 (R8): The picture script run under xvfb with the Dummy audio driver opens no visible window and plays no sound (the run sets the Dummy driver and uses the virtual display only).
 - AC18 (R9): `git diff` of the merged change shows no change under `src/Game` that alters play, and `make test-job` passes as before.
-- AC19 (R9): The change's PR is merged before 0028's build begins, and the 0028 spec's statement that the picture script is unchanged is read as unchanged by 0028 (noted in the change's notes).
+- AC19 (R9): The change's PR is merged before 0028's in-place picture milestone begins, and the 0028 spec's statement that the picture script is unchanged is read as unchanged by 0028 (noted in the change's notes).
 
 ## Policy concerns
 
