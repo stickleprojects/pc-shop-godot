@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace PcShop.Core;
+
+/// <summary>
+/// The test bench's report as markdown (change 0028): the facts unmarked, then each checkable item marked PASS, FAIL or NOTE with the machine check's own message.
+/// It never says the part, or the machine, is in good or bad health as a whole: the reader looks at the marks and the answers.
+/// </summary>
+public static class PartReportText
+{
+    /// <summary>The mark of a pass, as the report writes it.</summary>
+    public const string PassWord = "PASS";
+
+    /// <summary>The mark of a fail, as the report writes it.</summary>
+    public const string FailWord = "FAIL";
+
+    /// <summary>The mark of a note, as the report writes it.</summary>
+    public const string NoteWord = "NOTE";
+
+    private const string NoneText = "none";
+    private const string NoFigure = "free";
+
+    /// <summary>The report as markdown, with a line break after each line.</summary>
+    public static string Of(PartReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        var lines = new List<string>
+        {
+            $"# Part report: {report.PartId}",
+            string.Empty,
+            $"- Name: {report.Name}",
+            $"- Kind: {report.Kind}",
+            $"- Pretend PC: {report.PretendPc} (the first job's machine)",
+            string.Empty,
+        };
+        lines.AddRange(Placement(report));
+        lines.AddRange(Size(report));
+        lines.AddRange(Slots(report));
+        lines.AddRange(Power(report));
+        lines.AddRange(Stages(report));
+        lines.AddRange(Marks(report));
+        return string.Join(Environment.NewLine, lines) + Environment.NewLine;
+    }
+
+    private static List<string> Placement(PartReport report) =>
+    [
+        "## What it plugs into",
+        string.Empty,
+        report.In is { } where
+            ? $"- Fitted in `{where.Slot}` of `{where.Holder}`, a slot that takes `{where.Takes ?? "(the holder has no such slot)"}`"
+            : "- Not fitted: no slot of the pretend PC takes this part, so there is no slot to measure it against",
+        string.Empty,
+    ];
+
+    private static List<string> Size(PartReport report)
+    {
+        var lines = new List<string> { "## Size against its slot", string.Empty };
+        if (!report.HasModel)
+        {
+            lines.AddRange(["- The part has no model (`model.glb`) to measure.", string.Empty]);
+            return lines;
+        }
+
+        lines.AddRange(["| Measurement | Part | Slot opening |", "|---|---|---|"]);
+        lines.AddRange(report.Sizes.Select(figure => $"| {figure.Measurement} | {MachineText.Metres(figure.Found)} | {(figure.Opening is { } opening ? MachineText.Metres(opening) : NoFigure)} |"));
+        lines.Add(string.Empty);
+        return lines;
+    }
+
+    private static List<string> Slots(PartReport report)
+    {
+        var lines = new List<string> { "## Slots it has", string.Empty };
+        lines.AddRange(report.Slots.Count == 0
+            ? [$"- {NoneText}"]
+            : report.Slots.Select(slot => $"- `{slot.Point}` takes `{slot.Takes}`: {(slot.Holds is { } held ? $"holds `{held}`" : "empty")}"));
+        lines.Add(string.Empty);
+        return lines;
+    }
+
+    private static List<string> Power(PartReport report)
+    {
+        var lines = new List<string> { "## Power", string.Empty };
+        lines.AddRange(!report.Draws.Any() ? [$"- Draws: {MachineText.Amps(0)} (nothing)"] : report.Draws.Select(draw => $"- Draws {MachineText.Amps(draw.Amps)} on {draw.Rail}. Source: {draw.Source}"));
+        lines.AddRange(report.Supplies.Select(supply => $"- Supplies up to {MachineText.Amps(supply.Amps)} on {supply.Rail}. Source: {supply.Source}"));
+        lines.Add(string.Empty);
+        return lines;
+    }
+
+    private static List<string> Stages(PartReport report)
+    {
+        var lines = new List<string> { "## Start-up checks", string.Empty, "The pretend PC's answer at each stage, in the order the checks run:", string.Empty };
+        var stopped = false;
+        foreach (var (stage, index) in report.Stages.Select((stage, index) => (stage, index)))
+        {
+            var answer = stopped ? "not reached, an earlier stage stopped the checks" : StageAnswerText(stage);
+            var who = stage.AnsweredByPart ? "answered by this part" : "not answered by this part";
+            lines.Add($"{(index + 1).ToString(CultureInfo.InvariantCulture)}. {stage.Stage}: {answer} ({who})");
+            stopped |= !stage.Passes;
+        }
+
+        lines.Add(string.Empty);
+        return lines;
+    }
+
+    private static string StageAnswerText(StageFact stage) => (stage.Passes, stage.Stage == PostStage.Video, stage.ShowsPicture) switch
+    {
+        (false, _, _) => "the checks stop here",
+        (true, true, true) => "passes, the monitor shows a picture",
+        (true, true, false) => "passes, but the monitor shows no picture",
+        _ => "passes",
+    };
+
+    private static List<string> Marks(PartReport report)
+    {
+        var lines = new List<string> { "## Checks (the machine check's findings for this part)", string.Empty };
+        if (report.Marks.Count == 0)
+        {
+            lines.AddRange(["- Not marked: the machine check asks about a part in its slot, and this part is in none.", string.Empty]);
+            return lines;
+        }
+
+        lines.AddRange(report.Marks.Select(mark => mark.Problem is { } problem
+            ? $"- **{Word(mark.Mark)}** {mark.Item}: {problem.Part} {problem.Message}"
+            : $"- **{Word(mark.Mark)}** {mark.Item}"));
+        lines.Add(string.Empty);
+        return lines;
+    }
+
+    private static string Word(PartMark mark) => mark switch
+    {
+        PartMark.Pass => PassWord,
+        PartMark.Fail => FailWord,
+        PartMark.Note => NoteWord,
+        _ => throw new ArgumentOutOfRangeException(nameof(mark), mark, "a mark the report does not know"),
+    };
+}
