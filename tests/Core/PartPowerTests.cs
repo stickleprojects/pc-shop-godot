@@ -123,7 +123,7 @@ public class PartPowerTests
     [Fact]
     public void Nothing_in_src_reads_the_figures_but_the_classes_that_hold_them()
     {
-        var holders = new[] { "PartPower.cs", "Part.cs", "PartCatalogue.cs", "PowerRule.cs" }; // PowerRule is the machine check that compares the figures (0027)
+        var holders = new[] { "PartPower.cs", "Part.cs", "PartCatalogue.cs", "PowerRule.cs", "PartReport.cs", "PartReportText.cs" }; // PowerRule is the machine check that compares the figures (0027); PartReport and PartReportText only list them in the part test bench report (0028)
         var readers = Directory.GetFiles(Path.Combine(ShopTests.RepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))

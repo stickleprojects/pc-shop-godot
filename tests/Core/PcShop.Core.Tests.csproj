@@ -29,5 +29,7 @@
     <ProjectReference Include="../../src/Core/PcShop.Core.csproj" />
     <ProjectReference Include="Fixtures/OutsideAllowlist/PcShop.Core.Fixtures.OutsideAllowlist.csproj" />
     <ProjectReference Include="Fixtures/AllowedTypes/PcShop.Core.Fixtures.AllowedTypes.csproj" />
+    <!-- The bench's command is built with the tests and run as a user would run it (PartBenchToolTests); nothing of it is referenced. -->
+    <ProjectReference Include="../../tools/PartBench/PcShop.PartBench.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

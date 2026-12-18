@@ -519,6 +519,9 @@ run_case test_job_guard_catches_a_named_file
 
 report audio_driver_guard "$("$root/tools/tests/audio_driver_guard_test.sh" >"$tmp/guard.out" 2>&1; echo $?)" "$(cat "$tmp/guard.out")"
 
+# 0028 M2: the test bench draws its pictures under xvfb-run with the Dummy audio driver, as tools/part_pictures.sh does.
+report part_bench_script "$("$root/tools/tests/part_bench_script_test.sh" >"$tmp/part_bench_script.out" 2>&1; echo $?)" "$(cat "$tmp/part_bench_script.out")"
+
 # 0019 M4: the models are kept in folders, with no .blend in git.
 report part_folders "$("$root/tools/tests/part_folders_test.sh" >"$tmp/part_folders.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/part_folders.out")"
 
