@@ -21,7 +21,7 @@ Merging: PRs merge with a merge commit, never squashed (`SDLC_AUTO_MERGE=merge`;
 | `make setup` | Provides the Godot .NET build in `.tools/` (see the Godot bullet below), restores and builds, and imports the project headless |
 | `make blend` / `make models-check` | `make blend` draws every part and prop into `build/models.blend` (never committed). `make models-check` rebuilds every `build.py` and compares each `.glb` byte for byte, for the shipped and the test library (`tests/Game/Fixtures/parts`). Both need Blender: run them through `~/.local/bin/heavy` |
 | `make play` | Builds and opens the game in a real window for a playtest, with no faults in the job (`JOB=<file>` plays that job file as it is, e.g. `JOB=data/first_job.json`). Exclusive: takes the CPU lock and the quiet marker itself; ask Kieron first |
-| `make fmt` / `make lint` | `dotnet format`; lint is `dotnet format whitespace --verify-no-changes` (using order is not checked), a build (which runs the analyzer), shellcheck and ruff |
+| `make fmt` / `make lint` | `dotnet format`; lint is `dotnet format whitespace . --folder --verify-no-changes` (using order is not checked), a build (which runs the analyzer), shellcheck and ruff |
 | `make coverage` | The core's and the analyzer's xUnit suites: 90% lines and 80% branches each, or it fails |
 | `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game`), headless; reports in `reports/` |
 | `make test-job` | The first job played start to finish with the mouse (`tests/Game/FirstJob`) at normal speed, within the `make_test_job` limit; in `make check`, outside `make test` |
@@ -63,7 +63,7 @@ Every session and subagent that waits on a PR runs `tools/watch_pr.py <number> <
 ## Owning a PR
 
 - Every PR you open is yours until it merges; before you end, the PO has handled the Claude review of your last head, or you hand the PR to a running session.
-- Call a fresh `po` agent (Agent tool, `subagent_type` po, `model` opus) when the PR opens, on review findings that need approval, and when it is green. That run posts the opinion and requests Kieron's review.
+- Call a fresh `po` agent (Agent tool, `subagent_type` po, `model` opus) when the PR opens, when the Claude review posts findings, and when it is green. That run posts the opinion and requests Kieron's review.
 - Never request stickleprojects' review yourself, and never before checks are green and a PO has commented.
 - Write "Approved: Kieron" only for his own words, quoted, never a menu pick or a plan summary; else the entry stays under "Descope: needs approval", which lists only a requirement the PR does not deliver (doubts go under `## Notes`).
 - Watch with `tools/watch_pr.py` (*Watching PRs*). Every Agent call sets `model`.
@@ -71,7 +71,7 @@ Every session and subagent that waits on a PR runs `tools/watch_pr.py <number> <
 
 ## Test speed
 
-`make test` has to stay inside the limit in `tests/time_limits.json` (about 2 minutes in CI; `tools/test_times.py` lists the slowest tests). Kieron, 17 Dec 2026 (change 0021, issue #86; README, *What CI runs*):
+`make test` has to stay inside the limit in `tests/time_limits.json` (about 2 minutes in CI; `tools/test_times.py` lists the slowest tests and fails a run over it). Kieron, 17 Dec 2026 (change 0021, issue #86; README, *What CI runs*):
 - **In-engine tests do not repeat core rules.** A rule is tested once, in core (`docs/review-rules.md`, rule 9); the in-engine test shows only what the engine adds (the node shows it, the mouse reaches it).
 - **A test starts at its state** through `StartAt.*` (`tests/Game/Support/`) and runs at `TestClock.Fast`, unless it measures a real duration (listed in `tests/Game/kept_at_normal_clock.txt`, which call `TestClock.AssertNormal()`). Only the four mouse tests (screw, cover, card, power switch) and `tests/Game/FirstJob` play through to a state.
 - **Time limits live in `tests/time_limits.json` only**; a limit is at least 1.5 times the CI time, and a change adds an entry with its reason and measurement.
@@ -79,7 +79,7 @@ Every session and subagent that waits on a PR runs `tools/watch_pr.py <number> <
 ## Running tests
 
 Kieron, 15 Dec 2026:
-- Before a local run, a PO (below) approves the list: which tests, what each could catch in this change, what is left out. A full `make check` needs a justification the PO agrees with. This never holds up opening or pushing a PR (Kieron, 18 Dec 2026).
+- Before a local run, a PO (*Owning a PR*) approves the list: which tests, what each could catch in this change, what is left out. A full `make check` needs a justification the PO agrees with. A window (`make play`, `make fps`) still needs Kieron's OK. This never holds up opening or pushing a PR (Kieron, 18 Dec 2026).
 - Match the tests to what the change touches; when a plan calls for a full run that can't catch anything here, say so and suggest the smaller set.
 - Push only finished work whose relevant tests pass locally, in one batch of fixes; never push to CI to see what happens. Required checks still pass before a merge.
 - The laptop is shared: headless Godot and xvfb runs go through `~/.local/bin/heavy` after checking `$XDG_RUNTIME_DIR/cpu-quiet`; a live window or recording is exclusive (global CLAUDE.md).
