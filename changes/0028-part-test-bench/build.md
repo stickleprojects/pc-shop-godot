@@ -67,7 +67,7 @@ None.
 
 ### M5. Pictures in place (after 0030's build PR has merged)
 
-- **Status:** todo
+- **Status:** done (code 8eec9b4, 2026-12-18)
 - **Goal:** call 0030's `tools/part_pictures.sh` unchanged, link at least four in-place angles, re-commit the hard disk's report.
 - **Plan steps:** 5
 - **Acceptance criteria:** AC3 (in place half and unchanged picture script), AC4, AC12
@@ -76,6 +76,8 @@ None.
   - `git diff <0030 merge> -- tools/part_pictures.sh` is empty
   - the picture tests on the in-place pictures, then `make local-check`, the verifier and the PR
 - **Notes:** `tools/part_pictures.sh` and `PartPicturesTest` are never edited here. The one PR of this build opens after this milestone.
+  - Result: `dotnet test --filter PartReport|PartBench`: 85 passed (new: `PartBenchInPlaceTests` 9 cases incl. node mapping, 8 parts of the views file each map to one part of the first job, and the unchanged-script diff; 1 new in `PartBenchPictureFilesTests`, 4 new README/CLAUDE.md cases); `part_bench_script_test.sh`, `part_pictures_guard_test.sh`, `make lint` pass; `git diff 3bc5aaf -- tools/part_pictures.sh tests/Game/Frames/PartPicturesTest.cs tools/part_views.json` is empty (3bc5aaf is the merge of 0030's PR #183). `tools/part_bench.sh base/hard-disk/hd40` run twice through `heavy` (the second into a scratch folder): all eight PNGs and `report.md` are byte for byte the same (AC4: the frame suites accept 0 differing pixels, and equal bytes imply it); `PartBenchInPlaceTests` reads the second run when `PART_BENCH_SECOND_RUN` names its folder (otherwise that one case returns at once). In-place pictures are 20 to 33 KB, 640x480, in `reports/base-hard-disk-hd40/in_place/` with `mapping.txt`.
+  - The node name `tools/part_pictures.sh` takes (`hard_disk`) is found by `InPlacePictures.NodeName`: the one key of `tools/part_views.json` that is a node of the part's own model, for a part the first job holds; `PartBench --views FILE --node-only` prints it for `part_bench.sh`. A part the job does not hold, or with no views (the graphics card), gets a line in the report and exit 0. The unchanged-script test skips itself in a clone without commit 3bc5aaf (shallow CI).
 
 ## Deviations from the plan
 
@@ -92,3 +94,4 @@ None.
 - 2026-12-18: M2 built: bench scene, four-angle picture test, pictures linked in the report.
 - 2026-12-18: M3 built: PR template, tests for the second part and the faulty card, README section and CLAUDE.md line.
 - 2026-12-18: M4 built: bench window, `make bench`, tests, README and CLAUDE.md.
+- 2026-12-18: M5 built: in-place pictures through 0030's script, report section, tests.
