@@ -5,9 +5,10 @@ using PcShop.Core;
 namespace PcShop.Game;
 
 /// <summary>
-/// The test bench's window (change 0028, <c>make bench PART=id</c>): the part alone on the bench's own scene (<c>scenes/part_bench.tscn</c>), turned by a left drag, and the start-up
-/// checks stepped with Right and Left (or Space), one answer at a time, as the report gives them. It shows nothing else: no tool bar, no button, no way to change the part. The turn and
-/// the stepping are <see cref="PartTurn"/> and <see cref="StageStepper"/>; this node only shows them.
+/// The test bench's window (change 0028, <c>make bench PART=id</c>): the part alone, in the game's own look (<c>scenes/part_bench.tscn</c> shares the game's environment, and has its lights and
+/// outline pass) and held as the game's close view holds it: a left drag turns it freely, a right drag, the wheel and + / - zoom, Q and E roll it, Z brings it back (all <see cref="HandHold"/>'s). The start-up
+/// checks are stepped with Right and Left (or Space), one answer at a time, as the report gives them. It shows nothing else: no tool bar, no button, no way to change the part. The stepping is
+/// <see cref="StageStepper"/>; this node only shows it.
 /// </summary>
 public partial class PartBenchWindow : Node
 {
@@ -18,19 +19,22 @@ public partial class PartBenchWindow : Node
     private const string PretendJobPath = "res://data/first_job.json";
     private const string ModelFile = "model.glb";
 
-    // Chosen, not derived: how much of the picture the part's bounding sphere fills, the bench's own value (PartBenchPicturesTest); the eye's height above the part's middle, as a fraction of its distance.
-    private const float Margin = 1.15f;
-    private const float EyeHeight = 0.15f;
-
-    // Chosen, not derived: the floor's size, a multiple of the part's widest side, and its thickness in metres.
-    private const float FloorSpread = 4f;
-    private const float FloorThickness = 0.01f;
+    // The middle of a range: half a size is from the middle to a side.
     private const float Half = 0.5f;
 
-    private readonly PartTurn _turn = new();
+    // The camera's range, as the game's close view sets it (HandView): near a small share of the part's size, far a multiple of the distance.
+    private const float NearShare = 0.02f;
+    private const float FarMultiple = 4f;
+
     private StageStepper? _stepper;
+    private HandHold? _hold;
     private Node3D? _pivot;
+    private Camera3D? _camera;
+    private Vector3 _size;
     private bool _turning;
+    private bool _zooming;
+    private bool _rollCounterclockwise;
+    private bool _rollClockwise;
 
     /// <summary>The label that shows the one answer of the stage now.</summary>
     public Label Answer => GetNode<Label>("%Answer");
@@ -74,6 +78,9 @@ public partial class PartBenchWindow : Node
         GetNode<Node3D>("Bench/Stage").AddChild(_pivot);
         _pivot.AddChild(model);
         Frame(model);
+        var fitted = new HandHold(PartPlace.Bench, Transform3D.Identity, _size, _camera!.Fov, Vector3.Zero);
+        _hold = fitted;
+        Apply();
         _stepper = new StageStepper(report.Value.Stages);
         PartName.Text = $"{report.Value.Name} ({id})";
         ShowStage();
@@ -86,27 +93,101 @@ public partial class PartBenchWindow : Node
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
                 _turning = button.Pressed;
                 break;
-            case InputEventMouseMotion motion when _turning && _pivot is not null:
-                _turn.Drag(motion.Relative.X, motion.Relative.Y);
-                _pivot.Rotation = new Vector3(Mathf.DegToRad((float)_turn.Pitch), Mathf.DegToRad((float)_turn.Yaw), 0);
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right } button:
+                _zooming = button.Pressed;
                 break;
-            case InputEventKey { Pressed: true, Echo: false } key when _stepper is not null:
-                if (key.Keycode is Key.Right or Key.Space)
+            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown, Pressed: true } button when _hold is not null:
+                _hold.ZoomStep(button.ButtonIndex == MouseButton.WheelUp);
+                Apply();
+                break;
+            case InputEventMouseMotion motion when _hold is not null:
+                if (_turning)
                 {
-                    _stepper.Next();
-                }
-                else if (key.Keycode is Key.Left)
-                {
-                    _stepper.Previous();
-                }
-                else
-                {
-                    return;
+                    _hold.Turn(motion.Relative);
                 }
 
+                if (_zooming)
+                {
+                    _hold.RightDrag(motion.Relative);
+                }
+
+                Apply();
+                break;
+            case InputEventKey key:
+                OnKey(key);
+                break;
+        }
+    }
+
+    // Q and E roll the part for as long as they are held down, at HandHold's steady speed.
+    public override void _Process(double delta)
+    {
+        if (_hold is null || _rollCounterclockwise == _rollClockwise)
+        {
+            return;
+        }
+
+        if (_rollCounterclockwise)
+        {
+            _hold.RollCounterclockwise(delta);
+        }
+        else
+        {
+            _hold.RollClockwise(delta);
+        }
+
+        Apply();
+    }
+
+    // The keys, as the close view has them (+ and - zoom, Z resets, Q and E roll), and Right, Left and Space to step the answers.
+    private void OnKey(InputEventKey key)
+    {
+        var code = key.Keycode != Godot.Key.None ? key.Keycode : key.PhysicalKeycode;
+        switch (code)
+        {
+            case Godot.Key.Q:
+                _rollCounterclockwise = key.Pressed;
+                break;
+            case Godot.Key.E:
+                _rollClockwise = key.Pressed;
+                break;
+            case Godot.Key.Z when key.Pressed && !key.Echo && _hold is not null:
+                _hold.Reset();
+                Apply();
+                break;
+            case Godot.Key.Plus or Godot.Key.Equal or Godot.Key.KpAdd when key.Pressed && _hold is not null:
+                _hold.ZoomStep(true);
+                Apply();
+                break;
+            case Godot.Key.Minus or Godot.Key.KpSubtract when key.Pressed && _hold is not null:
+                _hold.ZoomStep(false);
+                Apply();
+                break;
+            case Godot.Key.Right or Godot.Key.Space when key.Pressed && !key.Echo && _stepper is not null:
+                _stepper.Next();
+                ShowStage();
+                break;
+            case Godot.Key.Left when key.Pressed && !key.Echo && _stepper is not null:
+                _stepper.Previous();
                 ShowStage();
                 break;
         }
+    }
+
+    /// <summary>The hold: how the part is turned and how far the camera is from it.</summary>
+    public HandHold Hold => _hold ?? throw new InvalidOperationException("no part is open yet");
+
+    /// <summary>The camera that looks at the part.</summary>
+    public Camera3D Camera => _camera ?? throw new InvalidOperationException("no part is open yet");
+
+    // Shows what the hold says: the part turned as it is, and the camera at its distance, with the range the close view gives it.
+    private void Apply()
+    {
+        _pivot!.Basis = _hold!.Orientation;
+        var distance = (float)_hold.Distance;
+        _camera!.Position = new Vector3(0, 0, distance);
+        _camera.Near = _size.Length() * Half * NearShare;
+        _camera.Far = distance * FarMultiple;
     }
 
     // The window shows the one answer of the stage now.
@@ -125,7 +206,7 @@ public partial class PartBenchWindow : Node
         return bytes.Length == 0 ? null : GlbBounds.Read(bytes, id).Value;
     }
 
-    // Puts the part's middle on the pivot, the floor under it and the eye in front of it, as the pictures of the part alone do.
+    // Puts the part's middle on the pivot and the eye in front of it, as the game's close view does (no floor: the part turns all the way round).
     private void Frame(Node3D model)
     {
         Aabb? found = null;
@@ -138,13 +219,10 @@ public partial class PartBenchWindow : Node
 
         var bounds = found ?? throw new InvalidOperationException("the part's model has no mesh");
         model.Position -= bounds.GetCenter();
-        var widest = Mathf.Max(bounds.Size.X, Mathf.Max(bounds.Size.Y, bounds.Size.Z));
-        var floor = GetNode<MeshInstance3D>("Bench/Floor");
-        floor.Scale = new Vector3(widest * FloorSpread, FloorThickness, widest * FloorSpread);
-        floor.Position = new Vector3(0, -(bounds.Size.Y * Half) - (FloorThickness * Half), 0);
-        var camera = GetNode<Camera3D>("Bench/Camera");
-        var distance = bounds.Size.Length() * Half * Margin / Mathf.Sin(Mathf.DegToRad(camera.Fov) * Half);
-        camera.Position = new Vector3(0, distance * EyeHeight, distance);
-        camera.LookAt(Vector3.Zero, Vector3.Up);
+        _size = bounds.Size;
+        GetNode<MeshInstance3D>("Bench/Floor").Visible = false;
+        _camera = GetNode<Camera3D>("Bench/Camera");
+        _camera.Rotation = Vector3.Zero;
+        GetNode<Outlines>("Bench/Outlines").Watch(_camera, null);
     }
 }

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace PcShop.Core.Tests;
 
-/// <summary>R14 (change 0028): what the test bench window does with the mouse and the keys, as game logic: the turn and its limits, and the stepping through the start-up answers.</summary>
+/// <summary>R14 (change 0028): what the test bench window does with the mouse and the keys, as game logic: stepping through the start-up answers.</summary>
 public class PartBenchWindowCoreTests
 {
     private static readonly IReadOnlyList<StageFact> Stages =
@@ -16,48 +16,8 @@ public class PartBenchWindowCoreTests
         new(PostStage.Drives, true, false, false),
     ];
 
-    // Chosen, not derived: a drag of a plausible length in pixels, a long drag and a drag far longer than the whole turn or tip.
-    private const double Drag = 100;
-    private const double LongDrag = 2000;
-    private const double HugeDrag = 1_000_000;
-
-    // Degrees in a whole turn, and the places the doubles are compared to.
-    private const double FullTurn = 360;
-    private const int Places = 6;
-
     // The index of the stage that stops the checks in Stages, and the one before the last.
     private const int VideoIndex = 3;
-
-    [Fact]
-    public void A_sideways_drag_turns_the_part_at_the_games_own_scale()
-    {
-        var turn = new PartTurn();
-        turn.Drag(Drag, 0);
-        Assert.Equal(Drag * OrbitView.DegreesPerPixelTurn, turn.Yaw, Places);
-        Assert.Equal(0, turn.Pitch);
-    }
-
-    [Fact]
-    public void The_yaw_wraps_round_in_both_directions()
-    {
-        var turn = new PartTurn();
-        turn.Drag(-Drag, 0);
-        Assert.Equal(FullTurn - (Drag * OrbitView.DegreesPerPixelTurn), turn.Yaw, Places);
-        turn.Drag(LongDrag, 0);
-        Assert.InRange(turn.Yaw, 0, FullTurn - double.Epsilon);
-    }
-
-    [Fact]
-    public void A_drag_up_or_down_tips_the_part_but_never_past_the_limit()
-    {
-        var turn = new PartTurn();
-        turn.Drag(0, Drag);
-        Assert.Equal(Drag * OrbitView.DegreesPerPixelTilt, turn.Pitch, Places);
-        turn.Drag(0, HugeDrag);
-        Assert.Equal(PartTurn.PitchLimit, turn.Pitch);
-        turn.Drag(0, -HugeDrag);
-        Assert.Equal(-PartTurn.PitchLimit, turn.Pitch);
-    }
 
     [Fact]
     public void The_stepper_starts_at_the_first_stage_and_shows_the_reports_own_line()

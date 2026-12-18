@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using static GdUnit4.Assertions;
 using Godot;
+using PcShop.Game;
 using static PcShop.Tests.Frames.FrameHelpers;
 
 namespace PcShop.Tests.Frames;
@@ -41,6 +42,10 @@ public class PartBenchPicturesTest
     private const float FloorSpread = 4f;
     private const float FloorThickness = 0.01f;
 
+    // The camera's range, as the game's close view sets it (HandView): near a small share of the part's size, far a multiple of the distance.
+    private const float NearNearShare = 0.02f;
+    private const float FarMultiple = 4f;
+
     // The field of view is halved to get the half-angle (and the box's size to get its radius).
     private const float Half = 0.5f;
 
@@ -65,11 +70,15 @@ public class PartBenchPicturesTest
         floor.Scale = new Vector3(widest * FloorSpread, FloorThickness, widest * FloorSpread);
         floor.Position = new Vector3(box.GetCenter().X, box.Position.Y - (FloorThickness * Half), box.GetCenter().Z);
         var camera = Nodes.Find<Camera3D>(runner, "Camera");
+        Nodes.Find<Outlines>(runner, "Outlines").Watch(camera, null);
         var distance = box.Size.Length() * Half * Margin / Mathf.Sin(Mathf.DegToRad(camera.Fov) * Half);
         foreach (var (name, direction) in Angles)
         {
             camera.Position = box.GetCenter() + (direction.Normalized() * distance);
             camera.LookAt(box.GetCenter(), Vector3.Up);
+            // the range the game's close view gives its camera, so the shadows are as sharp as there
+            camera.Near = box.Size.Length() * Half * NearNearShare;
+            camera.Far = distance * FarMultiple;
             await runner.SimulateFrames(TestFrames.CaptureFrames);
             var frame = await Capture(runner);
             var again = await Capture(runner);
