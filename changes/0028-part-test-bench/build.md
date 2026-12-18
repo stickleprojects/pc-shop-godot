@@ -11,8 +11,7 @@
 
 ## Questions before approval
 
-1. **One PR or several?** The framework gives a build exactly one PR, but M5 (in-place pictures) cannot start until 0030's build PR has merged. Options: (a) one PR after M5, M1 to M4 pushed and tryable on the branch meanwhile (recommended: 0030's build is running now, so the wait is short, and the plan's "each PR" wording was looser than the framework); (b) a PR after M4 that does not mark the change done, and M5 as a follow-up PR on a second branch (breaks "one PR per build"; the change would be marked done only by the second).
-2. **Who approves this file?** The handoff says to go from milestone to milestone without asking Kieron. Needs a PO answer: does Kieron approve build.md, or may a PO?
+None. (Settled by the PO, 18 Dec: one PR, opened after M5; M1 to M4 are pushed and tryable on the branch meanwhile.)
 
 ## Milestones
 
@@ -74,7 +73,7 @@
 - **Done when:**
   - `git diff <0030 merge> -- tools/part_pictures.sh` is empty
   - the picture tests on the in-place pictures, then `make local-check`, the verifier and the PR
-- **Notes:** `tools/part_pictures.sh` and `PartPicturesTest` are never edited here.
+- **Notes:** `tools/part_pictures.sh` and `PartPicturesTest` are never edited here. The one PR of this build opens after this milestone.
 
 ## Deviations from the plan
 
