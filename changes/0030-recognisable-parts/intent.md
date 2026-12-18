@@ -39,7 +39,7 @@ The picture script (`tools/part_pictures.sh`, with `PartPicturesTest`) changes a
 
 - Kieron, as product owner: he no longer has to judge each part's pictures himself, and can read the prompt and answers on the PR.
 - Sessions that draw a part: they follow `docs/recognisable-parts.md`.
-- `tools/part_pictures.sh`, `PartPicturesTest`, `src/Core/OrbitView.cs` (read for the limits), each part's README and its check folder, 0026's and 0028's specs (0028 R2 and AC3 name the picture script).
+- 0025-general-highlights (the edge outline that joins neighbours), `tools/part_pictures.sh`, `PartPicturesTest`, `src/Core/OrbitView.cs` (read for the limits), each part's README and its check folder, 0026's and 0028's specs (0028 R2 and AC3 name the picture script).
 - No change to the game as played.
 
 ## Constraints
@@ -52,6 +52,6 @@ The picture script (`tools/part_pictures.sh`, with `PartPicturesTest`) changes a
 ## Open questions
 
 1. **A part that fails the re-check.** Suggested: it is reported on the PR with its pictures and answers, and listed in the change's notes; a follow-up change per failed part redraws it, unless Kieron asks for it in this change. Nothing is redrawn here.
-2. **Which neighbour is the control.** Suggested: for each part, the part the game's highlight is most likely to be confused with, chosen and written down in the part's check folder: the cage for the disk, the disk for the cage, a memory module's neighbouring module, a card's neighbouring slot. If a part has no neighbour that can be marked alone, the control is "not possible" and is written down with the reason.
-3. **The disk and its cage are one mesh group today** (they are one part, hd40; the split is later, in the M3 real-inside work after 0026). Suggested: they are reported as a pair that cannot pass until the marks are separate, which is the honest reading of point 4; Kieron's acceptance of the exception on #132 stands.
+2. **Which neighbour is the control.** Suggested: a nearby part of a different kind, the one most likely to be confused with the tested part, chosen and written down in the part's check folder (for example the cage for the disk, the disk for the cage). A neighbour of the same kind (the next memory module) cannot be the control, because naming that kind there would be right. If a part has no nearby part of a different kind that can be marked alone, the control is "not possible" and is written down with the reason.
+3. **The disk and its cage.** 0026 split them: `base/drive-cage/cage525` and `base/hard-disk/hd40`, each with its own meshes and hover label, the disk in the cage's `slot.drive_35`. The tint is already exact per part; what still joins them is the game's edge outline, drawn from depth inside the hovered part's boxes and widened (see 0025-general-highlights). Suggested: the check marks only the part's own meshes (the exact tint, not the edge outline), so cage and disk are checked separately. If the spec finds that cannot be done, the pair is reported as unable to pass until 0025-general-highlights lands (M4). Kieron's acceptance of the exception on #132 stands.
 4. **Who runs it.** Suggested: the session that draws a part runs the check on the laptop and posts the result on that part's PR; a PO checks the prompt is the committed one.
