@@ -189,10 +189,17 @@ def read_changes():
 
 def rest_list(path, what):
     """Every item of a REST list (all pages), through gh api."""
-    done = _run([plain_gh(), "api", "--paginate", "--slurp", path])
+    done = _run([plain_gh(), "api", "--paginate", path])
     if done.returncode != 0:
         raise Problem(f"gh api {what} failed: {done.stderr.strip()}")
-    return [item for page in json.loads(done.stdout or "[]") for item in page]
+    decoder, text, at, found = json.JSONDecoder(), done.stdout, 0, []
+    while True:  # gh api --paginate prints one JSON array per page, back to back
+        while at < len(text) and text[at].isspace():
+            at += 1
+        if at >= len(text):
+            return found
+        page, at = decoder.raw_decode(text, at)
+        found.extend(page)
 
 
 def open_prs():

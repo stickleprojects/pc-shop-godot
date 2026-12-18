@@ -58,13 +58,14 @@ if args[:2] == ["api", "graphql"]:
         print(json.dumps({"data": {"user": {"projectV2": {"id": "P_1", "title": "Board", "fields": {"nodes": nodes}}}}}))
 elif args[:2] == ["api", "--paginate"] and "/pulls?" in args[3]:
     note("pr-list")
-    print(json.dumps([[{"number": p["number"], "body": p.get("body"), "head": {"ref": p["headRefName"]}} for p in state["prs"]]]))
+    pages = [[{"number": p["number"], "body": p.get("body"), "head": {"ref": p["headRefName"]}}] for p in state["prs"]]
+    print("".join(json.dumps(page) for page in pages) or "[]")
 elif args[:2] == ["api", "--paginate"] and "/issues?" in args[3]:
     note("issue-list")
-    print(json.dumps([[{"node_id": i["id"], "number": i["number"], "title": i["title"], "state": i["state"].lower(),
-                        "labels": i.get("labels", [])} for i in state["issues"]]]))
+    print(json.dumps([{"node_id": i["id"], "number": i["number"], "title": i["title"], "state": i["state"].lower(),
+                       "labels": i.get("labels", [])} for i in state["issues"]]))
 elif args[:2] == ["api", "--paginate"] and "/labels?" in args[3]:
-    print(json.dumps([[{"name": n} for n in state.get("labels", [])]]))
+    print("".join(json.dumps([{"name": n}]) for n in state.get("labels", [])) or "[]")
 elif args[:2] == ["issue", "create"]:
     number = max([i["number"] for i in state["issues"]] + [100]) + 1
     title = args[args.index("--title") + 1]
