@@ -4,7 +4,7 @@ Usage: blender -b --factory-startup --python build.py -- OUT_DIR       writes OU
 
 The model's origin is the middle of the board's lower edge, and its up axis (+Z in Blender, +Y in Godot) is up: the way a part fitted in the
 motherboard's `slot.isa.1` comes out (docs/model-data.md, "Which way a slot faces"). The point has the same origin and no turn, so the card
-stands where it always stood. The bracket's screw is the point `screw.bracket`, a child of the card, which is not a slot. The card's facts
+stands where it always stood. The card is drawn about its own origin. The bracket's screw is the point `screw.bracket`, a child of the card, which is not a slot. The card's facts
 (its price and kind) are in part.json.
 
 This file only runs inside Blender.
@@ -24,17 +24,6 @@ sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirnam
 
 from models.shared import TEXTURES, Builder, Pixel, add_empty, export_glb, reset_scene  # noqa: E402
 
-# The case's own numbers (the case's build.py): the card is first drawn in the frame it stands in, in the case.
-FOOT = 0.012
-BASE_TOP = FOOT + 0.025
-LIP_Z = 0.142  # the lip over the case's back edge
-PANEL_OUT = 0.2075  # the back panel's outer face (y)
-MOTHERBOARD_TOP = BASE_TOP + 0.004
-ISA_Y = 0.095  # the slot's centre along y
-ISA_HEIGHT = 0.008
-ISA_TOP = MOTHERBOARD_TOP + ISA_HEIGHT
-CARD_SEAT = 0.004  # how far the card's lower edge stands down inside the slot: it is seated, not resting on top
-CARD_ORIGIN_Z = ISA_TOP - CARD_SEAT  # the slot point's height: where the card's origin goes
 
 
 def _canvas(w: int, h: int, fill: Pixel) -> list[list[Pixel]]:
@@ -78,15 +67,15 @@ def paint_card_sticker() -> list[list[Pixel]]:
 
 # The VGA card's own frame: its origin is the middle of the board's lower edge, the board stands in
 # the (y, z) plane, the bracket plate stands at the back and its flange reaches +x. The bracket fills
-# the slot cover opening at x = 0 (the case's third slot cover).
-CARD_BOARD_BACK = PANEL_OUT - ISA_Y  # the board's back end, where the bracket plate meets the panel
-CARD_BOARD_FRONT = -ISA_Y  # the board's front end, at the motherboard's front side of the slot
+# a slot-wide opening at x = 0.
+CARD_BOARD_BACK = 0.1125  # the board's back end (y), where the bracket plate stands
+CARD_BOARD_FRONT = -0.095  # the board's front end (y)
 CARD_BOARD_HEIGHT = 0.085
 CARD_BOARD_THICK = 0.0016
-CARD_BRACKET_WIDTH = 0.040  # the slot cover opening's width
-CARD_BRACKET_Z0 = 0.0445 - CARD_ORIGIN_Z  # the bracket's bottom, level with the slot cover's
-CARD_BRACKET_Z1 = LIP_Z - 0.004 - CARD_ORIGIN_Z  # its top, just under the cover's lip
-CARD_BRACKET_FACE = CARD_BOARD_BACK + 0.0065  # the bracket's outer face, a little proud of the slot cover's
+CARD_BRACKET_WIDTH = 0.040  # the bracket plate's width
+CARD_BRACKET_Z0 = -0.0005  # the bracket's bottom (z): 0.0005 m below the board's lower edge
+CARD_BRACKET_Z1 = 0.093  # its top: 0.008 m above the board's top edge
+CARD_BRACKET_FACE = CARD_BOARD_BACK + 0.0065  # the bracket's outer face, 0.0065 m beyond the board's back end
 CARD_BRACKET_THICK = 0.006
 CARD_SCREW_Z = 0.080  # the bracket screw's height above the card origin, near the bracket's top
 
@@ -175,9 +164,8 @@ def build_vga_card() -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types
     """The ISA VGA card: a green board with a large black graphics chip, six black memory chips, a
     small crystal can, a few capacitors, silkscreen lines and gold edge-connector fingers, a maker
     sticker (our own invented maker name, no real brand), and a steel bracket plate at its back with
-    a video connector (our own plain socket shape) and a flange reaching over the panel's top for the
-    bracket screw. The origin is the middle of the board's lower edge, which stands in the ISA slot
-    (slot.isa.1); the bracket fills the slot cover opening at the back, so it shows with the cover on.
+    a video connector (our own plain socket shape) and the bracket's screw point. The origin is the middle of the board's lower edge, which stands in the ISA slot
+    (slot.isa.1); the bracket stands at the card's back.
     Named parts, children of the card: `gpu_chip`, `edge_fingers`, `maker_sticker`, `video_connector`, six `memory_chip_N` and
     `scorch` (a burnt patch, a child of `gpu_chip`, which the game shows on the dead card only) and its child `scorch_soot` (the soot on the board round the chip). The card carries `hand.view`,
     and its parts carry `label.close` (the names shown in the hand view). Returns the card and the
@@ -212,9 +200,9 @@ def build_vga_card() -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types
     for z in (0.044, 0.078):
         b.box((sx, 0.034, z), (0.0002, 0.062, 0.0004), "silk", ("-x",))
     b.box((sx, 0.088, 0.045), (0.0002, 0.0004, 0.060), "silk", ("-x",))
-    # The bracket is its own mesh (the hover outline boxes each mesh, so the card's board does not claim the panel round it).
+    # The bracket is its own mesh (the hover outline boxes each mesh, so the card's board does not claim the bracket's space).
     br = Builder()
-    # The bracket plate, from the bottom of the opening to just under the cover's lip.
+    # The bracket plate, from its bottom to its top.
     bx = CARD_BRACKET_WIDTH / 2 - CARD_BOARD_THICK
     bz = (CARD_BRACKET_Z0 + CARD_BRACKET_Z1) / 2
     br.box(
