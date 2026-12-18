@@ -430,6 +430,8 @@ class BoardTest(unittest.TestCase):
         titles = {i["number"]: i["title"] for i in self.state["issues"]}
         self.assertEqual(titles[87], "change 0022 something")
         self.assertEqual(titles[89], "unrelated")
+        # what is held back does not count as work, so the next run is up to date
+        self.assertIn("board is up to date", self.run_board("doctor", "--yes").stdout)
 
     def test_the_board_script_is_executable(self):
         self.assertTrue(os.access(BOARD, os.X_OK))

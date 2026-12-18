@@ -353,8 +353,7 @@ def run_sync(write, create, no_issue_for=()):
     for slug, stage in stages.items():
         issue = issue_for(slug, all_issues)
         if issue is None:
-            if create and slug in no_issue_for:
-                pending += 1
+            if slug in no_issue_for:
                 print(f"{slug}: {stage} (no issue opened: an old issue may be its own, see above)")
                 continue
             if not create:
@@ -472,7 +471,7 @@ def cmd_doctor(yes):
         print(f"issue: {line}")
     if not found and not ambiguous:
         print("issues: titles ok")
-    pending = run_sync(False, False)
+    pending = run_sync(False, False, held)
     if pending == 0:
         print("board is up to date")
         return 0
