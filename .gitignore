@@ -1,5 +1,7 @@
 .godot/
 reports/
+# ...except the test bench's committed reports (change 0028)
+!/changes/*/reports/
 .vscode/
 *.tmp
 /export/
