@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 
 namespace PcShop.Core;
@@ -23,8 +24,13 @@ public static class PartReportText
     private const string NoneText = "none";
     private const string NoFigure = "free";
 
+    /// <summary>The pictures of the part alone, as files beside the report, in the order the report shows them: front, left, right, above.</summary>
+    public static readonly IReadOnlyList<string> AlonePictures = ["alone_front.png", "alone_left.png", "alone_right.png", "alone_above.png"];
+
     /// <summary>The report as markdown, with a line break after each line.</summary>
-    public static string Of(PartReport report)
+    /// <param name="report">What the report says.</param>
+    /// <param name="pictures">The files of the part's pictures beside the report, each linked as a picture; none for no pictures section.</param>
+    public static string Of(PartReport report, IReadOnlyList<string>? pictures = null)
     {
         ArgumentNullException.ThrowIfNull(report);
         var lines = new List<string>
@@ -36,6 +42,7 @@ public static class PartReportText
             $"- Pretend PC: {report.PretendPc} (the first job's machine)",
             string.Empty,
         };
+        lines.AddRange(Pictures(pictures));
         lines.AddRange(Placement(report));
         lines.AddRange(Size(report));
         lines.AddRange(Slots(report));
@@ -43,6 +50,19 @@ public static class PartReportText
         lines.AddRange(Stages(report));
         lines.AddRange(Marks(report));
         return string.Join(Environment.NewLine, lines) + Environment.NewLine;
+    }
+
+    private static List<string> Pictures(IReadOnlyList<string>? pictures)
+    {
+        if (pictures is null || pictures.Count == 0)
+        {
+            return [];
+        }
+
+        var lines = new List<string> { "## The part alone", string.Empty };
+        lines.AddRange(pictures.Select(file => $"![{Path.GetFileNameWithoutExtension(file)}]({file})"));
+        lines.Add(string.Empty);
+        return lines;
     }
 
     private static List<string> Placement(PartReport report) =>

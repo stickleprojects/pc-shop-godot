@@ -34,7 +34,7 @@ internal static class PartBenchRepo
     }
 
     /// <summary>The report of the part with the id <paramref name="id"/> as the command writes it, from the repository's own files.</summary>
-    public static string ReportText(string id)
+    public static string ReportText(string id, System.Collections.Generic.IReadOnlyList<string>? pictures = null)
     {
         var root = Root();
         var parts = Path.Combine(root, PartsFolder);
@@ -44,6 +44,6 @@ internal static class PartBenchRepo
         var rules = MachineRules.Parse(File.ReadAllText(Path.Combine(root, RulesFile))).Value;
         var job = ShopData.Parse(File.ReadAllText(Path.Combine(root, JobFile)), catalogue).Value;
         var report = PartReport.Of(id, catalogue, MachineConditions.Standard(rules, Model), job.Parts, job.Machine.Name);
-        return PartReportText.Of(report.Value);
+        return PartReportText.Of(report.Value, pictures);
     }
 }

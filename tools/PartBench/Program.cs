@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using PcShop.Core;
 
 namespace PcShop.Tools;
 
 /// <summary>
 /// <c>PartBench --rules RULES.json [--parts FOLDER]... --job JOB.json --out FOLDER PART_ID</c>: writes <c>FOLDER/report.md</c>, the test bench's report for the part
-/// <c>PART_ID</c>, with the machine of the job as the pretend PC. Each <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and
+/// <c>PART_ID</c>, with the machine of the job as the pretend PC. Pictures of the part alone (<c>alone_front.png</c> and the others of <see cref="PartReportText.AlonePictures"/>) found beside it are linked. Each <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and
 /// <c>model.glb</c>; a part is read from the first folder that has it, and only read. Exits 0 whenever the report was written, whatever its marks; 1, naming the id,
 /// when there is no such part; 2 for arguments or files it cannot read.
 /// </summary>
@@ -113,7 +114,8 @@ internal static class Program
 
         Directory.CreateDirectory(outFolder);
         var path = Path.Combine(outFolder, ReportFile);
-        File.WriteAllText(path, PartReportText.Of(report.Value));
+        var pictures = PartReportText.AlonePictures.Where(file => File.Exists(Path.Combine(outFolder, file))).ToList();
+        File.WriteAllText(path, PartReportText.Of(report.Value, pictures));
         Console.WriteLine($"PartBench: wrote {path}");
         return 0;
     }
