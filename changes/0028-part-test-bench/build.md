@@ -81,7 +81,7 @@ None.
 
 ## Deviations from the plan
 
-None yet.
+- **The window's look and turning were rebuilt after Kieron's playtests (18 and 19 Dec 2026), beyond R14's wording.** Kieron, 18 Dec, after `make bench PART=base/hard-disk/hd40`: "the graphics are awful; the font is awful ... they didnt check whether it was set up the same as the game"; "its limited rotation along the xasis ... it doesnt do the full rotation or zoom". Kieron, 19 Dec, on the real GPU: "there is black background on the bench now (ie no background) and significant artefacts, are you sure this is the same as the game would have?"; he chose "Patch the look-alike" (relayed by the PO session). So: the window reuses `HandHold` for turn, zoom, roll and reset (`PartTurn` deleted); the game's environment moved to the shared `scenes/look_environment.tres` (same values, used by `main.tscn` and the bench scene); the bench scene has the outline pass and the game's label font; `HandView.StartTurnOf`, `NearShare` and `FarMultiple` are public so the window holds a part at the close view's own angle and depth range; a tan backdrop. Tests: `PartBenchWindowTest` (turn, zoom, roll, reset, start pose against the game's `HandView`), `PartBenchLookTest` (look pictures, bench against the game's close view; runs only with `PART_BENCH_ID`). The game's behaviour is unchanged.
 
 ## Flaky tests
 
