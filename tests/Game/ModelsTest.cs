@@ -230,6 +230,10 @@ public class ModelsTest
         AssertThat(mesh).IsNotNull();
     }
 
+    // Chosen, not derived: the power supply was a plain box (one surface); with its label, printed lines, vents, fan opening, screws, switch, inlet pins and wires
+    // it has at least this many surfaces, one per material (steel, dark steel, gold pins, label, printed lines, dark vents: six).
+    private const int SupplySurfacesAtLeast = 6;
+
     // 0019 M2: the power supply and its fan are their own models in their parts' folders, named on hover as before; the fan is fitted in the power supply's slot.
     [TestCase]
     public void The_power_supply_and_the_fan_models_are_labelled_and_are_meshes()
@@ -237,7 +241,9 @@ public class ModelsTest
         var supply = Load(MachineAssembly.ModelPath("base/power-supply/abc1"));
         var supplyLabels = LabelsIn(supply);
         var supplyMesh = Nodes.Find<MeshInstance3D>(supply, "power_supply");
+        var supplySurfaces = Nodes.FindAll<MeshInstance3D>(supply, "*").Sum(mesh => mesh.Mesh.GetSurfaceCount());
         supply.Free();
+        AssertThat(supplySurfaces).IsGreaterEqual(SupplySurfacesAtLeast);
         AssertThat(supplyLabels.Count).IsEqual(1);
         AssertThat(supplyLabels["power_supply"]).IsEqual("Power supply");
         AssertThat(supplyMesh).IsNotNull();

@@ -89,7 +89,7 @@ None.
 - **The disk in the cage (AC4, frames)** is "the disk's region shares at least 0.9 with the cage's, and the disk shows at its own middle"; the hard disk's colour margin in `InsidePartsFramesTest` is dropped for the level views (it is pale steel inside a pale steel cage); AC13 and the above view cover it. Engineer decides: no.
 - **AC1 counts ten kinds, not nine** (the plan's count): board, CPU, memory, graphics card, drive controller, power supply, fan, drive cage, hard disk, floppy drive. `PartTreeTest`. Engineer decides: no.
 - **The power supply AC27 pictures were from above** (as CPU and memory), the level views hide the box behind the front panel. The wire bundle (front face) and the mains inlet and switch were not seen by the agent. Engineer decides: no.
-- **AC14's `ModelsTest` count was not added**: ModelsTest was not in the approved run list; the frame test of the power supply's label and vents (`InsidePartsFramesTest`) and the hidden-power-supply baseline test carry AC14. Engineer decides: no.
+- **AC14's `ModelsTest` count was added after the verifier's gap report** (M5): `The_power_supply_and_the_fan_models_are_labelled_and_are_meshes` counts the surfaces over the power supply's meshes and asserts at least six (one per material: steel, dark steel, gold pins, label, printed lines, dark vents; a plain box has one), with the reason as a comment. ModelsTest filtered: 18 passed, 0 failed. Engineer decides: no.
 - **Plan's Risks call 0.152 m the cage's height;** it is the depth (0.150 x 0.104 x 0.152 m, w x h x d). Engineer decides: no.
 
 - **M5 edits 0027's plan sentence** (*The container limit*): it now says that until the cage is in `containers`, a part running into the disk-and-cage is an error, not a note (current behaviour only; the approved Descopes entry is untouched). The PO asked for it (18 Dec 2026). Engineer decides: no.
@@ -99,6 +99,14 @@ None.
 - **Tests changed for the new tree:** `HardDiskNoteTests` and `MachineCheckTests` (the disk has no note, the cage has the size note, a second cage in the lower bay is the collision error), `machine_check_test.sh`, `MachineAssemblyTest` boxes (plate alone, row of sockets, lifted supply and its drawn size), `ModelsTest` board test (14 labels), `DressingParts`, three rows in the coverage table, a `## Credits` line in each part README (the release credits script needs it), `tools/part_pictures.sh` reads the Godot version from `version.env`. Engineer decides: no.
 - **LidOffFramesTest limit 60 -> 300** (real chips and socket outline bands, measured 116/220); PO decided 18 Dec 2026; chip colour unchanged because it is a look change. Engineer decides: no. PR body, under `## Notes`: one-line FYI of this.
 - **Validate on main:** PO note: main's `make validate` fails on 0027's `build.md` status line; not fixed here; this branch takes main again after the fix.
+
+## M5 gap closure (verifier's gaps), 2026-12-18
+
+- AC14: ModelsTest power supply surface count added; `make test-game FILTER=ModelsTest` under heavy: 18 passed, 0 failed, tests 0.4 s, wall 20 s.
+- AC19: `make test-job` under heavy: 1 passed (`FullLoopTest`), 25.4 s inside the 90 s limit (`make_test_job`), no orphan nodes, wall 35 s.
+- AC24: `make check-docs` under heavy: exit 0; validate ok; Core 1314 passed, Analyzers 77 passed, 0 failed; wall 14 s.
+- AC21/AC26: `make check-machines` on `data/first_job.json`: 0 errors, 22 notes; no note names the hard disk as larger than its standard (the only notes naming `base/hard-disk/hd40` are ISA-slot "would run into" notes about the board's ISA slots); wall 4 s.
+- AC25 ("make check exits 0"): covered locally by groups 1 to 3 of the first `make check` plus the filtered frame batches, audio, exec-bits, models-check, test-job, check-docs and check-machines above; CI's full run on the PR is the authoritative one.
 
 ## Flaky tests
 
