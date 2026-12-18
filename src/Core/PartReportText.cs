@@ -112,17 +112,29 @@ public static class PartReportText
     private static List<string> Stages(PartReport report)
     {
         var lines = new List<string> { "## Start-up checks", string.Empty, "The pretend PC's answer at each stage, in the order the checks run:", string.Empty };
-        var stopped = false;
-        foreach (var (stage, index) in report.Stages.Select((stage, index) => (stage, index)))
+        for (var index = 0; index < report.Stages.Count; index++)
         {
-            var answer = stopped ? "not reached, an earlier stage stopped the checks" : StageAnswerText(stage);
-            var who = stage.AnsweredByPart ? "answered by this part" : "not answered by this part";
-            lines.Add($"{(index + 1).ToString(CultureInfo.InvariantCulture)}. {stage.Stage}: {answer} ({who})");
-            stopped |= !stage.Passes;
+            lines.Add($"{(index + 1).ToString(CultureInfo.InvariantCulture)}. {StageLine(report.Stages, index)}");
         }
 
         lines.Add(string.Empty);
         return lines;
+    }
+
+    /// <summary>
+    /// The answer of the stage at <paramref name="index"/> as one line: the stage, what the pretend PC answers, and whether this part is the one that answers. A stage after one
+    /// that stopped the checks is not reached. The report and the bench window both read it, so they say the same.
+    /// </summary>
+    /// <param name="stages">The stages in the order they run.</param>
+    /// <param name="index">Which stage, counting from 0.</param>
+    public static string StageLine(IReadOnlyList<StageFact> stages, int index)
+    {
+        ArgumentNullException.ThrowIfNull(stages);
+        var stopped = stages.Take(index).Any(earlier => !earlier.Passes);
+        var stage = stages[index];
+        var answer = stopped ? "not reached, an earlier stage stopped the checks" : StageAnswerText(stage);
+        var who = stage.AnsweredByPart ? "answered by this part" : "not answered by this part";
+        return $"{stage.Stage}: {answer} ({who})";
     }
 
     private static string StageAnswerText(StageFact stage) => (stage.Passes, stage.Stage == PostStage.Video, stage.ShowsPicture) switch
