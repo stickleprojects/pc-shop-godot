@@ -97,6 +97,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - A test bench for single parts: one command makes a report on a part alone and in place, so a part's PR needs no playthrough ([adjustment 0023](roadmap/adjustments/0023-part-test-bench.md)).
 - Process tooling: a progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script ([adjustment 0024](roadmap/adjustments/0024-progress-board.md)).
 - A stricter written check that a part is recognisable, run again on 0026's parts, before the test bench builds on it ([adjustment 0025](roadmap/adjustments/0025-recognisable-parts.md)).
+- Process tooling: the .NET projects laid out the standard way, the in-engine tests in their own project, proved first by a spike outside the game's code ([adjustment 0026](roadmap/adjustments/0026-project-layout.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -122,6 +123,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0028-part-test-bench](../changes/0028-part-test-bench/) | A report on one part, alone and in place: pictures, size against slot, plugs, power, start-up answers | planned |
 | [0029-progress-board](../changes/0029-progress-board/) | A progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script | ✅ done |
 | [0030-recognisable-parts](../changes/0030-recognisable-parts/) | A stricter, written check that a part is recognisable: recorded prompts, views per feature, a negative control, 0026's parts checked again | planned |
+| [0031-project-layout](../changes/0031-project-layout/) | The .NET projects laid out the standard way: a spike first, then the in-engine tests in their own project and audio as a test set of its own | planned |
 
 ## M4: Power and diagnosis · `draft`
 
