@@ -306,6 +306,30 @@ docs/              the concept graphic, the roadmap, and design notes as they co
 changes/           the claude-sdlc change folders (intent, spec, plan, build)
 ```
 
+## The progress board
+
+[Board 4](https://github.com/users/stickleprojects/projects/4) of `stickleprojects` shows where every change, idea and chore stands, as columns by one field, `Stage`: Idea, Intent, Spec, Plan, Building, PR, Done. It is a mirror: the repo (`changes/`, the PRs, the issues) is the source of truth, and nothing is read back from the board. Kieron owns the board. Only `tools/board.py` updates `Stage`; nobody moves a card by hand, because the next `sync --write` puts it back. The built-in `Status` field is unused.
+
+Each change has one issue, found by its slug at the start of the title (`0029-progress-board: A progress board...`). `sync --create` opens the ones that are missing, with the milestone from the intent's `Milestone:` line. `Closes #N` goes only in the final code PR of a change; an intent, spec or plan PR never says it.
+
+**How a Stage is worked out**
+1. A change's folder on `origin/main`: `intent.md` or `bug.md` is Intent, then `spec.md` Spec, `plan.md` Plan, a `build.md` Building; `status = "done"` in `change.toml` is Done.
+2. An open PR from `intent/<slug>`, `spec/<slug>` or `plan/<slug>` moves the change to that stage; one from `build/<slug>` (the code PR) is PR. The highest wins, and a change never goes back from what `main` says. A tooling change has only its `build/` PR, so it shows PR while that is open.
+3. A Stage the script cannot work out is printed and left alone.
+4. An idea is an open issue labelled `idea` that is no change: Idea. A closed one is ignored.
+5. A chore is an issue labelled `chore` that is no change, raised by whoever starts it: an open PR whose body mentions `#N` is PR, a closed issue is Done, an open one with no PR is Building.
+
+**Commands** (all through `tools/board.py`; the Makefile has `make board`, `make board-check` and `make board-token`)
+- `check`: the token is stored, reaches board 4, and the `Stage` field has its seven options.
+- `setup`: creates the `Stage` field if it is missing; nothing else. Run again, it does nothing.
+- `sync [--write] [--create]`: prints each card's Stage. Without flags it only reports; `--write` updates the board (one update per changed card, and adds cards that are missing); `--create` also opens the missing issues. `make board WRITE=1 CREATE=1` does the same.
+- `idea "title" --body-file F [--write]`: opens an issue labelled `idea` (the label is made if missing); with `--write` it is put on the board at Idea. Ideas are public: a body or title with a path under `/home` or an email address is refused.
+- `link ISSUE SLUG`: an idea becomes a change: the issue is retitled `<slug>: <title>` and loses the `idea` label.
+
+**The token.** GitHub Apps cannot reach a user's board (they get Projects permission only on organisations), so the board calls use a classic personal access token with the `project` scope only. `tools/board_token.sh` manages it: `create` and `set` (a hidden prompt; it stores nothing if the check fails), `status` (is it there, is it valid, whose is it, does it reach board 4; never prints it) and `delete`. It lives only in the desktop keyring (`secret-tool`, service `pc-shop-board`), is never written to a file, and goes in the environment of the board's GraphQL calls only. Issue work (create, label, retitle) uses the session's own `gh`. To revoke it, run `board_token.sh delete` and delete the token on GitHub.
+
+The tests (`tools/tests/board_test.py`, `board_token_test.sh`) run offline with a fake `gh` and `secret-tool`, as part of `make test-tools`.
+
 ## Development process
 
 Work runs on the claude-sdlc pipeline. It arrives as numbered changes (`changes/NNNN-name/`), each going intent → spec → plan → build, through pull requests with CI and a Claude review. Kieron is the product owner and the engineer. The commands are `/sdlc-intent`, `/sdlc-plan`, `/sdlc-build`, `/sdlc-pr` and `/sdlc-next`.
