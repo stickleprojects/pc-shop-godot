@@ -25,13 +25,17 @@ Intent: ./intent.md
 - AC3 (R2): Each of the 8 parts' check folders holds a `prompt.md` and one answer file per fresh agent with the agent's reply copied word for word; a test reads each `prompt.md` and finds no part name, no list of kinds and no word "PC" or "computer" in it.
 - AC4 (R2): The `prompt.md` of every part is the same text, except for the lines naming the picture files, checked by a test comparing them.
 - AC5 (R3): Each of the 8 parts' READMEs has a list of recognisable features, each with the view that shows it or the words "not visible to the player"; a test reads each README and finds every feature either with a view that exists in the part's `mapping.txt` or marked not visible.
+- AC5b (R3): A feature marked "not visible to the player" is not counted in the result of AC12 (views naming the right kind are judged only on features that are visible); a test reads each README and result and finds none counted.
 - AC6 (R3): Each part's `mapping.txt` gives a reason for each of its views, and the hard disk's views include one showing its rear (connector end).
+- AC6b (R3): For each of the 8 parts, either `mapping.txt` holds a view showing its rear or connector end, or its README states that the part has no features there.
 - AC7 (R3): For every view in every `mapping.txt`, a test in the core finds the turn, tilt and zoom inside the case's view limits, with no limit on the turn.
 - AC8 (R4): Through the frame suite (real rendering), the picture of the hard disk marked and the picture of the drive cage marked differ in the pixels of the marked region, and the mark of one does not cover the other's meshes; each check folder records whether the highlight also covered a neighbour.
+- AC8b (R4): For each of the 8 parts, a frame test finds the marked region of its pictures inside that part's own meshes.
 - AC9 (R4): Where a pair's marks could not be separated, each folder of that pair says so, and the result of the pair is "cannot pass" in the change's notes.
 - AC10 (R5): Each of the 8 parts' check folders holds control pictures (the same views, a neighbour of a different kind marked) with the control part named, or the words "not possible" with a reason; the control pictures differ from the part's own pictures in the marked region.
 - AC11 (R5): For each part with a control, the fresh agent's answers on the control pictures are committed word for word, and the result records "fail" for the part if any of them names the tested part's kind.
 - AC12 (R6, R7): For each of the 8 parts, the committed result states the number of views (4), the number of views naming the right kind, whether any view named another kind confidently, and the verdict; the verdict is "pass" only with at least 3 of 4, no confident other kind, and no control failure.
+- AC12b (R7): For each of the 8 parts, the result (views, views naming the right kind, any confident other kind, verdict) is posted as a comment on the PR.
 - AC13 (R7): The drive cage and the hard disk are checked before the other six, shown by the order of their entries in the change's notes (or of their commits).
 - AC14 (R7): For each part that fails, the PR holds its pictures and answers, the change's notes list it, and `git diff` against `main` shows no change to its `build.py` or `.glb`.
 - AC15 (R8): `tools/part_pictures.sh PART_ID OUT_DIR`, run on the laptop through `~/.local/bin/heavy`, writes four 640×480 `view_N.png` files and `mapping.txt` for the part, and the control pictures for the control part; it exits 0.
