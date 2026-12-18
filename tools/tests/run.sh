@@ -463,6 +463,10 @@ report release_files_test "$(python3 "$root/tools/tests/release_files_test.py" >
 # The PR watch (stdlib unittest, a fake gh).
 report watch_pr_test "$(python3 "$root/tools/tests/watch_pr_test.py" >"$tmp/watch_pr.out" 2>&1; echo $?)" "$(cat "$tmp/watch_pr.out")"
 
+# 0029: the progress board and its token (fake gh and secret-tool).
+report board_test "$(python3 "$root/tools/tests/board_test.py" >"$tmp/board.out" 2>&1; echo $?)" "$(cat "$tmp/board.out")"
+report board_token_test "$("$root/tools/tests/board_token_test.sh" >"$tmp/board_token.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/board_token.out")"
+
 # 0022: what a PR's check runs, from the files it changes.
 report pr_check_test "$(TMPDIR="$tmp" "$root/tools/tests/pr_check_test.sh" >"$tmp/pr_check.out" 2>&1; echo $?)" "$(grep -v '^PASS' "$tmp/pr_check.out")"
 

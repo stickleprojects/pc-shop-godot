@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play coverage validate check-machines check check-pr check-docs
+.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play coverage validate check-machines check check-pr check-docs board board-check board-token
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -45,7 +45,19 @@ lint:
 	dotnet format whitespace . --folder --verify-no-changes --exclude $(FMT_EXCLUDE) .claude .idea
 	dotnet build PcShop.sln --no-restore
 	shellcheck tools/*.sh tools/tests/*.sh tools/release/*.sh
-	ruff check tools/tests tools/watch_pr.py tools/test_times.py tools/time_limits.py tools/coverage_table.py tools/models assets/parts assets/props
+	ruff check tools/tests tools/watch_pr.py tools/board.py tools/test_times.py tools/time_limits.py tools/coverage_table.py tools/models assets/parts assets/props
+
+# The progress board (README, The progress board). Reads origin/main and the open PRs and prints each change's Stage;
+# `make board WRITE=1` updates board 4, `CREATE=1` also opens the missing issues. Needs the token: `make board-token`.
+board:
+	python3 -I tools/board.py sync $(if $(WRITE),--write) $(if $(CREATE),--create)
+
+board-check:
+	python3 -I tools/board.py check
+
+# Opens GitHub's new-token page, asks for the token (hidden), checks it and keeps it in the keyring.
+board-token:
+	tools/board_token.sh create
 
 # The shell tooling's own tests (fetch_godot.sh, ci_packages.sh): plain bash, no network.
 test-tools:
