@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play coverage validate check-machines check check-pr check-docs board board-check board-token
+.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play coverage validate check-machines check check-pr check-docs board board-check board-token board-doctor
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -46,6 +46,11 @@ lint:
 	dotnet build PcShop.sln --no-restore
 	shellcheck tools/*.sh tools/tests/*.sh tools/release/*.sh
 	ruff check tools/tests tools/watch_pr.py tools/board.py tools/test_times.py tools/time_limits.py tools/coverage_table.py tools/models assets/parts assets/props
+
+# One command that sets the board up and brings it up to date: token, Stage field, old issue titles, the sync.
+# Checks each step, fixes what it can, says what it did, asks once before writing. Run it again: "board is up to date".
+board-doctor:
+	python3 -I tools/board.py doctor
 
 # The progress board (README, The progress board). Reads origin/main and the open PRs and prints each change's Stage;
 # `make board WRITE=1` updates board 4, `CREATE=1` also opens the missing issues. Needs the token: `make board-token`.

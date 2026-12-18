@@ -319,7 +319,9 @@ Each change has one issue, found by its slug at the start of the title (`0029-pr
 4. An idea is an open issue labelled `idea` that is no change: Idea. A closed one is ignored.
 5. A chore is an issue labelled `chore` that is no change, raised by whoever starts it: an open PR whose body mentions `#N` is PR, a closed issue is Done, an open one with no PR is Building.
 
-**Commands** (all through `tools/board.py`; the Makefile has `make board`, `make board-check` and `make board-token`)
+**One command to set it up and run it: `make board-doctor`** (`tools/board.py doctor`). It checks each step, fixes what it can and says in one line what it did: (1) no token in the keyring: it runs the token steps (`board_token.sh create`); a token that GitHub no longer accepts: it says so and asks whether to replace it; (2) the `Stage` field missing: it creates it; (3) old change issues not titled `<slug>: <title>`: an issue is retitled when its title is the change's title or has the change number (`0021`) as a word and no other change or issue competes for it; ambiguous ones are listed, never guessed, and no new issue is opened for those changes; (4) it prints the sync report and asks once, "write these N changes to the board? [y/N]", then writes (and opens the missing issues) on yes. Run it again and it says "board is up to date". `--yes` answers the question for you. The commands below are what it is made of.
+
+**Commands** (all through `tools/board.py`; the Makefile has `make board-doctor`, `make board`, `make board-check` and `make board-token`)
 - `check`: the token is stored, reaches board 4, and the `Stage` field has its seven options.
 - `setup`: creates the `Stage` field if it is missing; nothing else. Run again, it does nothing.
 - `sync [--write] [--create]`: prints each card's Stage. Without flags it only reports; `--write` updates the board (one update per changed card, and adds cards that are missing); `--create` also opens the missing issues. `make board WRITE=1 CREATE=1` does the same.
