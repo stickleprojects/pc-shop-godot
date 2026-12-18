@@ -27,6 +27,8 @@ def note(what, **more):
     log.write(json.dumps({"what": what, "token": kind, **more}) + "\n")
 def save():
     json.dump(state, open(state_path, "w"))
+if args[:2] == ["api", "graphql"] and kind == "plain" and os.environ.get("GH_TOKEN"):
+    sys.exit("HTTP 401: Bad credentials")
 if args[:2] == ["api", "graphql"]:
     query = args[3].split("=", 1)[1]
     if "createProjectV2Field" in query:
@@ -80,7 +82,8 @@ elif args[:2] == ["issue", "view"]:
 elif args[:2] == ["issue", "edit"]:
     issue = [i for i in state["issues"] if i["number"] == int(args[2])][0]
     issue["title"] = args[args.index("--title") + 1]
-    issue["labels"] = [l for l in issue.get("labels", []) if l["name"] != args[args.index("--remove-label") + 1]]
+    if "--remove-label" in args:
+        issue["labels"] = [l for l in issue.get("labels", []) if l["name"] != args[args.index("--remove-label") + 1]]
     save(); note("issue-edit", number=issue["number"], title=issue["title"])
 elif args[:2] == ["issue", "close"]:
     note("issue-close", number=int(args[2]))
@@ -89,8 +92,16 @@ else:
 '''
 
 FAKE_SECRET_TOOL = '''#!/bin/sh
+[ "$1" = lookup ] && [ -s "$FAKE_STORED_FILE" ] && cat "$FAKE_STORED_FILE" && exit 0
 [ "$1" = lookup ] && [ -n "$FAKE_TOKEN_STORED" ] && printf '%s' "$FAKE_TOKEN_STORED" && exit 0
 exit 1
+'''
+
+# board_token.sh create: stores the good token, and leaves a line in the log.
+FAKE_TOKEN_TOOL = '''#!/bin/sh
+printf '%s' "$FAKE_TOKEN" > "$FAKE_STORED_FILE"
+echo '{"what": "token-create", "token": "none"}' >> "$FAKE_LOG"
+[ "$1" = create ]
 '''
 
 
@@ -104,7 +115,7 @@ class BoardTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp)
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
-        for name, text in (("gh", FAKE_GH), ("secret-tool", FAKE_SECRET_TOOL)):
+        for name, text in (("gh", FAKE_GH), ("secret-tool", FAKE_SECRET_TOOL), ("token-tool", FAKE_TOKEN_TOOL)):
             (self.bin / name).write_text(text)
             (self.bin / name).chmod(0o755)
         self.repo = self.tmp / "repo"
@@ -137,12 +148,13 @@ class BoardTest(unittest.TestCase):
         self.state["issues"].append({"id": f"I_{number}", "number": number, "title": f"{slug}: t", "state": "OPEN"})
         self.state["items"].append({"id": f"item-{number}", "number": number, "stage": stage})
 
-    def run_board(self, *args, stored=TOKEN):
+    def run_board(self, *args, stored=TOKEN, answer=""):
         self.state_path.write_text(json.dumps(self.state))
         env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", BOARD_GH=str(self.bin / "gh"), BOARD_PLAIN_GH=str(self.bin / "gh"),
                    BOARD_ROOT=str(self.repo), BOARD_NO_FETCH="1", FAKE_STATE=str(self.state_path), FAKE_LOG=str(self.log_path),
-                   FAKE_TOKEN=TOKEN, FAKE_TOKEN_STORED=stored)
-        done = subprocess.run([sys.executable, "-I", str(BOARD), *args], capture_output=True, text=True, env=env)
+                   FAKE_TOKEN=TOKEN, FAKE_TOKEN_STORED=stored,
+                   BOARD_TOKEN_TOOL=str(self.bin / "token-tool"), FAKE_STORED_FILE=str(self.tmp / "stored"))
+        done = subprocess.run([sys.executable, "-I", str(BOARD), *args], capture_output=True, text=True, env=env, input=answer)
         self.state = json.loads(self.state_path.read_text())
         return done
 
@@ -351,6 +363,78 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.log("issue-create"), [])
         self.assertEqual(self.stages(), {5: "Intent"})
         self.assertEqual(self.run_board("link", "5", "0031-fan").returncode, 1)  # no longer an idea
+
+    def doctor_state(self):
+        self.change("0001-a", ["intent.md", "spec.md"])
+        self.card("0001-a", 1, "Intent")
+        self.publish()
+
+    def test_doctor_with_nothing_to_do_says_so_and_writes_nothing(self):
+        self.doctor_state()
+        self.state["items"][0]["stage"] = "Spec"
+        done = self.run_board("doctor")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("board is up to date", done.stdout)
+        self.assertEqual(self.log("update") + self.log("token-create") + self.log("create-field"), [])
+
+    def test_doctor_asks_once_writes_on_yes_and_is_then_up_to_date(self):
+        self.doctor_state()
+        declined = self.run_board("doctor", answer="n\n")
+        self.assertIn("write these 1 changes to the board?", declined.stdout)
+        self.assertEqual(self.log("update"), [])
+        done = self.run_board("doctor", answer="y\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.stages(), {1: "Spec"})
+        self.assertIn("board is up to date", self.run_board("doctor").stdout)
+        self.assertEqual(len(self.log("update")), 1)
+        self.assertEqual(self.run_board("doctor", "--yes").returncode, 0)  # --yes answers without a question
+        no_input = self.run_board("doctor", answer="")
+        self.assertEqual(no_input.returncode, 0)
+
+    def test_doctor_stores_a_missing_token_and_creates_a_missing_field(self):
+        self.doctor_state()
+        self.state["fields"] = []
+        done = self.run_board("doctor", "--yes", stored="")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.log("token-create")), 1)
+        self.assertEqual([e["options"] for e in self.log("create-field")], [STAGES])
+        self.assertEqual(self.stages(), {1: "Spec"})
+        self.assertNotIn(TOKEN, done.stdout + done.stderr)
+
+    def test_doctor_offers_to_replace_a_token_that_fails(self):
+        self.doctor_state()
+        refused = self.run_board("doctor", stored="ghp_old", answer="n\n")
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("replace the token?", refused.stdout)
+        self.assertEqual(self.log("token-create"), [])
+        accepted = self.run_board("doctor", "--yes", stored="ghp_old")
+        self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
+        self.assertEqual(len(self.log("token-create")), 1)
+
+    def test_doctor_retitles_one_safe_match_and_lists_ambiguous_ones(self):
+        self.change("0021-test-speed", ["intent.md"])
+        self.change("0022-other", ["intent.md"])
+        self.change("0023-third", ["intent.md"])
+        self.state["issues"] += [
+            {"id": "I_86", "number": 86, "title": "Title of 0021", "state": "OPEN"},  # same title as the change
+            {"id": "I_87", "number": 87, "title": "change 0022 something", "state": "OPEN"},  # two candidates for 0022
+            {"id": "I_88", "number": 88, "title": "0022 again", "state": "OPEN"},
+            {"id": "I_89", "number": 89, "title": "unrelated", "state": "OPEN"}]
+        self.publish()
+        done = self.run_board("doctor", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([(e["number"], e["title"]) for e in self.log("issue-edit")], [(86, "0021-test-speed: Title of 0021")])
+        self.assertIn("0022-other: could be #87, #88", done.stdout)
+        # 0022 has two possible old issues, so no new one is opened for it; 0023 has none, so it is.
+        self.assertEqual([e["title"] for e in self.log("issue-create")], ["0023-third: Title of 0023"])
+        titles = {i["number"]: i["title"] for i in self.state["issues"]}
+        self.assertEqual(titles[87], "change 0022 something")
+        self.assertEqual(titles[89], "unrelated")
+        # what is held back does not count as work, so the next run is up to date
+        self.assertIn("board is up to date", self.run_board("doctor", "--yes").stdout)
+
+    def test_the_board_script_is_executable(self):
+        self.assertTrue(os.access(BOARD, os.X_OK))
 
 
 if __name__ == "__main__":
