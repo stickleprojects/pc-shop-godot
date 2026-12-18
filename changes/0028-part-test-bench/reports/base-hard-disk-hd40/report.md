@@ -4,6 +4,13 @@
 - Kind: hard-disk
 - Pretend PC: 386 AT (the first job's machine)
 
+## The part alone
+
+![alone_front](alone_front.png)
+![alone_left](alone_left.png)
+![alone_right](alone_right.png)
+![alone_above](alone_above.png)
+
 ## What it plugs into
 
 - Fitted in `slot.drive_35` of `base/drive-cage/cage525`, a slot that takes `drive-3.5`
