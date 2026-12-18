@@ -22,9 +22,8 @@ public partial class PartBenchWindow : Node
     // The middle of a range: half a size is from the middle to a side.
     private const float Half = 0.5f;
 
-    // The camera's range, as the game's close view sets it (HandView): near a small share of the part's size, far a multiple of the distance.
-    private const float NearShare = 0.02f;
-    private const float FarMultiple = 4f;
+    // Chosen, not derived: the backdrop's colour, a mid-tone like the blurred desk behind the part in the game (the game's own backdrop is its blurred bench, which the window has not got).
+    private static readonly Color Backdrop = new(0.78f, 0.65f, 0.52f);
 
     private StageStepper? _stepper;
     private HandHold? _hold;
@@ -78,7 +77,7 @@ public partial class PartBenchWindow : Node
         GetNode<Node3D>("Bench/Stage").AddChild(_pivot);
         _pivot.AddChild(model);
         Frame(model);
-        var fitted = new HandHold(PartPlace.Bench, Transform3D.Identity, _size, _camera!.Fov, Vector3.Zero);
+        var fitted = new HandHold(PartPlace.Bench, Transform3D.Identity, _size, _camera!.Fov, HandView.StartTurnOf(model));
         _hold = fitted;
         Apply();
         _stepper = new StageStepper(report.Value.Stages);
@@ -186,8 +185,9 @@ public partial class PartBenchWindow : Node
         _pivot!.Basis = _hold!.Orientation;
         var distance = (float)_hold.Distance;
         _camera!.Position = new Vector3(0, 0, distance);
-        _camera.Near = _size.Length() * Half * NearShare;
-        _camera.Far = distance * FarMultiple;
+        // The depth range is the close view's own (HandView's constants), so the bench shows what the game shows, including any faces of a model that fight for the same depth.
+        _camera.Near = _size.Length() * Half * HandView.NearShare;
+        _camera.Far = distance * HandView.FarMultiple;
     }
 
     // The window shows the one answer of the stage now.
@@ -221,6 +221,9 @@ public partial class PartBenchWindow : Node
         model.Position -= bounds.GetCenter();
         _size = bounds.Size;
         GetNode<MeshInstance3D>("Bench/Floor").Visible = false;
+        var world = GetNode<WorldEnvironment>("Bench/Environment");
+        world.Environment = (Godot.Environment)world.Environment.Duplicate();
+        world.Environment.BackgroundColor = Backdrop;
         _camera = GetNode<Camera3D>("Bench/Camera");
         _camera.Rotation = Vector3.Zero;
         GetNode<Outlines>("Bench/Outlines").Watch(_camera, null);

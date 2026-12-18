@@ -25,10 +25,10 @@ public partial class HandView : Node
     private const float Half = 0.5f;
 
     // The nearest the held part's camera may be to it, as a share of the part's size, so a part is never cut by the near plane.
-    private const float NearShare = 0.02f;
+    public const float NearShare = 0.02f;
 
     // The furthest the held part's camera sees, as a multiple of the distance to the part.
-    private const float FarMultiple = 4f;
+    public const float FarMultiple = 4f;
 
     private SubViewport? _viewport;
     private Camera3D? _camera;
@@ -497,8 +497,9 @@ public partial class HandView : Node
         return part is VisualInstance3D own ? visuals.Prepend(own) : visuals;
     }
 
-    // How the part is turned when it comes up: the hand.view of the viewable part (the node itself, above it or below it); a part with none comes up as it is.
-    private static Vector3 StartTurnOf(Node part) =>
+    /// <summary>How a part is turned when the close view first holds it: the <c>hand.view</c> of the viewable part (the node itself, above it or below it); a part with none comes up as it is. The test bench's window holds a part at the same angle through this.</summary>
+    /// <param name="part">The part's node, or the model it is in.</param>
+    public static Vector3 StartTurnOf(Node part) =>
         ViewableAt(part) is { } viewable && ModelData.ParseHandView(ModelExtras.Of(viewable)) is { IsValid: true } turn ? turn.Value : Vector3.Zero;
 
     // The part marked viewable (it carries hand.view): the node itself or the nearest one above it (a click lands on a part inside a model), or else the first

@@ -145,6 +145,25 @@ public class PartBenchWindowTest
     }
 
     [TestCase]
+    public async Task A_part_starts_at_the_angle_the_games_close_view_first_holds_it_at()
+    {
+        // the card's view is turned in its data (hand.view), so a bench that started every part as it is would show it edge-on
+        const string CardId = "base/graphics-card/vga16";
+        var runner = SceneRunners.Load(Scene, TestClock.Fast);
+        using var _ = runner;
+        var window = (PartBenchWindow)runner.Scene();
+        window.Open(CardId);
+        using var game = SceneRunners.Load(MainScene, TestClock.Fast);
+        var model = GD.Load<PackedScene>($"{ShopLoader.FolderOf(CardId)}/model.glb").Instantiate<Node3D>();
+        var hand = HandViewOf(game);
+        hand.AddChild(model);
+        hand.Open(model);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        AssertThat(window.Pivot.Basis.IsEqualApprox(hand.Pivot.Basis)).IsTrue();
+        AssertThat(window.Pivot.Basis.IsEqualApprox(Basis.Identity)).OverrideFailureMessage("the card starts as it is, not turned as the close view turns it").IsFalse();
+    }
+
+    [TestCase]
     public async Task Each_step_shows_one_answer()
     {
         var (runner, window) = await Opened();

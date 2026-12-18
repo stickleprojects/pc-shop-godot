@@ -42,10 +42,6 @@ public class PartBenchPicturesTest
     private const float FloorSpread = 4f;
     private const float FloorThickness = 0.01f;
 
-    // The camera's range, as the game's close view sets it (HandView): near a small share of the part's size, far a multiple of the distance.
-    private const float NearNearShare = 0.02f;
-    private const float FarMultiple = 4f;
-
     // The field of view is halved to get the half-angle (and the box's size to get its radius).
     private const float Half = 0.5f;
 
@@ -79,8 +75,8 @@ public class PartBenchPicturesTest
             camera.Position = box.GetCenter() + (direction.Normalized() * distance);
             camera.LookAt(box.GetCenter(), Vector3.Up);
             // the range the game's close view gives its camera, so the shadows are as sharp as there
-            camera.Near = box.Size.Length() * Half * NearNearShare;
-            camera.Far = distance * FarMultiple;
+            camera.Near = box.Size.Length() * Half * HandView.NearShare;
+            camera.Far = distance * HandView.FarMultiple;
             await runner.SimulateFrames(TestFrames.CaptureFrames);
             var frame = await Capture(runner);
             var again = await Capture(runner);

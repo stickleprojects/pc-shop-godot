@@ -27,6 +27,8 @@ public class PartBenchLookTest
     private const float HalfTurnPixels = QuarterTurnPixels + QuarterTurnPixels;
     private const float EighthTurnPixels = 112.5f;
     private const float TiltPixels = 20;
+    // Chosen, not derived: a drag that shows the inside of the hard disk at an angle, as in the bug picture.
+    private static readonly Vector2 InsideAngle = new(-60, 40);
     private const float UpsideDownPixels = 450;
     private const int ZoomNotches = 3;
 
@@ -98,6 +100,10 @@ public class PartBenchLookTest
             await runner.AwaitInputProcessed();
             await Turn(runner, new Vector2(0, UpsideDownPixels));
             await Shot(runner, folder, "bench_8_upside_down");
+            runner.SimulateKeyPress(Key.Z);
+            await runner.AwaitInputProcessed();
+            await Turn(runner, InsideAngle);
+            await Shot(runner, folder, "bench_9_inside_angle");
         }
 
         using var game = SceneRunners.Load(MainScene, TestClock.Fast);
@@ -125,5 +131,7 @@ public class PartBenchLookTest
         await Shot(game, folder, "game_5_upside_down");
         await ResetAndTurn(game, new Vector2(0, QuarterTurnPixels));
         await Shot(game, folder, "game_6_flat_above");
+        await ResetAndTurn(game, InsideAngle);
+        await Shot(game, folder, "game_9_inside_angle");
     }
 }
