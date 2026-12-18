@@ -76,7 +76,7 @@ public partial class PartBenchWindow : Node
         Frame(model);
         _stepper = new StageStepper(report.Value.Stages);
         PartName.Text = $"{report.Value.Name} ({id})";
-        Show();
+        ShowStage();
     }
 
     public override void _Input(InputEvent @event)
@@ -104,13 +104,13 @@ public partial class PartBenchWindow : Node
                     return;
                 }
 
-                Show();
+                ShowStage();
                 break;
         }
     }
 
     // The window shows the one answer of the stage now.
-    private new void Show()
+    private void ShowStage()
     {
         if (_stepper is not null)
         {
