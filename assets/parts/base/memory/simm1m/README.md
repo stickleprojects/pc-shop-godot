@@ -21,6 +21,19 @@ A 30-pin memory module is a thin green card with a row of gold contacts along it
 
 The check on pictures is in `changes/0026-real-inside/ac27/memory/`.
 
+## Recognisable features
+
+Each feature of the part that makes it recognisable, with the views that show it (`view_N`, as in `tools/part_views.json`), or the words "not visible to the player" (such a feature does not count towards recognition).
+
+1. A thin green board, long and low (view_1, view_2, view_3, view_4)
+2. A row of 30 gold contacts along the lower edge, on both faces. Down in the socket, so not visible to the player (not visible to the player)
+3. Three black chips in a row on the front face, two long and one short (view_1, view_3, view_4)
+4. Small silvery capacitors between the chips (view_1, view_3)
+5. A hole at each end. Too small to make out at 640x480 from a view the player can reach (not visible to the player)
+6. It stands in a long dark socket of the board, four modules side by side (view_1, view_2, view_3, view_4)
+
+Rear or connector end: no features there.
+
 ## Credits
 
 Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

@@ -21,6 +21,19 @@ A drive cage or bracket is a plain bent-steel frame, as the bay mounting bracket
 
 The check on pictures is in `changes/0026-real-inside/ac27/drive_cage/`.
 
+## Recognisable features
+
+Each feature of the part that makes it recognisable, with the views that show it (`view_N`, as in `tools/part_views.json`), or the words "not visible to the player" (such a feature does not count towards recognition).
+
+1. Two upright steel side plates at the bay's left and right edges, with an inward lip along the top edge (view_1, view_4)
+2. Screw heads in a row along the outside of each plate, three per side (view_1, view_4)
+3. A plate across the cage under the drive that carries it, and a rail on each side between plate and drive (view_1, view_2)
+4. A cross strap at each end joining the plates over the drive (view_2)
+5. Long dark vent slots punched in each side plate (view_1, view_4)
+6. Open on the front, with the drive standing inside it, so the cage reads as a frame round a drive (view_3)
+
+Rear or connector end: no features there.
+
 ## Credits
 
 Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

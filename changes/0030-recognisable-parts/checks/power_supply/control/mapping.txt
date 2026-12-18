@@ -1,0 +1,5 @@
+part power_supply, marked part hard_disk
+view_3.png: case turned 0 degrees, eye tilted up 25 degrees, 3 zoom steps in; reason: From the front and above: the top with its rating label and vents, and the front face with its switch and wires.
+view_1.png: case turned 40 degrees, eye tilted up 15 degrees, 3 zoom steps in; reason: Turned to one side: the side face with the vent slots and (on the fan side) the round fan opening.
+view_4.png: case turned -40 degrees, eye tilted up 15 degrees, 3 zoom steps in; reason: Turned to the other side: the other side face, which has the fan opening or the vent slots.
+view_2.png: case turned 180 degrees, eye tilted up 38 degrees, 3 zoom steps in; reason: Turned right round to the back and from above: the mains inlet with its pins on the back face.

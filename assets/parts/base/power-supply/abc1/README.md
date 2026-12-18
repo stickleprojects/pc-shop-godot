@@ -21,6 +21,18 @@ A computer power supply is a metal box with a mains socket, a fan, a rating labe
 
 The check on pictures is in `changes/0026-real-inside/ac27/power_supply/`.
 
+## Recognisable features
+
+Each feature of the part that makes it recognisable, with the views that show it (`view_N`, as in `tools/part_views.json`), or the words "not visible to the player" (such a feature does not count towards recognition).
+
+1. A pale steel box, plain and square-cornered, standing at the back right (view_2, view_3)
+2. A rating label on the top: a pale rectangle with printed lines (view_3)
+3. Rows of dark vent slots: along the top near the fan, and across the left face (view_1, view_3, view_4)
+4. A round opening on the right face for the fan, with a screw at each of its four corners (view_1, view_4)
+5. A mains switch on the front face: a dark housing with a stepped rocker (view_1, view_3)
+6. A bundle of coloured wires out of the front face, ending in a white plug (view_1, view_3)
+7. The mains inlet on the back, with its three pins (view_2)
+
 ## Credits
 
 Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

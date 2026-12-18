@@ -1,0 +1,5 @@
+part floppy_drive, marked part hard_disk
+view_3.png: case turned 0 degrees, eye tilted up 0 degrees, 3 zoom steps in; reason: Straight on from the front: the bezel with its disk slot, eject button and LED.
+view_1.png: case turned 25 degrees, eye tilted up 10 degrees, 3 zoom steps in; reason: Turned a little and above: the bezel's slot and button in perspective, with the body behind.
+view_4.png: case turned 0 degrees, eye tilted up 38 degrees, 3 zoom steps in; reason: From above: the flat steel body and the circuit board over its rear half on the lid.
+view_2.png: case turned 180 degrees, eye tilted up 38 degrees, 3 zoom steps in; reason: Turned right round to the rear and from above: the 34-pin header and the power plug at the rear end.

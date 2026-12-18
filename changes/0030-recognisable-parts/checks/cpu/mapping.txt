@@ -1,0 +1,5 @@
+part cpu, marked part cpu
+view_3.png: case turned 0 degrees, eye tilted up 38 degrees, 4 zoom steps in; reason: From the front and high above: the top of the chip, its label and pin-1 dot, and the socket pad, with the drives and front panel out of the way.
+view_1.png: case turned 30 degrees, eye tilted up 30 degrees, 4 zoom steps in; reason: Turned to one side and above: the leads along the side of the chip show beside the label.
+view_4.png: case turned -30 degrees, eye tilted up 30 degrees, 4 zoom steps in; reason: Turned to the other side and above: the leads on the other side, and the board round the socket.
+view_2.png: case turned 0 degrees, eye tilted up 20 degrees, 3 zoom steps in; reason: Lower and from the front, wider: the chip as the biggest on the board, with the neighbouring parts for scale.

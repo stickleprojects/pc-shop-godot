@@ -1,0 +1,5 @@
+part drive_cage, marked part hard_disk
+view_3.png: case turned 0 degrees, eye tilted up 0 degrees, 3 zoom steps in; reason: Straight on from the front at the level of the bay: the open front, with the drive standing inside the frame.
+view_1.png: case turned 40 degrees, eye tilted up 10 degrees, 2 zoom steps in; reason: Turned to one side: the side plate with its lip, screw heads and vent slots, and the rail beside the drive.
+view_4.png: case turned -40 degrees, eye tilted up 10 degrees, 2 zoom steps in; reason: Turned to the other side: the other side plate with its screw heads and vent slots.
+view_2.png: case turned 0 degrees, eye tilted up 38 degrees, 3 zoom steps in; reason: From above: the cross straps over the drive and the plate and rails under it.

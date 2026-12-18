@@ -20,6 +20,16 @@ A 3.5-inch hard disk is a flat, closed steel box: a lid with a paper label, scre
 
 The check on pictures is in `changes/0026-real-inside/ac27/hard_disk/`.
 
+## Recognisable features
+
+Each feature of the part that makes it recognisable, with the views that show it (`view_N`, as in `tools/part_views.json`), or the words "not visible to the player" (such a feature does not count towards recognition).
+
+1. A light paper label on the lid, with a dark band of print (view_3)
+2. Three mounting holes in each side, along the lower edge (view_1, view_4)
+3. At the rear end, a dark 40-pin header with its gold pins (view_2)
+4. Beside it, the small 4-pin power plug (view_2)
+5. A flat steel box shape, 3.5-inch size, standing in its cage (view_1, view_3, view_4)
+
 ## Credits
 
 Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

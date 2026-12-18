@@ -22,6 +22,20 @@ A drive controller (multi-I/O) card is a short expansion card with a steel brack
 
 The check on pictures is in `changes/0026-real-inside/ac27/drive_controller/`.
 
+## Recognisable features
+
+Each feature of the part that makes it recognisable, with the views that show it (`view_N`, as in `tools/part_views.json`), or the words "not visible to the player" (such a feature does not count towards recognition).
+
+1. A short green board with two runs of gold edge fingers on its lower edge (view_1, view_2, view_3, view_4)
+2. A steel bracket at one end, one slot wide, plain (no connector) (view_1, view_2, view_4)
+3. A long dark 40-pin header with two rows of gold pins (view_1, view_3, view_4)
+4. A shorter dark 34-pin header below it (view_1, view_2, view_3, view_4)
+5. A square black controller chip with a pale pin-1 dot, and two long black chips (view_1, view_3)
+6. Three small jumper blocks with pale caps (view_3, view_4)
+7. Blue capacitors and a small steel crystal can (view_3, view_4)
+
+Rear or connector end: no features there.
+
 ## Credits
 
 Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.
