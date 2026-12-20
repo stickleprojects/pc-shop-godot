@@ -52,6 +52,7 @@ Tools check these where they can, the review where none can:
 - Review rules, with examples and severities: `docs/review-rules.md`.
 - Naming numbers: `docs/review-rules.md` rule 2 (names say meaning; no formulae disguised as constants).
 - Guardrail habit: a review finding's fix comes with a lint or analyzer rule where one is possible.
+- Write it only where it adds value: use the production mechanism, the BCL or a well-known library before writing anything, and link the evidence (file:line or commit) when you push back on a review (`docs/review-rules.md`, rule 12; ADR 0006).
 
 ## Watching PRs
 
