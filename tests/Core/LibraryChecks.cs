@@ -14,8 +14,8 @@ namespace PcShop.Core.Tests;
 /// </summary>
 internal static class LibraryChecks
 {
-    private const string PartFile = "part.json";
-    private const string ModelFile = "model.glb";
+    private const string PartFile = PartLibrary.PartFile;
+    private const string ModelFile = PartLibrary.ModelFile;
     private const string BuildFile = "build.py";
     private const int IdDepth = 2;
 
@@ -57,15 +57,7 @@ internal static class LibraryChecks
     }
 
     /// <summary>A catalogue that reads parts from the folder that holds <paramref name="library"/>.</summary>
-    public static PartCatalogue CatalogueOf(string library)
-    {
-        var root = Path.GetDirectoryName(library)!;
-        return new PartCatalogue(id =>
-        {
-            var path = Path.Combine(root, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), PartFile);
-            return File.Exists(path) ? File.ReadAllText(path) : null;
-        });
-    }
+    public static PartCatalogue CatalogueOf(string library) => PartLibrary.FromFolders([Path.GetDirectoryName(library)!]).Catalogue;
 
     /// <summary>What is wrong with the folders and data of the library: a part not at <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;</c>, a missing file, data that does not load. Empty when it is sound.</summary>
     public static List<string> FolderProblems(string library)

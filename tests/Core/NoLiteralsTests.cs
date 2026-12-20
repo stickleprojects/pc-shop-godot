@@ -123,10 +123,8 @@ public class NoLiteralsTests
         return code;
     }
 
-    private static IEnumerable<string> GameCode() =>
-        Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
+    private static IEnumerable<string> GameCode(string root) =>
+        SourceWalk.Files(root).Where(file => file.StartsWith("src/", StringComparison.Ordinal));
 
     // Every way of writing a number as a literal: 60, 60.0, 60f, 1.6, 1.60, .62, 0.62.
     private static Regex LiteralOf(double value)
@@ -135,6 +133,19 @@ public class NoLiteralsTests
         var withoutLeadingZero = text.StartsWith("0\\.", StringComparison.Ordinal) ? text[1..] : text;
         var trailingZeros = text.Contains("\\.", StringComparison.Ordinal) ? "0*" : @"(\.0+)?";
         return new Regex($@"(?<![\w.]){text}{trailingZeros}[fFdDmM]?(?![\w.])|(?<![\w.]){withoutLeadingZero}{trailingZeros}[fFdDmM]?(?![\w.])");
+    }
+
+    // Each place in the game's code under the root that writes one of the numbers as a literal.
+    private static List<string> Written(string root, IReadOnlyCollection<double> numbers)
+    {
+        var found = new List<string>();
+        foreach (var file in GameCode(root))
+        {
+            var code = WithoutCoincidences(file, WithoutCommentsAndStrings(File.ReadAllText(Path.Combine(root, file))));
+            found.AddRange(numbers.Where(n => LiteralOf(n).IsMatch(code)).Select(number => $"{Path.GetFileName(file)} writes {number.ToString(CultureInfo.InvariantCulture)}"));
+        }
+
+        return found;
     }
 
     [Fact]
@@ -149,17 +160,7 @@ public class NoLiteralsTests
         // 0 is a legitimate number everywhere, so it cannot be searched for.
         var numbers = ViewNumbers().Where(n => n != 0).Distinct().ToList();
         Assert.NotEmpty(numbers);
-        var found = new List<string>();
-        foreach (var file in GameCode())
-        {
-            var code = WithoutCoincidences(file, WithoutCommentsAndStrings(File.ReadAllText(file)));
-            foreach (var number in numbers.Where(n => LiteralOf(n).IsMatch(code)))
-            {
-                found.Add($"{Path.GetFileName(file)} writes {number.ToString(CultureInfo.InvariantCulture)}");
-            }
-        }
-
-        Assert.Empty(found);
+        Assert.Empty(Written(RepoRoot(), numbers));
     }
 
     [Fact]
@@ -176,17 +177,14 @@ public class NoLiteralsTests
         // The model's own numbers (each screw point's coordinates), 0 left out as in the view limits test.
         var numbers = ScrewPointNumbers().Where(n => n != 0).Select(Math.Abs).Distinct().ToList();
         Assert.NotEmpty(numbers);
-        var found = new List<string>();
-        foreach (var file in GameCode())
-        {
-            var code = WithoutCoincidences(file, WithoutCommentsAndStrings(File.ReadAllText(file)));
-            foreach (var number in numbers.Where(n => LiteralOf(n).IsMatch(code)))
-            {
-                found.Add($"{Path.GetFileName(file)} writes {number.ToString(CultureInfo.InvariantCulture)}");
-            }
-        }
+        Assert.Empty(Written(RepoRoot(), numbers));
+    }
 
-        Assert.Empty(found);
+    [Fact]
+    public void A_new_file_that_writes_a_models_number_is_found_with_no_list_edited()
+    {
+        using var tree = new TempSources().With("src/NewArea/Deep/New.cs", $"var a = {ElevationMax.ToString(CultureInfo.InvariantCulture)};");
+        Assert.Single(Written(tree.Root, [ElevationMax]));
     }
 
     [Fact]

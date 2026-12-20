@@ -1,71 +1,74 @@
 using System;
-using System.Collections.Generic;
+using System.CommandLine;
 using System.IO;
+using System.Linq;
 using PcShop.Core.Checks;
+using PcShop.Core.Config;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 
 namespace PcShop.Tools;
 
 /// <summary>
-/// <c>MachineCheck --rules RULES.json [--parts FOLDER]... --job JOB.json...</c>: asks the machine of each job for its problems and notes and prints them. Each
-/// <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and <c>model.glb</c>; a part is read from the first folder that has it.
-/// Exits 0 when no machine has an error (notes are printed and never fail), 1 when one has, and 2 for arguments or files it cannot read.
+/// <c>MachineCheck --rules RULES.json [--parts FOLDER]... [--shipped-parts FOLDER]... [--job JOB.json]...</c>: asks the machine of each job for its problems and notes and
+/// prints them, then asks every part in the parts folders for its own (<see cref="PartSweep"/>), so a part no job uses is checked too; with no <c>--job</c> only the
+/// parts are checked. The typical power ranges are read from <c>typical_power.json</c> beside the rules. A parts folder holds parts as
+/// <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and <c>model.glb</c>; a part in two of them is an error that names both (<see cref="PartLibrary"/>).
+/// <c>--shipped-parts</c> is a parts folder whose figures must be typical. Exits 0 when nothing has an error (notes are printed and never fail), 1 when a machine or
+/// a part has one, or a shipped part a note on its figures, and 2 for arguments, folders or files it cannot read.
 /// </summary>
 internal static class Program
 {
     private const int Unreadable = 2;
-    private const int FlagAndValue = 2;
-    private const string RulesFlag = "--rules";
-    private const string PartsFlag = "--parts";
-    private const string JobFlag = "--job";
-    private const string PartFile = "part.json";
-    private const string ModelFile = "model.glb";
 
-    private static int Main(string[] args)
+    private static int Main(string[] args) => Run(args, Console.Out, Console.Error);
+
+    /// <summary>The command with the arguments <paramref name="args"/>, printing to <paramref name="output"/> and <paramref name="error"/>; returns the exit code.</summary>
+    internal static int Run(string[] args, TextWriter output, TextWriter error)
     {
+        var rulesOption = new Option<string>("--rules") { Required = true, Description = "The machine rules file; typical_power.json is read beside it", HelpName = "RULES.json" };
+        var partsOption = new Option<string[]>("--parts") { Description = "A folder of parts; repeatable", HelpName = "FOLDER" };
+        var shippedOption = new Option<string[]>("--shipped-parts") { Description = "A folder of parts whose power figures must be typical, else the check fails; repeatable", HelpName = "FOLDER" };
+        var jobOption = new Option<string[]>("--job") { Description = "A job whose machine is checked; repeatable", HelpName = "JOB.json" };
+        var command = new RootCommand("MachineCheck: asks the machine of each job, and every part in the parts folders, for its errors and notes. Without --job only the parts are checked.")
+        {
+            rulesOption, partsOption, shippedOption, jobOption,
+        };
+        command.Validators.Add(result =>
+        {
+            if (result.GetResult(partsOption) is null && result.GetResult(shippedOption) is null)
+            {
+                result.AddError($"Option '{partsOption.Name}' or '{shippedOption.Name}' is required.");
+            }
+        });
+        var parsed = command.Parse(args);
+        if (parsed.Action is not null)
+        {
+            // Bad arguments print the errors and the usage and are unreadable; --help and --version print and succeed.
+            var bad = parsed.Errors.Count > 0;
+            var code = parsed.Invoke(new InvocationConfiguration { Output = bad ? error : output, Error = error });
+            return bad ? Unreadable : code;
+        }
+
         try
         {
-            return Run(args);
+            return Check(parsed.GetRequiredValue(rulesOption), parsed.GetValue(partsOption) ?? [], parsed.GetValue(shippedOption) ?? [], parsed.GetValue(jobOption) ?? [], output);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Console.Error.WriteLine($"MachineCheck: {e.Message}");
+            error.WriteLine($"MachineCheck: {e.Message}");
             return Unreadable;
         }
     }
 
-    private static int Run(string[] args)
+    private static int Check(string rulesPath, string[] parts, string[] shipped, string[] jobs, TextWriter output)
     {
-        string? rulesPath = null;
-        var folders = new List<string>();
-        var jobs = new List<string>();
-        for (var index = 0; index < args.Length; index += FlagAndValue)
-        {
-            if (index + 1 >= args.Length)
-            {
-                return Usage();
-            }
+        string[] folders = [.. parts, .. shipped];
 
-            switch (args[index])
-            {
-                case RulesFlag:
-                    rulesPath = args[index + 1];
-                    break;
-                case PartsFlag:
-                    folders.Add(args[index + 1]);
-                    break;
-                case JobFlag:
-                    jobs.Add(args[index + 1]);
-                    break;
-                default:
-                    return Usage();
-            }
-        }
-
-        if (rulesPath is null || jobs.Count == 0 || folders.Count == 0)
+        // A folder that is not there would be swept as an empty one and pass.
+        if (folders.FirstOrDefault(folder => !Directory.Exists(folder)) is { } missing)
         {
-            return Usage();
+            throw new DirectoryNotFoundException($"{missing}: there is no such folder");
         }
 
         var rules = MachineRules.Parse(File.ReadAllText(rulesPath));
@@ -74,8 +77,16 @@ internal static class Program
             throw new InvalidDataException($"{rulesPath}: {rules.Error}");
         }
 
-        var catalogue = new PartCatalogue(id => ReadFirst(folders, id, PartFile), id => ReadModel(folders, id));
-        var conditions = MachineConditions.Standard(rules.Value, id => ReadModel(folders, id));
+        var library = PartLibrary.FromFolders(folders);
+        var catalogue = library.Catalogue;
+        var rangesPath = Path.Combine(Path.GetDirectoryName(rulesPath) ?? string.Empty, PowerRangesConfig.FileName);
+        var ranges = PowerRangesConfig.Parse(File.ReadAllText(rangesPath));
+        if (!ranges.IsValid)
+        {
+            throw new InvalidDataException($"{rangesPath}: {ranges.Error}");
+        }
+
+        var conditions = MachineConditions.Standard(rules.Value, library.Model, ranges.Value);
         var exitCode = MachineReport.Valid;
         foreach (var job in jobs)
         {
@@ -86,49 +97,22 @@ internal static class Program
             }
 
             var report = MachineReport.Of(job, data.Value.Parts.Build.Problems(conditions));
-            Console.WriteLine(report.Text);
+            output.WriteLine(report.Text);
             exitCode = Math.Max(exitCode, report.ExitCode);
         }
 
-        return exitCode;
-    }
-
-    private static int Usage()
-    {
-        Console.Error.WriteLine($"usage: MachineCheck {RulesFlag} RULES.json {PartsFlag} FOLDER [{PartsFlag} FOLDER]... {JobFlag} JOB.json [{JobFlag} JOB.json]...");
-        return Unreadable;
-    }
-
-    private static string? ReadFirst(List<string> folders, string id, string file)
-    {
-        var path = FindFirst(folders, id, file);
-        return path is null ? null : File.ReadAllText(path);
-    }
-
-    private static GlbBounds? ReadModel(List<string> folders, string id)
-    {
-        var path = FindFirst(folders, id, ModelFile);
-        if (path is null)
+        var strict = PartLibrary.FromFolders(shipped).Ids.ToHashSet(StringComparer.Ordinal);
+        var sweep = PartSweep.Of(library.Ids, catalogue, MachineConditions.PerPart(rules.Value, library.Model, ranges.Value), strict);
+        if (!sweep.IsValid)
         {
-            return null;
+            throw new InvalidDataException(sweep.Error);
         }
 
-        var bounds = GlbBounds.Read(File.ReadAllBytes(path), id);
-        return bounds.IsValid ? bounds.Value : throw new InvalidDataException(bounds.Error);
-    }
-
-    // The part's file in the first folder that has it, or null when none does.
-    private static string? FindFirst(List<string> folders, string id, string file)
-    {
-        foreach (var folder in folders)
+        if (sweep.Value.Text.Length > 0)
         {
-            var path = Path.Combine(folder, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), file);
-            if (File.Exists(path))
-            {
-                return path;
-            }
+            output.WriteLine(sweep.Value.Text);
         }
 
-        return null;
+        return Math.Max(exitCode, sweep.Value.ExitCode);
     }
 }

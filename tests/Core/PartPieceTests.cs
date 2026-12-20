@@ -141,7 +141,7 @@ public class PartPieceTests
     public void The_shipped_motherboards_sockets_are_pieces_of_its_folder_holding_its_slots_and_every_node_is_in_its_model()
     {
         var board = TestParts.Catalogue.Find("base/motherboard/mb386").Value;
-        var model = GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, "base", "motherboard", "mb386", "model.glb")), board.Id).Value;
+        var model = TestParts.ShippedModel(board.Id)!;
         var held = board.Pieces.Where(piece => piece.Slots.Count > 0).ToDictionary(piece => piece.Node);
         Assert.Equal(["cpu_socket", "memory_sockets", "isa_slot"], board.Pieces.Where(piece => piece.Slots.Count > 0).Select(piece => piece.Node));
         Assert.Equal("ISA slot", held["isa_slot"].Name);

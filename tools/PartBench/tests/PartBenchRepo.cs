@@ -1,7 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using PcShop.Core.Checks;
-using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 
 namespace PcShop.Tools.Tests;
@@ -14,6 +15,9 @@ internal static class PartBenchRepo
 
     /// <summary>The numbers the machine check works from.</summary>
     public const string RulesFile = "src/Game/data/machine_rules.json";
+
+    /// <summary>The typical ranges of the parts' power figures.</summary>
+    public const string RangesFile = "src/Game/data/typical_power.json";
 
     /// <summary>The shipped parts' folder.</summary>
     public const string PartsFolder = "src/Game/assets/parts";
@@ -39,49 +43,34 @@ internal static class PartBenchRepo
     /// <summary>The views file of the part pictures (change 0030), whose keys are the node names the in-place pictures take.</summary>
     public const string ViewsFile = "tools/part_views.json";
 
-    /// <summary>The first job's machine: the root of its tree of fitted parts.</summary>
-    public static FittedPart JobBuild()
+    /// <summary>The report folders committed under <c>changes/*/reports/</c> of the tree at <paramref name="root"/>: each folder with a <c>report.md</c>.</summary>
+    public static IReadOnlyList<string> ReportFolders(string root) =>
+        Directory.GetDirectories(Path.Combine(root, "changes"))
+            .Select(change => Path.Combine(change, "reports"))
+            .Where(Directory.Exists)
+            .SelectMany(Directory.GetDirectories)
+            .Where(folder => File.Exists(Path.Combine(folder, "report.md")))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+    /// <summary>The shipped parts, then the test library's, read as the command reads them.</summary>
+    private static PartLibrary Library => PartLibrary.FromFolders([Path.Combine(Root(), PartsFolder), Path.Combine(Root(), "tests/InEngine/Fixtures/parts")]);
+
+    /// <summary>The data the command makes its reports from, from the repository's own files, with the shipped parts.</summary>
+    public static PartBenchData Data()
     {
         var root = Root();
-        var catalogue = ShippedCatalogue(root);
-        return ShopData.Parse(File.ReadAllText(Path.Combine(root, JobFile)), catalogue).Value.Parts.Build;
+        var library = PartLibrary.FromFolders([Path.Combine(root, PartsFolder)]);
+        return PartBenchData.Read(library, Path.Combine(root, RulesFile), Path.Combine(root, RangesFile), Path.Combine(root, JobFile), File.ReadAllText);
     }
+
+    /// <summary>The first job's machine: the root of its tree of fitted parts.</summary>
+    public static FittedPart JobBuild() => Data().Pretend.Build;
 
     /// <summary>The model of the shipped part with the id <paramref name="id"/>, or of the test library's when it is not shipped; null when neither has it.</summary>
-    public static GlbBounds? ModelOf(string id)
-    {
-        var root = Root();
-        foreach (var folder in new[] { PartsFolder, "tests/InEngine/Fixtures/parts" })
-        {
-            var path = Path.Combine(root, folder, id, "model.glb");
-            if (File.Exists(path))
-            {
-                return GlbBounds.Read(File.ReadAllBytes(path), id).Value;
-            }
-        }
-
-        return null;
-    }
-
-    private static PartCatalogue ShippedCatalogue(string root)
-    {
-        var parts = Path.Combine(root, PartsFolder);
-        string? Read(string part) => File.Exists(Path.Combine(parts, part, "part.json")) ? File.ReadAllText(Path.Combine(parts, part, "part.json")) : null;
-        GlbBounds? Model(string part) => File.Exists(Path.Combine(parts, part, "model.glb")) ? GlbBounds.Read(File.ReadAllBytes(Path.Combine(parts, part, "model.glb")), part).Value : null;
-        return new PartCatalogue(Read, Model);
-    }
+    public static GlbBounds? ModelOf(string id) => Library.Model(id);
 
     /// <summary>The report of the part with the id <paramref name="id"/> as the command writes it, from the repository's own files.</summary>
-    public static string ReportText(string id, System.Collections.Immutable.ImmutableSortedSet<string>? pictures = null, InPlaceSection? inPlace = null)
-    {
-        var root = Root();
-        var parts = Path.Combine(root, PartsFolder);
-        string? Read(string part) => File.Exists(Path.Combine(parts, part, "part.json")) ? File.ReadAllText(Path.Combine(parts, part, "part.json")) : null;
-        GlbBounds? Model(string part) => File.Exists(Path.Combine(parts, part, "model.glb")) ? GlbBounds.Read(File.ReadAllBytes(Path.Combine(parts, part, "model.glb")), part).Value : null;
-        var catalogue = new PartCatalogue(Read, Model);
-        var rules = MachineRules.Parse(File.ReadAllText(Path.Combine(root, RulesFile))).Value;
-        var job = ShopData.Parse(File.ReadAllText(Path.Combine(root, JobFile)), catalogue).Value;
-        var report = PartReport.Of(id, catalogue, MachineConditions.Standard(rules, Model), job.Parts, job.Machine.Name);
-        return PartReportText.Of(report.Value, pictures, inPlace);
-    }
+    public static string ReportText(string id, System.Collections.Immutable.ImmutableSortedSet<string>? pictures = null, InPlaceSection? inPlace = null) =>
+        PartReportText.Of(Data().Report(id).Value, pictures, inPlace);
 }

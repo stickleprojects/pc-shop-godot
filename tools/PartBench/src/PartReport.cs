@@ -77,7 +77,7 @@ public sealed record StageFact(PostStage Stage, bool Passes, bool ShowsPicture, 
 /// <param name="Draws">What the part draws, per rail; empty when it draws nothing.</param>
 /// <param name="Supplies">What the part supplies, per rail; empty for most parts.</param>
 /// <param name="Stages">One answer per stage of the start-up checks, in the order they run.</param>
-/// <param name="Marks">The marks; empty when the part is not fitted, because then there is no slot to ask the machine check about.</param>
+/// <param name="Marks">The marks; a part that is not fitted has only the notes on its own power figures, because the other checks ask about a part in its slot.</param>
 public sealed record PartReport(
     string PartId,
     string Name,
@@ -92,6 +92,8 @@ public sealed record PartReport(
     IReadOnlyList<StageFact> Stages,
     IReadOnlyList<ReportMark> Marks)
 {
+    private const string TypicalPowerItem = "Power figures against the typical range for its kind";
+
     // The items marked, by the kind of finding the machine check names them: each with no finding passes, each finding of it is a fail or a note.
     private static readonly (string Kind, string Item)[] Items =
     [
@@ -101,6 +103,7 @@ public sealed record PartReport(
         (SizeNoteRule.Kind, "Size against the standard size of its slot"),
         (RoomNoteRule.Kind, "Room around it"),
         (PowerRule.Kind, "Power drawn against the power supply's"),
+        (TypicalPowerRule.Kind, TypicalPowerItem),
     ];
 
     /// <summary>
@@ -144,7 +147,7 @@ public sealed record PartReport(
         var slots = part.Slots.Select(slot => new SlotFact(slot.Point, slot.Takes, HeldIn(node, slot.Point))).ToList();
         var draws = Facts(part.Power?.Draws);
         var supplies = Facts(part.Power?.Supplies);
-        var marks = fitted ? MarksFor(node, inside) : [];
+        var marks = MarksFor(node, inside, fitted);
         var where = holder is null || !fitted ? null : new FittedIn(node.Slot, holder.Part.Id, takes);
         return new PartReport(part.Id, part.Name, part.Kind, pretendName, where, model is not null, sizes, slots, draws, supplies, AnswersOf(node, pretend), marks);
     }
@@ -160,11 +163,17 @@ public sealed record PartReport(
     private static List<PowerFact> Facts(IReadOnlyDictionary<string, PowerFigure>? rails) =>
         PartPower.Rails.Where(rail => rails is not null && rails.ContainsKey(rail)).Select(rail => new PowerFact(rail, rails![rail].Amps, rails[rail].Source)).ToList();
 
-    // The machine check's findings for the part itself (not for the parts fitted in it), each under the item of its kind.
-    private static List<ReportMark> MarksFor(FittedPart node, MachineConditions inside)
+    // The machine check's findings for the part itself (not for the parts fitted in it), each under the item of its kind. A part in no slot is told only of its own
+    // power figures, with no passes: the other checks would be asking about a slot it is not in.
+    private static List<ReportMark> MarksFor(FittedPart node, MachineConditions inside, bool fitted)
     {
         var name = inside.NameOf(node);
         var own = node.Problems(inside).Where(problem => problem.Part == name).ToList();
+        if (!fitted)
+        {
+            return own.Where(problem => problem.Kind == TypicalPowerRule.Kind).Select(problem => new ReportMark(TypicalPowerItem, ToMark(problem), problem)).ToList();
+        }
+
         var marks = new List<ReportMark>();
         foreach (var (kind, item) in Items)
         {

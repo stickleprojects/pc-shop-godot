@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Xunit;
@@ -36,6 +37,8 @@ public class DocumentedMachineCheckTests
     [Theory]
     [InlineData("README.md", "`--parts`")]
     [InlineData("README.md", "`--job`")]
+    [InlineData("README.md", "`--shipped-parts`")]
+    [InlineData("README.md", "`typical_power.json`")]
     [InlineData("README.md", "**Errors**")]
     [InlineData("README.md", "**Notes**")]
     [InlineData("docs/model-data.md", "src/Game/data/machine_rules.json")]
@@ -71,27 +74,41 @@ public class DocumentedMachineCheckTests
         }
     }
 
-    [Fact]
-    public void No_rule_of_the_check_is_written_outside_src_Core()
-    {
-        var rules = Directory.GetFiles(Path.Combine(Root(), "src", "Core"), "*Rule.cs", SearchOption.AllDirectories)
-            .Select(Path.GetFileNameWithoutExtension)
+    private static List<string> RuleNames() =>
+        Directory.GetFiles(Path.Combine(Root(), "src", "Core"), "*Rule.cs", SearchOption.AllDirectories)
+            .Select(file => Path.GetFileNameWithoutExtension(file))
             .ToList();
-        Assert.Contains("OpeningRule", rules);
-        var outside = new[] { "src/Game", "tools" }
-            .Select(folder => Path.Combine(Root(), folder))
-            .SelectMany(folder => Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))
-            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(path =>
+
+    // The sources outside src/Core that write a rule of the check, or make one of its rules.
+    private static List<string> RulesOutsideCore(string root)
+    {
+        var rules = RuleNames();
+        return SourceWalk.Files(root)
+            .Where(file => !file.StartsWith("src/Core/", StringComparison.Ordinal))
+            .Where(file =>
             {
-                var text = File.ReadAllText(path);
+                var text = File.ReadAllText(Path.Combine(root, file));
                 return text.Contains(": IMachineRule", StringComparison.Ordinal)
                     || text.Contains("IMachineRule>", StringComparison.Ordinal)
                     || rules.Any(rule => text.Contains($"class {rule}", StringComparison.Ordinal) || text.Contains($"new {rule}(", StringComparison.Ordinal));
             })
-            .Select(path => Path.GetRelativePath(Root(), path))
             .ToList();
-        Assert.Empty(outside);
+    }
+
+    [Fact]
+    public void No_rule_of_the_check_is_written_outside_src_Core()
+    {
+        Assert.Contains("OpeningRule", RuleNames());
+        Assert.Empty(RulesOutsideCore(Root()));
+    }
+
+    [Theory]
+    [InlineData("src/Controller/New.cs", "class Mine : IMachineRule { }")]
+    [InlineData("src/Presentation/Deep/New.cs", "var rule = new OpeningRule();")]
+    [InlineData("tools/NewTool/src/New.cs", "class PowerRule { }")]
+    public void A_new_file_that_writes_a_rule_is_found_with_no_list_edited(string path, string line)
+    {
+        using var tree = new TempSources().With(path, line);
+        Assert.Equal([path], RulesOutsideCore(tree.Root));
     }
 }

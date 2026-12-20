@@ -5,6 +5,7 @@ using PcShop.Game.Display;
 using PcShop.Game.Jobs;
 using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
+using PcShop.Tools;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
 
@@ -164,6 +165,22 @@ public class PartBenchWindowTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         AssertThat(window.Pivot.Basis.IsEqualApprox(hand.Pivot.Basis)).IsTrue();
         AssertThat(window.Pivot.Basis.IsEqualApprox(Basis.Identity)).OverrideFailureMessage("the card starts as it is, not turned as the close view turns it").IsFalse();
+    }
+
+    [TestCase]
+    public async Task The_window_says_what_the_bench_data_says()
+    {
+        var (runner, window) = await Opened();
+        using var _ = runner;
+        var report = PartBenchWindow.Data().Report(PartId).Value;
+
+        AssertThat(window.PartName.Text).IsEqual($"{report.Name} ({PartId})");
+        for (var index = 0; index < report.Stages.Count; index++)
+        {
+            AssertThat(window.Answer.Text).EndsWith(PartReportText.StageLine(report.Stages, index));
+            runner.SimulateKeyPress(Key.Right);
+            await runner.AwaitInputProcessed();
+        }
     }
 
     [TestCase]

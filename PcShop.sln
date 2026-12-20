@@ -71,6 +71,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{49F2219A
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PcShop.PartBench.Tests", "tools\PartBench\tests\PcShop.PartBench.Tests.csproj", "{DB710E54-6A8F-474D-A09C-507B356157CD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PcShop.MachineCheck.Tests", "tools\MachineCheck\tests\PcShop.MachineCheck.Tests.csproj", "{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -273,6 +275,18 @@ Global
 		{DB710E54-6A8F-474D-A09C-507B356157CD}.Release|x64.Build.0 = Release|Any CPU
 		{DB710E54-6A8F-474D-A09C-507B356157CD}.Release|x86.ActiveCfg = Release|Any CPU
 		{DB710E54-6A8F-474D-A09C-507B356157CD}.Release|x86.Build.0 = Release|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Debug|x64.Build.0 = Debug|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Debug|x86.Build.0 = Debug|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Release|x64.ActiveCfg = Release|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Release|x64.Build.0 = Release|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Release|x86.ActiveCfg = Release|Any CPU
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -307,5 +321,6 @@ Global
 		{9F0173A7-54A2-4910-AE98-7CDF6976B45D} = {CB6DFF0D-C08B-082E-5804-C17DDF0FB553}
 		{49F2219A-099D-7B8D-BC7D-3E9CE715AD46} = {5B1A7C42-3D9E-4F60-A8B1-2E4C6D8F0A13}
 		{DB710E54-6A8F-474D-A09C-507B356157CD} = {49F2219A-099D-7B8D-BC7D-3E9CE715AD46}
+		{86F8657D-F409-4B35-9086-DC1BD9DDF9CC} = {1E33850D-1082-1FA5-D540-2113A75EE586}
 	EndGlobalSection
 EndGlobal

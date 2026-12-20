@@ -181,6 +181,12 @@ public static class PartReportText
             return lines;
         }
 
+        // A part in no slot has only the notes on its own figures, which the report says before it lists them.
+        if (report.In is null && report.Marks.All(mark => mark.Problem?.Kind == TypicalPowerRule.Kind))
+        {
+            lines.Add("- Only the part's own power figures are checked: the machine check asks about the rest in its slot, and this part is in none.");
+        }
+
         lines.AddRange(report.Marks.Select(mark => mark.Problem is { } problem
             ? $"- **{Word(mark.Mark)}** {mark.Item}: {problem.Part} {problem.Message}"
             : $"- **{Word(mark.Mark)}** {mark.Item}"));

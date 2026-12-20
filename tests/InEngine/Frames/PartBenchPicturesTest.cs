@@ -4,7 +4,9 @@ using System.Threading.Tasks;
 using GdUnit4;
 using static GdUnit4.Assertions;
 using Godot;
+using PcShop.Core.Parts;
 using PcShop.Game.Display;
+using PcShop.Game.Jobs;
 using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
 using static PcShop.Tests.Support.FrameHelpers;
@@ -23,10 +25,6 @@ public class PartBenchPicturesTest
     private const string PartVariable = "PART_BENCH_ID";
     private const string OutVariable = "PART_BENCH_OUT";
     private const string Scene = "res://scenes/part_bench.tscn";
-    private const string ModelFile = "model.glb";
-
-    // Where the shipped parts and the test library's parts are, in the order the bench looks.
-    private static readonly string[] Libraries = ["res://assets/parts", "res://Fixtures/parts"];
 
     // Chosen, not derived: the four angles, each the direction the eye is in from the part (the part's front is its +Z side, left is -X, right is +X).
     private static readonly (string Name, Vector3 Direction)[] Angles =
@@ -58,6 +56,7 @@ public class PartBenchPicturesTest
 
         var outDir = System.Environment.GetEnvironmentVariable(OutVariable) ?? throw new InvalidOperationException($"{OutVariable} is not set");
         Directory.CreateDirectory(outDir);
+        using var libraries = PartsPaths.WithTestLibrary();
         using var runner = SceneRunners.Load(Scene);
         var stage = Nodes.Find<Node3D>(runner, "Stage");
         stage.AddChild(LoadModel(id));
@@ -88,35 +87,11 @@ public class PartBenchPicturesTest
 
     }
 
-    // The part's model as the folder holds it, read straight from its glb.
+    // The part's model, from the folder and in the way the window loads it (the game's lookup, then the engine's import).
     private static Node3D LoadModel(string id)
     {
-        foreach (var library in Libraries)
-        {
-            // a part the game imports is loaded as the game loads it (with the import's shadow meshes, so no shadow acne); one that is not (the test library's) is read from its glb
-            if (ResourceLoader.Exists($"{library}/{id}/{ModelFile}") && GD.Load<PackedScene>($"{library}/{id}/{ModelFile}") is { } imported)
-            {
-                return imported.Instantiate<Node3D>();
-            }
-
-            var path = ProjectSettings.GlobalizePath($"{library}/{id}/{ModelFile}");
-            if (!File.Exists(path))
-            {
-                continue;
-            }
-
-            var state = new GltfState();
-            var document = new GltfDocument();
-            var error = document.AppendFromFile(path, state);
-            if (error != Error.Ok)
-            {
-                throw new InvalidOperationException($"{path}: could not be read ({error})");
-            }
-
-            return (Node3D)document.GenerateScene(state);
-        }
-
-        throw new InvalidOperationException($"no part {id} with a {ModelFile} in {string.Join(", ", Libraries)}");
+        var scene = GD.Load<PackedScene>($"{ShopLoader.FolderOf(id)}/{PartLibrary.ModelFile}") ?? throw new InvalidOperationException($"{id}: there is no model");
+        return scene.Instantiate<Node3D>();
     }
 
     // The box round every mesh under the node, in the world.
