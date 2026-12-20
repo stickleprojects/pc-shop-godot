@@ -12,8 +12,12 @@
     <WithTests Condition="'$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">true</WithTests>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="src/Core/**;src/Analyzers/**;tests/**;tools/**;.artifacts/**;.tools/**" />
+    <Compile Remove="src/Core/**;src/Domain/**;src/Controller/**;src/Presentation/**;src/Analyzers/**;tests/**;tools/**;.artifacts/**;.tools/**" />
     <Compile Include="tests/Game/**/*.cs" Condition="'$(WithTests)' == 'true'" />
+    <!-- The runner's generated scene script needs the test packages, so an export leaves it out too. -->
+    <Compile Remove="gdunit4_testadapter_v5/**" Condition="'$(WithTests)' != 'true'" />
+    <!-- The part test bench's window (change 0028, make bench) is a tool: an export holds neither it nor the bench's rules. -->
+    <Compile Remove="src/Game/PartBenchWindow.cs" Condition="'$(WithTests)' != 'true'" />
   </ItemGroup>
   <ItemGroup Condition="'$(WithTests)' == 'true'">
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
@@ -22,5 +26,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="src/Core/PcShop.Core.csproj" />
+    <ProjectReference Include="src/Controller/PcShop.Controller.csproj" />
+    <ProjectReference Include="src/Presentation/PcShop.Presentation.csproj" />
+    <ProjectReference Include="tools/PartBench/PcShop.PartBench.csproj" Condition="'$(WithTests)' == 'true'" />
   </ItemGroup>
 </Project>

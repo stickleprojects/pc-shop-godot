@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play coverage validate check-machines check check-pr check-docs board board-check board-token board-doctor
+.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play bench coverage validate check-machines check check-pr check-docs board board-check board-token board-doctor
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -16,8 +16,10 @@ export GODOT_BIN := $(GODOT)
 export MSBUILDDISABLENODEREUSE := 1
 
 # The GdUnit4Net runner writes its scene here; it is generated, never ours.
-FMT_EXCLUDE := gdunit4_testadapter_v5 .artifacts .tools
+FMT_EXCLUDE := gdunit4_testadapter_v5 tests/InEngine/gdunit4_testadapter_v5 .artifacts .tools
 CORE_TESTS := tests/Core/PcShop.Core.Tests.csproj
+# The in-engine tests' own project (change 0031): new suites go there; the older ones still compile into PcShop.csproj.
+GAME_TESTS := tests/InEngine/PcShop.Game.Tests.csproj
 ANALYZER_TESTS := tests/Analyzers/PcShop.Analyzers.Tests.csproj
 
 setup:
@@ -26,6 +28,7 @@ setup:
 	@test -x "$(GODOT)" || { echo "setup: GODOT=$(GODOT) is not executable"; exit 1; }
 	dotnet restore PcShop.sln
 	dotnet build PcShop.csproj -c Debug --no-restore
+	dotnet build $(GAME_TESTS) -c Debug --no-restore
 	$(GODOT) --headless --path . --import
 
 # dotnet format, on our C#; `make fmt FILES=...` (the edit hook) formats only the C# files named.
@@ -89,12 +92,13 @@ coverage:
 	dotnet test $(CORE_TESTS) -p:Coverage=true
 	dotnet test $(ANALYZER_TESTS) -p:Coverage=true
 
-# In-engine GdUnit4Net suites (tests/Game) in headless Godot. The runner builds Debug itself, without
+# In-engine GdUnit4Net suites (tests/Game, and the tests/InEngine project) in headless Godot. The runner builds Debug itself, without
 # its project references, so build those first.
 # The frame suites (tests/Game/Frames) draw for real, so they are left out here and run by `make frames`.
 # GdUnit4 only warns when a test leaves orphan nodes: tools/orphan_check.py reads the run's results (a TRX in
 # reports/) and fails the run, naming each such test. It runs even when the tests failed, so a leak is still named.
 GAME_TRX := reports/game.trx
+GAME_TESTS_TRX := reports/game-tests.trx
 JOB_TRX := reports/job.trx
 FRAMES_TRX := reports/frames.trx
 # The time limits live in tests/time_limits.json and nowhere else (tools/time_limits.py reads them; 0021-test-speed).
@@ -104,12 +108,21 @@ FRAMES_TRX := reports/frames.trx
 # finish (tests/Game/FirstJob), is test-job, outside make test and its 2 minutes; make check runs both.
 GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob
 JOB_FILTER := FullyQualifiedName~PcShop.Tests.FirstJob
+# Both test projects run, tests/InEngine first, and the orphan check and the make_test limit cover the two results together. A
+# filtered run may match tests in only one of them, so there the checks need results from one (--filtered).
+# The root gdunit4_testadapter_v5/ (the runner scene generated for the older suites, git-ignored) is removed first: while
+# PcShop.dll holds it, tests/InEngine can't register the game's scripts, because both runner scripts have the same res:// path.
+# Gone once the older suites leave the game project (change 0031, PR 2).
 test-game:
-	dotnet build PcShop.csproj -c Debug
-	rm -f $(GAME_TRX)
-	status=0; dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings --logger "trx;LogFileName=$(abspath $(GAME_TRX))" --filter "$(if $(FILTER),$(FILTER),$(GAME_FILTER))" || status=$$?; \
-	python3 -I tools/orphan_check.py $(GAME_TRX) || status=1; \
-	python3 -I tools/test_times.py $(GAME_TRX) $(if $(FILTER),,make_test) || status=1; exit $$status
+	rm -rf gdunit4_testadapter_v5
+	rm -f $(GAME_TRX) $(GAME_TESTS_TRX)
+	status=0; for run in "$(GAME_TESTS) $(abspath $(GAME_TESTS_TRX))" "PcShop.csproj $(abspath $(GAME_TRX))"; do \
+	  set -- $$run; \
+	  dotnet build "$$1" -c Debug && \
+	  dotnet test "$$1" -c Debug --no-build --settings .runsettings --logger "trx;LogFileName=$$2" --filter "$(if $(FILTER),$(FILTER),$(GAME_FILTER))" || status=$$?; \
+	done; \
+	python3 -I tools/orphan_check.py $(if $(FILTER),--filtered) $(GAME_TRX) $(GAME_TESTS_TRX) || status=1; \
+	python3 -I tools/test_times.py $(if $(FILTER),--filtered) $(GAME_TRX) $(GAME_TESTS_TRX) $(if $(FILTER),,make_test) || status=1; exit $$status
 
 # Group 4: the first job, played with the mouse at the game's normal speed, within the make_test_job limit.
 # LIMITS=<file> reads the limits from another file (to see the run fail with the limit lowered).
@@ -154,6 +167,12 @@ fps:
 play:
 	dotnet build PcShop.csproj -c Debug
 	JOB="$(JOB)" tools/play.sh
+
+# The part test bench's window (change 0028) for one part: `make bench PART=base/hard-disk/hd40`. Exclusive, like play: tools/bench.sh takes the CPU lock and the quiet marker.
+# Not part of `make check`, and no workflow calls it.
+bench:
+	dotnet build PcShop.csproj -c Debug
+	PART="$(PART)" tools/bench.sh
 
 # make test is groups 1 to 3 (the 2 minutes); each prints a banner and its time (tools/group.sh).
 test:

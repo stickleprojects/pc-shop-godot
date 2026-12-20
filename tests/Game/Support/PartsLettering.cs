@@ -11,7 +11,7 @@ namespace PcShop.Tests;
 /// What the lettering on the parts box front should be, written out here on its own (not read from the tool that paints it), so a test
 /// of the exported texture or of the drawn frame fails on a wrong or missing letter. Each letter is checked at a 5x7 grid of points.
 /// </summary>
-internal static class PartsLettering
+public static class PartsLettering
 {
     /// <summary>What the plate says.</summary>
     public const string Text = "PARTS";

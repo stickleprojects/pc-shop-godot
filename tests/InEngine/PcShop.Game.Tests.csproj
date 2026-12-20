@@ -1,0 +1,23 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <!-- The in-engine suites of change 0031, in a test project of their own (GdUnit4Net's multi-project setup): it
+       references the game, whose scenes and scripts load here by their res:// paths. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>PcShop.Tests</RootNamespace>
+    <AssemblyName>PcShop.Game.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="gdUnit4.api" Version="5.1.0-rc7" />
+    <PackageReference Include="gdUnit4.test.adapter" Version="3.2.0" />
+  </ItemGroup>
+  <!-- The alias: until the older suites leave the game project (change 0031, PR 2), the game's Debug assembly holds its
+       own copy of the GdUnit4Net runner scene, which would clash with this project's (CS0436). A file that names a game
+       type starts with "extern alias game;". -->
+  <ItemGroup>
+    <ProjectReference Include="../../PcShop.csproj" Aliases="game" />
+  </ItemGroup>
+</Project>

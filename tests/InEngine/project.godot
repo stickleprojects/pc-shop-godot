@@ -1,0 +1,24 @@
+; Engine configuration file.
+; The in-engine test project (change 0031). GdUnit4Net mounts the game's files into this project's res:// through
+; the ProjectReference in PcShop.Game.Tests.csproj. Settings Godot reads only at engine start come from here.
+
+config_version=5
+
+[application]
+
+config/name="PC Shop tests"
+config/features=PackedStringArray("4.7", "C#")
+
+[dotnet]
+
+project/assembly_name="PcShop.Game.Tests"
+
+[filesystem]
+
+import/blender/enabled=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0

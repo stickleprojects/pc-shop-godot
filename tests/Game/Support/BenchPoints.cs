@@ -6,7 +6,7 @@ using PcShop.Game;
 namespace PcShop.Tests;
 
 /// <summary>Where and how far the tests move the mouse, and how hard they zoom, on the main scene's bench, and what the bench has on it.</summary>
-internal static class BenchPoints
+public static class BenchPoints
 {
     // Chosen, not derived: how far in from the frame's corner the empty-bench point sits, so it is inside the frame.
     private const int CornerInset = 5;

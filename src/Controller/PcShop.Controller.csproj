@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The controller (change 0031, docs/project-structure.md): what turns the player's input into a change. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PcShop.Controller</RootNamespace>
+    <AssemblyName>PcShop.Controller</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Domain/PcShop.Domain.csproj" />
+    <ProjectReference Include="../Core/PcShop.Core.csproj" />
+  </ItemGroup>
+</Project>

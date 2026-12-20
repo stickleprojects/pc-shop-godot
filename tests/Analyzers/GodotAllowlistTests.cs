@@ -78,6 +78,10 @@ public class GodotAllowlistTests
         Run("src/Game/A.cs", "void M() { Node n = null; GD.Print(\"x\"); }");
 
     [Fact]
+    public Task The_domain_is_checked_like_the_core() =>
+        Run("/repo/src/Domain/Parts/A.cs", "void M() { {|PCS0005:Node|} n = null; Vector3 v = Vector3.Zero; }");
+
+    [Fact]
     public Task A_nested_path_under_src_core_is_checked() =>
         Run("/repo/src/Core/Deep/A.cs", "void M() { {|PCS0005:Node|} n = null; }");
 

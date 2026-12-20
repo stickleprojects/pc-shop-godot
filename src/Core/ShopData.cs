@@ -253,7 +253,7 @@ public sealed class ShopData
         }
 
         var cardEntry = One(all, CardKinds.GraphicsCardKindId, "graphics card", build, casePart.Id);
-        var card = new Card(CardKinds.FromId(cardEntry.Part.TextFacts[PartKinds.CardKindFact])!.Value, cardEntry.Faults);
+        var card = CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults)!;
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
         return (new MachineParts(new PowerSupply(fanPart.Id), drives, card, root, cardEntry.Part), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
     }

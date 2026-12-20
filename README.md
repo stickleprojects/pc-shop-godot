@@ -155,7 +155,7 @@ On by default: static without the wrist strap, an over-tightened screw, a card f
 |---|---|
 | Engine | Godot 4.7 |
 | Language | C# on the Godot .NET build, formatted and checked with `dotnet format` and the .NET analysers. A plain core (`src/Core`, Godot's value types only) under a thin Godot layer (`src/Game`); see ADR 0001 |
-| Tests | The core: xUnit with coverlet (90% lines, 80% branches). In engine: GdUnit4Net 5.1.0-rc7 with its test adapter 3.2.0, run headless (stable 5.0.0 does not build against Godot 4.7.2) |
+| Tests | The plain libraries (`src/Domain`, `src/Core`, `src/Controller`, `src/Presentation`): xUnit with coverlet (90% lines, 80% branches). In engine: GdUnit4Net 5.1.0-rc7 with its test adapter 3.2.0, run headless (stable 5.0.0 does not build against Godot 4.7.2) |
 | Look | The Compatibility (OpenGL 3) renderer. On Windows it draws through Direct3D 11 (Godot's ANGLE driver, `gl_compatibility/driver.windows` in `project.godot`), because some Windows OpenGL drivers lose the scene's lights; Linux uses OpenGL directly. A 640×480 viewport, stretch mode `viewport` with fractional scaling (any factor, not only whole numbers), aspect `keep` (black bars) and nearest-neighbour filtering, and a window never smaller than 640×480. The window opens at 1280×960 where the screen has room, otherwise at the largest 4:3 size that fits with its title bar in view (`src/Core/WindowFit.cs`, applied by `src/Game/GameWindow.cs`); hi-DPI is on; a key light with shadows and a fill light; a screen-space outline pass (`shaders/outline.gdshader`: a full-screen quad that reads the depth buffer and draws a one-pixel near-black edge at every silhouette, and at the valley where two surfaces meet at a sharp fold); a post-process pass (`shaders/retro_post.gdshader`) for the palette or posterise mode |
 | Models | Blender, exported to glTF (`.glb`) |
 | CI | GitHub Actions through claude-sdlc. The Godot .NET build runs headless on Linux runners. With no GPU there, frame checks render in software, and their reference images are made in CI or compared with a tolerance |
@@ -167,14 +167,14 @@ You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Ma
 
 ```
 make setup     # provide the Godot .NET build in .tools/ (copied from the main checkout in a worktree, else downloaded), restore, build and import the project headless
-make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites, headless; fails over the limit in tests/time_limits.json and lists the slowest tests
+make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites (both test projects; one suite: make test-game FILTER=MainSceneTest), headless; fails over the limit in tests/time_limits.json and lists the slowest tests
 make test-job  # the first job played start to finish with the mouse (tests/Game/FirstJob), at normal speed, within its limit; part of make check, not of make test
 make fps       # the frame-rate benchmark (see below): needs a GPU and a real window, never CI
 make blend     # draw every part and prop into build/models.blend to look at them in Blender (needs Blender: run through ~/.local/bin/heavy; never committed)
 make models-check # check that every committed model.glb is what its build.py makes, in the shipped library and the test library (needs Blender: run through heavy)
 make play      # the game in a window for a playtest, with no faults in the job (JOB=<file> for another job file)
 make frames    # the frame suites: real rendering (Mesa software GL under xvfb); writes reports/frames/. Heavy: run through ~/.local/bin/heavy
-make coverage  # the core suite alone, with coverlet's 90% line and 80% branch floor
+make coverage  # the xUnit suites alone: Domain, Core, Controller and Presentation together, and the analyzer, each with coverlet's 90% line and 80% branch floor
 make lint      # dotnet format --verify-no-changes, a build with the analyzer, and shellcheck
 make test-tools # the shell tooling's own tests, and tools/tests/scope_test.sh, which keeps 0006 thin (no counter scene, no literal data values, no out-of-scope code)
 make audio     # plays the game's sounds through a private PulseAudio null sink and checks the recording's tones (needs pulseaudio; CI runs it)
@@ -196,9 +196,19 @@ make check-docs # validate and the core tests: what CI runs on a documents-only 
 
 The command is `MachineCheck --rules RULES.json --parts FOLDER [--parts FOLDER]... --job JOB.json [--job JOB.json]...` (`tools/MachineCheck`): `--job` and `--parts` are each repeatable and a part comes from the first `--parts` folder that has it, so a job and parts from a folder outside the game can be checked, for example `dotnet run --project tools/MachineCheck/PcShop.MachineCheck.csproj -- --rules data/machine_rules.json --parts ../my-library --parts assets/parts --job ../my-job.json`. `make check-machines` runs it on the shipped jobs, and `make check` runs `make check-machines` as its group "machines". Its own test is `tools/tests/machine_check_test.sh` (`make test-tools`).
 
+### The part test bench
+
+`tools/part_bench.sh PART_ID [OUT_DIR]` makes the report of one part (change 0028), for example `~/.local/bin/heavy tools/part_bench.sh base/hard-disk/hd40`. It draws four pictures of the part alone with Godot (under `xvfb-run`, software GL, the Dummy audio driver: no window you can see, no sound), then four of the part in place in the first job's machine (cover off) by calling `tools/part_pictures.sh` of the recognisable-parts check (change 0030) as it is, and then writes the report with `tools/PartBench`. It only reads the part and never changes its folder. It is heavy, so run it through `~/.local/bin/heavy` (check `$XDG_RUNTIME_DIR/cpu-quiet` first). It is a laptop check: it is not part of `make check` and CI never calls it.
+
+- **The report folder** is `changes/<slug>/reports/<part-id>/` (the part id with `/` written `-`, for example `changes/0028-part-test-bench/reports/base-hard-disk-hd40/`); `OUT_DIR` puts it elsewhere. It holds `report.md` and the pictures `alone_front.png`, `alone_left.png`, `alone_right.png` and `alone_above.png` (640x480), and in its `in_place/` folder `view_1.png` to `view_4.png` (640x480) and `mapping.txt`, which say what each in-place view shows. The in-place pictures are of the part's node in the first job's machine, found from the part's own model and the keys of `tools/part_views.json`; a part the first job's machine does not hold (or that has no views there, such as the graphics card) gets a line in the report saying there are no in-place pictures, and the command still exits 0.
+- **The report holds**: the part's name, kind and the pretend PC (the first job's machine); the pictures (the part alone and in place); what it plugs into; its size against its slot's opening; the slots it has; the power it draws, each figure with its source; the pretend PC's answer at each start-up stage (power, cpu, memory, video, drives), where a graphics card shows its faults at the video stage; and the machine check's findings for the part, each marked **PASS**, **FAIL** or **NOTE**. The report never says that the part is healthy or not as a whole.
+- **Exit code**: 0 whenever the report was written, whatever its marks (a fail is in the report, not in the exit code); 1 for an id with no part; 2 for arguments or files it cannot read. It works for any part: a shipped one, one in the test library (`tests/Game/Fixtures/parts`, given with a second `--parts` folder to `tools/PartBench`), or a graphics card with a fault.
+- **The PR checklist** (`.github/pull_request_template.md`) asks for a committed report when a part's model, size, slots or power changes, for a committed report with no fail mark, and says a single part's PR needs no playthrough.
+- **The window**: `make bench PART=base/hard-disk/hd40` opens one part alone on the bench (`scenes/part_bench_window.tscn`) in a real window. It looks as the game does (the game's environment, lights, outline pass and label font) and is held as the close view holds a part (*Hands-on 3D*): drag to turn it every way round, past flat and upside down, right-drag or `Q` / `E` to roll it, the wheel, `+` and `-` or a right-drag up and down to zoom, `Z` to bring it back; Right and Left (or Space) step through the start-up checks, one answer at a time, as the report gives them (power, cpu, memory, video, drives). It shows nothing else: no tool bar or other control. Like `make play` it is exclusive: it takes the CPU lock and the quiet marker, refuses while another marker is up, and Kieron is asked first. It is not part of `make check` and no workflow calls it. The part comes after `--part` on the command line, so `godot --path . res://scenes/part_bench_window.tscn -- --part ID` also works.
+
 ### Test speed
 
-The in-engine tests (`tests/Game`) are kept fast (change 0021): a test starts at the state it checks, runs the game at 8 times its speed unless it measures a real duration, and does not repeat a rule the core tests already prove. `make test` fails when its in-engine step takes longer than the limit in `tests/time_limits.json`, and lists the slowest tests. The same file holds the limits of `make test-job` and of the engine speed test (`tests/Core/EngineSpeedTests.cs`): each limit has a list of entries (date, limit, the measured time it was set from, the reason), the last being in force, and a limit is at least 1.5 times the time measured in CI.
+The in-engine tests (`tests/Game` and `tests/InEngine`) are kept fast (change 0021): a test starts at the state it checks, runs the game at 8 times its speed unless it measures a real duration, and does not repeat a rule the core tests already prove. `make test` fails when its in-engine step takes longer than the limit in `tests/time_limits.json`, and lists the slowest tests. The same file holds the limits of `make test-job` and of the engine speed test (`tests/Core/EngineSpeedTests.cs`): each limit has a list of entries (date, limit, the measured time it was set from, the reason), the last being in force, and a limit is at least 1.5 times the time measured in CI.
 
 Time of the in-engine tests, before and after change 0021. Each row is one pair: both numbers come from the same command on the same machine (`tools/tests/readme_times_test.sh` checks that each row names one command and one machine).
 
@@ -262,7 +272,7 @@ The setting is in the [App's permissions](https://github.com/settings/apps/pc-sh
 
 ## The PO agent's GitHub App
 
-The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the ADRs and Kieron's recorded decisions, then comments with an opinion and may request changes. It has a GitHub App of its own, `pc-shop-godot-po-claude`, identity `po`, so that its comments and reviews appear under its own name and a PR is never reviewed by the identity that wrote it. It never approves or merges: Kieron approves every PR himself ([change 0024](changes/0024-po-app-identity/)).
+The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the ADRs and Kieron's recorded decisions, then comments with an opinion and may request changes. It has a GitHub App of its own, `pc-shop-godot-po-claude`, identity `po`, so that its comments and reviews appear under its own name and a PR is never reviewed by the identity that wrote it. It never approves or merges: Kieron approves every PR himself ([change 0024](changes/0024-po-app-identity/)). The team's roles, when the PO runs and how their value is measured are decided in [ADR 0005](docs/adr/0005-team-roles-and-po-events.md) (not yet built).
 
 **How the PO calls it.** A session's `gh` is a shim that pins the `agent` App, so the PO runs `tools/as_po.sh gh <arguments>`. That fetches the `po` token (`.sdlc/scripts/agent-identity.sh token`, config `~/.config/sdlc/stickleprojects_pc-shop-godot/po.env`) and runs the real `gh` with it for that one call. If `po` isn't set up it stops with a message; it never falls back to the `agent` App or to Kieron's login. The command stays written as `gh pr review …`, so the production-gate hook still sees it.
 
@@ -284,16 +294,22 @@ The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the
 
 ## Repository layout
 
+`docs/project-structure.md` says where new code goes: the layers, the areas and their namespaces, and what is planned (ADR 0003).
+
 ```
 project.godot      the Godot project (640×480 viewport, crisp scaling)
 scenes/            game scenes (main.tscn, hud.tscn, pause_menu.tscn)
 data/              first_job.json, the first job's values (see docs/shop-data.md)
+src/Domain/        the business base classes and interfaces (empty so far)
 src/Core/          the plain C# core: rules, state and maths, no Godot types but Godot's value types (Vector3, Aabb, Color ...; ADR 0001)
+src/Controller/    the player's actions into changes (empty so far)
+src/Presentation/  what is drawn (empty so far)
 src/Analyzers/     the coding-standards analyzer (PCS0001 to PCS0005, errors), loaded into every project
 src/Game/          the Godot layer (nodes and scenes' scripts)
-tests/Core/        xUnit suites for the core
+tests/Core/        xUnit suites for the plain libraries, and the checks that the layers reference the right way and namespaces match folders
 tests/Analyzers/   xUnit suites for the analyzer
 tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames; tests/Game/Fixtures/ are the data files the suites point the game at, and `tests/Game/Fixtures/parts/` the test library of parts)
+tests/InEngine/    the in-engine test project, with its own project.godot: new in-engine suites go here
 assets/props/      one folder for each prop (bench, monitor, parts box, power cable, screw): build.py, model.glb
 assets/parts/      one folder for each machine part, <library>/<kind>/<model>: build.py, part.json, model.glb (docs/parts.md)
 shaders/           the outline and post-process shaders

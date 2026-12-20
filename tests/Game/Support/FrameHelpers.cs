@@ -14,7 +14,7 @@ namespace PcShop.Tests.Frames;
 /// read what was drawn: the game's frame, or the window's pixels from the screen. Nothing is compared
 /// with a reference image: each check counts colours or compares regions of one run against another.
 /// </summary>
-internal static class FrameHelpers
+public static class FrameHelpers
 {
     // The bits in one colour channel of a packed colour.
     private const int BitsPerChannel = 8;

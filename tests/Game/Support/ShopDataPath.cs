@@ -6,7 +6,7 @@ using PcShop.Game;
 namespace PcShop.Tests;
 
 /// <summary>Points the game at another data file for the life of a test: the setting is read when the scene loads, and put back on disposal.</summary>
-internal sealed class ShopDataPath : IDisposable
+public sealed class ShopDataPath : IDisposable
 {
     /// <summary>The fixture whose money is below the card's price (AC15a).</summary>
     public const string PoorShop = "res://tests/Game/Fixtures/poor_shop.json";

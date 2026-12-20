@@ -7,8 +7,11 @@ output. This reads the TRX results file the run wrote and fails, naming each tes
 when any test has such a report. A missing or unreadable file fails too, so a run that wrote no
 results never passes here.
 
-Usage: tools/orphan_check.py <results.trx>
-Exit: 0 no test left orphan nodes; 1 at least one did; 2 the file is missing, unreadable or holds no results.
+Several files are checked together (one per test project). Each must hold results, unless --filtered
+is given (a filtered run may match tests in only some projects): then one of them must.
+
+Usage: tools/orphan_check.py [--filtered] <results.trx>...
+Exit: 0 no test left orphan nodes; 1 at least one did; 2 a file is missing, unreadable or holds no results.
 """
 
 import re
@@ -43,19 +46,30 @@ def orphan_reports(trx_path):
 
 
 def main(argv):
-    if len(argv) != 2:
-        print("usage: tools/orphan_check.py <results.trx>", file=sys.stderr)
+    args = argv[1:]
+    filtered = "--filtered" in args
+    paths = [arg for arg in args if arg != "--filtered"]
+    if not paths:
+        print("usage: tools/orphan_check.py [--filtered] <results.trx>...", file=sys.stderr)
         return EXIT_NO_RESULTS
-    trx_path = argv[1]
-    try:
-        found = orphan_reports(trx_path)
-    except (OSError, ElementTree.ParseError, ValueError) as error:
-        print(f"orphan_check: cannot read test results from {trx_path}: {error}", file=sys.stderr)
+    found = []
+    read = []
+    for trx_path in paths:
+        try:
+            found += orphan_reports(trx_path)
+            read.append(trx_path)
+        except (OSError, ElementTree.ParseError, ValueError) as error:
+            if not filtered:
+                print(f"orphan_check: cannot read test results from {trx_path}: {error}", file=sys.stderr)
+                return EXIT_NO_RESULTS
+            print(f"orphan_check: skipped {trx_path} (filtered run): {error}", file=sys.stderr)
+    if not read:
+        print(f"orphan_check: cannot read test results from any of {', '.join(paths)}", file=sys.stderr)
         return EXIT_NO_RESULTS
     if not found:
-        print(f"orphan_check: no test left orphan nodes ({trx_path})")
+        print(f"orphan_check: no test left orphan nodes ({', '.join(read)})")
         return EXIT_CLEAN
-    print(f"orphan_check: {len(found)} test(s) left orphan nodes ({trx_path}):", file=sys.stderr)
+    print(f"orphan_check: {len(found)} test(s) left orphan nodes ({', '.join(read)}):", file=sys.stderr)
     for name, count, stage in sorted(found):
         print(f"  {name}: {count} orphan nodes during {stage}", file=sys.stderr)
     return EXIT_ORPHANS

@@ -14,7 +14,7 @@ namespace PcShop.Tests;
 /// the four mouse tests and the first-job test play there. The list of helpers, and of the suites that still play there, is
 /// <c>changes/0021-test-speed/start-states.md</c>; <c>tools/tests/start_states_test.sh</c> keeps the second list honest.
 /// </summary>
-internal static class StartAt
+public static class StartAt
 {
     /// <summary>
     /// The case open: every cover screw out and in the tray, the cover set aside in the background. The bench is as it is after

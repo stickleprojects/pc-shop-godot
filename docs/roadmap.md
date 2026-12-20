@@ -99,7 +99,9 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - A stricter written check that a part is recognisable, run again on 0026's parts, before the test bench builds on it ([adjustment 0025](roadmap/adjustments/0025-recognisable-parts.md)).
 - Process tooling: the .NET projects laid out the standard way, the in-engine tests in their own project, proved first by a spike outside the game's code ([adjustment 0026](roadmap/adjustments/0026-project-layout.md)).
 - The case owns its cover, screws and what is inside it; the power supply supplies the power once the player plugs the mains in; a motherboard owns the ISA connector and POST ([adjustment 0027](roadmap/adjustments/0027-case-owns-its-parts.md)).
+- Process tooling: the team's roles, when the PO runs, and metrics that show each role's value ([adjustment 0028](roadmap/adjustments/0028-team-roles.md)).
 - A part's figures are checked for plausibility by a rule any caller can ask, for any part library ([adjustment 0029](roadmap/adjustments/0029-part-figure-plausibility.md)).
+- Process tooling: code is written by hand only where it adds value, with libraries for solved problems ([adjustment 0030](roadmap/adjustments/0030-adopt-before-build.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -122,12 +124,14 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0022-check-pr](../changes/0022-check-pr/) | Workflow-only PRs skip the game tests | ✅ done |
 | [0023-check-docs](../changes/0023-check-docs/) | Documents-only PRs run the core tests | ✅ done |
 | [0027-machine-validator](../changes/0027-machine-validator/) | A machine can check that it is put together properly: room, slots and power | ✅ done |
-| [0028-part-test-bench](../changes/0028-part-test-bench/) | A report on one part, alone and in place: pictures, size against slot, plugs, power, start-up answers | planned |
+| [0028-part-test-bench](../changes/0028-part-test-bench/) | A report on one part, alone and in place: pictures, size against slot, plugs, power, start-up answers | ✅ done |
 | [0029-progress-board](../changes/0029-progress-board/) | A progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script | ✅ done |
 | [0030-recognisable-parts](../changes/0030-recognisable-parts/) | A stricter, written check that a part is recognisable: recorded prompts, views per feature, a negative control, 0026's parts checked again | ✅ done |
 | [0031-project-layout](../changes/0031-project-layout/) | The .NET projects laid out the standard way: a spike first, then the in-engine tests in their own project and audio as a test set of its own | planned |
 | [0032-case-owns-its-parts](../changes/0032-case-owns-its-parts/) | The case owns what is inside it, and the machine needs mains | planned |
+| [0033-team-roles](../changes/0033-team-roles/) | The team's roles written down, the PO run only where it adds value, and metrics that show it | planned |
 | [0034-part-figure-plausibility](../changes/0034-part-figure-plausibility/) | A part's figures outside the typical range are noted, for any part library | planned |
+| [0035-adopt-before-build](../changes/0035-adopt-before-build/) | Production-quality code, written only where it adds value (ADR 0006) | ✅ done |
 
 ## M4: Power and diagnosis · `draft`
 

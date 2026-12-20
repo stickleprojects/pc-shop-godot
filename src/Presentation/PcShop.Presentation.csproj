@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The presentation (change 0031, docs/project-structure.md): what is drawn, shared by the game and, later, the bench. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PcShop.Presentation</RootNamespace>
+    <AssemblyName>PcShop.Presentation</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Domain/PcShop.Domain.csproj" />
+    <ProjectReference Include="../Core/PcShop.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -6,7 +6,7 @@ using Godot;
 namespace PcShop.Tests;
 
 /// <summary>Reading what is inside a model file, for the tests that check the models' own data.</summary>
-internal static class ModelFiles
+public static class ModelFiles
 {
     // A .glb is a header, then a JSON chunk that has its own header (length, then type) before the JSON.
     /// <summary>The bytes of a .glb's own header (magic, version, length), before its first chunk.</summary>

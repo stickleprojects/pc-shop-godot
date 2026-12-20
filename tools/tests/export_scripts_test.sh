@@ -33,7 +33,7 @@ presets() {
   grep -qx 'export_path="build/linux/PcShop.x86_64"' "$f" || { echo "wrong Linux export path"; return 1; }
   grep -qx 'binary_format/embed_pck=false' "$f" || { echo "the pck must be a separate file (check_zip looks for PcShop.pck)"; return 1; }
   grep -qx 'dotnet/include_scripts_content=false' "$f" || { echo "scripts content is exported"; return 1; }
-  grep -q 'tests/\*' "$f" || { echo "tests/ is not excluded from the export"; return 1; }
+  [ "$(grep -c '^exclude_filter="tests/\*, ' "$f")" -eq 2 ] || { echo "tests/ is not excluded from both exports"; return 1; }
   grep -qx 'renderer/rendering_method="gl_compatibility"' "$root/project.godot" || { echo "project is not Compatibility"; return 1; }
   git -C "$root" check-ignore -q build/linux/PcShop.x86_64 || { echo "build/ is not git-ignored"; return 1; }
 }

@@ -42,6 +42,10 @@ public class DirectLookupTests
             + "{|PCS0003:n.GetNodeOrNull(\"a\")|}; {|PCS0003:n.GetNodeOrNull<Godot.Node>(\"a\")|}; {|PCS0003:t.GetNodesInGroup(\"g\")|};");
 
     [Fact]
+    public Task A_lookup_in_the_game_tests_project_is_flagged() =>
+        Run("/repo/tests/InEngine/Display/X.cs", "{|PCS0003:n.GetNode(\"a\")|};");
+
+    [Fact]
     public Task The_scene_runners_FindChild_is_flagged() =>
         Run("tests/Game/CameraTest.cs", "{|PCS0003:runner.FindChild(\"a\")|}; {|PCS0003:runner.FindChild(\"a\", false, true)|};");
 

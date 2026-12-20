@@ -4,14 +4,14 @@ The project's own rules for the automated review (`.sdlc/REVIEW.md`, pass 6 read
 
 ## Severity
 
-- **Important:** a breach of any rule below: a magic number, logic in `src/Game` that belongs in `src/Core`, a SOLID smell, a silent timeout or wait, an unchecked lookup, an unguarded division, a test value repeated instead of shared, a suppression nobody approved.
+- **Important:** a breach of any rule below: a magic number, logic in `src/Game` that belongs in `src/Core`, a SOLID smell, a silent timeout or wait, an unchecked lookup, an unguarded division, a test value repeated instead of shared, a suppression nobody approved, hand-built code a library or the production code already provides, a claim made to avoid work with no evidence.
 - **Nit:** pure style or naming: a constant whose name is vague but whose reason is given, a comment that could be shorter, the order of members.
 
 ## 1. Minimal code in `src/Game`
 
-`src/Game` wires nodes, input and drawing to `src/Core`. A decision, a state machine, or arithmetic beyond simple glue belongs in `src/Core`, with an xUnit test and no engine.
+`src/Game` wires nodes, input and drawing to `src/Core`. A decision, a state machine, or arithmetic beyond simple glue belongs in `src/Core` (or `src/Controller` or `src/Presentation`, rule 13), with an xUnit test and no engine.
 
-- `src/Core` may use only Godot's value types (`Vector2`, `Vector2I`, `Vector3`, `Vector3I`, `Vector4`, `Basis`, `Quaternion`, `Transform2D`, `Transform3D`, `Aabb`, `Rect2`, `Rect2I`, `Plane`, `Color`, `Colors`, `Mathf`; PCS0005 and `GodotAllowlistTests` check it). Core code that takes or returns a position, direction, box or colour uses them, not loose floats.
+- `src/Domain` and `src/Core` may use only Godot's value types (`Vector2`, `Vector2I`, `Vector3`, `Vector3I`, `Vector4`, `Basis`, `Quaternion`, `Transform2D`, `Transform3D`, `Aabb`, `Rect2`, `Rect2I`, `Plane`, `Color`, `Colors`, `Mathf`; PCS0005 and `GodotAllowlistTests` check it). Core code that takes or returns a position, direction, box or colour uses them, not loose floats.
 - Breach: Important.
 - Example. This is a decision in a node, so it moves to Core:
 
@@ -85,7 +85,7 @@ When a review finds a pattern, its fix comes with a lint or analyzer rule where 
 
 Decided in change 0021-test-speed (issue #86); `make test` has to stay inside the limit in `tests/time_limits.json` (about 2 minutes in CI).
 
-- **An in-engine test (`tests/Game`) does not repeat a rule the core tests already prove.** A rule (a refusal, a state change, a count, a message) is tested once, in `tests/Core`, with no engine. The in-engine test shows only what the engine adds: that the node shows it, that the mouse or key reaches it, that the scene is wired. A second assertion of the same rule in engine is Important; the fix is to delete it and name the core test (`changes/0021-test-speed/repeats.md` shows how a repeat is recorded).
+- **An in-engine test (`tests/Game`, `tests/InEngine`) does not repeat a rule the core tests already prove.** A rule (a refusal, a state change, a count, a message) is tested once, in `tests/Core`, with no engine. The in-engine test shows only what the engine adds: that the node shows it, that the mouse or key reaches it, that the scene is wired. A second assertion of the same rule in engine is Important; the fix is to delete it and name the core test (`changes/0021-test-speed/repeats.md` shows how a repeat is recorded).
 - **A test starts at the state it checks.** It uses a `StartAt.*` helper (`tests/Game/Support/`), not the mouse playthrough that leads there. Only the suites listed in `changes/0021-test-speed/start-states.md`, the four mouse tests (screw hold, cover shake, card drag, power switch delay) and `tests/Game/FirstJob` play to a state; `tools/tests/start_states_test.sh` fails when another suite does.
 - **A test runs at the fast clock** (`TestClock.Fast`) unless it measures a real duration; those are on `tests/Game/kept_at_normal_clock.txt` and call `TestClock.AssertNormal()`. A wait on the game's seconds is `Wait.ForGameSeconds`, which the clock scales; a wait on a real `Stopwatch` for game time is Important.
 - **A time limit is written once**, in `tests/time_limits.json`, with its date, the measured time it came from and the reason; a new limit is a new entry, and the old ones stay. A limit written anywhere else is Important (`tools/tests/time_limits_test.sh` fails on it).
@@ -109,6 +109,29 @@ Decided in ADR 0004 (`docs/adr/0004-parts-model-follows-the-hardware.md`). New a
 - A part's power-on or fault behaviour written on the machine, a slot or the Godot layer: Important.
 - A member only one kind of part could answer, added to a type all kinds share: Important.
 - An interface or base class for a connection nothing uses yet: Nit.
+
+## 12. Write it only where it adds value
+
+Decided in ADR 0006 (`docs/adr/0006-build-only-what-adds-value.md`). Kieron, 20 Dec 2026: "for every line of code we write, we have to test it and we have to train someone else to find and udnersatnd it, and that goes against the value of writing it ourselves".
+
+Ours to write: the game's model and rules, and the thin glue that shows them. Before writing anything else, take the first that works: don't need it; the production code already does it (use it, and see it is tested); the .NET BCL, Godot's API or Python's standard library; a well-known package; write it ourselves.
+
+- Code that does by hand what the production code, the BCL, Godot or the standard library already does (a parser, serialiser, argument loop, file format): Important. So is a test that re-implements production logic where it could call it; a deliberately independent check says so in a comment.
+- Building by hand what a package does, with no **Build or adopt** line naming the candidates and why each was not taken: Important.
+- A claim used to justify not doing or not changing something ("already tested", "the library cannot", "too heavy") with no file and line, commit, link or measurement: Important, in code comments, plans, PR bodies and replies alike.
+- Data newly read from or written to a file without a typed config record of its own in `src/Core/Config/`, or a config record used as the runtime model: Important.
+- A new package without a stated reason, a pinned version, a licence that allows its use (MIT, Apache-2.0, BSD, MS-PL), a release within the last two years, and a note of what it brings and adds to the export: Important. A package in `src/Core` or `src/Domain` also needs an ADR amendment naming it, and must run with no engine on every target.
+- A plan whose **Build or adopt** line writes something ourselves, with no tech lead verdict on that line: Important. To get one, call a subagent (model `opus`) told to follow `docs/tech-lead.md` on the plan.
+
+Existing code is not a finding until a change touches it; `changes/0035-adopt-before-build/impact.md` lists it.
+
+## 13. Code goes where the structure document says
+
+Decided in ADR 0003 (`docs/adr/0003-project-layout.md`); the folders, layers and namespaces are in `docs/project-structure.md`.
+
+- A new file outside the folder the document names for it: Important.
+- A reference or a `using` against the layers' direction: Important.
+- A file the change edits that could move to its area by a plain move (folder, namespace and `using` lines only), left where it was with no reason given: Nit.
 
 ## The 13 comments of PR #15
 
