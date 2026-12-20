@@ -12,7 +12,7 @@ public class PartFoldersTests
 {
     private const string Id = "test/fan/f1";
     private const string Shipped = "res://assets/parts";
-    private const string Extra = "res://tests/Fixtures/parts";
+    private const string Extra = "res://Fixtures/parts";
 
     private static ModelDataResult<string?> Find(IEnumerable<string> roots, params string[] holding) => PartFolders.Find(Id, roots, folder => holding.Contains(folder));
 
