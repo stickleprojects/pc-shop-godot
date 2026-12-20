@@ -148,14 +148,14 @@ cr_missing_field() {
   local field out rc
   for field in Source Author Licence; do
     assets_ok "$tmp/cr-$field"
-    sed -i "/\*\*$field:\*\*/d" "$tmp/cr-$field/assets/a/README.md"
+    sed -i "/\*\*$field:\*\*/d" "$tmp/cr-$field/src/Game/assets/a/README.md"
     out="$("$rel/credits.sh" "$tmp/cr-$field" 2>&1)"
     rc=$?
     [ "$rc" -eq 1 ] || { echo "without $field: exit $rc, wanted 1"; return 1; }
     grep -q "assets/a/README.md lacks a '- \*\*$field:\*\*' line" <<<"$out" || { echo "without $field: message: $out"; return 1; }
   done
 }
-cr_no_readmes() { mkdir -p "$tmp/cr-none/assets"; ! "$rel/credits.sh" "$tmp/cr-none" >/dev/null 2>&1 || { echo "no READMEs accepted"; return 1; }; }
+cr_no_readmes() { mkdir -p "$tmp/cr-none/src/Game/assets"; ! "$rel/credits.sh" "$tmp/cr-none" >/dev/null 2>&1 || { echo "no READMEs accepted"; return 1; }; }
 cr_real_assets() { "$rel/credits.sh" >/dev/null 2>"$tmp/err" || { echo "the real assets fail: $(cat "$tmp/err")"; return 1; }; }
 
 notices_present() {

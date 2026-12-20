@@ -85,8 +85,8 @@ planted catches_the_old_script tools/make_models_blend.py
 sed -i '/\.blend/d' "$copy/.gitignore"
 git -C "$copy" add .gitignore
 planted catches_a_gitignore_without_blend '.gitignore does not cover'
-mkdir -p "$copy/assets/stray"
-echo x >"$copy/assets/stray/model.glb"
+mkdir -p "$copy/src/Game/assets/stray"
+echo x >"$copy/src/Game/assets/stray/model.glb"
 git -C "$copy" add src/Game/assets/stray
 planted catches_a_model_outside_a_folder src/Game/assets/stray/model.glb
 
