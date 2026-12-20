@@ -215,7 +215,7 @@ public partial class Bench : Node3D
             _screws.Add(NewScrewView(screws[index], hud, chassis.CoverScrews[index]));
         }
 
-        NewScrewView(_bracketScrew, hud, chassis.BracketScrew(Shop.Machine.CardConnector));
+        NewScrewView(_bracketScrew, hud, chassis.BracketScrew(Shop.Data.Parts.CardConnector));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _powerCable = BenchProps.PlacePowerCable(benchModel, _stage!);
         Mains.Watch(chassis, _powerCable, BenchProps.PlacePluggedCable(CaseBody, _turntable!));

@@ -85,9 +85,9 @@ public class ShopDataTests
     {
         var parts = Shipped().Parts;
         var machine = TestMachines.Of(Card.WorkingVga);
-        Assert.Equal(StageAnswer.Healthy, machine.AnswerAt(PostStage.Cpu));
-        Assert.Equal(StageAnswer.Healthy, machine.AnswerAt(PostStage.Memory));
-        Assert.True(machine.Post().Boots);
+        Assert.Equal(StageAnswer.Healthy, machine.Chassis.Motherboard.AnswerAt(PostStage.Cpu));
+        Assert.Equal(StageAnswer.Healthy, machine.Chassis.Motherboard.AnswerAt(PostStage.Memory));
+        Assert.True(machine.Chassis.Motherboard.Post().Boots);
         Assert.Contains(parts.Build.Parts.Single(f => f.Slot == "slot.motherboard").Parts, f => f.Part.Kind == PartKinds.CpuKindId);
     }
 
@@ -107,7 +107,7 @@ public class ShopDataTests
         var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
         var machine = TestMachines.Open(alt).Machine;
         Assert.Equal("test/fan/quiet", machine.PowerSupply.FanId);
-        Assert.Equal(alt.Parts.Drives, machine.Drives);
+        Assert.Equal(alt.Parts.Drives, machine.Chassis.HardDisks);
         Assert.True(Assert.IsType<Card>(machine.SlotCard()).IsWorking);
     }
 
@@ -116,7 +116,7 @@ public class ShopDataTests
     {
         var parts = Shipped().Parts;
         var machine = TestMachines.Of(Card.WorkingVga);
-        var result = machine.Post();
+        var result = machine.Chassis.Motherboard.Post();
         Assert.True(result.Boots);
         Assert.Equal(BeepKind.GoodBoot, result.Beep);
         // AC12 of change 0026: the whole text is the recorded one, with the floppy drive's line after the disk's.
@@ -164,7 +164,7 @@ public class ShopDataTests
     {
         var data = ShopData.Parse(job, TestParts.Catalogue);
         Assert.True(data.IsValid, data.Error);
-        return [.. Flatten(data.Value.Parts.Build).Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes]))];
+        return [.. data.Value.Parts.Floppies];
     }
 
     private static IEnumerable<FittedPart> Flatten(FittedPart part) => part.Parts.SelectMany(child => Flatten(child).Prepend(child));
@@ -279,6 +279,23 @@ public class ShopDataTests
         const int Undefined = -1;
         Assert.Throws<ArgumentOutOfRangeException>(() => ((CriterionCheck)Undefined).Id());
         Assert.Throws<ArgumentNullException>(() => CriterionChecks.FromId(null!));
+    }
+
+    [Fact]
+    public void A_part_on_an_ISA_connector_must_be_a_card_the_game_knows_and_the_board_holds_it_there()
+    {
+        var shipped = Read("src", "Game", "data", "first_job.json");
+        var sound = shipped.Replace("\"slot.isa.3\": { \"part\": \"base/drive-controller/dc16\" }", "\"slot.isa.3\": { \"part\": \"test/sound-card/sb16\" }", StringComparison.Ordinal);
+        Assert.NotEqual(shipped, sound);
+        var parsed = ShopData.Parse(sound, TestParts.Catalogue);
+        Assert.False(parsed.IsValid);
+        Assert.Contains("test/sound-card/sb16", parsed.Error, StringComparison.Ordinal);
+        Assert.Contains("slot.isa.3", parsed.Error, StringComparison.Ordinal);
+        Assert.Contains("not a card the game knows", parsed.Error, StringComparison.Ordinal);
+
+        var none = shipped.Replace(", \"slot.isa.3\": { \"part\": \"base/drive-controller/dc16\" }", string.Empty, StringComparison.Ordinal);
+        Assert.NotEqual(shipped, none);
+        Assert.Null(TestMachines.Open(ShopData.Parse(none, TestParts.Catalogue).Value).Machine.CardIn("slot.isa.3"));
     }
 
     [Fact]

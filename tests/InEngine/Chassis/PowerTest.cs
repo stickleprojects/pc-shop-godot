@@ -108,7 +108,7 @@ public class PowerTest
         var released = System.Diagnostics.Stopwatch.StartNew();
         ReleaseTime(bench);
         await WaitForChecks(runner);
-        AssertThat(released.Elapsed.TotalSeconds).OverrideFailureMessage("the checks came too soon after the switch-on").IsGreaterEqual(machine.StartUpSeconds * LeastShareOfDelay);
+        AssertThat(released.Elapsed.TotalSeconds).OverrideFailureMessage("the checks came too soon after the switch-on").IsGreaterEqual(machine.Chassis.Motherboard.StartUpSeconds * LeastShareOfDelay);
         AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("the beep after the delay").IsEqual(1);
         AssertThat(bench.Sound.Log.Entries[0].Cue).IsEqual(bench.Shop.Data.CueFor(BeepKind.VideoFault));
         AssertThat(bench.MonitorDisplay.Text).IsEqual(string.Empty);
@@ -131,7 +131,7 @@ public class PowerTest
         var released = System.Diagnostics.Stopwatch.StartNew();
         ReleaseTime(bench);
         await WaitForChecks(runner);
-        AssertThat(released.Elapsed.TotalSeconds).OverrideFailureMessage("the checks came too soon after the switch-on").IsGreaterEqual(bench.Shop.Machine.StartUpSeconds * LeastShareOfDelay);
+        AssertThat(released.Elapsed.TotalSeconds).OverrideFailureMessage("the checks came too soon after the switch-on").IsGreaterEqual(bench.Shop.Machine.Chassis.Motherboard.StartUpSeconds * LeastShareOfDelay);
         AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);
         AssertThat(bench.Sound.Log.Entries[0].Cue).IsEqual(bench.Shop.Data.CueFor(BeepKind.GoodBoot));
         AssertThat(bench.MonitorDisplay.Text.Length).OverrideFailureMessage("the memory count has started").IsGreater(0);

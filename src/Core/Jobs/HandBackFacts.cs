@@ -13,12 +13,13 @@ namespace PcShop.Core.Jobs;
 /// <param name="ScrewCount">How many cover screws the case has.</param>
 public sealed record HandBackFacts(bool PictureSeen, bool ChecksPassed, bool CardSecure, bool CoverClosed, int ScrewsIn, int ScrewCount)
 {
-    /// <summary>The facts of <paramref name="machine"/>, its chassis included, as it is now.</summary>
-    public static HandBackFacts From(Machine machine)
+    /// <summary>The facts of <paramref name="machine"/>, its chassis included, as it is now; the card is the one on <paramref name="cardConnector"/>.</summary>
+    public static HandBackFacts From(Machine machine, string cardConnector)
     {
         ArgumentNullException.ThrowIfNull(machine);
         var chassis = machine.Chassis;
-        var secure = machine.CardIn(machine.CardConnector) is not null && chassis.Secure(machine.CardConnector) is null;
+        ArgumentNullException.ThrowIfNull(cardConnector);
+        var secure = machine.CardIn(cardConnector) is not null && chassis.Secure(cardConnector) is null;
         return new HandBackFacts(machine.ShowedPictureSinceChange, machine.BootedSinceChange, secure, chassis.CoverClosed, chassis.CoverScrewsIn, chassis.CoverScrewCount);
     }
 

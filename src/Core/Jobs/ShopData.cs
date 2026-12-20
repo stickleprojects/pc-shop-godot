@@ -28,7 +28,9 @@ public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, s
 /// <param name="Build">The case, the root of the tree: each part the job names, in the slot it is fitted in, with the parts in its own slots (the card on the motherboard, the fan in the power supply).</param>
 /// <param name="CardPart">The graphics card's part, whose model the card is drawn from.</param>
 /// <param name="CardConnector">The name of the connector (the motherboard's slot point) the card is fitted in.</param>
-public sealed record MachineParts(string FanId, IReadOnlyList<HardDisk> Drives, Card Card, FittedPart Build, Part CardPart, string CardConnector);
+/// <param name="Floppies">The floppy drives, in the order of the job's tree.</param>
+/// <param name="Board">The motherboard with the parts fitted in it, which the machine's board is built from.</param>
+public sealed record MachineParts(string FanId, IReadOnlyList<HardDisk> Drives, Card Card, FittedPart Build, Part CardPart, string CardConnector, IReadOnlyList<FloppyDrive> Floppies, FittedPart Board);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -190,7 +192,7 @@ public sealed class ShopData
         var criteria = ReadCriteria(root);
         var notDoneReplies = ReadReplies(root.Object("notDoneReplies"));
         var beeps = ReadBeeps(root.Object("beeps"));
-        var post = ReadPost(root.Object("post"), parts.Drives, Floppies(parts.Build), MemoryKilobytes(parts.Build));
+        var post = ReadPost(root.Object("post"), parts.Drives, parts.Floppies, MemoryKilobytes(parts.Build));
         var captions = ReadCaptions(root.Object("sounds"));
         root.End();
         return new ShopData(customer, machine, parts, complaint, start, pay, stock, beeps, post, captions, caseModel, fan, criteria, notDoneReplies);
@@ -260,8 +262,18 @@ public sealed class ShopData
 
         var cardEntry = One(all, CardKinds.GraphicsCardKindId, "graphics card", path, casePart.Id);
         var card = CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults)!;
+        var board = One(all, PartKinds.MotherboardKindId, "motherboard", path, casePart.Id);
+        foreach (var fitted in board.Parts.Where(fitted => board.Part.Slots.Any(slot => slot.Point == fitted.Slot && slot.Takes == Motherboard.IsaTakes)))
+        {
+            if (CardKinds.IsaCardFrom(fitted) is null)
+            {
+                throw new ShopDataException($"{fitted.Part.Id}: it is in the ISA connector '{fitted.Slot}' of the motherboard, and is a {fitted.Part.Kind}, which is not a card the game knows");
+            }
+        }
+
+        var floppies = all.Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes])).ToList();
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
-        return (new MachineParts(fanPart.Id, drives, card, root, cardEntry.Part, cardEntry.Slot), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
+        return (new MachineParts(fanPart.Id, drives, card, root, cardEntry.Part, cardEntry.Slot, floppies, board), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
     }
 
     private static Dictionary<string, string> SlotTakes(Part part) => part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);
@@ -401,10 +413,6 @@ public sealed class ShopData
         var total = Walk(build).Where(f => f.Part.Kind == PartKinds.MemoryKindId).Sum(f => (int)f.Part.Facts[PartKinds.Kilobytes]);
         return total > 0 ? total : throw new ShopDataException($"{build.Part.Id}: the machine has no memory: its '{SlotsKey}' must fill a slot with a memory part");
     }
-
-    // The floppy drives of the machine, in the order of the job's tree.
-    private static List<FloppyDrive> Floppies(FittedPart build) =>
-        [.. Walk(build).Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes]))];
 
     private static PostScript ReadPost(ShopJson post, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, int memoryKb)
     {

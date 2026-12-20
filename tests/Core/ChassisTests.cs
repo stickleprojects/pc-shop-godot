@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
+using PcShop.Core.Parts;
 using PcShop.Domain.Chassis;
 using Xunit;
 
@@ -19,7 +20,7 @@ public class ChassisTests
 
     private static Chassis.Chassis WithBracket()
     {
-        var chassis = new Chassis.Chassis(Travel, CoverScrews, Hold, Supply());
+        var chassis = TestMachines.BareChassis(Travel, CoverScrews, Hold, Supply());
         chassis.AddBracketScrew(Connector);
         return chassis;
     }
@@ -61,7 +62,7 @@ public class ChassisTests
     [Fact]
     public void A_chassis_with_no_cover_screws_in_is_unlocked_and_the_cover_slides()
     {
-        var chassis = new Chassis.Chassis(Travel, 0, Hold, Supply());
+        var chassis = TestMachines.BareChassis(Travel, 0, Hold, Supply());
         Assert.False(chassis.CoverLocked);
         Assert.Equal(CoverDragOutcome.SetAside, chassis.DragCover(Travel));
         Assert.False(chassis.CoverClosed);
@@ -103,7 +104,7 @@ public class ChassisTests
     [Fact]
     public void The_inside_is_reached_only_with_the_cover_off()
     {
-        var chassis = new Chassis.Chassis(Travel, 0, Hold, Supply());
+        var chassis = TestMachines.BareChassis(Travel, 0, Hold, Supply());
         Assert.Equal(Refusal.CoverMustBeOff, chassis.Reach());
         chassis.DragCover(Travel);
         Assert.Null(chassis.Reach());
@@ -153,9 +154,9 @@ public class ChassisTests
         Assert.Throws<ArgumentException>(() => chassis.AddBracketScrew(Connector));
         Assert.Throws<ArgumentException>(() => chassis.BracketScrew("slot.isa.3"));
         Assert.Throws<ArgumentException>(() => chassis.Secure("slot.isa.3"));
-        Assert.Throws<ArgumentNullException>(() => new Chassis.Chassis(Travel, 0, Hold, null!));
+        Assert.Throws<ArgumentNullException>(() => new Chassis.Chassis(Travel, 0, Hold, null!, TestMachines.BoardWith(Card.WorkingVga), TestMachines.OneDisk));
         Assert.Throws<ArgumentException>(() => new PowerSupply(string.Empty));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Chassis.Chassis(Travel, -1, Hold, Supply()));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Chassis.Chassis(0, CoverScrews, Hold, Supply()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestMachines.BareChassis(Travel, -1, Hold, Supply()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TestMachines.BareChassis(0, CoverScrews, Hold, Supply()));
     }
 }

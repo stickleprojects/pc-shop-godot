@@ -23,14 +23,14 @@ public class HandBackFactsTests
 
     private static void AssertBothMet(Machine machine)
     {
-        var facts = HandBackFacts.From(machine);
+        var facts = HandBackFacts.From(machine, TestMachines.CardConnector);
         Assert.True(facts.Meets(CriterionCheck.ShowsPicture));
         Assert.True(facts.Meets(CriterionCheck.BootsWithoutFault));
     }
 
     private static void AssertNeitherMet(Machine machine)
     {
-        var facts = HandBackFacts.From(machine);
+        var facts = HandBackFacts.From(machine, TestMachines.CardConnector);
         Assert.False(facts.Meets(CriterionCheck.ShowsPicture));
         Assert.False(facts.Meets(CriterionCheck.BootsWithoutFault));
     }
@@ -62,19 +62,19 @@ public class HandBackFactsTests
     {
         const int Undefined = -1;
         Assert.Throws<ArgumentOutOfRangeException>(() => new HandBackFacts(true, true, true, true, 0, 0).Meets((CriterionCheck)Undefined));
-        Assert.Throws<ArgumentNullException>(() => HandBackFacts.From(null!));
+        Assert.Throws<ArgumentNullException>(() => HandBackFacts.From(null!, TestMachines.CardConnector));
     }
 
     [Fact]
     public void Facts_from_a_machine_carry_what_its_chassis_says_of_the_cover_and_the_screws()
     {
         var machine = Booted();
-        Assert.Equal(new HandBackFacts(true, true, true, true, CoverScrews, CoverScrews), HandBackFacts.From(machine));
+        Assert.Equal(new HandBackFacts(true, true, true, true, CoverScrews, CoverScrews), HandBackFacts.From(machine, TestMachines.CardConnector));
         machine.OpenChassis();
-        Assert.Equal(new HandBackFacts(true, true, true, false, 0, CoverScrews), HandBackFacts.From(machine));
+        Assert.Equal(new HandBackFacts(true, true, true, false, 0, CoverScrews), HandBackFacts.From(machine, TestMachines.CardConnector));
         machine.CloseChassis();
         machine.Chassis.CoverScrews[0].Hold(ScrewState.MaxHoldSeconds);
-        Assert.Equal(new HandBackFacts(true, true, true, true, OneScrewOut, CoverScrews), HandBackFacts.From(machine));
+        Assert.Equal(new HandBackFacts(true, true, true, true, OneScrewOut, CoverScrews), HandBackFacts.From(machine, TestMachines.CardConnector));
     }
 
     [Fact]
@@ -107,9 +107,9 @@ public class HandBackFactsTests
         machine.Screw();
         AssertBothMet(machine);
         machine.Unscrew();
-        machine.TryPull(out var card);
+        machine.TryPull(TestMachines.CardConnector, out var card);
         AssertNeitherMet(machine);
-        machine.TryFit(card!);
+        machine.TryFit(TestMachines.CardConnector, card!);
         AssertNeitherMet(machine);
         machine.Screw();
         AssertNeitherMet(machine);
@@ -120,7 +120,7 @@ public class HandBackFactsTests
         AssertBothMet(machine);
         machine.PowerOff();
         machine.Unscrew();
-        machine.TryPull(out _);
+        machine.TryPull(TestMachines.CardConnector, out _);
         AssertNeitherMet(machine);
     }
 

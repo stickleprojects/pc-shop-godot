@@ -133,7 +133,7 @@ public class PartSwapTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Sampled);
         var bench = BenchOf(runner);
         var post = bench.Shop.Data.Post;
-        var seconds = bench.Shop.Machine.StartUpSeconds + post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds);
+        var seconds = bench.Shop.Machine.Chassis.Motherboard.StartUpSeconds + post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds);
         await FitWorkingCard(runner);
         await ClickPowerSwitch(runner);
         var disk = bench.Lights.DiskLed;

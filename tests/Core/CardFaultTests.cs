@@ -76,7 +76,7 @@ public class CardFaultTests
     public void A_new_fault_class_changes_the_checks_with_no_change_to_the_machine()
     {
         var machine = TestMachines.Of(new Card(CardKind.Vga, [new NoPictureFault()]));
-        var result = machine.Post();
+        var result = machine.Chassis.Motherboard.Post();
         Assert.True(result.Boots);
         Assert.False(result.ShowsPicture);
         Assert.Equal(BeepKind.GoodBoot, result.Beep);

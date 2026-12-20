@@ -364,7 +364,7 @@ public static class BenchHelpers
     public static void FinishStartUp(Machine machine)
     {
         ArgumentNullException.ThrowIfNull(machine);
-        machine.Advance(machine.StartUpSeconds);
+        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
     }
 
     /// <summary>
@@ -375,7 +375,7 @@ public static class BenchHelpers
     public static async Task WaitForChecks(ISceneRunner runner)
     {
         var machine = BenchOf(runner).Shop.Machine;
-        await Wait.Until(runner, () => !machine.IsStartingUp, TestTimings.Beyond(machine.StartUpSeconds), "the start-up delay to pass and the checks to run");
+        await Wait.Until(runner, () => !machine.IsStartingUp, TestTimings.Beyond(machine.Chassis.Motherboard.StartUpSeconds), "the start-up delay to pass and the checks to run");
     }
 
     /// <summary>Passes the start-up delay to the bench's machine (see <see cref="FinishStartUp(Machine)"/>).</summary>

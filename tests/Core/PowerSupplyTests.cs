@@ -26,7 +26,7 @@ public class PowerSupplyTests
     private static void SwitchOnAndWait(Machine machine)
     {
         machine.Chassis.SwitchOn();
-        machine.Advance(machine.StartUpSeconds);
+        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
     }
 
     // AC9
@@ -89,7 +89,7 @@ public class PowerSupplyTests
         machine.Checked += checks.Add;
         machine.Changed += () => changes++;
         machine.Chassis.PressSwitch(Tool.Hand);
-        machine.Advance(machine.StartUpSeconds);
+        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
         Assert.False(machine.Chassis.IsSwitchedOn);
         Assert.False(machine.IsPoweredOn);
         Assert.False(machine.IsStartingUp);
@@ -148,7 +148,7 @@ public class PowerSupplyTests
         machine.Checked += checks.Add;
         machine.Chassis.PressCable(Tool.Hand);
         Assert.True(machine.PowerSupply.IsPluggedIn);
-        machine.Advance(machine.StartUpSeconds);
+        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
         Assert.False(machine.IsPoweredOn);
         Assert.Empty(checks);
         SwitchOnAndWait(machine);
@@ -181,7 +181,7 @@ public class PowerSupplyTests
         Assert.False(machine.HasPicture);
         Assert.Equal(1, changes);
         machine.PowerSupply.PlugIn();
-        machine.Advance(machine.StartUpSeconds);
+        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
         Assert.False(machine.IsPoweredOn);
         Assert.Empty(checks);
         SwitchOnAndWait(machine);
@@ -194,10 +194,10 @@ public class PowerSupplyTests
         var machine = TestMachines.Of(Card.DeadVga);
         machine.Unscrew();
         machine.PowerOn();
-        Assert.Equal(Refusal.PowerMustBeOff, machine.TryPull(out _));
+        Assert.Equal(Refusal.PowerMustBeOff, machine.TryPull(TestMachines.CardConnector, out _));
         machine.PowerOff();
         Assert.True(machine.PowerSupply.IsPluggedIn);
-        Assert.Null(machine.TryPull(out _));
+        Assert.Null(machine.TryPull(TestMachines.CardConnector, out _));
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public class PowerSupplyTests
                 shop.Machine.PowerSupply.Unplug();
             }
 
-            return shop.Job.TryHandBack(HandBackFacts.From(shop.Machine), shop.Wallet);
+            return shop.Job.TryHandBack(HandBackFacts.From(shop.Machine, TestMachines.CardConnector), shop.Wallet);
         }
 
         Assert.Equal(Result(unplugged: false), Result(unplugged: true));
