@@ -1,6 +1,6 @@
 # Impact: what we built by hand
 
-Repo at `5526d41` (main, 20 Dec 2026); line counts are `wc -l`. Nothing here was run or migrated; savings are not estimated. "Move when touched" means the change that next works in that area moves it, including 0031's moves. "Core?" means it waits on ADR 0006 open question 1.
+Repo at `5526d41` (main, 20 Dec 2026); line counts are `wc -l`. Nothing here was run or migrated; savings are not estimated. "Move when touched" means the change that next works in that area moves it, including 0031's moves. The order (the PO relayed Kieron's agreement, 20 Dec): this change first, then the restructure, whose moves carry each area onto the libraries. A library swap is its own commit, apart from the plain move. "Core?" means it waits on ADR 0006 open question 1.
 
 ## Worth moving
 
@@ -25,7 +25,7 @@ The first row above is also the chance to give each file's shape a type. None ex
 | `PartConfig` (`part.json`) | `PartCatalogue.cs`, `PartKinds.cs`, `PartPower.cs` | `Part` and its kinds | When touched; a third party's format, so keys do not change |
 | `MachineRulesConfig`, `AudioSequenceConfig` | `MachineRules.cs`, `AudioSequence.cs` | the same names | 0034 for the rules (below) |
 
-All go in `src/Core/Config/` (`PcShop.Core.Config`). Against 0031 (`docs/project-structure.md` on `build/0031-project-layout`): its areas have no config namespace, and `NamespaceTests` fails a listed namespace with no folder, so the row arrives with the first record. Its PR 4, moving the old readers, puts them in `Core`'s areas as planned; the records are new code and go in `Config`. The file formats do not change. A save game would reuse `MachineConfig` (open question 3).
+All go in `src/Core/Config/` (`PcShop.Core.Config`). Against 0031 (`docs/project-structure.md` on `build/0031-project-layout`): its areas have no config namespace, and `NamespaceTests` fails a listed namespace with no folder, so the row arrives with the first record. As its moves reach the readers, the readers go to `Core`'s areas and become typed; the records are new code and go in `Config`. The file formats do not change. A save game would reuse `MachineConfig` (open question 3).
 
 ## Copies of our own logic (no library; ADR 0006 step 2)
 

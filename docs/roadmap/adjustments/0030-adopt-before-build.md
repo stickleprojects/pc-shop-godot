@@ -11,4 +11,4 @@ M3 takes 0035-adopt-before-build, process tooling: the rule for when we write co
 
 ## Why
 
-Kieron, 20 Dec 2026: M3 is adding readers and tools, so the rule is wanted while they are written.
+M3 is adding readers and tools, so the rule is wanted while they are written.

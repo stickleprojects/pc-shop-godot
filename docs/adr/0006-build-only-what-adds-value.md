@@ -61,7 +61,7 @@ Its value is measured in ADR 0005's log: each run records `caught`, `decided` or
 
 ### Existing code
 
-Each change moves what it touches (the restructure rule of 20 Dec): no big-bang migration. The list, with a recommendation for each, is `changes/0035-adopt-before-build/impact.md`.
+Each change moves what it touches (the restructure rule of 20 Dec): no big-bang migration. This comes before the restructure: as change 0031 moves each area, that area moves onto the libraries. The list, with a recommendation for each, is `changes/0035-adopt-before-build/impact.md`.
 
 ## Open
 
