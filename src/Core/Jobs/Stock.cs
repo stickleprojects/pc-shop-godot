@@ -2,7 +2,7 @@ using System;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>The stock panel's one item, a working video card (R7): taking it costs its price and puts the card on the rest place.</summary>
 public sealed class Stock

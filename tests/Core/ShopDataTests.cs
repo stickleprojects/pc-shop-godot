@@ -6,6 +6,7 @@ using PcShop.Core.Audio;
 using PcShop.Core.Bios;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
+using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using Xunit;
 

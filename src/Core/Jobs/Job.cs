@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>Where the ticket is (R1, R10).</summary>
 public enum JobState

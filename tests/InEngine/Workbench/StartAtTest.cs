@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using GdUnit4;
-using PcShop.Core;
 using PcShop.Core.Bios;
+using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game;
 using PcShop.Tests.Support;

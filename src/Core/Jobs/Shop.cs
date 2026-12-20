@@ -4,7 +4,7 @@ using System.Linq;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>
 /// The first job's whole state in one place (R1, R7, R10): the data it came from, the player's money, the one stock item,

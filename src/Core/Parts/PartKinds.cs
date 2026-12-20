@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PcShop.Core.Chassis;
+using PcShop.Core.Jobs;
 
 namespace PcShop.Core.Parts;
 

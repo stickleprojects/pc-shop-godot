@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>The checks the game knows how to make when a machine is handed back. A job's data picks from these; each has its id in the data.</summary>
 public enum CriterionCheck

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using PcShop.Core.Audio;
 using PcShop.Core.Chassis;
+using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using Xunit;
 using PcShop.Tools;

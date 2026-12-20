@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>How a hand back ended.</summary>
 public enum HandBackOutcome

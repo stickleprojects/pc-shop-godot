@@ -2,6 +2,7 @@ using Godot;
 using PcShop.Core;
 using PcShop.Core.Audio;
 using PcShop.Core.Chassis;
+using PcShop.Core.Jobs;
 
 namespace PcShop.Game;
 

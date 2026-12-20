@@ -9,7 +9,7 @@ using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>The machine's name and year as the ticket says them, and what it is made of.</summary>
 /// <param name="Name">For example the model name on the case's badge.</param>

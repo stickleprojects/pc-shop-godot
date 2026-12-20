@@ -2,6 +2,7 @@ using System;
 using Godot;
 using PcShop.Core;
 using PcShop.Core.Checks;
+using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Tools;
 

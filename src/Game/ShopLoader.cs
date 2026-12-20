@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using PcShop.Core;
+using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 
 namespace PcShop.Game;

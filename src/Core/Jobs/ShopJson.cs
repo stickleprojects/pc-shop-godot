@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>A refusal found while reading the shop data; its message names the key. <see cref="ShopData.Parse"/> turns it into a result.</summary>
 internal sealed class ShopDataException(string message) : Exception(message);

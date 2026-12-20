@@ -1,7 +1,7 @@
 using System;
 using PcShop.Core.Chassis;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>The player's money, in whole pounds (R7, R10).</summary>
 public sealed class Wallet

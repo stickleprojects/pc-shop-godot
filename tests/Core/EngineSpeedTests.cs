@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using PcShop.Core.Chassis;
+using PcShop.Core.Jobs;
 using Xunit;
 
 namespace PcShop.Core.Tests;

@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>What kind of thing is wrong with a machine handed back unfinished: it decides what the customer says, while the ticket's crosses say exactly what is missing.</summary>
 public enum HandBackProblem

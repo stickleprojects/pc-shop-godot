@@ -6,6 +6,7 @@ using Godot;
 using PcShop.Core;
 using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
+using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game;
 using PcShop.Tests.Support;

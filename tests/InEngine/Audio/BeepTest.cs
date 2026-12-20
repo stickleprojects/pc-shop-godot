@@ -5,6 +5,7 @@ using Godot;
 using PcShop.Core;
 using PcShop.Core.Audio;
 using PcShop.Core.Bios;
+using PcShop.Core.Jobs;
 using PcShop.Game.Audio;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;

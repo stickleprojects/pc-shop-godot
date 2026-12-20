@@ -2,7 +2,7 @@ using System;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>
 /// The bench's one rest place (R9): the card bought from stock arrives and lies here. A removed part goes to the parts box and not here, so

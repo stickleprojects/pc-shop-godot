@@ -4,6 +4,7 @@ using Godot;
 using PcShop.Core;
 using PcShop.Core.Audio;
 using PcShop.Core.Bios;
+using PcShop.Core.Jobs;
 
 namespace PcShop.Game.Audio;
 

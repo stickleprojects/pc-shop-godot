@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>Picks what the customer says when a job is handed back unfinished: one of the data's replies at random, never the same one twice running while there is another.</summary>
 public sealed class ReplyPicker

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using PcShop.Core.Checks;
+using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Tools;
 

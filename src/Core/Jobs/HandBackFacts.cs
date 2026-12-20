@@ -2,7 +2,7 @@ using System;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Jobs;
 
 /// <summary>What a hand back looks at, taken at the moment of the press: nothing from an earlier press is kept in it.</summary>
 /// <param name="PictureSeen">The monitor has shown a picture since a card was last pulled or fitted.</param>
