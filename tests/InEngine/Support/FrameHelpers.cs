@@ -44,7 +44,7 @@ public static class FrameHelpers
     public const string HeadlessDisplay = "headless";
 
     /// <summary>Where comparison frames go; CI uploads this folder.</summary>
-    public const string ReportsDir = "res://reports/frames";
+    public static readonly string ReportsDir = RepoFiles.At("reports/frames");
 
     /// <summary>
     /// Hides the job's panels (ticket, money, stock, bin): a check on how the scene looks then measures the scene, not a panel
@@ -86,7 +86,7 @@ public static class FrameHelpers
     /// <summary>Writes <paramref name="image"/> as <paramref name="name"/> in <see cref="ReportsDir"/>, where CI uploads it.</summary>
     public static void Save(Image image, string name)
     {
-        var dir = ProjectSettings.GlobalizePath(ReportsDir);
+        var dir = ReportsDir;
         Directory.CreateDirectory(dir);
         image.SavePng(Path.Combine(dir, name));
     }

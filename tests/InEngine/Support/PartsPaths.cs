@@ -8,13 +8,13 @@ namespace PcShop.Tests.Support;
 public sealed class PartsPaths : IDisposable
 {
     /// <summary>The second library, which only tests use: four parts that differ from the shipped ones, in <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;</c> folders.</summary>
-    public const string TestLibraryRoot = "res://tests/Game/Fixtures/parts";
+    public const string TestLibraryRoot = "res://Fixtures/parts";
 
     /// <summary>The job that names the test library's motherboard, power supply, fan and hard disk.</summary>
-    public const string SwapJobFile = "res://tests/Game/Fixtures/swap_job.json";
+    public const string SwapJobFile = "res://Fixtures/swap_job.json";
 
     /// <summary>The job whose power supply has two fan slots, the first holding a fan that has a slot named like the second (0019 review: a slot is found among its own part's points).</summary>
-    public const string TwinJobFile = "res://tests/Game/Fixtures/twin_job.json";
+    public const string TwinJobFile = "res://Fixtures/twin_job.json";
 
     private readonly bool _had;
     private readonly Variant _before;

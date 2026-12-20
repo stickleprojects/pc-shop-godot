@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://qra7mjr6ploc"
-path="res://.godot/imported/model.glb-480cb64e65b7b500565bc0c18270a760.scn"
+path="res://.godot/imported/model.glb-d1077d4da603203044454e832675ad69.scn"
 
 [deps]
 
-source_file="res://tests/Game/Fixtures/parts/test/hard-disk/hd-120/model.glb"
-dest_files=["res://.godot/imported/model.glb-480cb64e65b7b500565bc0c18270a760.scn"]
+source_file="res://Fixtures/parts/test/hard-disk/hd-120/model.glb"
+dest_files=["res://.godot/imported/model.glb-d1077d4da603203044454e832675ad69.scn"]
 
 [params]
 

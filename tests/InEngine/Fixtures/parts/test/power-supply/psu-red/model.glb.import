@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://t6hjcuxqfgs"
-path="res://.godot/imported/model.glb-b7b8660f080b9e3f839a428ff785d2f1.scn"
+path="res://.godot/imported/model.glb-a7e5ff5ad7718a5a6841f13c83f358ee.scn"
 
 [deps]
 
-source_file="res://tests/Game/Fixtures/parts/test/power-supply/psu-red/model.glb"
-dest_files=["res://.godot/imported/model.glb-b7b8660f080b9e3f839a428ff785d2f1.scn"]
+source_file="res://Fixtures/parts/test/power-supply/psu-red/model.glb"
+dest_files=["res://.godot/imported/model.glb-a7e5ff5ad7718a5a6841f13c83f358ee.scn"]
 
 [params]
 

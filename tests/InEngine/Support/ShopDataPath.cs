@@ -9,13 +9,13 @@ namespace PcShop.Tests.Support;
 public sealed class ShopDataPath : IDisposable
 {
     /// <summary>The fixture whose money is below the card's price (AC15a).</summary>
-    public const string PoorShop = "res://tests/Game/Fixtures/poor_shop.json";
+    public const string PoorShop = "res://Fixtures/poor_shop.json";
 
     /// <summary>The fixture that changes every value the data holds (AC16).</summary>
-    public const string AltShop = "res://tests/Game/Fixtures/alt_shop.json";
+    public const string AltShop = "res://Fixtures/alt_shop.json";
 
     /// <summary>The fixed copy of the first job every in-engine test runs on, except the first-job test (0021 R5).</summary>
-    public const string TestJobFile = "res://tests/Game/Fixtures/test_job.json";
+    public const string TestJobFile = "res://Fixtures/test_job.json";
 
     private readonly bool _had;
     private readonly Variant _before;

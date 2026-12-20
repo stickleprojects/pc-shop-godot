@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
@@ -81,7 +80,7 @@ public static class PartsLettering
     /// <returns>The decoded image.</returns>
     public static Image ReadImage(string path, string imageName)
     {
-        var bytes = File.ReadAllBytes(ProjectSettings.GlobalizePath(path));
+        var bytes = ModelFiles.ReadBytes(path);
         using var json = ModelFiles.ReadJson(path);
         var root = json.RootElement;
         var image = root.GetProperty("images").EnumerateArray().First(i => i.TryGetProperty("name", out var n) && n.GetString() == imageName);

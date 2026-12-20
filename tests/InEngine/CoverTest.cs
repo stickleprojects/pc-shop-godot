@@ -623,12 +623,12 @@ public class CoverTest
         AssertThat(stream!.GetLength()).IsLess(ClickMaxSeconds);
         AssertThat(stream.GetLength()).IsGreater(0.0);
 
-        var readme = File.ReadAllText(ProjectSettings.GlobalizePath("res://assets/sounds/README.md"));
+        var readme = Godot.FileAccess.GetFileAsString("res://assets/sounds/README.md");
         AssertThat(readme.Contains("click.wav")).IsTrue();
         AssertThat(readme.Contains("make_click.py")).IsTrue();
         AssertThat(readme.Contains("not from an existing game")).IsTrue();
         AssertThat(readme.Contains("Made for this project")).IsTrue();
-        AssertThat(File.Exists(ProjectSettings.GlobalizePath("res://tools/make_click.py"))).IsTrue();
+        AssertThat(File.Exists(RepoFiles.At("tools/make_click.py"))).IsTrue();
     }
 
     [TestCase]

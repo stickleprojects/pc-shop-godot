@@ -8,7 +8,7 @@ namespace PcShop.Tests.Support;
 
 /// <summary>
 /// Run by <c>make audio</c> (tools/tests/audio_test.sh) in its own Godot process with the real PulseAudio driver, never by a suite:
-/// plays the fixed test sequence (tests/Game/Fixtures/audio_sequence.json: a beep code, then the click) through <see cref="SoundPlayer"/>
+/// plays the fixed test sequence (tests/InEngine/Fixtures/audio_sequence.json: a beep code, then the click) through <see cref="SoundPlayer"/>
 /// and quits. Each step waits on the audio, not only the game's clock (0010-flaky-tone-check): the lead counts only while the sound
 /// server is taking the game's audio, and each sound's quiet starts when the player reports it has finished, so a sound the server
 /// starts late is still played whole, with its quiet after it, before the next one. Each of those waits has a limit: past it, the driver
@@ -25,7 +25,7 @@ public partial class AudioDriver : Node
     /// <summary>The user argument that makes the driver play only the whirr, for several loops.</summary>
     public const string WhirrArgument = "--whirr";
 
-    private const string SequencePath = "res://tests/Game/Fixtures/audio_sequence.json";
+    private const string SequencePath = "res://Fixtures/audio_sequence.json";
     private const string PulseDriver = "PulseAudio";
     private const string PulseServerVariable = "PULSE_SERVER";
     private const string SocketPrefix = "unix:";

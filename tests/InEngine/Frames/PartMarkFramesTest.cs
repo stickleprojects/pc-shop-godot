@@ -26,7 +26,7 @@ namespace PcShop.Tests.Frames;
 [RequireGodotRuntime]
 public class PartMarkFramesTest
 {
-    private const string TablePath = "res://docs/recognisable-parts.md";
+    private static readonly string TablePath = RepoFiles.At("docs/recognisable-parts.md");
     private const string NotPossible = "not possible";
     private const string CageId = "drive_cage";
     private const string DiskId = "hard_disk";
@@ -86,7 +86,7 @@ public class PartMarkFramesTest
         var diskMeshes = PartPicker.OwnMeshes(Nodes.Find<Node3D>(runner, DiskId)).ToList();
         var cageMeshes = PartPicker.OwnMeshes(Nodes.Find<Node3D>(runner, CageId)).ToList();
         AssertThat(diskMeshes.Intersect(cageMeshes).Count()).OverrideFailureMessage("the disk's own meshes and the cage's share a mesh").IsEqual(0);
-        var dir = ProjectSettings.GlobalizePath(ReportsDir);
+        var dir = ReportsDir;
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, OverlapsFile), overlaps.ToString());
     }

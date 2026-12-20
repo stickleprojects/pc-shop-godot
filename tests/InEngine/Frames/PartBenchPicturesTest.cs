@@ -25,7 +25,7 @@ public class PartBenchPicturesTest
     private const string ModelFile = "model.glb";
 
     // Where the shipped parts and the test library's parts are, in the order the bench looks.
-    private static readonly string[] Libraries = ["res://assets/parts", "res://tests/Game/Fixtures/parts"];
+    private static readonly string[] Libraries = ["res://assets/parts", "res://Fixtures/parts"];
 
     // Chosen, not derived: the four angles, each the direction the eye is in from the part (the part's front is its +Z side, left is -X, right is +X).
     private static readonly (string Name, Vector3 Direction)[] Angles =

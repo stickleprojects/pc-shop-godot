@@ -14,7 +14,7 @@ namespace PcShop.Tests.Frames;
 
 /// <summary>
 /// 0019 (R9, AC15): the machine looks as it did before parts moved into folders. Four frames of the first job's machine, taken from
-/// <c>main</c> before anything moved (tests/Game/Frames/Baselines/), are drawn again and compared within a tolerance: the start view,
+/// <c>main</c> before anything moved (tests/InEngine/Frames/Baselines/), are drawn again and compared within a tolerance: the start view,
 /// the cover off, the cover off and the case turned, and from behind. A part that went missing or moved changes far more pixels than
 /// the tolerance allows, which <see cref="With_the_hard_disk_hidden_the_cover_off_frame_is_outside_the_tolerance"/> proves.
 /// To make the baselines again (from a known good build, under the software renderer), set <c>PCSHOP_RECORD_BASELINES=1</c>.
@@ -26,7 +26,7 @@ public class UnchangedLookFramesTest
     // The environment variable that makes the test write its frames as the new baselines instead of comparing them.
     private const string RecordVariable = "PCSHOP_RECORD_BASELINES";
 
-    private const string BaselineDir = "res://tests/Game/Frames/Baselines";
+    private const string BaselineDir = "res://Frames/Baselines";
 
     // Chosen, not derived: how many channel steps (of 255) one colour channel may differ before the pixel counts as changed: the renderer's
     // shading differs a little between Mesa versions, a missing part by far more.

@@ -11,8 +11,8 @@ public sealed record PartViewSpec(int Number, double Turn, double Tilt, int Zoom
 /// <summary>The views file the picture tools and the mark frame test read: four views for each part, chosen for the part's recognisable features (change 0030).</summary>
 public static class PartViewsFile
 {
-    /// <summary>Where the views file is, as the game and the tests address it.</summary>
-    public const string Path = "res://tools/part_views.json";
+    /// <summary>Where the views file is, on disk: the tools are outside the Godot projects.</summary>
+    public static readonly string Path = RepoFiles.At("tools/part_views.json");
 
     /// <summary>The views of the part with this id, in the file's order.</summary>
     public static PartViewSpec[] For(string partId)
