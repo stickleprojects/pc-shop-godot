@@ -1,31 +1,53 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PcShop.Core.Boot;
+using PcShop.Domain.Boot;
 using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Chassis;
 
 /// <summary>
 /// The chassis (change 0032): the one record of the cover and of every screw. The cover's screws and the bracket screws are the same
-/// <see cref="ScrewState"/> objects the screwdriver turns, so what is seen and what the rules judge cannot differ.
+/// <see cref="ScrewState"/> objects the screwdriver turns, so what is seen and what the rules judge cannot differ. It holds the on-switch and the power supply too:
+/// pulling the mains switches it off, and in a machine that came with its cable in, the last screw going in puts a pulled cable back.
 /// </summary>
 public sealed class Chassis : IChassis
 {
     private readonly ScrewState[] _coverScrews;
     private readonly Dictionary<string, ScrewState> _bracketScrews = new(StringComparer.Ordinal);
     private readonly double _holdSeconds;
+    private readonly bool _cameWithMains;
 
     /// <summary>
     /// A chassis with its cover on, sliding <paramref name="coverTravel"/> metres to come off, held by <paramref name="coverScrews"/> screws (0 or more), all in;
-    /// every screw takes <paramref name="holdSeconds"/> of holding to undo.
+    /// every screw takes <paramref name="holdSeconds"/> of holding to undo. It holds <paramref name="powerSupply"/>, switched off.
     /// </summary>
-    public Chassis(double coverTravel, int coverScrews, double holdSeconds)
+    public Chassis(double coverTravel, int coverScrews, double holdSeconds, PowerSupply powerSupply)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(coverScrews);
+        ArgumentNullException.ThrowIfNull(powerSupply);
+        PowerSupply = powerSupply;
+        _cameWithMains = powerSupply.IsPluggedIn;
+        powerSupply.Changed += OnMainsChanged;
         Cover = new CoverState(coverTravel);
         _holdSeconds = holdSeconds;
-        _coverScrews = Enumerable.Range(0, coverScrews).Select(_ => new ScrewState(holdSeconds)).ToArray();
+        _coverScrews = Enumerable.Range(0, coverScrews).Select(_ => NewScrew()).ToArray();
     }
+
+    /// <summary>Raised after the switch or the mains changes.</summary>
+    public event Action? PowerChanged;
+
+    /// <summary>The power supply, with its mains inlet.</summary>
+    public PowerSupply PowerSupply { get; }
+
+    IPowerSupply IChassis.PowerSupply => PowerSupply;
+
+    /// <inheritdoc/>
+    public bool IsSwitchedOn { get; private set; }
+
+    /// <inheritdoc/>
+    public bool HasPower => IsSwitchedOn && PowerSupply.HasPower;
 
     /// <summary>Where the cover is.</summary>
     public CoverState Cover { get; }
@@ -55,7 +77,7 @@ public sealed class Chassis : IChassis
     public ScrewState AddBracketScrew(string connector)
     {
         ArgumentException.ThrowIfNullOrEmpty(connector);
-        var screw = new ScrewState(_holdSeconds);
+        var screw = NewScrew();
         return _bracketScrews.TryAdd(connector, screw) ? screw : throw new ArgumentException($"'{connector}' already has a bracket screw", nameof(connector));
     }
 
@@ -71,6 +93,92 @@ public sealed class Chassis : IChassis
 
     /// <inheritdoc/>
     public Refusal? Secure(string connector) => BracketScrew(connector).IsOut ? Refusal.NotScrewedIn : null;
+
+    /// <inheritdoc/>
+    public void SwitchOn()
+    {
+        if (!IsSwitchedOn && PowerSupply.HasPower)
+        {
+            IsSwitchedOn = true;
+            PowerChanged?.Invoke();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SwitchOff()
+    {
+        if (IsSwitchedOn)
+        {
+            IsSwitchedOn = false;
+            PowerChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Works the on-switch: off when it is on, else on.</summary>
+    public void ToggleSwitch()
+    {
+        if (IsSwitchedOn)
+        {
+            SwitchOff();
+        }
+        else
+        {
+            SwitchOn();
+        }
+    }
+
+    /// <summary>What a press on the switch with <paramref name="tool"/> in hand does: <see cref="ToggleSwitch"/> when the tool works on it (every tool does), else nothing.</summary>
+    public void PressSwitch(Tool tool)
+    {
+        if (ToolUse.Acts(tool, ThingKind.PowerSwitch))
+        {
+            ToggleSwitch();
+        }
+    }
+
+    /// <summary>What a click on the mains cable with <paramref name="tool"/> in hand does: with a tool that works on it (the hand), pulls it out when it is in, else plugs it in.</summary>
+    public void PressCable(Tool tool)
+    {
+        if (!ToolUse.Acts(tool, ThingKind.MainsCable))
+        {
+            return;
+        }
+
+        if (PowerSupply.IsPluggedIn)
+        {
+            PowerSupply.Unplug();
+        }
+        else
+        {
+            PowerSupply.PlugIn();
+        }
+    }
+
+    // However the cable is pulled, the switch goes off with it, so that putting it back starts nothing until the switch is pressed (issue #207).
+    private void OnMainsChanged()
+    {
+        if (!PowerSupply.IsPluggedIn)
+        {
+            IsSwitchedOn = false;
+        }
+
+        PowerChanged?.Invoke();
+    }
+
+    private ScrewState NewScrew()
+    {
+        var screw = new ScrewState(_holdSeconds);
+        screw.Refitted += OnScrewRefitted;
+        return screw;
+    }
+
+    private void OnScrewRefitted()
+    {
+        if (_cameWithMains && AllScrewsIn)
+        {
+            PowerSupply.PlugIn();
+        }
+    }
 
     /// <summary>Drags the cover <paramref name="metres"/> along its rails (positive is back, off the chassis); it does not move while locked.</summary>
     public CoverDragOutcome DragCover(double metres) => Cover.Drag(metres, CoverLocked);

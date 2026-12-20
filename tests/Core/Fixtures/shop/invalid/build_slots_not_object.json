@@ -1,6 +1,6 @@
 {
   "customer": "Mrs Edna Fairweather",
-  "machine": { "name": "386 AT", "year": 1989, "startUpSeconds": 1, "build": { "part": "base/case/at-desktop", "slots": [ "slot.motherboard" ] } },
+  "machine": { "name": "386 AT", "year": 1989, "startUpSeconds": 1, "mainsPluggedIn": true, "build": { "part": "base/case/at-desktop", "slots": [ "slot.motherboard" ] } },
   "complaint": "won't show a picture",
   "notDoneReplies": {
     "notWorking": [

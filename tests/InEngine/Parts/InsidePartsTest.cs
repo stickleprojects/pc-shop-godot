@@ -37,9 +37,6 @@ public class InsidePartsTest
         ("drive_controller_card", "Drive controller card"),
     };
 
-    // The parts that are the case's own, and the loose prop on the bench: hover and look-only cover both (AC32).
-    private static readonly (string Node, string Label)[] AllLookOnly = Inside.Append(("power_cable", "Power cable")).ToArray();
-
     // The board's ISA slots that the first job leaves empty (the job fills the first and the third).
     private static readonly string[] EmptyIsaSlots = ["slot.isa.2", "slot.isa.4", "slot.isa.5", "slot.isa.6"];
 
@@ -81,14 +78,15 @@ public class InsidePartsTest
 
     // The fan is on the power supply's right side face, behind a round opening in the cover's right wall (plan amendment, 16 Dec 2026): with the
     // cover on, some turned view of the case lets the picker through the hole to the fan, and hovering it names it. It is still look-only.
-    // The mains cable is a loose prop on the stage: it is named on hover and look-only like the rest (DressingParts lists it), it is not part of the
-    // case, and turning the case leaves it exactly where it was.
+    // The coiled mains cable is on the stage, shown once it is out of the machine: it is not part of the case, and turning the case leaves it exactly where it
+    // was.
     [TestCase]
     public async Task The_loose_cable_is_not_the_cases_and_stays_put_when_the_case_turns()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
+        bench.Shop.Machine.PowerSupply.Unplug();
         var cable = bench.PowerCable;
         AssertThat(bench.CaseBody.IsAncestorOf(cable) || bench.Turntable.IsAncestorOf(cable)).OverrideFailureMessage("the cable is a child of the case").IsFalse();
         var before = cable.GlobalTransform;
@@ -194,7 +192,7 @@ public class InsidePartsTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         await TakeCoverOff(runner);
-        foreach (var (node, label) in AllLookOnly)
+        foreach (var (node, label) in Inside)
         {
             var part = Named(runner, node);
             var at = await ShowPart(runner, part) ?? throw new InvalidOperationException($"no view shows {node}");
@@ -221,7 +219,7 @@ public class InsidePartsTest
                 await ToggleScrewdriver(runner);
             }
 
-            foreach (var (node, _) in AllLookOnly)
+            foreach (var (node, _) in Inside)
             {
                 var part = Named(runner, node);
                 var at = await ShowPart(runner, part) ?? throw new InvalidOperationException($"no view shows {node}");

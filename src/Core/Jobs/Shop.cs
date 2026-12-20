@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
@@ -24,9 +25,10 @@ public sealed class Shop
         Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
         Job = new Job(data.Pay, data.Criteria);
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
-        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds);
+        var supply = new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn);
+        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply);
         chassis.AddBracketScrew(data.Parts.CardConnector);
-        Machine = new Machine(chassis, data.Parts.PowerSupply, data.Parts.Card, data.Parts.CardConnector, data.Parts.Drives, data.Machine.StartUpSeconds);
+        Machine = new Machine(chassis, data.Parts.Card, data.Parts.CardConnector, data.Parts.Drives, data.Machine.StartUpSeconds);
     }
 
     /// <summary>What the shop was built from.</summary>

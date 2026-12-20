@@ -4,7 +4,6 @@ using GdUnit4;
 using Godot;
 using PcShop.Core.Audio;
 using PcShop.Core.Parts;
-using PcShop.Game.Boot;
 using PcShop.Game.Chassis;
 using PcShop.Game.Jobs;
 using PcShop.Game.Parts;

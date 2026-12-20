@@ -6,13 +6,13 @@ using GdUnit4;
 using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
-using PcShop.Game.Boot;
+using PcShop.Game.Chassis;
 using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
 
-namespace PcShop.Tests.Boot;
+namespace PcShop.Tests.Chassis;
 
 /// <summary>
 /// The power state is visible (R3, R4, R6, R7, R10): the case's power LED, its hard disk LED and the monitor's light follow the machine, each with a
@@ -162,7 +162,7 @@ public class PowerLightsTest
     public async Task The_monitor_light_is_named_Monitor_light_on_hover_with_the_hand()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
-        AssertThat(await HoverLabel(runner, LightsOf(runner).MonitorLamp)).IsEqual("Monitor light");
+        AssertThat(await HoverLabel(runner, BenchOf(runner).MonitorDisplay.Lamp)).IsEqual("Monitor light");
     }
 
     [TestCase]
@@ -170,7 +170,7 @@ public class PowerLightsTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        var lamp = LightsOf(runner).MonitorLamp;
+        var lamp = BenchOf(runner).MonitorDisplay.Lamp;
         AssertThat(PowerLights.ColourOf(lamp)).OverrideFailureMessage("off").IsEqual(PowerLights.Amber);
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
@@ -215,7 +215,7 @@ public class PowerLightsTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var lights = LightsOf(runner);
-        var materials = new[] { lights.PowerLed, lights.DiskLed, lights.MonitorLamp }.Select(lamp => lamp.MaterialOverride).ToList();
+        var materials = new[] { lights.PowerLed, lights.DiskLed, BenchOf(runner).MonitorDisplay.Lamp }.Select(lamp => lamp.MaterialOverride).ToList();
         AssertThat(materials.All(m => m is StandardMaterial3D)).IsTrue();
         AssertThat(materials.Distinct().Count()).IsEqual(materials.Count);
     }
@@ -226,7 +226,7 @@ public class PowerLightsTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var machine = bench.Shop.Machine;
-        var lamp = LightsOf(runner).MonitorLamp;
+        var lamp = BenchOf(runner).MonitorDisplay.Lamp;
 
         void Check(string state)
         {

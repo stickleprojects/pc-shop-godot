@@ -31,7 +31,7 @@ public class PartReportTests
 
     private static PartCatalogue Catalogue() => new(id => id switch { SpareId => SpareData, LonelyId => LonelyData, _ => null });
 
-    private static MachineParts Pretend(FittedPart? machine = null) => new(new PowerSupply("fan"), [new HardDisk(DiskMegabytes)], Card.WorkingVga, machine ?? Machine(), Plain(CardId, CardSlotType), CardConnector);
+    private static MachineParts Pretend(FittedPart? machine = null) => new("fan", [new HardDisk(DiskMegabytes)], Card.WorkingVga, machine ?? Machine(), Plain(CardId, CardSlotType), CardConnector);
 
     private static ModelDataResult<PartReport> Report(string id, Dictionary<string, byte[]> models, FittedPart? machine = null) =>
         PartReport.Of(id, Catalogue(), Conditions(models), Pretend(machine), PretendName);

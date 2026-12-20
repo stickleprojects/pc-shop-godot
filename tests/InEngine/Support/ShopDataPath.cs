@@ -17,6 +17,9 @@ public sealed class ShopDataPath : IDisposable
     /// <summary>The fixed copy of the first job every in-engine test runs on, except the first-job test (0021 R5).</summary>
     public const string TestJobFile = "res://Fixtures/test_job.json";
 
+    /// <summary>The test job with the mains cable unplugged (0032).</summary>
+    public const string UnpluggedJob = "res://Fixtures/unplugged_job.json";
+
     private readonly bool _had;
     private readonly Variant _before;
 

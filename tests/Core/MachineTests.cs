@@ -143,11 +143,10 @@ public class MachineTests
     }
 
     [Fact]
-    public void A_machine_needs_at_least_one_drive_and_a_power_supply()
+    public void A_machine_needs_at_least_one_drive()
     {
-        Assert.Throws<ArgumentException>(() => new Machine(TestMachines.ClosedChassis(), new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, TestMachines.CardConnector, []));
-        Assert.Throws<ArgumentNullException>(() => new Machine(TestMachines.ClosedChassis(), null!, Card.WorkingVga, TestMachines.CardConnector, TestMachines.OneDisk));
-        Assert.Throws<ArgumentNullException>(() => new Machine(TestMachines.ClosedChassis(), new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, TestMachines.CardConnector, null!));
+        Assert.Throws<ArgumentException>(() => new Machine(TestMachines.ClosedChassis(), Card.WorkingVga, TestMachines.CardConnector, []));
+        Assert.Throws<ArgumentNullException>(() => new Machine(TestMachines.ClosedChassis(), Card.WorkingVga, TestMachines.CardConnector, null!));
     }
 
     [Fact]
@@ -348,39 +347,14 @@ public class MachineTests
     }
 
     [Fact]
-    public void Toggling_the_power_switches_on_without_any_result_yet_and_then_off()
+    public void Switching_on_has_no_result_yet_and_off_takes_the_power_away()
     {
         var machine = WithWorkingCard();
-        machine.TogglePower();
+        machine.PowerOn();
         Assert.True(machine.IsPoweredOn);
         Assert.False(machine.HasPicture);
-        machine.TogglePower();
+        machine.PowerOff();
         Assert.False(machine.IsPoweredOn);
-    }
-
-    [Theory]
-    [InlineData(Tool.Hand)]
-    [InlineData(Tool.Screwdriver)]
-    public void Pressing_the_switch_with_any_tool_flips_the_power(Tool tool)
-    {
-        var machine = WithWorkingCard();
-        machine.PressSwitch(tool);
-        Assert.True(machine.IsPoweredOn);
-        machine.PressSwitch(tool);
-        Assert.False(machine.IsPoweredOn);
-    }
-
-    [Fact]
-    public void Every_tool_there_is_flips_the_power_both_ways()
-    {
-        Assert.All(Enum.GetValues<Tool>(), tool =>
-        {
-            var machine = WithWorkingCard();
-            machine.PressSwitch(tool);
-            Assert.True(machine.IsPoweredOn);
-            machine.PressSwitch(tool);
-            Assert.False(machine.IsPoweredOn);
-        });
     }
 
     [Fact]

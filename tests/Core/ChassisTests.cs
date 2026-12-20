@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Domain.Chassis;
 using Xunit;
@@ -14,9 +15,11 @@ public class ChassisTests
     private const int CoverScrews = 3;
     private const string Connector = "slot.isa.1";
 
+    private static PowerSupply Supply() => new(TestMachines.ShippedFanId);
+
     private static Chassis.Chassis WithBracket()
     {
-        var chassis = new Chassis.Chassis(Travel, CoverScrews, Hold);
+        var chassis = new Chassis.Chassis(Travel, CoverScrews, Hold, Supply());
         chassis.AddBracketScrew(Connector);
         return chassis;
     }
@@ -58,7 +61,7 @@ public class ChassisTests
     [Fact]
     public void A_chassis_with_no_cover_screws_in_is_unlocked_and_the_cover_slides()
     {
-        var chassis = new Chassis.Chassis(Travel, 0, Hold);
+        var chassis = new Chassis.Chassis(Travel, 0, Hold, Supply());
         Assert.False(chassis.CoverLocked);
         Assert.Equal(CoverDragOutcome.SetAside, chassis.DragCover(Travel));
         Assert.False(chassis.CoverClosed);
@@ -100,7 +103,7 @@ public class ChassisTests
     [Fact]
     public void The_inside_is_reached_only_with_the_cover_off()
     {
-        var chassis = new Chassis.Chassis(Travel, 0, Hold);
+        var chassis = new Chassis.Chassis(Travel, 0, Hold, Supply());
         Assert.Equal(Refusal.CoverMustBeOff, chassis.Reach());
         chassis.DragCover(Travel);
         Assert.Null(chassis.Reach());
@@ -118,6 +121,31 @@ public class ChassisTests
         Assert.Null(chassis.Secure(Connector));
     }
 
+    [Theory]
+    [InlineData(Tool.Hand)]
+    [InlineData(Tool.Screwdriver)]
+    public void A_press_on_the_switch_with_any_tool_flips_it(Tool tool)
+    {
+        var chassis = WithBracket();
+        chassis.PressSwitch(tool);
+        Assert.True(chassis.IsSwitchedOn);
+        chassis.PressSwitch(tool);
+        Assert.False(chassis.IsSwitchedOn);
+    }
+
+    [Fact]
+    public void Every_tool_there_is_flips_the_switch_both_ways()
+    {
+        Assert.All(Enum.GetValues<Tool>(), tool =>
+        {
+            var chassis = WithBracket();
+            chassis.PressSwitch(tool);
+            Assert.True(chassis.IsSwitchedOn);
+            chassis.PressSwitch(tool);
+            Assert.False(chassis.IsSwitchedOn);
+        });
+    }
+
     [Fact]
     public void A_mistake_by_the_caller_is_loud()
     {
@@ -125,7 +153,9 @@ public class ChassisTests
         Assert.Throws<ArgumentException>(() => chassis.AddBracketScrew(Connector));
         Assert.Throws<ArgumentException>(() => chassis.BracketScrew("slot.isa.3"));
         Assert.Throws<ArgumentException>(() => chassis.Secure("slot.isa.3"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Chassis.Chassis(Travel, -1, Hold));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Chassis.Chassis(0, CoverScrews, Hold));
+        Assert.Throws<ArgumentNullException>(() => new Chassis.Chassis(Travel, 0, Hold, null!));
+        Assert.Throws<ArgumentException>(() => new PowerSupply(string.Empty));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Chassis.Chassis(Travel, -1, Hold, Supply()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Chassis.Chassis(0, CoverScrews, Hold, Supply()));
     }
 }

@@ -69,6 +69,7 @@ public class ModelsTest
             "res://assets/props/screw/model.glb",
             "res://assets/props/bench/model.glb",
             "res://assets/props/power-cable/model.glb",
+            "res://assets/props/power-cable/plugged.glb",
             MachineAssembly.ModelPath("base/hard-disk/hd40"),
             MachineAssembly.ModelPath("base/drive-cage/cage525"),
             MachineAssembly.ModelPath("base/power-supply/abc1"),
@@ -353,14 +354,17 @@ public class ModelsTest
         AssertThat(backdrop is MeshInstance3D).IsTrue();
     }
 
-    // The loose mains cable (0017) is its own model, not part of the case.
+    // The mains cable (0017, 0032) is its own models, not part of the case: coiled, and plugged in.
     [TestCase]
     public void The_loose_mains_cable_is_labelled()
     {
-        var cable = Load("res://assets/props/power-cable/model.glb");
-        var extras = ModelExtras.Of(RootNode(cable, "power_cable"));
-        cable.Free();
-        AssertThat(ModelData.ParseLabel(extras).Value).IsEqual("Power cable");
+        foreach (var (path, node) in new[] { ("res://assets/props/power-cable/model.glb", "power_cable"), ("res://assets/props/power-cable/plugged.glb", "power_cable_plugged") })
+        {
+            var cable = Load(path);
+            var extras = ModelExtras.Of(RootNode(cable, node));
+            cable.Free();
+            AssertThat(ModelData.ParseLabel(extras).Value).IsEqual("Power cable");
+        }
     }
 
     [TestCase]

@@ -20,6 +20,8 @@ public static class BenchProps
     private const string LooseCardPlace = "place.loose_card";
     private const string PowerCablePlace = "place.power_cable";
     private const string PowerCablePath = "res://assets/props/power-cable/model.glb";
+    private const string PluggedCablePath = "res://assets/props/power-cable/plugged.glb";
+    private const string MainsPoint = "point.mains";
     private const string PartsBoxPlace = "place.parts_box";
     private const string PartsBoxPath = "res://assets/props/parts-box/model.glb";
 
@@ -57,13 +59,26 @@ public static class BenchProps
         return monitor;
     }
 
-    /// <summary>Puts the mains cable model on <paramref name="stage"/> at the bench's cable place: a loose, look-only prop, hidden until the job is accepted.</summary>
+    /// <summary>Puts the coiled mains cable model on <paramref name="stage"/> at the bench's cable place.</summary>
     public static Node3D PlacePowerCable(Node3D benchModel, Node3D stage)
     {
         var cable = GD.Load<PackedScene>(PowerCablePath).Instantiate<Node3D>();
         cable.Name = "PowerCable";
         stage.AddChild(cable);
         cable.GlobalTransform = Point(benchModel, PowerCablePlace).GlobalTransform;
+        return cable;
+    }
+
+    /// <summary>
+    /// Puts the mains cable's plugged model on <paramref name="turntable"/> where the power supply under <paramref name="caseBody"/> has its mains point, so it turns with the case.
+    /// It hangs from the turntable, not the supply, so that the supply's own meshes stay the supply's.
+    /// </summary>
+    public static Node3D PlacePluggedCable(Node3D caseBody, Node3D turntable)
+    {
+        var cable = GD.Load<PackedScene>(PluggedCablePath).Instantiate<Node3D>();
+        cable.Name = "PluggedCable";
+        turntable.AddChild(cable);
+        cable.GlobalTransform = Point(caseBody, MainsPoint).GlobalTransform;
         return cable;
     }
 

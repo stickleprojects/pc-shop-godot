@@ -49,14 +49,13 @@ public sealed class Machine
     private bool _checksDone;
 
     /// <summary>
-    /// A machine in <paramref name="chassis"/> with <paramref name="powerSupply"/>, <paramref name="drives"/> (at least one) and a slot at <paramref name="cardConnector"/>
-    /// that holds <paramref name="fitted"/>, with the power off. The chassis must already have that connector's bracket screw.
+    /// A machine in <paramref name="chassis"/>, which has the power supply, with <paramref name="drives"/> (at least one) and a slot at <paramref name="cardConnector"/>
+    /// that holds <paramref name="fitted"/>, switched off. The chassis must already have that connector's bracket screw.
     /// <paramref name="startUpSeconds"/> (0 or more, finite) is the time from switch-on to the power-on checks.
     /// </summary>
-    public Machine(Chassis chassis, PowerSupply powerSupply, Card fitted, string cardConnector, IReadOnlyList<HardDisk> drives, double startUpSeconds = 0)
+    public Machine(Chassis chassis, Card fitted, string cardConnector, IReadOnlyList<HardDisk> drives, double startUpSeconds = 0)
     {
         ArgumentNullException.ThrowIfNull(chassis);
-        ArgumentNullException.ThrowIfNull(powerSupply);
         ArgumentNullException.ThrowIfNull(drives);
         chassis.BracketScrew(cardConnector); // throws when the chassis has none
         if (drives.Count == 0)
@@ -71,11 +70,11 @@ public sealed class Machine
 
         Chassis = chassis;
         CardConnector = cardConnector;
-        PowerSupply = powerSupply;
         Drives = drives;
         StartUpSeconds = startUpSeconds;
         _slot = IsaSlot.WithFitted(fitted);
         _slot.Changed += OnCardChanged;
+        chassis.PowerChanged += OnPowerChanged;
     }
 
     /// <summary>Raised after the power or the card changes, and when the power-on checks give their result.</summary>
@@ -97,8 +96,8 @@ public sealed class Machine
     public Card? CardIn(string connector) =>
         connector == CardConnector ? _slot.Card : throw new ArgumentException($"the machine has no connector '{connector}'", nameof(connector));
 
-    /// <summary>True while the power is on.</summary>
-    public bool IsPoweredOn { get; private set; }
+    /// <summary>True while the machine has power: the chassis says so.</summary>
+    public bool IsPoweredOn => Chassis.HasPower;
 
     /// <summary>True from switch-on until the power-on checks have run: the power is on, but there is no result yet.</summary>
     public bool IsStartingUp => IsPoweredOn && !_checksDone;
@@ -106,8 +105,8 @@ public sealed class Machine
     /// <summary>How long the machine takes from switch-on to its power-on checks, in seconds.</summary>
     public double StartUpSeconds { get; }
 
-    /// <summary>The power supply with the machine's fan.</summary>
-    public PowerSupply PowerSupply { get; }
+    /// <summary>The power supply with the machine's fan, which is in the chassis.</summary>
+    public PowerSupply PowerSupply => Chassis.PowerSupply;
 
     /// <summary>The drives, in the order the machine looks for one to start from; at least one.</summary>
     public IReadOnlyList<HardDisk> Drives { get; }
@@ -138,44 +137,8 @@ public sealed class Machine
         _ => throw new ArgumentOutOfRangeException(nameof(stage), stage, "a stage the machine does not know"),
     };
 
-    /// <summary>Switches on (cover on or off, R4): the machine starts up, and its checks run when <see cref="Advance"/> has counted the start-up delay. Already on: nothing changes.</summary>
-    public void PowerOn()
-    {
-        if (IsPoweredOn)
-        {
-            return;
-        }
-
-        IsPoweredOn = true;
-        _startedUpSeconds = 0;
-        _checksDone = false;
-        Changed?.Invoke();
-    }
-
-    /// <summary>What a click on the power switch does: switches on when it is off, off when it is on.</summary>
-    public void TogglePower()
-    {
-        if (IsPoweredOn)
-        {
-            PowerOff();
-        }
-        else
-        {
-            PowerOn();
-        }
-    }
-
-    /// <summary>
-    /// What a press on the power switch with <paramref name="tool"/> in hand does: the same as <see cref="TogglePower"/> when the tool works on the switch
-    /// (every tool does), else nothing.
-    /// </summary>
-    public void PressSwitch(Tool tool)
-    {
-        if (ToolUse.Acts(tool, ThingKind.PowerSwitch))
-        {
-            TogglePower();
-        }
-    }
+    /// <summary>Switches on at the chassis (cover on or off, R4): the machine starts up, and its checks run when <see cref="Advance"/> has counted the start-up delay. Already on, or without mains: nothing changes.</summary>
+    public void PowerOn() => Chassis.SwitchOn();
 
     /// <summary>
     /// Lets <paramref name="seconds"/> of play time pass. While the machine is starting up they count towards the start-up delay, and when it is
@@ -209,20 +172,8 @@ public sealed class Machine
         Checked?.Invoke(result);
     }
 
-    /// <summary>Switches off, dropping a start-up delay that was under way. Whether it booted since the last change is kept.</summary>
-    public void PowerOff()
-    {
-        if (!IsPoweredOn)
-        {
-            return;
-        }
-
-        IsPoweredOn = false;
-        HasPicture = false;
-        _startedUpSeconds = 0;
-        _checksDone = false;
-        Changed?.Invoke();
-    }
+    /// <summary>Switches off at the chassis, dropping a start-up delay that was under way. Whether it booted since the last change is kept.</summary>
+    public void PowerOff() => Chassis.SwitchOff();
 
     /// <summary>How many bracket screws the machine has: one, for its one ISA slot.</summary>
     public const int BracketScrews = 1;
@@ -257,6 +208,19 @@ public sealed class Machine
     {
         ArgumentNullException.ThrowIfNull(card);
         return Chassis.Reach() ?? (IsPoweredOn ? Refusal.PowerMustBeOff : _slot.TrySeat(card));
+    }
+
+    // Every change of the switch or the mains: without power there is no picture and no delay under way; with it, the start-up has just begun.
+    private void OnPowerChanged()
+    {
+        if (!IsPoweredOn)
+        {
+            HasPicture = false;
+        }
+
+        _startedUpSeconds = 0;
+        _checksDone = false;
+        Changed?.Invoke();
     }
 
     private void OnCardChanged()

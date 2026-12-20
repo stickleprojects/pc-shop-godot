@@ -7,7 +7,7 @@ using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
-using PcShop.Game.Boot;
+using PcShop.Game.Chassis;
 using PcShop.Game.Jobs;
 using PcShop.Presentation;
 using PcShop.Tests.Support;
@@ -39,7 +39,7 @@ public class FullLoopTest
         var bench = BenchOf(runner);
         AssertThat(PowerLights.ColourOf(bench.Lights.PowerLed)).OverrideFailureMessage($"the case LED {when}").IsEqual(ledLit ? PowerLights.Green : PowerLights.Dark);
         AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage($"the fan {when}").IsEqual(fanWhirrs);
-        AssertThat(PowerLights.ColourOf(bench.Lights.MonitorLamp)).OverrideFailureMessage($"the monitor light {when}").IsEqual(monitorLight);
+        AssertThat(PowerLights.ColourOf(bench.MonitorDisplay.Lamp)).OverrideFailureMessage($"the monitor light {when}").IsEqual(monitorLight);
     }
 
     [TestCase]

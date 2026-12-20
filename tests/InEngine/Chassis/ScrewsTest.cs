@@ -115,10 +115,12 @@ public class ScrewsTest
         await runner.AwaitInputProcessed();
     }
 
+    // At the normal clock: it looks at the screw part way through its short fall, which one slow frame of a faster clock skips right over.
     [TestCase]
     public async Task A_screw_that_comes_out_falls_from_its_hole_to_the_tray_and_is_counted_only_when_it_lands()
     {
-        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        TestClock.AssertNormal();
+        using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var screw = Screws(runner)[0];
         var view = ViewOf(screw);

@@ -178,8 +178,11 @@ public class InsidePartsFramesTest
     {
         using var runner = SceneRunners.Load(MainScene);
         await Prepare(runner);
-        var sampled = await CheckParts(runner, "start", "power_supply", "hard_disk");
         var bench = BenchOf(runner);
+        // the coil is on the bench only while the cable is out of the machine
+        bench.Shop.Machine.PowerSupply.Unplug();
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var sampled = await CheckParts(runner, "start", "power_supply", "hard_disk");
         CheckPart(await Capture(runner), "start", "power_cable", Visible(sampled, bench.PowerCable), MinCableArea);
         CheckCableApart(runner);
         var clear = new List<(string, Node3D)>
@@ -255,6 +258,8 @@ public class InsidePartsFramesTest
     {
         using var runner = SceneRunners.Load(MainScene);
         await Prepare(runner);
+        // the plug would cover the inlet
+        BenchOf(runner).Shop.Machine.PowerSupply.Unplug();
         await TurnBy(runner, BehindDegrees);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var frame = await Capture(runner);

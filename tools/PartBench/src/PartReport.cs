@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using PcShop.Core.Bios;
+using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Checks;
 using PcShop.Core.Jobs;
@@ -197,9 +198,9 @@ public sealed record PartReport(
     private static List<StageFact> AnswersOf(FittedPart node, MachineParts pretend)
     {
         var own = CardKinds.CardFrom(node.Part, node.Faults);
-        var chassis = new Chassis(UnusedCoverTravel, 0, ScrewState.DefaultHoldSeconds); // the checks' answers look at no cover and no screw
+        var chassis = new Chassis(UnusedCoverTravel, 0, ScrewState.DefaultHoldSeconds, new PowerSupply(pretend.FanId)); // the checks' answers look at no cover, screw or power
         chassis.AddBracketScrew(pretend.CardConnector);
-        var machine = new Machine(chassis, pretend.PowerSupply, own ?? new Card(pretend.Card.Kind, []), pretend.CardConnector, pretend.Drives);
+        var machine = new Machine(chassis, own ?? new Card(pretend.Card.Kind, []), pretend.CardConnector, pretend.Drives);
         return PowerOnChecks.Stages.Select(stage =>
         {
             var answer = machine.AnswerAt(stage);

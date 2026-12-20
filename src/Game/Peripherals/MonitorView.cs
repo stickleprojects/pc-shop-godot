@@ -1,18 +1,24 @@
 using System;
 using Godot;
 using PcShop.Core.Bios;
+using PcShop.Core.Boot;
+using PcShop.Core.Chassis;
+using PcShop.Game.Chassis;
 using PcShop.Presentation;
 
-namespace PcShop.Game.Bios;
+namespace PcShop.Game.Peripherals;
 
 /// <summary>
-/// What the monitor shows (R5, R9): a <see cref="SubViewport"/> with a label in the game's font, drawn on the model's <c>screen</c> mesh.
-/// The label holds <see cref="PostScreen.TextAt"/> for the time since the machine booted, and nothing while the power is off or POST failed.
+/// What the monitor shows (R5, R9): a <see cref="SubViewport"/> with a label in the game's font, drawn on the model's <c>screen</c> mesh, and its light.
+/// It follows the machine: the label holds <see cref="PostScreen.TextAt"/> for the time since the machine booted, and nothing while the machine gives no picture, whatever took its power away.
 /// </summary>
 public partial class MonitorView : Node
 {
     /// <summary>The name of the screen mesh in the monitor model.</summary>
     public const string ScreenName = "screen";
+
+    /// <summary>The name of the monitor light's mesh in the monitor model.</summary>
+    public const string LightName = "monitor_light";
 
     private const string FontPath = "res://assets/fonts/label.fnt";
 
@@ -23,12 +29,13 @@ public partial class MonitorView : Node
     private Label? _text;
     private double _seconds;
     private bool _booted;
+    private Machine? _machine;
 
     /// <summary>What the screen shows now.</summary>
     public string Text => _text?.Text ?? string.Empty;
 
-    /// <summary>True while the machine has booted and the hard disk LED is lit in the POST screen's flicker (<see cref="PostScreen.DiskLedLitAt"/>).</summary>
-    public bool DiskLedLit => _booted && _post is not null && _post.DiskLedLitAt(_seconds);
+    /// <summary>The monitor light's mesh.</summary>
+    public MeshInstance3D Lamp { get; private set; } = null!;
 
     /// <summary>The mesh the picture is on.</summary>
     public MeshInstance3D? Screen { get; private set; }
@@ -37,9 +44,10 @@ public partial class MonitorView : Node
     public SubViewport? View { get; private set; }
 
     /// <summary>Puts the viewport's picture on the screen mesh of <paramref name="monitor"/>, sized to the script's widest line and its rows.</summary>
-    public void Setup(Node3D monitor, PostScript script)
+    public void Setup(Node3D monitor, PostScript script, Machine machine)
     {
         ArgumentNullException.ThrowIfNull(monitor);
+        _machine = machine ?? throw new ArgumentNullException(nameof(machine));
         _post = new PostScreen(script);
         var font = GD.Load<Font>(FontPath);
         var cell = font.GetStringSize("W");
@@ -68,20 +76,37 @@ public partial class MonitorView : Node
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
             AlbedoTexture = View.GetTexture(),
         };
+        Lamp = PowerLights.Lamp(monitor, LightName);
+        machine.Changed += Follow;
+        machine.Checked += ShowChecks;
+        Follow();
     }
 
-    /// <summary>The machine has booted: the POST screen starts from its first moment.</summary>
-    public void Boot()
+    public override void _ExitTree()
     {
-        _booted = true;
+        if (_machine is not null)
+        {
+            _machine.Changed -= Follow;
+            _machine.Checked -= ShowChecks;
+        }
+    }
+
+    // Every change of the machine: the light, and a blank screen when there is no picture (the power went, however it went).
+    private void Follow()
+    {
+        PowerLights.Paint(Lamp, PowerSigns.Of(_machine!).MonitorLight == MonitorLight.Green ? PowerLights.Green : PowerLights.Amber);
+        if (!_machine!.HasPicture)
+        {
+            _booted = false;
+            Refresh();
+        }
+    }
+
+    // The checks have run: a machine that boots starts the POST screen from its first moment.
+    private void ShowChecks(PostResult result)
+    {
+        _booted = result.Boots;
         _seconds = 0;
-        Refresh();
-    }
-
-    /// <summary>The screen goes blank: the power is off, or POST failed.</summary>
-    public void Blank()
-    {
-        _booted = false;
         Refresh();
     }
 

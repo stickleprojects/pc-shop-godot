@@ -52,7 +52,7 @@ public class PowerLightsFramesTest
     private static void AssertLampsRead(ISceneRunner runner, Image off, Image on, string state)
     {
         var lights = BenchOf(runner).Lights;
-        foreach (var (lamp, label) in new[] { (lights.PowerLed, "power LED"), (lights.DiskLed, "hard disk LED"), (lights.MonitorLamp, "monitor light") })
+        foreach (var (lamp, label) in new[] { (lights.PowerLed, "power LED"), (lights.DiskLed, "hard disk LED"), (BenchOf(runner).MonitorDisplay.Lamp, "monitor light") })
         {
             var area = LampRect(runner, lamp);
             Console.WriteLine($"[power-lamps] {state}: {label} is {area.Size.X} x {area.Size.Y} px");
@@ -118,7 +118,7 @@ public class PowerLightsFramesTest
         var green = await Capture(runner);
         Save(amber, "monitor_light_amber.png");
         Save(green, "monitor_light_green.png");
-        var area = LampRect(runner, bench.Lights.MonitorLamp);
+        var area = LampRect(runner, bench.MonitorDisplay.Lamp);
         AssertThat(Differing(amber, green, area)).OverrideFailureMessage("the monitor light looks the same amber and green").IsGreaterEqual(MinimumDifferingPixels);
         // inside the screen's edge, where the outline and the bezel's shading fall
         var screen = Inset(ScreenRect(CameraOf(runner), MeshBox(bench.MonitorDisplay.Screen!), TestFrames.Size), ScreenEdgeShare);

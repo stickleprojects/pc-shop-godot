@@ -21,6 +21,7 @@ from models.shared import Builder, add_empty, export_glb, reset_scene  # noqa: E
 
 SIZE = (0.172, 0.14, 0.085)
 OUT_OF_SIDE = math.radians(90)  # the turn about y that takes up (+Z) to out of the right side (+x): the fan slots' rotation
+MAINS_POINT = (-0.06, 0.07925, 0.0)  # the shipped supply's inlet, from the box's middle: this box has none of its own
 
 
 def build_power_supply() -> bpy.types.Object:
@@ -30,6 +31,7 @@ def build_power_supply() -> bpy.types.Object:
     psu = p.finish("twin_supply_unit", "Label in the model")
     add_empty("slot.fan", (SIZE[0] / 2, -0.03, 0.0), psu, (0.0, OUT_OF_SIDE, 0.0))
     add_empty("slot.fan_rear", (SIZE[0] / 2, 0.03, 0.0), psu, (0.0, OUT_OF_SIDE, 0.0))
+    add_empty("point.mains", MAINS_POINT, psu)  # where the plugged cable goes, at the case's inlet
     return psu
 
 

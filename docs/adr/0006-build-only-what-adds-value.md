@@ -84,7 +84,7 @@ Each change moves what it touches (the restructure rule of 20 Dec): no big-bang 
 ## Consequences
 
 - New code is shorter, and there is less to test and explain. There are dependencies to keep current.
-- Moving strict readers to library ones can change error messages that tests assert.
+- Moving strict readers to library ones can change error messages that tests assert. Change 0032 moved the job file's `machine` object to `MachineConfig`: a missing, unknown or wrongly typed key is now told in `System.Text.Json`'s longer words (the object's path, and the key), and a key named twice in `slots` still needs our own check, as the serialiser keeps the last one silently.
 - Plans carry a Build or adopt line.
 
 ## Revisit when

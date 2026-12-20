@@ -1,6 +1,6 @@
 # PC architecture
 
-Status: stage 1 is in (change 0017, 16 Dec 2026); the rest is proposed. *Power and start-up* is the agreed target (20 Dec 2026) and is not built. Target milestone: M4, Power and diagnosis (`roadmap.md`).
+Status: stage 1 is in (change 0017, 16 Dec 2026); the rest is proposed. *Power and start-up* is the agreed target (20 Dec 2026), built as far as *Who owns what* says. Target milestone: M4, Power and diagnosis (`roadmap.md`).
 
 ## Purpose
 
@@ -31,13 +31,14 @@ Change 0032 gives each piece of the machine's state one owner, in three steps. `
 | Owner | Holds | Step | Built |
 |---|---|---|---|
 | The chassis (`Chassis`, `IChassis`) | The cover, the cover screws and the card's bracket screw | 1 | Yes |
-| The chassis | The on-switch, the power supply and, from step 3, the drives and the motherboard | 2, 3 | Not yet |
-| Power supply | The mains inlet, plugged in or not | 2 | Not yet |
+| The chassis | The on-switch and the power supply | 2 | Yes |
+| The chassis | The drives and the motherboard | 3 | Not yet |
+| Power supply | The mains inlet, plugged in or not | 2 | Yes |
 | Motherboard | CPU and memory sockets, ISA connectors, POST and its start-up delay | 3 | Not yet |
 | ISA card (`IIsaCard`) | Its answer to POST, and whether it looks burnt | 3 | Not yet |
 
 1. **The chassis owns the cover and its screws** (built).
-2. **The power supply supplies power, switched from the chassis** (still to come).
+2. **The power supply supplies power, switched from the chassis** (built).
 3. **The motherboard owns the ISA connectors and POST** (still to come).
 
 Step 1's rules, answered by the chassis:
@@ -92,9 +93,16 @@ card.Check(stage, conditions):
 
 A fault may change a part's answer, its power draw, or both. A new kind of fault is added as a class that belongs to a part, without changes to the machine, the BIOS or the jobs.
 
+Step 2's rules:
+
+- **The chain so far:** the switch on the chassis, the supply, the machine. The machine is powered while the switch is on and the supply has mains; both are asked, never stored.
+- **The switch stays off without mains**, and pulling the cable out while it is on switches it off. Plugging back in starts nothing until the switch is pressed.
+- **The cable** is in or out as the job file says (`machine.mainsPluggedIn`); the player clicks the plug or the coiled cable with the hand. A machine that came plugged in is plugged back in when the last of the chassis's screws goes back, the card's bracket screw included.
+- **Each thing that shows power follows the machine:** the case LEDs and fan, the monitor and its light, and POST's beep. One node passes the machine time; the switch only flips the switch.
+
 ## Power and start-up
 
-This is the target; none of it is built yet. *Who owns what* above says which change builds the owners.
+This is the target. Built so far: the switch on the chassis and the supply's mains (step 2 above). Rails, limits, trips and the board's own power are not.
 
 ### The chain
 

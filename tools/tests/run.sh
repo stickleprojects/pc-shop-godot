@@ -360,7 +360,7 @@ clock_guard_catches_a_missing_call() {
   cp -r "$root/tests/InEngine" "$t/tests/"
   rm -rf "$t/tests/InEngine/.godot"
   out="$(CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
-  sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/InEngine/Boot/PowerTest.cs"
+  sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/InEngine/Chassis/PowerTest.cs"
   if CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" >"$t/out" 2>&1; then echo "a missing call was not caught"; return 1; fi
   grep -q 'PowerTest' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
 }

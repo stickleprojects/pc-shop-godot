@@ -1,6 +1,6 @@
 {
   "customer": "Mrs Edna Fairweather",
-  "machine": { "name": "386 AT", "year": 1989, "startUpSeconds": 1, "build": { "part": "base/case/at-desktop", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.cpu": { "part": "base/cpu/c386" }, "slot.memory.1": { "part": "base/memory/simm1m" }, "slot.memory.2": { "part": "base/memory/simm1m" }, "slot.memory.3": { "part": "base/memory/simm1m" }, "slot.memory.4": { "part": "base/memory/simm1m" }, "slot.isa.1": { "part": "base/graphics-card/vga16", "faults": ["dead-card"] } } }, "slot.power_supply": { "part": "base/fan/f80" }, "slot.bay_525_upper": { "part": "base/drive-cage/cage525", "slots": {"slot.drive_35": {"part": "base/hard-disk/hd40"}} } } } },
+  "machine": { "name": "386 AT", "year": 1989, "startUpSeconds": 1, "mainsPluggedIn": true, "build": { "part": "base/case/at-desktop", "slots": { "slot.motherboard": { "part": "base/motherboard/mb386", "slots": { "slot.cpu": { "part": "base/cpu/c386" }, "slot.memory.1": { "part": "base/memory/simm1m" }, "slot.memory.2": { "part": "base/memory/simm1m" }, "slot.memory.3": { "part": "base/memory/simm1m" }, "slot.memory.4": { "part": "base/memory/simm1m" }, "slot.isa.1": { "part": "base/graphics-card/vga16", "faults": ["dead-card"] } } }, "slot.power_supply": { "part": "base/fan/f80" }, "slot.bay_525_upper": { "part": "base/drive-cage/cage525", "slots": {"slot.drive_35": {"part": "base/hard-disk/hd40"}} } } } },
   "complaint": "won't show a picture",
   "notDoneReplies": {
     "notWorking": [
