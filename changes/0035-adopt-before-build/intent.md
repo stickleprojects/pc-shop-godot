@@ -28,4 +28,4 @@ Everyone who plans, writes or reviews code here. The player sees no change.
 
 ## Open questions
 
-The three in ADR 0006, each with a recommendation: whether a NuGet package may enter `src/Core`, whether the tech lead is a subagent as well as a review rule, and what a save game holds.
+None. The three were answered on 20 Dec 2026 (ADR 0006, *Decided*).

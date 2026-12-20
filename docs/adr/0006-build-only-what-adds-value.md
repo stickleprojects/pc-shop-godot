@@ -45,7 +45,7 @@ A new package needs: a stated reason (the security policy, `security.dependencie
 
 ### Where packages may go
 
-Tests and tools may take a package that passes the checks. **Whether `src/Core` (and `src/Domain`) may is open** (below). Nothing mechanical bars it today: PCS0005 and `GodotAllowlistTests` restrict Godot types only, and ADR 0001 says nothing against other packages. Plan 0027's "Core may not take on a dependency" was that plan's reading.
+Tests and tools may take a package that passes the checks; `src/Core` may too, on the terms under *Decided*. Nothing mechanical bars it today: PCS0005 and `GodotAllowlistTests` restrict Godot types only, and ADR 0001 says nothing against other packages. Plan 0027's "Core may not take on a dependency" was that plan's reading.
 
 ### The tech lead
 
@@ -63,12 +63,15 @@ Its value is measured in ADR 0005's log: each run records `caught`, `decided` or
 
 Each change moves what it touches (the restructure rule of 20 Dec): no big-bang migration. This comes before the restructure: as change 0031 moves each area, that area moves onto the libraries. The list, with a recommendation for each, is `changes/0035-adopt-before-build/impact.md`.
 
-## Open
+## Decided
 
-1. **May a NuGet package enter `src/Core`?** Recommendation: yes, one at a time, each named in an ADR amendment with the package checks above, and only packages that run with no engine on every target. Core ships with the game, so the bar is higher than for tools. The BCL needs no permission.
-2. **Is the tech lead a subagent or only a review rule?** Recommendation: both as above; a plan is the cheapest place to change the choice, and a session is not worth its cost (ADR 0005: "a new role is another inherent claude session so it needs to add value"). A script can find which plans need the call.
+20 Dec 2026, chosen by Kieron in the PO review of #193 (picked from options):
 
-3. **The save game.** What it holds beyond `MachineConfig` and `JobConfig`, its format and its versioning belong to its own change. Recommendation: design nothing now; keep the config records able to be written as well as read.
+1. **A NuGet package may enter `src/Core`**, one at a time, each named in an ADR amendment with the package checks above, and only packages that run with no engine on every target. Core ships with the game, so the bar is higher than for tools. The BCL needs no permission.
+2. **The tech lead is an Opus subagent at plan time, plus the review rule**, with the keep and drop thresholds above. A script can find which plans need the call.
+3. **The save game is not designed now.** Config records stay able to be written as well as read; what a save holds, its format and versioning belong to its own change.
+4. **Config records live in `src/Core/Config/`** (`PcShop.Core.Config`), not `Domain`.
+5. **The package checks and the tech lead's thresholds** are accepted as written.
 
 ## Alternatives considered
 
@@ -86,6 +89,5 @@ Each change moves what it touches (the restructure rule of 20 Dec): no big-bang 
 
 ## Revisit when
 
-- Kieron answers the open questions.
 - A package we took is abandoned, changes licence, or blocks a target or a Godot upgrade.
 - The tech lead's value rate falls below a third for a month.
