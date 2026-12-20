@@ -46,8 +46,6 @@ Step 1's rules, answered by the chassis:
 - **Inside the chassis only with the cover off:** a card is pulled or fitted, and its bracket screw reached, only then.
 - **"That's not screwed in":** the chassis's answer for a card whose bracket screw is out. The card still boots, and counts as left undone at a hand back.
 
-
-
 ## Parts
 
 | Part | Requires | Provides |
