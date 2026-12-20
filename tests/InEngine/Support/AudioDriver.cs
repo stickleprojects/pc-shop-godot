@@ -3,6 +3,7 @@ using System.Globalization;
 using Godot;
 using PcShop.Core;
 using PcShop.Game;
+using PcShop.Game.Audio;
 
 namespace PcShop.Tests.Support;
 

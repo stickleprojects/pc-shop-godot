@@ -7,6 +7,7 @@ using Godot;
 using PcShop.Core;
 using PcShop.Core.Audio;
 using PcShop.Game;
+using PcShop.Game.Audio;
 
 namespace PcShop.Tests.Support;
 

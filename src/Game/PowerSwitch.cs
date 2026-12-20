@@ -1,5 +1,6 @@
 using Godot;
 using PcShop.Core;
+using PcShop.Game.Audio;
 
 namespace PcShop.Game;
 

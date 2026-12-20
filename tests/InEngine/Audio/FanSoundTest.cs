@@ -4,6 +4,7 @@ using Godot;
 using PcShop.Core;
 using PcShop.Core.Audio;
 using PcShop.Game;
+using PcShop.Game.Audio;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;

@@ -4,7 +4,7 @@ using Godot;
 using PcShop.Core;
 using PcShop.Core.Audio;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Audio;
 
 /// <summary>
 /// Plays every sound the game makes (R16, R17): the POST beep codes and the cover's click. Whenever a cue would play it first writes
