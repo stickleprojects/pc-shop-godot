@@ -16,7 +16,7 @@ public class CardFaultTests
         public override StageAnswer Apply(StageAnswer healthy) => healthy with { ShowsPicture = false };
     }
 
-    private static readonly string[] CoreSourcesThatMustNotKnowFaults = ["Machine.cs", "PowerOnChecks.cs", "IsaSlot.cs", "Job.cs"];
+    private static readonly string[] CoreSourcesThatMustNotKnowFaults = ["Chassis/Machine.cs", "Bios/PowerOnChecks.cs", "Parts/IsaSlot.cs", "Jobs/Job.cs"];
 
     private static string CoreSource(string file)
     {

@@ -75,7 +75,7 @@ public class DocumentedMachineCheckTests
     [Fact]
     public void No_rule_of_the_check_is_written_outside_src_Core()
     {
-        var rules = Directory.GetFiles(Path.Combine(Root(), "src", "Core"), "*Rule.cs")
+        var rules = Directory.GetFiles(Path.Combine(Root(), "src", "Core"), "*Rule.cs", SearchOption.AllDirectories)
             .Select(Path.GetFileNameWithoutExtension)
             .ToList();
         Assert.Contains("OpeningRule", rules);

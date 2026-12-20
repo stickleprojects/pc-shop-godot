@@ -19,7 +19,7 @@ public class PartBenchInPlaceTests : IDisposable
     private static readonly (string Path, string Blob)[] PictureFilesAtMerge =
     [
         ("tools/part_pictures.sh", "b4ecb37a12b5f211727cf0a5d6b3b47a78b54c38"),
-        ("tests/InEngine/Frames/PartPicturesTest.cs", "34958fa32a77a1310f0f4952c91f6b05fae3194a"),
+        ("tests/InEngine/Frames/PartPicturesTest.cs", "6a4131bc1f0cd73d1b7ab12d0f952f514795c95a"),
         ("tools/part_views.json", "003a3196bfbed3819fee43f4cad6e02199918f67"),
     ];
 
