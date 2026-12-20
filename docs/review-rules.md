@@ -101,6 +101,15 @@ Decided in ADR 0002 (`docs/adr/0002-tests-from-the-spec.md`). There is no house 
 - **A test is seen to fail before it passes**, and a test that no plausible fault would fail is not written.
 - **Mutation testing (Stryker.NET) is optional**, for a class where a wrong answer would be costly. It is not a gate.
 
+## 11. The parts model is heading towards the hardware's shape
+
+Decided in ADR 0004 (`docs/adr/0004-parts-model-follows-the-hardware.md`). New and changed code must not make that migration harder; existing code is not a finding until a change touches it.
+
+- A new `switch` or `if` on a kind of part, outside the place that creates it: Important.
+- A part's power-on or fault behaviour written on the machine, a slot or the Godot layer: Important.
+- A member only one kind of part could answer, added to a type all kinds share: Important.
+- An interface or base class for a connection nothing uses yet: Nit.
+
 ## The 13 comments of PR #15
 
 Every comment on PR #15 maps to a rule, a tool check or a review check.
