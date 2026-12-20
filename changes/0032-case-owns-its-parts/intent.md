@@ -29,7 +29,7 @@ Kieron's model (20 Dec 2026): a machine is the case plus what is outside it (mon
 Delivered in three steps, each playable:
 
 1. **The case owns the cover, its screws and the card's bracket screw.** The cover lock, "cover off to reach inside" and "that's not screwed in" are core rules the case answers for. The game plays as before.
-2. **The power supply supplies the power, switched from the case.** Whether the mains cable starts plugged in depends on how hard the game is: on easy it is plugged in for the player (or the power supply simply has power), on harder levels the player has to remember to plug it into the back of the machine. With no mains nothing works: the on-switch does nothing, and there are no fans, lights, POST or picture.
+2. **The power supply supplies the power, switched from the case.** Whether the mains cable starts plugged in depends on how hard the game is: on easy it is plugged in for the player (or the power supply simply has power), on harder levels the player has to remember to plug it into the back of the machine. The first job counts as easy: it starts plugged in, and the cable "auto-plugs in when the case is screwed in" (Kieron), taken to mean that a cable pulled out goes back in by itself once every cover screw is in. With no mains nothing works: the on-switch does nothing, and there are no fans, lights, POST or picture.
 3. **A motherboard owns the ISA connector and POST,** and the drives belong to the case. The game plays as after step 2.
 
 ## Affected users and systems
@@ -49,7 +49,6 @@ Delivered in three steps, each playable:
 
 ## Open questions
 
-- Until difficulty levels exist, does the first job start with the cable plugged in or not?
 - **Order against 0031-project-layout,** which moves most files: before this change or after it?
 - **0028-part-test-bench is paused** and reads the same parts. Does it wait for this change?
 - Can the mains cable be unplugged again, and must the player unplug it before working inside, or is switching off still enough (assumed: it can be unplugged, and switching off is enough)?
