@@ -11,7 +11,7 @@
 
 ## Questions before approval
 
-None. (One PR for the whole build, as recommended: see Deviations.)
+None.
 
 ## Milestones
 
