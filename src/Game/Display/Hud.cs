@@ -59,11 +59,11 @@ public partial class Hud : CanvasLayer
     /// <summary>True while the hover label is shown.</summary>
     public bool LabelVisible => LabelPanel.Visible;
 
-    /// <summary>Gives the panels the shop they show; <paramref name="closure"/> is asked at each press of Hand back for how the case is closed up.</summary>
-    public void Setup(Shop shop, System.Func<CaseClosure> closure)
+    /// <summary>Gives the panels the shop they show.</summary>
+    public void Setup(Shop shop)
     {
         Money.Setup(shop.Wallet);
-        Ticket.Setup(shop, Message, closure);
+        Ticket.Setup(shop, Message);
         Stock.Setup(shop, Message);
     }
 

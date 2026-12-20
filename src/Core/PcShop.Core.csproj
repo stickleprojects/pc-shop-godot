@@ -17,6 +17,11 @@
   <ItemGroup>
     <InternalsVisibleTo Include="PartBenchTool" />
   </ItemGroup>
+  <!-- The tests drag the cover and work the slot under the guards, which the game may not. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="PcShop.Core.Tests" />
+    <InternalsVisibleTo Include="PcShop.Game.Tests" />
+  </ItemGroup>
   <!-- The audio check's sequence file is read the way the shop data is. -->
   <ItemGroup>
     <InternalsVisibleTo Include="AudioJudge" />

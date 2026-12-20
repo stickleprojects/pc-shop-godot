@@ -117,11 +117,10 @@ public sealed class CardCarry
     /// on, the slot empty or the screw in. Refused with <see cref="Refusal.PutOtherCardDown"/> when a card is already carried.
     /// </summary>
     /// <param name="from">Where to lift from.</param>
-    /// <param name="coverOff">True when the cover is off the case.</param>
     /// <param name="index">Which part of the box to lift, when lifting from the box (found by position, never by equality).</param>
     /// <returns>Why the lift was refused, or null when the card is now carried.</returns>
     /// <exception cref="InvalidOperationException">The place holds no card, or the box part is not a card (the game only lifts a card it shows).</exception>
-    public Refusal? TryLift(CardOrigin from, bool coverOff, int index = 0)
+    public Refusal? TryLift(CardOrigin from, int index = 0)
     {
         if (Carried is not null)
         {
@@ -132,7 +131,7 @@ public sealed class CardCarry
         switch (from)
         {
             case CardOrigin.Slot:
-                var refusal = _shop.Machine.TryPull(coverOff, out card);
+                var refusal = _shop.Machine.TryPull(out card);
                 if (refusal is not null)
                 {
                     return refusal;
@@ -161,10 +160,9 @@ public sealed class CardCarry
     /// rest place goes back to it. A refused card goes back to where it came from.
     /// </summary>
     /// <param name="target">What the card was let go over.</param>
-    /// <param name="coverOff">True when the cover is off the case.</param>
     /// <returns>Where the card is now, and the refusal if the drop was refused.</returns>
     /// <exception cref="InvalidOperationException">No card is carried.</exception>
-    public CardDropResult Drop(CardDropTarget target, bool coverOff)
+    public CardDropResult Drop(CardDropTarget target)
     {
         var card = Carried ?? throw new InvalidOperationException("no card is being carried");
         Carried = null;
@@ -172,7 +170,7 @@ public sealed class CardCarry
         switch (target)
         {
             case CardDropTarget.Slot:
-                var fit = _shop.Machine.TryFit(card, coverOff);
+                var fit = _shop.Machine.TryFit(card);
                 result = fit is null ? new CardDropResult(CardPlace.Slot, null) : GoBack(card, fit.Value);
                 break;
             case CardDropTarget.Bin:
@@ -199,11 +197,11 @@ public sealed class CardCarry
     private CardDropResult BackOnRestPlace(Card card) =>
         _shop.RestPlace.TryPlace(card) is null ? new CardDropResult(CardPlace.Rest, null) : PutInBox(card);
 
-    // A card whose drop was refused returns to where it was lifted from, which is free (the lift emptied it); if it somehow is not, the box
-    // takes it, as it takes anything.
+    // A card whose drop was refused returns to where it was lifted from, which is free (the lift emptied it); if it cannot (the machine's guards
+    // refuse the slot again), the box takes it, as it takes anything.
     private CardDropResult GoBack(Card card, Refusal refusal)
     {
-        if (Origin == CardOrigin.Slot && _shop.Machine.Slot.TrySeat(card) is null)
+        if (Origin == CardOrigin.Slot && _shop.Machine.TryFit(card) is null)
         {
             return new CardDropResult(CardPlace.Slot, refusal);
         }

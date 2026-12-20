@@ -409,8 +409,8 @@ public class HandHoldTests
         shop.Wallet.Money,
         shop.RestPlace.Card,
         Enumerable.Range(0, shop.Box.Count).Select(shop.Box.At).ToList(),
-        shop.Machine.Slot.State,
-        shop.Machine.Slot.Card,
+        shop.Machine.SlotState(),
+        shop.Machine.SlotCard(),
         shop.Machine.IsPoweredOn,
         shop.Machine.HasPicture,
         shop.Machine.BootedSinceChange,
@@ -439,10 +439,10 @@ public class HandHoldTests
     [InlineData(PartPlace.Box)]
     public void Holding_turning_zooming_and_putting_down_a_part_leaves_the_shop_s_cards_box_slot_machine_and_money_as_they_were(PartPlace place)
     {
-        var shop = Shop.Open(ShopTests.Shipped());
+        var shop = TestMachines.Open(ShopTests.Shipped());
         Assert.Null(shop.Stock.TryTake());
         shop.Box.Put(Card.DeadVga);
-        Assert.Null(shop.Machine.TryUnscrew(true));
+        shop.Machine.Unscrew();
         shop.Machine.PowerOn();
         var before = StateOf(shop);
         Assert.NotNull(before.Resting);

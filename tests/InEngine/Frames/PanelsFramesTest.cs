@@ -208,7 +208,7 @@ public class PanelsFramesTest
         var ticket = HudOf(runner).Ticket;
         // set up through Core, with the case left shut, so that the view stays at the start view the layout is judged at
         var machine = BenchOf(runner).Shop.Machine;
-        FitWorkingCard(machine);
+        await FitWorkingCard(runner);
         machine.PowerOn();
         FinishStartUp(machine);
         await Click(runner, ticket.HandBack);

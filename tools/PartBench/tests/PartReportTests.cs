@@ -26,10 +26,11 @@ public class PartReportTests
     private const string CardPartId = "test/graphics-card/vga";
     private const int DiskMegabytes = 40;
     private const int FigurePrecision = 4;
+    private const string CardConnector = "slot.isa.1";
 
     private static PartCatalogue Catalogue() => new(id => id switch { SpareId => SpareData, LonelyId => LonelyData, _ => null });
 
-    private static MachineParts Pretend(FittedPart? machine = null) => new(new PowerSupply("fan"), [new HardDisk(DiskMegabytes)], Card.WorkingVga, machine ?? Machine(), Plain(CardId, CardSlotType));
+    private static MachineParts Pretend(FittedPart? machine = null) => new(new PowerSupply("fan"), [new HardDisk(DiskMegabytes)], Card.WorkingVga, machine ?? Machine(), Plain(CardId, CardSlotType), CardConnector);
 
     private static ModelDataResult<PartReport> Report(string id, Dictionary<string, byte[]> models, FittedPart? machine = null) =>
         PartReport.Of(id, Catalogue(), Conditions(models), Pretend(machine), PretendName);

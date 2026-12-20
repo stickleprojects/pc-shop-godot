@@ -29,8 +29,8 @@ public class JobTests
     private const int CoverAt = 3;
     private const int ScrewsAt = 4;
 
-    private static readonly CaseClosure Closed = new(true, CoverScrews, CoverScrews);
-    private static readonly CaseClosure CoverRemoved = new(false, CoverScrews, CoverScrews);
+    private static readonly Closure Closed = new(true, CoverScrews);
+    private static readonly Closure CoverRemoved = new(false, CoverScrews);
 
     private static IReadOnlyList<SuccessCriterion> Shipped => ShopTests.Shipped().Criteria;
 
@@ -46,14 +46,16 @@ public class JobTests
     private static Machine FixedNotBooted()
     {
         var machine = TestMachines.Of(Card.DeadVga, startUpSeconds: StartUp);
-        machine.TryUnscrew(CoverOff);
-        machine.TryPull(CoverOff, out _);
-        machine.TryFit(Card.WorkingVga, CoverOff);
-        machine.TryScrew(CoverOff);
+        machine.Unscrew();
+        machine.TryPull(out _);
+        machine.TryFit(Card.WorkingVga);
+        machine.Screw();
         return machine;
     }
 
-    private static HandBackFacts FactsOf(Machine machine, CaseClosure closure) => HandBackFacts.From(machine, closure);
+    // The machine's own facts, with the case as the test says it stands.
+    private static HandBackFacts FactsOf(Machine machine, Closure closure) =>
+        HandBackFacts.From(machine) with { CoverClosed = closure.CoverClosed, ScrewsIn = closure.ScrewsIn };
 
     private static Job Accepted(IReadOnlyList<SuccessCriterion>? criteria = null)
     {
@@ -217,7 +219,7 @@ public class JobTests
     public void A_working_card_seated_but_not_screwed_in_boots_but_is_not_secure_so_it_counts_as_left_undone()
     {
         var machine = TestMachines.Of(Card.WorkingVga, startUpSeconds: StartUp);
-        machine.TryUnscrew(CoverOff);
+        machine.Unscrew();
         machine.PowerOn();
         machine.Advance(StartUp);
         var job = Accepted();
@@ -228,7 +230,7 @@ public class JobTests
         Assert.Equal(JobState.Accepted, job.State);
         Assert.Equal(CriterionMark.NotMet, job.Marks[CardAt]);
         Assert.Equal(Enumerable.Range(0, Shipped.Count).Select(at => at != CardAt), job.MetAtLastCheck);
-        machine.TryScrew(CoverOff);
+        machine.Screw();
         job.TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
         Assert.Equal(CriterionMark.Met, job.Marks[CardAt]);
     }
@@ -238,9 +240,9 @@ public class JobTests
     {
         var machine = BootedWithWorkingCard();
         machine.PowerOff();
-        machine.TryUnscrew(CoverOff);
-        machine.TryPull(CoverOff, out _);
-        Assert.Equal(SlotState.Empty, machine.Slot.State);
+        machine.Unscrew();
+        machine.TryPull(out _);
+        Assert.Equal(SlotState.Empty, machine.SlotState());
         var job = Accepted();
         job.TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
         Assert.Equal(CriterionMark.NotMet, job.Marks[CardAt]);
@@ -321,10 +323,10 @@ public class JobTests
     {
         var machine = BootedWithWorkingCard();
         machine.PowerOff();
-        machine.TryUnscrew(CoverOff);
-        machine.TryPull(CoverOff, out _);
-        machine.TryFit(Card.WorkingVga, CoverOff);
-        machine.TryScrew(CoverOff);
+        machine.Unscrew();
+        machine.TryPull(out _);
+        machine.TryFit(Card.WorkingVga);
+        machine.Screw();
         var result = Accepted().TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
         Assert.Equal(HandBackProblem.NotWorking, result.Problem);
     }
@@ -362,7 +364,7 @@ public class JobTests
     {
         var machine = BootedWithWorkingCard();
         machine.PowerOff();
-        machine.TryUnscrew(CoverOff);
+        machine.Unscrew();
         Assert.Equal(HandBackProblem.LeftUndone, Accepted().TryHandBack(FactsOf(machine, Closed), new Wallet(Start)).Problem);
     }
 

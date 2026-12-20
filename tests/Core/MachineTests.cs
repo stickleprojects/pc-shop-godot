@@ -45,8 +45,8 @@ public class MachineTests
     private static Machine Emptied()
     {
         var machine = WithDeadCard();
-        machine.TryUnscrew(CoverOff);
-        machine.TryPull(CoverOff, out _);
+        machine.Unscrew();
+        machine.TryPull(out _);
         return machine;
     }
 
@@ -101,12 +101,12 @@ public class MachineTests
     public void A_working_card_seated_but_not_screwed_boots_with_a_picture()
     {
         var machine = Emptied();
-        machine.TryFit(Card.WorkingVga, CoverOff);
+        machine.TryFit(Card.WorkingVga);
         var result = machine.Post();
         Assert.True(result.Boots);
         Assert.True(result.ShowsPicture);
         Assert.Equal(BeepKind.GoodBoot, result.Beep);
-        machine.TryScrew(CoverOff);
+        machine.Screw();
         Assert.Equal(result, machine.Post());
     }
 
@@ -117,10 +117,10 @@ public class MachineTests
         SwitchOnAndCheck(machine);
         Assert.True(machine.BootedSinceChange);
         Assert.True(machine.ShowedPictureSinceChange);
-        machine.TryUnscrew(CoverOff);
+        machine.Unscrew();
         Assert.True(machine.BootedSinceChange);
         Assert.True(machine.ShowedPictureSinceChange);
-        machine.TryScrew(CoverOff);
+        machine.Screw();
         Assert.True(machine.BootedSinceChange);
         Assert.True(machine.ShowedPictureSinceChange);
     }
@@ -131,11 +131,11 @@ public class MachineTests
         var machine = WithWorkingCard();
         SwitchOnAndCheck(machine);
         machine.PowerOff();
-        machine.TryUnscrew(CoverOff);
-        machine.TryPull(CoverOff, out _);
+        machine.Unscrew();
+        machine.TryPull(out _);
         Assert.False(machine.BootedSinceChange);
         Assert.False(machine.ShowedPictureSinceChange);
-        machine.TryFit(Card.WorkingVga, CoverOff);
+        machine.TryFit(Card.WorkingVga);
         Assert.False(machine.BootedSinceChange);
         Assert.False(machine.ShowedPictureSinceChange);
         SwitchOnAndCheck(machine);
@@ -145,9 +145,9 @@ public class MachineTests
     [Fact]
     public void A_machine_needs_at_least_one_drive_and_a_power_supply()
     {
-        Assert.Throws<ArgumentException>(() => new Machine(new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, []));
-        Assert.Throws<ArgumentNullException>(() => new Machine(null!, Card.WorkingVga, TestMachines.OneDisk));
-        Assert.Throws<ArgumentNullException>(() => new Machine(new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, null!));
+        Assert.Throws<ArgumentException>(() => new Machine(TestMachines.Case(), new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, TestMachines.CardConnector, []));
+        Assert.Throws<ArgumentNullException>(() => new Machine(TestMachines.Case(), null!, Card.WorkingVga, TestMachines.CardConnector, TestMachines.OneDisk));
+        Assert.Throws<ArgumentNullException>(() => new Machine(TestMachines.Case(), new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, TestMachines.CardConnector, null!));
     }
 
     [Fact]
@@ -191,11 +191,11 @@ public class MachineTests
         var machine = WithDeadCard();
         foreach (var working in new[] { false, true, false, true, true, false })
         {
-            Assert.Null(machine.TryUnscrew(CoverOff));
-            Assert.Null(machine.TryPull(CoverOff, out _));
+            machine.Unscrew();
+            Assert.Null(machine.TryPull(out _));
             var card = working ? Card.WorkingVga : Card.DeadVga;
-            Assert.Null(machine.TryFit(card, CoverOff));
-            Assert.Null(machine.TryScrew(CoverOff));
+            Assert.Null(machine.TryFit(card));
+            machine.Screw();
             Assert.Equal(working, SwitchOnAndCheck(machine).Boots);
             machine.PowerOff();
         }
@@ -223,11 +223,11 @@ public class MachineTests
         Assert.True(machine.BootedSinceChange);
         machine.PowerOff();
         Assert.True(machine.BootedSinceChange);
-        machine.TryUnscrew(CoverOff);
+        machine.Unscrew();
         Assert.True(machine.BootedSinceChange);
-        machine.TryPull(CoverOff, out var card);
+        machine.TryPull(out var card);
         Assert.False(machine.BootedSinceChange);
-        machine.TryFit(card!, CoverOff);
+        machine.TryFit(card!);
         SwitchOnAndCheck(machine);
         Assert.True(machine.BootedSinceChange);
     }
@@ -247,11 +247,11 @@ public class MachineTests
         machine.PowerOn();
         Assert.True(machine.ShowedPictureSinceChange);
         machine.PowerOff();
-        machine.TryUnscrew(CoverOff);
+        machine.Unscrew();
         Assert.True(machine.ShowedPictureSinceChange);
-        machine.TryPull(CoverOff, out var card);
+        machine.TryPull(out var card);
         Assert.False(machine.ShowedPictureSinceChange);
-        machine.TryFit(card!, CoverOff);
+        machine.TryFit(card!);
         SwitchOnAndCheck(machine);
         Assert.True(machine.ShowedPictureSinceChange);
     }
@@ -264,7 +264,7 @@ public class MachineTests
         Assert.False(dead.ShowedPictureSinceChange);
         var machine = WithWorkingCard();
         SwitchOnAndCheck(machine);
-        machine.TryUnscrew(CoverOn);
+        machine.Chassis.BracketScrew(machine.CardConnector).Hold(ScrewState.MaxHoldSeconds);
         Assert.True(machine.ShowedPictureSinceChange);
         Assert.True(machine.BootedSinceChange);
     }
@@ -281,23 +281,21 @@ public class MachineTests
     public void Every_slot_action_with_the_cover_on_is_refused_and_changes_nothing()
     {
         var machine = WithDeadCard();
-        Assert.Equal(Refusal.CoverMustBeOff, machine.TryUnscrew(CoverOn));
-        Assert.Equal(Refusal.CoverMustBeOff, machine.TryScrew(CoverOn));
-        Assert.Equal(Refusal.CoverMustBeOff, machine.TryPull(CoverOn, out var card));
+        Assert.Equal(Refusal.CoverMustBeOff, machine.TryPull(out var card));
         Assert.Null(card);
-        Assert.Equal(Refusal.CoverMustBeOff, machine.TryFit(Card.WorkingVga, CoverOn));
-        Assert.Equal(SlotState.Fitted, machine.Slot.State);
+        Assert.Equal(Refusal.CoverMustBeOff, machine.TryFit(Card.WorkingVga));
+        Assert.Equal(SlotState.Fitted, machine.SlotState());
     }
 
     [Fact]
     public void Pulling_with_the_power_on_is_refused_even_with_the_screw_out()
     {
         var machine = WithDeadCard();
-        machine.TryUnscrew(CoverOff);
+        machine.Unscrew();
         machine.PowerOn();
-        Assert.Equal(Refusal.PowerMustBeOff, machine.TryPull(CoverOff, out var card));
+        Assert.Equal(Refusal.PowerMustBeOff, machine.TryPull(out var card));
         Assert.Null(card);
-        Assert.Equal(SlotState.Seated, machine.Slot.State);
+        Assert.Equal(SlotState.Seated, machine.SlotState());
     }
 
     [Fact]
@@ -305,28 +303,32 @@ public class MachineTests
     {
         var machine = Emptied();
         machine.PowerOn();
-        Assert.Equal(Refusal.PowerMustBeOff, machine.TryFit(Card.WorkingVga, CoverOff));
-        Assert.Equal(SlotState.Empty, machine.Slot.State);
+        Assert.Equal(Refusal.PowerMustBeOff, machine.TryFit(Card.WorkingVga));
+        Assert.Equal(SlotState.Empty, machine.SlotState());
     }
 
     [Fact]
     public void Pulling_with_the_screw_in_is_refused_by_the_slot()
     {
-        Assert.Equal(Refusal.BracketScrewIn, WithDeadCard().TryPull(CoverOff, out _));
+        var machine = WithDeadCard();
+        machine.OpenCase();
+        Assert.Equal(Refusal.BracketScrewIn, machine.TryPull(out _));
     }
 
     [Fact]
     public void Fitting_into_a_taken_slot_is_refused_by_the_slot()
     {
-        Assert.Equal(Refusal.SlotTaken, WithDeadCard().TryFit(Card.WorkingVga, CoverOff));
+        var machine = WithDeadCard();
+        machine.OpenCase();
+        Assert.Equal(Refusal.SlotTaken, machine.TryFit(Card.WorkingVga));
     }
 
     [Fact]
     public void Pull_hands_back_the_card_that_was_in_the_slot()
     {
         var machine = WithDeadCard();
-        machine.TryUnscrew(CoverOff);
-        Assert.Null(machine.TryPull(CoverOff, out var card));
+        machine.Unscrew();
+        Assert.Null(machine.TryPull(out var card));
         Assert.Same(Card.DeadVga, card);
     }
 
@@ -342,7 +344,7 @@ public class MachineTests
     [Fact]
     public void A_null_card_is_a_programming_error()
     {
-        Assert.Throws<ArgumentNullException>(() => WithDeadCard().TryFit(null!, CoverOff));
+        Assert.Throws<ArgumentNullException>(() => WithDeadCard().TryFit(null!));
     }
 
     [Fact]
@@ -556,7 +558,7 @@ public class MachineTests
         machine.Checked += r => result = r;
         machine.PowerOn();
         machine.Advance(EarlyPart);
-        machine.TryUnscrew(CoverOff);
+        machine.Unscrew();
         machine.Advance(LaterPart);
         Assert.NotNull(result);
         Assert.True(result.Boots);
@@ -564,11 +566,4 @@ public class MachineTests
         Assert.True(machine.BootedSinceChange);
     }
 
-    [Fact]
-    public void Reaching_the_card_needs_the_cover_off()
-    {
-        Assert.Null(Machine.Reach(CoverOff));
-        Assert.Equal(Refusal.CoverMustBeOff, Machine.Reach(CoverOn));
-        Assert.Equal(1, Machine.BracketScrews);
-    }
 }

@@ -3,6 +3,7 @@ using GdUnit4;
 using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Domain.Chassis;
 using PcShop.Game.Parts;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
@@ -17,18 +18,24 @@ namespace PcShop.Tests.Parts;
 public class CardRemovalTest
 {
     [TestCase]
-    public async Task The_screwdriver_undoes_the_bracket_screw_into_the_tray_and_the_cases_screws_do_not_count_it()
+    public async Task The_screwdriver_turns_the_cases_own_bracket_screw_out_into_the_tray_and_back_in()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await TakeCoverOff(runner);
         var caseScrews = HudOf(runner).Tray.Tray.Count;
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         await UndoBracketScrew(runner);
         AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(caseScrews + Machine.BracketScrews);
         AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(caseScrews + Machine.BracketScrews);
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
-        AssertThat(bench.Shop.Machine.Slot.Card).IsNotNull();
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
+        AssertThat(bench.Shop.Machine.SlotCard()).IsNotNull();
+        var chassis = bench.Shop.Machine.Chassis;
+        var connector = bench.Shop.Machine.CardConnector;
+        AssertThat(bench.BracketScrew.State).IsSame(chassis.BracketScrew(connector));
+        AssertThat(chassis.Secure(connector)).IsEqual(Refusal.NotScrewedIn);
+        await DoUpBracketScrew(runner);
+        AssertThat(chassis.Secure(connector)).IsNull();
     }
 
     [TestCase]
@@ -39,7 +46,7 @@ public class CardRemovalTest
         await TakeCoverOff(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BinPoint(runner));
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
     }
@@ -52,7 +59,7 @@ public class CardRemovalTest
         await StartAt.BracketScrewOut(runner);
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await LiftCard(runner, from);
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Empty);
         AssertThat(bench.SlotCard.Visible).IsFalse();
         AssertThat(bench.CarriedCard.Visible).IsTrue();
         var slot = Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName("slot.isa.1"));
@@ -72,7 +79,7 @@ public class CardRemovalTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await StartAt.DeadCardBinned(runner);
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Empty);
         AssertThat(bench.Shop.RestPlace.Card).IsNull();
         AssertThat(bench.SlotCard.Visible).IsFalse();
         AssertThat(bench.RestCard.Visible).IsFalse();

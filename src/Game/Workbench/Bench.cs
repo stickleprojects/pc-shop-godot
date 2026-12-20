@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -142,7 +143,7 @@ public partial class Bench : Node3D
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
-        hud.Tray.Setup(screws + Machine.BracketScrews);
+        hud.Tray.Setup(screws.Count + Machine.BracketScrews);
         ApplyModelData();
         // the game starts zoomed out, with the parts box in view; the move in begins when the job is accepted (a test scene that accepts at once starts at the start view)
         if (!AcceptOnReady)
@@ -150,7 +151,7 @@ public partial class Bench : Node3D
             _camera.StartWide();
         }
 
-        SetUpShop(benchModel, hud, data);
+        SetUpShop(benchModel, hud, data, cover, screws);
 
         var outlines = GetNode<Outlines>("Outlines");
         outlines.Watch(_camera, () => _camera.Dragging);
@@ -170,53 +171,47 @@ public partial class Bench : Node3D
     // The fan is as loud as its model and its case make it, with the cover on or off; it changes as soon as the cover starts to slide.
     private void SetUpFanLevel()
     {
-        if (CoverControl.State is null)
-        {
-            return; // the cover could not be set up, which is already reported
-        }
-
         void Apply() => Sound.SetFanLevel(FanLevel.Decibels(Shop.Data, CoverControl.State.IsClosed));
         CoverControl.State.Changed += Apply;
         Apply();
     }
 
-    // The cards and the bracket screw. The bracket screw is in step with the slot: undoing it unscrews the slot's card, doing it up screws it.
+    // The cards. The bracket screw is the case's own, so turning it is all there is to it.
     private void SetUpCards(PartPicker picker, Hud hud, Screwdriver screwdriver)
     {
-        var coverOff = () => CoverControl.State.IsOff;
         var boxView = new PartsBoxView { Name = "PartsBoxView" };
         AddChild(boxView);
         boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardPart!);
-        Cards.Setup(Shop, _slotCard!, _restCard!, boxView, _carriedCard!, (Node3D)_slotCard!.GetParent(), picker, _camera!, hud, coverOff);
+        Cards.Setup(Shop, _slotCard!, _restCard!, boxView, _carriedCard!, (Node3D)_slotCard!.GetParent(), picker, _camera!, hud);
         GetNode<HandView>("HandView").Setup(this, picker, hud, Cards);
         // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
-        screwdriver.Reach = part => CardGuard.Reach(_slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)), coverOff());
+        screwdriver.Reach = part => CardGuard.Reach(_slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)), Shop.Machine.Chassis);
     }
-
-    private static void ShowRefusal(Hud hud, Refusal? refusal)
-    {
-        if (refusal is { } reason)
-        {
-            hud.Message.ShowRefusal(reason);
-        }
-    }
-
-    // How the case is closed up at this moment, for a hand back: asked at the press, because the cover is set up after the ticket.
-    public CaseClosure CaseClosureNow() =>
-        new(CoverControl.State is { IsClosed: true }, CoverControl.ScrewsIn(), _screws.Count);
 
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
-    private void SetUpShop(Node3D benchModel, Hud hud, ShopData data)
+    private void SetUpShop(Node3D benchModel, Hud hud, ShopData data, Node3D cover, List<Node3D> screws)
     {
-        Shop = Shop.Open(data);
-        hud.Setup(Shop, CaseClosureNow);
+        // the cover's travel is the model's data (cover.travel); without it there is no cover to put on the case
+        var travel = ReadTravel(cover);
+        if (!travel.IsValid)
+        {
+            throw new InvalidOperationException($"cover: {travel.Error}");
+        }
+
+        var hold = HoldSeconds();
+        Shop = Shop.Open(data, travel.Value, screws.Count, hold);
+        var chassis = Shop.Machine.Chassis;
+        hud.Setup(Shop);
         _slotCard = _assembly!.Card;
         _bracketScrew = BenchProps.FitBracketScrew(_slotCard);
         _carriedCard = BenchProps.PlaceCarriedCard(_stage!, _cardPart!);
         // made here, before the picker reads every mesh's triangles: the screw's hole is a mesh too
-        var bracket = NewScrewView(_bracketScrew, hud, HoldSeconds());
-        bracket.State.Removed += () => ShowRefusal(hud, Shop.Machine.TryUnscrew(CoverControl.State.IsOff));
-        bracket.State.Refitted += () => ShowRefusal(hud, Shop.Machine.TryScrew(CoverControl.State.IsOff));
+        for (var index = 0; index < screws.Count; index++)
+        {
+            _screws.Add(NewScrewView(screws[index], hud, chassis.CoverScrews[index]));
+        }
+
+        NewScrewView(_bracketScrew, hud, chassis.BracketScrew(Shop.Machine.CardConnector));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _powerCable = BenchProps.PlacePowerCable(benchModel, _stage!);
         _restCard = BenchProps.PlaceRestCard(benchModel, _stage!, _cardPart!);
@@ -256,20 +251,12 @@ public partial class Bench : Node3D
     /// <summary>The state and view of the cover.</summary>
     public CoverView CoverControl => GetNode<CoverView>("CoverView");
 
-    // The cover's travel is the model's data (cover.travel), and where it rests in the background is the bench's named point.
+    // Where the cover rests in the background is the bench's named point.
     private void SetUpCover(Node3D cover, Node3D benchModel, PartPicker picker, Hud hud)
     {
         var view = GetNode<CoverView>("CoverView");
-        var travel = ReadTravel(cover);
-        if (!travel.IsValid)
-        {
-            GD.PushError($"cover: {travel.Error}");
-            return;
-        }
-
         var place = (Node3D)benchModel.FindChild(ModelNames.ToGodotName(CoverBackgroundName), true, false);
-        view.ScrewsIn = () => _screws.Count(s => !s.State.IsOut); // the one count of cover screws that are in: the lock and the hand back both use it
-        view.Setup(CaseBody, cover, travel.Value, place, _stage!, picker, _camera!, hud, Sound);
+        view.Setup(CaseBody, cover, Shop.Machine.Chassis, place, _stage!, picker, _camera!, hud, Sound);
         foreach (var screw in _screws)
         {
             screw.CoverClosed = () => view.State.IsClosed;
@@ -326,14 +313,12 @@ public partial class Bench : Node3D
         return cover;
     }
 
-    // One screw at every named screw point on the case (screw.M3.01, ...); returns how many.
-    private int AttachScrews()
+    // One screw at every named screw point on the case (screw.M3.01, ...); returns their nodes, which get their views once the case exists.
+    private List<Node3D> AttachScrews()
     {
         var screw = GD.Load<PackedScene>(ScrewPath);
         var prefix = ModelNames.ToGodotName(ScrewPointPrefix);
-        var hud = GetNode<Hud>("Hud");
-        var hold = HoldSeconds();
-        var count = 0;
+        var attached = new List<Node3D>();
         foreach (var node in CaseBody.FindChildren(prefix + "*", "Node3D", true, false))
         {
             // the whole machine hangs under the case's body: only the case model's own points are cover screws, not a point of a part fitted in it
@@ -346,19 +331,18 @@ public partial class Bench : Node3D
             instance.Name = "Screw";
             instance.AddToGroup(ScrewGroup);
             node.AddChild(instance);
-            _screws.Add(NewScrewView(instance, hud, hold));
-            count++;
+            attached.Add(instance);
         }
 
-        return count;
+        return attached;
     }
 
-    // A screw's view: undoing it drops it into the tray, doing it up takes one from the tray. The cover's screws and the card's bracket screw are alike in this.
-    private ScrewView NewScrewView(Node3D instance, Hud hud, double hold)
+    // A screw's view on the case's own screw: undoing it drops it into the tray, doing it up takes one from the tray. The cover's screws and the card's bracket screw are alike in this.
+    private ScrewView NewScrewView(Node3D instance, Hud hud, ScrewState state)
     {
         var view = new ScrewView();
         instance.AddChild(view);
-        view.Setup(instance, new ScrewState(hold));
+        view.Setup(instance, state);
         view.DropTarget = () => TrayPoint(hud);
         view.State.Removed += view.StartDrop;
         view.Landed += () => hud.Tray.Tray.Add();

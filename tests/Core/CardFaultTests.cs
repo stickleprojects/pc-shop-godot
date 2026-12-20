@@ -93,11 +93,9 @@ public class CardFaultTests
     }
 
     [Fact]
-    public void The_empty_slot_does_not_pass_and_a_slot_with_a_card_answers_as_the_card_whether_or_not_it_is_screwed()
+    public void The_empty_slot_does_not_pass_and_a_slot_with_a_card_answers_as_the_card()
     {
         var slot = IsaSlot.WithFitted(Card.WorkingVga);
-        Assert.Equal(StageAnswer.Healthy, slot.Answer());
-        slot.TryUnscrew();
         Assert.Equal(StageAnswer.Healthy, slot.Answer());
         slot.TryRemove(out _);
         Assert.Equal(StageAnswer.Dead, slot.Answer());

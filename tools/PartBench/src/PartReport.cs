@@ -181,11 +181,16 @@ public sealed record PartReport(
 
     private static PartMark ToMark(MachineProblem problem) => problem.Severity == Severity.Error ? PartMark.Fail : PartMark.Note;
 
+    // A case needs a travel for its cover, which the pretend machine never moves.
+    private const double UnusedCoverTravel = 1;
+
     // The pretend machine with the part in it: the machine of the job, with a card that has no fault unless the part is the card, so that the answers are the part's and not the job's dead card's; a graphics card replaces the job's card, with the faults the job gives it.
     private static List<StageFact> AnswersOf(FittedPart node, MachineParts pretend)
     {
         var own = CardKinds.CardFrom(node.Part, node.Faults);
-        var machine = new Machine(pretend.PowerSupply, own ?? new Card(pretend.Card.Kind, []), pretend.Drives);
+        var chassis = new Chassis(UnusedCoverTravel, 0, ScrewState.DefaultHoldSeconds); // the checks' answers look at no cover and no screw
+        chassis.AddBracketScrew(pretend.CardConnector);
+        var machine = new Machine(chassis, pretend.PowerSupply, own ?? new Card(pretend.Card.Kind, []), pretend.CardConnector, pretend.Drives);
         return PowerOnChecks.Stages.Select(stage =>
         {
             var answer = machine.AnswerAt(stage);

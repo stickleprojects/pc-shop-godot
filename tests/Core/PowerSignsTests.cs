@@ -12,8 +12,8 @@ public class PowerSignsTests
     private static Machine WithNoCard()
     {
         var machine = TestMachines.Of(Card.DeadVga);
-        machine.TryUnscrew(CoverOff);
-        machine.TryPull(CoverOff, out _);
+        machine.Unscrew();
+        machine.TryPull(out _);
         return machine;
     }
 
@@ -55,7 +55,7 @@ public class PowerSignsTests
     public void A_working_card_seated_but_not_screwed_gives_a_picture_so_the_light_is_green()
     {
         var machine = WithNoCard();
-        machine.TryFit(Card.WorkingVga, CoverOff);
+        machine.TryFit(Card.WorkingVga);
         machine.PowerOn();
         machine.Advance(machine.StartUpSeconds);
         Assert.Equal(MonitorLight.Green, PowerSigns.Of(machine).MonitorLight);
@@ -67,7 +67,7 @@ public class PowerSignsTests
         var machine = TestMachines.Of(Card.WorkingVga);
         machine.PowerOn();
         machine.Advance(machine.StartUpSeconds);
-        machine.TryUnscrew(CoverOff);
+        machine.Unscrew();
         Assert.Equal(MonitorLight.Green, PowerSigns.Of(machine).MonitorLight);
     }
 

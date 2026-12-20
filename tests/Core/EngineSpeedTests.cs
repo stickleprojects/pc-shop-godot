@@ -42,19 +42,18 @@ public class EngineSpeedTests
     // One whole job, as the player plays it: the card bought, the dead card out, the working one in, power on, handed back.
     private static void PlayOnce(ShopData data)
     {
-        var shop = Shop.Open(data);
+        var shop = TestMachines.Open(data);
         shop.Job.Accept();
         Assert.Null(shop.Stock.TryTake());
         var machine = shop.Machine;
-        const bool CoverOff = true;
-        Assert.Null(machine.TryUnscrew(CoverOff));
-        Assert.Null(machine.TryPull(CoverOff, out _));
-        Assert.Null(machine.TryFit(shop.RestPlace.TryTake()!, CoverOff));
-        Assert.Null(machine.TryScrew(CoverOff));
+        machine.Unscrew();
+        Assert.Null(machine.TryPull(out _));
+        Assert.Null(machine.TryFit(shop.RestPlace.TryTake()!));
+        machine.Screw();
+        machine.CloseCase();
         machine.PowerOn();
         machine.Advance(machine.StartUpSeconds);
-        var closed = new CaseClosure(true, CoverScrews, CoverScrews);
-        Assert.Equal(HandBackResult.Paid, shop.Job.TryHandBack(HandBackFacts.From(machine, closed), shop.Wallet));
+        Assert.Equal(HandBackResult.Paid, shop.Job.TryHandBack(HandBackFacts.From(machine), shop.Wallet));
     }
 
     // Plays the job <paramref name="plays"/> times, calling <paramref name="delay"/> after each play, and returns the seconds taken

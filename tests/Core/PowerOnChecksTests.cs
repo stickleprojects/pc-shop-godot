@@ -30,8 +30,8 @@ public class PowerOnChecksTests
     private static Machine WithoutCard()
     {
         var machine = TestMachines.Of(Card.DeadVga);
-        machine.TryUnscrew(CoverOff);
-        machine.TryPull(CoverOff, out _);
+        machine.Unscrew();
+        machine.TryPull(out _);
         return machine;
     }
 

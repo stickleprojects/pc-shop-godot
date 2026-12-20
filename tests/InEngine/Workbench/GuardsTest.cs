@@ -30,7 +30,7 @@ public class GuardsTest
         AssertThat(bench.Shop.Machine.IsPoweredOn).IsTrue();
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BinPoint(runner));
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(Said(runner)).IsEqual(Refusal.PowerMustBeOff.Reason());
     }
@@ -44,7 +44,7 @@ public class GuardsTest
         var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
         await DragCard(runner, from, BinPoint(runner));
         AssertThat(Said(runner)).IsEqual(Refusal.BracketScrewIn.Reason());
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
     }
 
     [TestCase]
@@ -62,13 +62,13 @@ public class GuardsTest
         await Release(runner);
         AssertThat(bench.BracketScrew.State.Progress).IsEqual(0.0);
         AssertThat(hud.Tray.Tray.Count).IsEqual(0);
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         // the message goes after its time; then a drag on the bracket gives it again
         await Wait.Until(runner, () => !hud.Message.Visible, TestTimings.Beyond(MessageState.ShowSeconds), "the message to go");
         await ToggleScrewdriver(runner);
         await DragCard(runner, at, BinPoint(runner));
         AssertThat(Said(runner)).IsEqual(Refusal.CoverMustBeOff.Reason());
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         AssertThat(bench.SlotCard.Visible).IsTrue();
     }
 
@@ -83,7 +83,7 @@ public class GuardsTest
         await ToggleScrewdriver(runner);
         await DragCard(runner, from, BinPoint(runner));
         AssertThat(Said(runner)).IsEqual(Refusal.ToolInHand.Reason());
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
     }
