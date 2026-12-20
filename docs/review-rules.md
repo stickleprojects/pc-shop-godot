@@ -90,6 +90,17 @@ Decided in change 0021-test-speed (issue #86); `make test` has to stay inside th
 - **A test runs at the fast clock** (`TestClock.Fast`) unless it measures a real duration; those are on `tests/Game/kept_at_normal_clock.txt` and call `TestClock.AssertNormal()`. A wait on the game's seconds is `Wait.ForGameSeconds`, which the clock scales; a wait on a real `Stopwatch` for game time is Important.
 - **A time limit is written once**, in `tests/time_limits.json`, with its date, the measured time it came from and the reason; a new limit is a new entry, and the old ones stay. A limit written anywhere else is Important (`tools/tests/time_limits_test.sh` fails on it).
 
+## 10. Tests come from the spec; assumptions are listed
+
+Decided in ADR 0002 (`docs/adr/0002-tests-from-the-spec.md`). There is no house style for the shape of a test beyond rules 2 and 9: no required layout, naming pattern, Arrange/Act/Assert, one-observation rule or assertion library.
+
+- **Scenarios come from the spec and from what the caller needs.** "The spec says, so ...": the PR quotes the spec line (or the requirement) beside the scenario. Kieron does not need to check these; the reviewer checks that the quoted line really says it. A quote that does not support its scenario: Important.
+- **Anything the spec does not say is an assumption.** Both "the spec says X, therefore it means Y" and "the spec is silent, so I did Z" are listed in the PR body under `## Assumptions`: the assumption, the line it was drawn from (or "spec silent"), and what the code does. None: say "none". Kieron confirms or corrects each, and a confirmed one goes into the spec. An assumption not listed, including behaviour under test that no spec line supports: Important.
+- **Each branch has a reason, tested on both sides.** A branch with no reason anyone can state is dead code or a missing requirement: report it, do not write a test to match it.
+- **Bad input fails loudly.** A caller's mistake (null, out of range, not a number) throws; a state the player can reach is a returned refusal.
+- **A test is seen to fail before it passes**, and a test that no plausible fault would fail is not written.
+- **Mutation testing (Stryker.NET) is optional**, for a class where a wrong answer would be costly. It is not a gate.
+
 ## The 13 comments of PR #15
 
 Every comment on PR #15 maps to a rule, a tool check or a review check.
