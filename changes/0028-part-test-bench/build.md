@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage` in CI and before the PR (the core suite, 90% lines and 80% branches); each milestone runs only the filtered suites its Done-when names (Kieron, 15 Dec: no full suites by habit)
 - **First demo:** after M1: the hard disk's report, a markdown file committed under `changes/0028-part-test-bench/reports/`
 - **Locked tests:** none
-- **Status:** in progress
+- **Status:** PR open (#184, merged 20 Dec 2026)
 - **Approved:** Kieron, 2026-12-18 16:47, on Telegram: "Approved"
 
 ## Questions before approval
