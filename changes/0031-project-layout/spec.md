@@ -25,8 +25,9 @@ Migration:
 - R10. The paths the audio check depends on are named in a few folder patterns. The Audio workflow's path filter uses them, so the audio job runs only when they change. A guard test fails if audio code appears outside them.
 - R11. `make test`, `make audio`, `make frames`, `make test-job`, `make play`, `make fps`, the export and the release work as before, and `make test` stays inside `tests/time_limits.json`.
 - R12. Every file that names the old paths is updated: the `Makefile`, `tools/*.sh`, `tools/fetch_godot.sh`'s worktree copy, `.sdlc-local/hooks`, `export_presets.cfg`, `.runsettings`, `PcShop.sln`, the analyzer and coverage settings, `.github/actions/setup-stack`, README, CLAUDE.md, `docs/review-rules.md` and ADR 0001 where they name the layout. The workflow edits (the Audio workflow's path filter, `setup-stack`, the Release workflow) are prepared for Kieron to push and are not pushed by Claude.
-- R13. `src/Core` stays one namespace, apart from the audio folder or project this change adds. Godot and GdUnit4Net stay at their pinned versions unless the spike shows a newer one is needed and Kieron agrees.
+- R13. Godot and GdUnit4Net stay at their pinned versions unless the spike shows a newer one is needed and Kieron agrees.
 - R14. Nothing a player sees changes.
+- R15. The target structure document names the namespaces of the domain, Core, controller, presentation, game and test code and says which code goes in each. The domain (`src/Domain`) holds the business base classes and interfaces, Core the implementations and wiring; the game and, later, the part workbench only wire Godot to the controller and presentation. Each namespace has its folder from the first build PR, empty if need be, and CLAUDE.md points to the document. Code moves into its namespace as it is touched, and this change moves whatever is left.
 
 ## Acceptance criteria
 
@@ -55,14 +56,23 @@ Migration:
 - AC21 (R11): `make play` and `make fps` start the game from its new folder (a headless start with a quit-after-load flag exits 0), and the Release workflow's dry run exits 0 and uploads the same artifacts as before.
 - AC22 (R12): `grep` for the old paths (`PcShop.csproj` at the root, `tests/Game/`, `res://tests/`, `src/Game/` where the folder moved) across the Makefile, `tools/`, `.sdlc-local/`, `.github/`, `export_presets.cfg`, `.runsettings`, `PcShop.sln`, the analyzer and coverage settings (`src/Analyzers`, `.editorconfig`, the settings `make coverage` uses), README, CLAUDE.md and `docs/` finds none that point at a path that no longer exists (`.github/` is read with the AC23 edits applied). CLAUDE.md and README no longer say that the in-engine tests compile into the game project. `make validate` and `make lint` exit 0.
 - AC23 (R12): `git diff` of `.github/` in the change's branch is empty on the pushed commits, and the workflow edits are in a patch file or a commit in the change folder that Kieron applies, with README *What CI runs* describing the new filter.
-- AC24 (R13): `src/Core` contains one namespace outside the audio folder, checked by a test over its source, and `tools/godot/version.env` and the GdUnit4Net versions in the project files are unchanged unless the findings document records Kieron's approval of a newer one.
+- AC24 (R13): `tools/godot/version.env` and the GdUnit4Net versions in the project files are unchanged unless the findings document records Kieron's approval of a newer one.
+- AC28 (R15): The document lists each namespace with its folder and what goes in it, and CLAUDE.md links to it. A test over the sources fails for a namespace the document does not list, one that does not match its folder, or a listed namespace with no folder, from the first build PR on; fixtures show each failure.
+- AC29 (R15): When the change is done, no type is left directly in `PcShop.Core`, `PcShop.Game` or `PcShop.Tests`, checked by the same test.
+- AC30 (R15): A test reads the project files and fails if `src/Domain` references another project of ours, if `src/Core` references the controller, presentation or game project, or if the controller or presentation references the game, with a fixture for each.
 - AC25 (R14): The first job played with the mouse (`make test-job`) exits 0 and the frame suites (`make frames`) match their reference images with no reference changed.
+
+Untestable (R15): "The domain holds the business base classes and interfaces, Core the implementations and wiring" and "the game only wires Godot to the controller and presentation", because which code is a base class, an implementation or wiring is a judgement; the structure document and the review carry them, and AC30 checks the direction of the references.
+
+Untestable (R15): "Code moves into its namespace as it is touched" because it is a way of working, not an output; the CLAUDE.md and review rule carry it, and AC29 checks the end state.
 
 Untestable (R5): "are available to Kieron before any pc-shop code moves" because it is a matter of order and of Kieron's decision; the plan puts the spike and the migration in separate PRs, and the migration begins only on Kieron's go-ahead.
 
 ## Product owner decisions
 
 - R5, how the spike's runs are done: criterion AC26 added. Kieron on the review thread, 18 Dec 2026: "Approved: Kieron, 2026-12-18".
+- Namespaces (R13, R15, AC24, AC28, AC29): Kieron, 20 Dec 2026, PO terminal: "namespaces go in 0031's target structure, migrate as you go, im fine with creating a target namespace thats empty and leave other agents to move code into it - even a target namespace of \"/parts\" as long we we dont have a bunch of agents asking \"where shold this go\"". This replaces the earlier rule that `src/Core` stays one namespace, and AC24's check of it.
+- Layers (R15), Kieron, 20 Dec 2026, in the 0031 session: "actually consider a domain model for the shared component/vs/game - we will have presentation on how bench and game write up godot to our presentation and controller"; "src/Domain unless good reason not to?"; "Domain - business base classes and interfaces"; "Core - implementations and wiring".
 - R8 and R12, clauses with no criterion: plain gaps, closed by AC27 and the wider AC22. Nothing was dropped from either requirement.
 
 ## Policy concerns
@@ -83,7 +93,8 @@ For the product owner; the spec does not decide them.
 
 ## Out of scope
 
-- Splitting `src/Core` into several namespaces or projects beyond the audio folder (Kieron does that later).
+- Splitting `src/Core` into further projects beyond the domain, controller, presentation and audio ones.
+- Creating the part workbench's Godot project; its own change does that.
 - Any change a player sees, and any new game behaviour.
 - Upgrading Godot, GdUnit4Net or the adapter, unless the spike shows it is needed and Kieron agrees.
 - Pushing or running workflow changes; only Kieron does.
