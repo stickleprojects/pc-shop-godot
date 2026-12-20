@@ -138,6 +138,7 @@ Target: 3 Jan 2027
 | [0036-take-out-and-refit](../changes/0036-take-out-and-refit/) | Take the major parts out and refit them, by hand | planned |
 | [0037-ci-records-its-timings](../changes/0037-ci-records-its-timings/) | CI records the time of each group, step and slowest test where it can be read, with a history across runs | planned |
 | [0038-cables](../changes/0038-cables/) | Cables: P8/P9, drive power and the drive ribbons, plugged in by hand, with the board's own power rails | planned |
+| [0039-recognisable-parts-follow-up](../changes/0039-recognisable-parts-follow-up/) | Memory, the drive controller card, the drive cage and the hard disk redrawn, and the CPU better shown, until the five pass the unchanged check | planned |
 
 ## M4: Power and diagnosis · `draft`
 
