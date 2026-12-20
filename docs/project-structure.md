@@ -53,6 +53,17 @@ Dependencies point towards the domain, and never back.
 
 `tests/Core/ReferenceDirectionTests.cs` fails a reference against the direction. A host only wires Godot input and scenes to the controller and presentation. `Domain` and `Core` run without the engine and use only Godot's value types (ADR 0001; PCS0005); they are tested with xUnit.
 
+## Adding a library
+
+Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj structure we need (for example, middleware cs projects for various components that both the game and the tests reference, etc)". The layers are not the only libraries: add one for a component whenever the game and tests, or two hosts, share it.
+
+1. Put it in `src/<Name>/PcShop.<Name>.csproj` (`Microsoft.NET.Sdk`, net8.0), then `dotnet sln PcShop.sln add` it. The analyzers and build settings come from `Directory.Build.props` by themselves.
+2. Reference it from the projects that use it (`PcShop.csproj`, `tests/Core`), and add `src/<Name>/**` to `PcShop.csproj`'s `Compile Remove`, so the game does not compile the sources twice.
+3. Test it with xUnit in `tests/Core/` and add `[PcShop.<Name>]*` to that project's coverage `Include`. `make coverage`, `make lint` and CI then cover it with no Makefile change.
+4. Add it to the layer table above and to `tests/Core/ReferenceDirectionTests.cs`, and its folder to the namespace table and `tests/Core/NamespaceTests.cs`.
+
+**Scene scripts stay in the game.** A script attached to a scene node goes in the game's own project (`src/Game/`): Godot loads it by its file under `res://`, and its class name must match that file ([C# basics](https://docs.godotengine.org/en/4.7/tutorials/scripting/c_sharp/c_sharp_basics.html)). A library can hold the logic those scripts call. That a library's `Node` subclass cannot be attached to a scene, and what it needs to be used from code, is our understanding and not stated in Godot's docs: change 0031's spike confirms it.
+
 ## Rules for parts
 
 - A test of a part's behaviour never needs its model (`.glb`).
