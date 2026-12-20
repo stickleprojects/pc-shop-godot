@@ -340,7 +340,7 @@ changes/           the claude-sdlc change folders (intent, spec, plan, build)
 
 [Board 4](https://github.com/users/stickleprojects/projects/4) of `stickleprojects` shows where every change, idea and chore stands, as columns by one field, `Stage`: Idea, Intent, Spec, Plan, Building, PR, Done. It is a mirror: the repo (`changes/`, the PRs, the issues) is the source of truth, and nothing is read back from the board. Kieron owns the board. Only `tools/board.py` updates `Stage`; nobody moves a card by hand, because the next `sync --write` puts it back. The built-in `Status` field is unused.
 
-Each change has one issue, found by its slug at the start of the title (`0029-progress-board: A progress board...`). `sync --create` opens the ones that are missing, with the milestone from the intent's `Milestone:` line. `Closes #N` goes only in the final code PR of a change; an intent, spec or plan PR never says it.
+Each change has one issue, found by its slug at the start of the title (`0029-progress-board: A progress board...`). `sync --create` opens the ones that are missing. `sync --write` gives each change's issue the milestone from the intent's `Milestone:` line (`M3` is the GitHub milestone titled `M3: ...`) and closes the issue of a Done change. `Closes #N` goes only in the final code PR of a change; an intent, spec or plan PR never says it.
 
 **How a Stage is worked out**
 1. A change's folder on `origin/main`: `intent.md` or `bug.md` is Intent, then `spec.md` Spec, `plan.md` Plan, a `build.md` Building; `status = "done"` in `change.toml` is Done.
