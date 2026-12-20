@@ -77,18 +77,19 @@ slug="$("$here/../scripts/current-change.sh")"
 
 # build/price-decimals for changes/0007-price-decimals: the number is missing, so nothing above
 # matched and every rule below would silently stop applying (#185).
-if [[ -z "$slug" && "$branch" =~ ^(build|plan|spec|bug)/([a-z0-9]+(-[a-z0-9]+)*)$ ]]; then
-  for dir in changes/[0-9][0-9][0-9][0-9]-"${BASH_REMATCH[2]}"; do
-    [[ -d "$dir" ]] || continue
-    block "the branch $branch leaves out the change number, so it doesn't match ${dir#changes/}. Rename it: git branch -m ${BASH_REMATCH[1]}/${dir#changes/} (SDLC_PLAN_GATE=0 overrides)."
-  done
+if [[ -z "$slug" ]]; then
+  read -r what hint < <(PYTHONPATH="$here/../src" python3 -m sdlc.cli branch-kind "$branch" 2>/dev/null || echo other)
+  if [[ "$what" == unnumbered ]]; then
+    block "the branch $branch leaves out the change number, so it doesn't match ${hint##*/}. Rename it: git branch -m $hint (SDLC_PLAN_GATE=0 overrides)."
+  fi
 fi
 
 committed() { git cat-file -e "HEAD:changes/$slug/$1" 2>/dev/null; }
 
 if [[ -n "$slug" ]]; then
   committed plan.md && exit 0
-  if [[ "$branch" == "build/$slug" ]] && committed bug.md && committed spec.md; then
+  read -r _ _ form _ < <(PYTHONPATH="$here/../src" python3 -m sdlc.cli branch-kind "$branch" 2>/dev/null || echo other)
+  if [[ "$form" == plain || "$form" == old:build ]] && committed bug.md && committed spec.md; then
     exit 0  # the bug fast path
   fi
   if committed spec.md; then
@@ -100,6 +101,6 @@ fi
 default="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true)"
 default="${default#origin/}"
 if [[ "$branch" == "${default:-main}" || (-z "$default" && "$branch" == master) ]]; then
-  block "code isn't written on $branch. Start a branch first: build/<slug> for a planned change (/sdlc-build), or chore/… or fix/… for maintenance (SDLC_PLAN_GATE=0 overrides)."
+  block "code isn't written on $branch. Start a branch first: <slug>, the change's one branch name, for a planned change (/sdlc-build), or chore/… or fix/… for maintenance (SDLC_PLAN_GATE=0 overrides)."
 fi
 exit 0
