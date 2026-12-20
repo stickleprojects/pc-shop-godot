@@ -119,17 +119,18 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Domain.Audio` | `src/Domain/Audio` | base classes and interfaces for sound cues, ids, log, loudness, WAV data |
 | `PcShop.Domain.Parts` | `src/Domain/Parts` | base classes and interfaces for a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Domain.Checks` | `src/Domain/Checks` | base classes and interfaces for the machine check: rules, fit, collisions, sizes, problems and notes |
-| `PcShop.Domain.Chassis` | `src/Domain/Chassis` | base classes and interfaces for the case, cover, screws, tray and the assembled `Machine` |
+| `PcShop.Domain.Chassis` | `src/Domain/Chassis` | base classes and interfaces for the case, cover, screws and the assembled `Machine` |
 | `PcShop.Domain.Boot` | `src/Domain/Boot` | base classes and interfaces for the hardware level of power on: power, fans, lights, and invoking the BIOS |
 | `PcShop.Domain.Bios` | `src/Domain/Bios` | base classes and interfaces for what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen |
 | `PcShop.Domain.Jobs` | `src/Domain/Jobs` | base classes and interfaces for tickets, criteria, hand back, shop, stock, money |
 | `PcShop.Core.Audio` | `src/Core/Audio` | sound cues, ids, log, loudness, WAV data |
 | `PcShop.Core.Parts` | `src/Core/Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Core.Checks` | `src/Core/Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
-| `PcShop.Core.Chassis` | `src/Core/Chassis` | the case, cover, screws, tray and the assembled `Machine` |
+| `PcShop.Core.Chassis` | `src/Core/Chassis` | the case, cover, screws and the assembled `Machine` |
 | `PcShop.Core.Boot` | `src/Core/Boot` | the hardware level of power on: power, fans, lights, and invoking the BIOS |
 | `PcShop.Core.Bios` | `src/Core/Bios` | what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen |
 | `PcShop.Core.Jobs` | `src/Core/Jobs` | tickets, criteria, hand back, shop, stock, money |
+| `PcShop.Core.Workbench` | `src/Core/Workbench` | the bench's own things: the screw tray |
 | `PcShop.Core.Config` | `src/Core/Config` | config records: what a file holds, with no behaviour, and the step that checks and maps them to the model (ADR 0006) |
 | `PcShop.Game.Audio` | `src/Game/Audio` | Godot wiring only: sound playback |
 | `PcShop.Game.Parts` | `src/Game/Parts` | Godot wiring only: the nodes that show and hold parts |
