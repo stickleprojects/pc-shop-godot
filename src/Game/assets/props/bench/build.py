@@ -14,7 +14,7 @@ import sys
 import bpy
 
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
-sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 3, "tools"))
+sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 5, "tools"))
 
 from models.shared import Builder, add_empty, export_glb, reset_scene  # noqa: E402
 

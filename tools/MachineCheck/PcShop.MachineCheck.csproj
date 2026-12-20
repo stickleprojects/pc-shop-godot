@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The machine check (make check-machines): reads data/machine_rules.json, the parts' folders and each job, asks the job's machine for its problems and prints
+  <!-- The machine check (make check-machines): reads src/Game/data/machine_rules.json, the parts' folders and each job, asks the job's machine for its problems and prints
        them. Arguments, file reading, printing and the exit code only; every decision is Core's (MachineConditions, the rules, MachineReport). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

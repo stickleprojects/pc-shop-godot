@@ -5,13 +5,13 @@
 set -uo pipefail
 root="${PICTURES_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 script="$root/tools/part_pictures.sh"
-settings="$root/.runsettings.frames"
+settings="$root/tests/InEngine/.runsettings.frames"
 status=0
 fail() { echo "$1"; status=1; }
 [ -f "$script" ] || { echo "no $script"; exit 1; }
 [ -f "$settings" ] || { echo "no $settings"; exit 1; }
 grep -Eq '^xvfb-run .*dotnet test' "$script" || fail "$script: the test is not run under xvfb-run"
-grep -q -- '--settings .runsettings.frames' "$script" || fail "$script: the test does not use .runsettings.frames"
+grep -q -- '--settings tests/InEngine/.runsettings.frames' "$script" || fail "$script: the test does not use .runsettings.frames"
 grep -q '<Parameters>.*--audio-driver Dummy' "$settings" || fail "$settings: Parameters lack --audio-driver Dummy"
 if grep -q '<Parameters>.*--headless' "$settings"; then fail "$settings: Parameters hold --headless (a frame needs a real renderer)"; fi
 exit "$status"

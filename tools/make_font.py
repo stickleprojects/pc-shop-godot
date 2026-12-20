@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Writes the label font (assets/fonts/label.png and label.fnt, a BMFont text pair Godot imports).
+"""Writes the label font (src/Game/assets/fonts/label.png and label.fnt, a BMFont text pair Godot imports).
 
 The glyphs are the ASCII range (and the pound sign) of Terminus Font 14 (bold), an 8x14 pixel font by Dimitar Toshkov
-Zhekov, under the SIL Open Font License 1.1; see assets/fonts/README.md. It is read from the
+Zhekov, under the SIL Open Font License 1.1; see src/Game/assets/fonts/README.md. It is read from the
 system's fonts-terminus-otb package (/usr/share/fonts/opentype/terminus/ter-u14b_unicode.otb) or
 the path given as the first argument. The result is a derivative of it, named "Shop Label" so the
 Reserved Font Name is not used.
@@ -20,7 +20,7 @@ COLUMNS = 16
 FIRST, LAST = 32, 126
 # Beyond ASCII: the pound sign, which the game writes its money with.
 EXTRA = (0xA3,)
-OUT = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+OUT = Path(__file__).resolve().parent.parent / "src" / "Game" / "assets" / "fonts"
 
 
 def main() -> None:

@@ -1,6 +1,6 @@
 """Drawing code shared by every model: the colour ramps, the Builder that collects boxes and cylinders into one mesh, and the materials.
 
-Used by the build.py of every part (assets/parts/) and prop (assets/props/). It only runs inside Blender
+Used by the build.py of every part (src/Game/assets/parts/) and prop (src/Game/assets/props/). It only runs inside Blender
 (it needs bpy and bmesh). Units are metres, Z is up, and a model faces -Y. A model that carries pixel textures registers them in TEXTURES
 (name to a painter that returns rows of RGB pixels, top row first) and in SMOOTH (if filtered smoothly) before it builds.
 """

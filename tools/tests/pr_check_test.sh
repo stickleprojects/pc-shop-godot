@@ -70,8 +70,8 @@ pr_changes workflow_is_light "$light" "only workflow files" .github/workflows/au
 # The same repo outside a PR's run: in doubt, the full check.
 expect not_a_pull_request_is_full check "not a pull_request run" push
 
-for file in src/Core/New.cs tests/Game/New.cs assets/models/a.glb data/first_job.json scenes/main.tscn tools/a.sh \
-  .github/actions/setup-stack/action.yml .sdlc-local/hooks/a.sh Makefile project.godot src/Analyzers/README.md new_folder/a.txt; do
+for file in src/Core/New.cs tests/InEngine/New.cs src/Game/assets/models/a.glb src/Game/data/first_job.json src/Game/scenes/main.tscn tools/a.sh \
+  .github/actions/setup-stack/action.yml .sdlc-local/hooks/a.sh Makefile src/Game/project.godot src/Analyzers/README.md new_folder/a.txt; do
   pr_changes "full_for_$file" check "$file" "$file"
 done
 pr_changes workflow_with_game_code_is_full check src/Core/Shop.cs .github/workflows/audio.yml src/Core/Shop.cs
@@ -145,7 +145,7 @@ check_docs_runs_validate_and_the_core_tests() {
   would_run="$(make -n -C "$root" check-docs 2>&1)" || { echo "non-zero exit: $would_run"; return 1; }
   grep -q 'sdlc.cli check' <<<"$would_run" || { echo "validate would not run: $would_run"; return 1; }
   grep -q 'dotnet test tests/Core/' <<<"$would_run" || { echo "the core tests would not run: $would_run"; return 1; }
-  if grep -q 'dotnet test PcShop.csproj' <<<"$would_run"; then echo "the Godot tests would run: $would_run"; return 1; fi
+  if grep -q 'dotnet test tests/InEngine/PcShop.Game.Tests.csproj' <<<"$would_run"; then echo "the Godot tests would run: $would_run"; return 1; fi
 }
 
 for c in runs_the_targets fails_with_a_failing_target fails_with_a_failing_script targets_exist check_docs_runs_validate_and_the_core_tests; do

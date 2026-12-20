@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # What 0006-first-customer must not contain (AC16, AC17, AC18, AC19): greps the repo and fails, naming each hit.
-#   - no counter or walk-in scene in scenes/
+#   - no counter or walk-in scene in src/Game/scenes/
 #   - no literal for the data's money, pay, price, prompt, beep patterns or beep tone and gap lengths in src/Core and src/Game
-#     (the values are read from data/first_job.json, so changing the data moves this check too)
+#     (the values are read from src/Game/data/first_job.json, so changing the data moves this check too)
 #   - no deadline, reputation, damage, order or diagnostic identifier in src/Core and src/Game
 #     (an identifier is split into its words, so Borderless and OrderBy-free code pass; LINQ's OrderBy is allowed;
 #     src/Analyzers is the coding-standards analyzer and names Roslyn's Diagnostic freely)
-#   - no key event in tests/Game/FirstJob/FullLoopTest.cs (the loop is played with the mouse alone)
-#   - no real BIOS vendor name in the POST text of data/first_job.json
+#   - no key event in tests/InEngine/FirstJob/FullLoopTest.cs (the loop is played with the mouse alone)
+#   - no real BIOS vendor name in the POST text of src/Game/data/first_job.json
 #   - (0008) no direct tool comparison in src/Game outside Toolbar.cs: what a tool works on is asked of ToolUse
 #   - (0008) no key event in the tool bar's code: the right-click puts the tool down, Esc stays the pause menu's
 #   - (0008) no second loose-card place or its old API left in src, tools and tests (the box replaced it): the patterns are written so that this
@@ -28,12 +28,12 @@ code_of() { # file -> the file's code with comments cut away, line numbers kept
 }
 
 # 1. No counter or walk-in scene.
-hits="$(find "$root/scenes" -maxdepth 1 -type f 2>/dev/null | grep -iE 'counter|walk' || true)"
+hits="$(find "$root/src/Game/scenes" -maxdepth 1 -type f 2>/dev/null | grep -iE 'counter|walk' || true)"
 [ -z "$hits" ] || fail "a counter or walk-in scene exists: $hits"
 
 # 2. No literal for the data's values.
-data="$root/data/first_job.json"
-price="$root/assets/parts/base/graphics-card/vga16/part.json" # the card's price is in its own part file now (0019)
+data="$root/src/Game/data/first_job.json"
+price="$root/src/Game/assets/parts/base/graphics-card/vga16/part.json" # the card's price is in its own part file now (0019)
 values="$(python3 -I - "$data" "$price" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -74,11 +74,11 @@ found="$(
 [ -z "$found" ] || fail "$found"
 
 # 4. No key event in the whole-loop test.
-loop="$root/tests/Game/FirstJob/FullLoopTest.cs"
+loop="$root/tests/InEngine/FirstJob/FullLoopTest.cs"
 if [ -f "$loop" ]; then
-  ! grep -q 'InputEventKey' "$loop" || fail "tests/Game/FirstJob/FullLoopTest.cs mentions InputEventKey"
+  ! grep -q 'InputEventKey' "$loop" || fail "tests/InEngine/FirstJob/FullLoopTest.cs mentions InputEventKey"
 else
-  fail "tests/Game/FirstJob/FullLoopTest.cs is missing"
+  fail "tests/InEngine/FirstJob/FullLoopTest.cs is missing"
 fi
 
 # 5. No real BIOS vendor name in the POST text.

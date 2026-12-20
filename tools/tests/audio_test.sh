@@ -3,7 +3,7 @@
 # It never plays to the laptop's speakers, by construction: it starts a PRIVATE PulseAudio daemon of its own (its own runtime dir and
 # socket, no default.pa so no ALSA or desktop modules, one null sink and nothing else) and points Godot and parec at that socket with
 # PULSE_SERVER. It refuses to start Godot unless PULSE_SERVER is that socket and the server has exactly that one sink.
-# The driver scene plays a fixed test sequence (tests/Game/Fixtures/audio_sequence.json); parec records the null sink's monitor;
+# The driver scene plays a fixed test sequence (tests/InEngine/Fixtures/audio_sequence.json); parec records the null sink's monitor;
 # tools/tone_check must find the sequence's tones and the click over the fan's whirr (which plays under all of it), with the log's lines
 # agreeing and the beep clear of the whirr. A second run plays the whirr alone for several loops (--whirr), and tone_check --whirr must find
 # it unbroken and steady. Then the self-test: the driver plays nothing (--silent) in both modes and tone_check must FAIL both, or the check
@@ -76,7 +76,7 @@ done
 sinks="$(pactl list short sinks | awk '{print $2}')"
 [ "$sinks" = "$sink" ] || fail "the private server has other sinks than $sink: $sinks"
 
-dotnet build "$root/PcShop.csproj" -c Debug -nodeReuse:false -m:2 >"$out/build.log" 2>&1 || fail "the game did not build; see $out/build.log"
+dotnet build "$root/tests/InEngine/PcShop.Game.Tests.csproj" -c Debug -nodeReuse:false -m:2 >"$out/build.log" 2>&1 || fail "the game did not build; see $out/build.log"
 dotnet build "$root/tools/tone_check/PcShop.ToneCheck.csproj" -nodeReuse:false -m:2 -o "$work/tone_check" >>"$out/build.log" 2>&1 || fail "tone_check did not build; see $out/build.log"
 
 # Waits a few seconds for a driver run's process group to be gone.
@@ -110,7 +110,7 @@ record() {
   # setsid gives the run a process group of its own, whose id is this pid, so stop_driver reaches Xvfb and Godot too. TMPDIR is
   # where xvfb-run keeps its files: a killed one does not remove them, and $work always goes.
   TMPDIR="$work" setsid timeout --kill-after="$kill_after_seconds" "$godot_limit_seconds" \
-    xvfb-run -a "$GODOT" --path "$root" --audio-driver PulseAudio res://tests/Game/Support/audio_driver.tscn -- "$@" >"$out/$name.log" 2>&1 &
+    xvfb-run -a "$GODOT" --path "$root/tests/InEngine" --audio-driver PulseAudio res://Support/audio_driver.tscn -- "$@" >"$out/$name.log" 2>&1 &
   driver_group=$!
   wait "$driver_group"
   rc=$?
@@ -144,11 +144,11 @@ expect_stall() {
 
 check() {
   dotnet "$work/tone_check/ToneCheckTool.dll" \
-    "$root/tests/Game/Fixtures/audio_sequence.json" "$out/$1.wav" "$root/assets/sounds/click.wav" "$root/assets/sounds/fan.wav" "$out/$1.log"
+    "$root/tests/InEngine/Fixtures/audio_sequence.json" "$out/$1.wav" "$root/src/Game/assets/sounds/click.wav" "$root/src/Game/assets/sounds/fan.wav" "$out/$1.log"
 }
 
 check_whirr() {
-  dotnet "$work/tone_check/ToneCheckTool.dll" --whirr "$root/assets/sounds/fan.wav" "$out/$1.wav"
+  dotnet "$work/tone_check/ToneCheckTool.dll" --whirr "$root/src/Game/assets/sounds/fan.wav" "$out/$1.wav"
 }
 
 play sequence

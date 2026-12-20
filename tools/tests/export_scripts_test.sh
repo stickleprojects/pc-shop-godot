@@ -20,28 +20,30 @@ run_case() {
   report "$1" $? "$out"
 }
 
-# ---- export_presets.cfg and project.godot (AC1, AC20), the ready line (AC10)
+# ---- the game's export_presets.cfg and project.godot (AC1, AC20), the ready line (AC10)
 presets() {
-  local f="$root/export_presets.cfg"
-  [ -f "$f" ] || { echo "no export_presets.cfg"; return 1; }
+  local f="$root/src/Game/export_presets.cfg"
+  [ -f "$f" ] || { echo "no src/Game/export_presets.cfg"; return 1; }
   grep -qx 'name="Windows Desktop"' "$f" && grep -qx 'platform="Windows Desktop"' "$f" || { echo "no Windows Desktop preset"; return 1; }
   grep -qx 'name="Linux"' "$f" && grep -qx 'platform="Linux"' "$f" || { echo "no Linux preset"; return 1; }
   [ "$(grep -cx 'binary_format/architecture="x86_64"' "$f")" -eq 2 ] || { echo "both presets must be x86_64"; return 1; }
   grep -qx 'codesign/enable=false' "$f" || { echo "Windows codesign is not off"; return 1; }
   grep -qx 'debug/export_console_wrapper=2' "$f" || { echo "the Windows console wrapper is not exported in release builds"; return 1; }
-  grep -qx 'export_path="build/windows/PcShop.exe"' "$f" || { echo "wrong Windows export path"; return 1; }
-  grep -qx 'export_path="build/linux/PcShop.x86_64"' "$f" || { echo "wrong Linux export path"; return 1; }
+  grep -qx 'export_path="../../build/windows/PcShop.exe"' "$f" || { echo "wrong Windows export path"; return 1; }
+  grep -qx 'export_path="../../build/linux/PcShop.x86_64"' "$f" || { echo "wrong Linux export path"; return 1; }
   grep -qx 'binary_format/embed_pck=false' "$f" || { echo "the pck must be a separate file (check_zip looks for PcShop.pck)"; return 1; }
   grep -qx 'dotnet/include_scripts_content=false' "$f" || { echo "scripts content is exported"; return 1; }
-  [ "$(grep -c '^exclude_filter="tests/\*, ' "$f")" -eq 2 ] || { echo "tests/ is not excluded from both exports"; return 1; }
-  grep -qx 'renderer/rendering_method="gl_compatibility"' "$root/project.godot" || { echo "project is not Compatibility"; return 1; }
+  # the game's folder holds no test code to leave out; the part bench's window stays out
+  [ "$(grep -c '^exclude_filter="\*\.md, PartBenchWindow\.cs, ' "$f")" -eq 2 ] || { echo "the bench's window is not excluded from both exports"; return 1; }
+  [ -z "$(find "$root/src/Game" -name '*Test*.cs' -not -path '*/.godot/*')" ] || { echo "the game's folder holds test code"; return 1; }
+  grep -qx 'renderer/rendering_method="gl_compatibility"' "$root/src/Game/project.godot" || { echo "project is not Compatibility"; return 1; }
   git -C "$root" check-ignore -q build/linux/PcShop.x86_64 || { echo "build/ is not git-ignored"; return 1; }
 }
 
 # 0013: Windows draws through Direct3D 11 (ANGLE), and no other platform's driver is set.
 windows_draws_through_direct3d() {
   local rendering
-  rendering="$(sed -n '/^\[rendering\]$/,/^\[/p' "$root/project.godot")"
+  rendering="$(sed -n '/^\[rendering\]$/,/^\[/p' "$root/src/Game/project.godot")"
   grep -qx 'gl_compatibility/driver.windows="opengl3_angle"' <<<"$rendering" || { echo "the Windows driver is not opengl3_angle"; return 1; }
   ! grep -E '^gl_compatibility/driver(\.linuxbsd)?=' <<<"$rendering" || { echo "a driver is set beyond Windows"; return 1; }
 }
@@ -177,14 +179,14 @@ pck_names() { # what a real pck holds of the parts: a json under its plain path,
   local file folder
   echo pck
   while IFS= read -r file; do
-    folder="${file#"$root/"}"
+    folder="${file#"$root/src/Game/"}"
     folder="${folder%/part.json}"
     echo "$folder/part.json"
     echo "res://$folder/model.glb"
-  done < <(find "$root/assets/parts" -name part.json | sort)
+  done < <(find "$root/src/Game/assets/parts" -name part.json | sort)
   while IFS= read -r file; do
-    echo "res://${file#"$root/"}"
-  done < <(find "$root/assets/props" -name model.glb | sort)
+    echo "res://${file#"$root/src/Game/"}"
+  done < <(find "$root/src/Game/assets/props" -name model.glb | sort)
 }
 make_export() { # os, dir: an export folder with a runtime in it, like a self-contained Godot .NET export
   local os="$1" dir="$2" exe host
@@ -199,8 +201,8 @@ make_export() { # os, dir: an export folder with a runtime in it, like a self-co
   if [ "$os" = windows ]; then echo console >"$dir/PcShop.console.exe"; fi
 }
 pkg_root="$tmp/pkgroot"
-mkdir -p "$pkg_root/assets/models" "$tmp/dotnet_root" "$tmp/out"
-printf '# Models\n\nMade for this project.\n' >"$pkg_root/assets/models/README.md"
+mkdir -p "$pkg_root/src/Game/assets/models" "$tmp/dotnet_root" "$tmp/out"
+printf '# Models\n\nMade for this project.\n' >"$pkg_root/src/Game/assets/models/README.md"
 printf 'MIT dotnet licence\n' >"$tmp/dotnet_root/LICENSE.txt"
 printf 'dotnet third party\n' >"$tmp/dotnet_root/ThirdPartyNotices.txt"
 echo 'feat: a' | "$rel/release_notes.sh" 1.2.3 >"$tmp/notes.md"
@@ -251,7 +253,7 @@ zip_must_fail() { # os, mutation function name, text the message must have
 }
 m_no_corelib() { rm "$1"/data_PcShop_*/System.Private.CoreLib.dll; }
 m_no_hostfxr() { rm "$1"/data_PcShop_*/*hostfxr*; }
-m_tests_dir() { mkdir -p "$1/tests/Game" && echo x >"$1/tests/Game/FullLoopTest.cs"; }
+m_tests_dir() { mkdir -p "$1/tests/InEngine" && echo x >"$1/tests/InEngine/FullLoopTest.cs"; }
 runtime_dir() { echo "$1"/data_PcShop_*; }
 m_gdunit() { echo x >"$(runtime_dir "$1")/gdUnit4.api.dll"; }
 m_xunit() { echo x >"$(runtime_dir "$1")/xunit.core.dll"; }

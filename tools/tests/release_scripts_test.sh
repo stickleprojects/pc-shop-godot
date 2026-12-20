@@ -131,9 +131,9 @@ rn_refuses_each_missing_part() {
 
 # assets fixtures
 assets_ok() { # dir
-  mkdir -p "$1/assets/a" "$1/assets/b"
-  printf '# A\n\n- **Source:** http://x\n- **Author:** Y\n- **Licence:** MIT\n' >"$1/assets/a/README.md"
-  printf '# B\n\n- **Made for this project, not sourced.** drawn by us\n' >"$1/assets/b/README.md"
+  mkdir -p "$1/src/Game/assets/a" "$1/src/Game/assets/b"
+  printf '# A\n\n- **Source:** http://x\n- **Author:** Y\n- **Licence:** MIT\n' >"$1/src/Game/assets/a/README.md"
+  printf '# B\n\n- **Made for this project, not sourced.** drawn by us\n' >"$1/src/Game/assets/b/README.md"
 }
 cr_ok() {
   assets_ok "$tmp/cr-ok"

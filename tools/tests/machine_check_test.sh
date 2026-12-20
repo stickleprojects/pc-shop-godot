@@ -22,7 +22,7 @@ report() { # name, status (0 = pass), detail
 cd "$root" || exit 1
 dotnet build tools/MachineCheck/PcShop.MachineCheck.csproj -c Debug -m:2 -nologo -v q >"$tmp/build.out" 2>&1 || { echo "FAIL build: $(cat "$tmp/build.out")"; exit 1; }
 tool="$root/tools/MachineCheck/bin/Debug/net8.0/MachineCheckTool.dll"
-rules="$root/data/machine_rules.json"
+rules="$root/src/Game/data/machine_rules.json"
 
 # A drive part of the given width, in metres, in the folder $1 as test/hard-disk/$2: its part.json (a hard disk, as the shipped one) and its model.glb
 # (one box: the width across, 0.152 deep the way the bay points and 0.035 high, the shipped drive's own other sizes).
@@ -49,7 +49,7 @@ PY
 
 # A copy of the first job that fits the part test/hard-disk/$1 in place of the shipped hard disk.
 job_with() {
-  sed "s|base/hard-disk/hd40|test/hard-disk/$1|" "$root/data/first_job.json" >"$tmp/$1.json"
+  sed "s|base/hard-disk/hd40|test/hard-disk/$1|" "$root/src/Game/data/first_job.json" >"$tmp/$1.json"
   echo "$tmp/$1.json"
 }
 
@@ -78,7 +78,7 @@ text += b" " * (-len(text) % 4)
 data = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(text)) + struct.pack("<II", len(text), 0x4E4F534A) + text
 open(path, "wb").write(data)
 PY
-  python3 -I - "$root/data/first_job.json" "$tmp/$name.json" "test/case/$name" <<'PY'
+  python3 -I - "$root/src/Game/data/first_job.json" "$tmp/$name.json" "test/case/$name" <<'PY'
 import json, sys
 job = json.load(open(sys.argv[1]))
 first = job["machine"]["build"]["slots"]
@@ -94,33 +94,33 @@ make_case "$tmp/parts" roomy 1.000
 make_drive "$tmp/parts" snug 0.1016
 
 jobs=()
-for j in data/*_job.json; do jobs+=(--job "$j"); done
-out="$(dotnet "$tool" --rules "$rules" --parts assets/parts "${jobs[@]}" 2>&1)"
+for j in src/Game/data/*_job.json; do jobs+=(--job "$j"); done
+out="$(dotnet "$tool" --rules "$rules" --parts src/Game/assets/parts "${jobs[@]}" 2>&1)"
 status=$?
 [ "$status" -eq 0 ] && grep -q '^note: base/drive-cage/cage525 (in slot.bay_525_upper of base/case/at-desktop) is larger than the standard size' <<<"$out" && ! grep -q '^note: base/hard-disk' <<<"$out"
 report shipped_jobs_pass_print_the_cages_note_and_none_for_the_hard_disk $? "exit $status: $out"
 
-out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$(job_with wide)" 2>&1)"
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts src/Game/assets/parts --job "$(job_with wide)" 2>&1)"
 status=$?
 [ "$status" -eq 1 ] && grep -q "^error: test/hard-disk/wide (in slot.drive_35 of base/drive-cage/cage525) is too big for 'slot.drive_35': its width is 0.170 m, and the opening of a 'drive-3.5' slot allows 0.102 m" <<<"$out"
 report a_drive_wider_than_its_bay_fails_and_is_named $? "exit $status: $out"
 
-out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$(job_with snug)" 2>&1)"
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts src/Game/assets/parts --job "$(job_with snug)" 2>&1)"
 status=$?
 [ "$status" -eq 0 ] && ! grep -q '^error' <<<"$out"
 report a_drive_as_wide_as_its_bay_from_a_folder_outside_the_game_passes $? "exit $status: $out"
 
-out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$tmp/crowded.json" 2>&1)"
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts src/Game/assets/parts --job "$tmp/crowded.json" 2>&1)"
 status=$?
 [ "$status" -eq 1 ] && grep -q "^error: test/case/crowded its slots 'slot.left' and 'slot.right' have openings that overlap" <<<"$out"
 report overlapping_slots_in_a_case_from_a_folder_outside_the_game_fail $? "exit $status: $out"
 
-out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$tmp/roomy.json" 2>&1)"
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts src/Game/assets/parts --job "$tmp/roomy.json" 2>&1)"
 status=$?
 [ "$status" -eq 0 ] && ! grep -q '^error' <<<"$out"
 report slots_with_room_in_a_case_from_a_folder_outside_the_game_pass $? "exit $status: $out"
 
-out="$(dotnet "$tool" --rules "$rules" --parts assets/parts --job "$(job_with wide)" 2>&1)"
+out="$(dotnet "$tool" --rules "$rules" --parts src/Game/assets/parts --job "$(job_with wide)" 2>&1)"
 status=$?
 [ "$status" -eq 2 ] && grep -q 'no such part' <<<"$out"
 report a_part_missing_from_every_folder_is_unreadable $? "exit $status: $out"
@@ -135,24 +135,24 @@ JSON
 }
 
 make_piece_drive "$tmp/parts" nowhere lost
-out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$(job_with lost)" 2>&1)"
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts src/Game/assets/parts --job "$(job_with lost)" 2>&1)"
 status=$?
 [ "$status" -eq 2 ] && grep -q "'pieces\[0\].node' is 'nowhere', which is not a node of the part's model" <<<"$out"
 report a_piece_on_a_node_the_model_lacks_is_unreadable_naming_the_key $? "exit $status: $out"
 
 make_piece_drive "$tmp/parts" drive found
-out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts assets/parts --job "$(job_with found)" 2>&1)"
+out="$(dotnet "$tool" --rules "$rules" --parts "$tmp/parts" --parts src/Game/assets/parts --job "$(job_with found)" 2>&1)"
 status=$?
 [ "$status" -ne 2 ] && ! grep -q 'not a node' <<<"$out"
 report a_piece_on_a_node_the_model_has_is_read $? "exit $status: $out"
 
-dotnet "$tool" --parts assets/parts >"$tmp/usage.out" 2>&1
+dotnet "$tool" --parts src/Game/assets/parts >"$tmp/usage.out" 2>&1
 status=$?
 [ "$status" -eq 2 ] && grep -q '^usage:' "$tmp/usage.out"
 report wrong_arguments_exit_2_with_the_usage $? "exit $status: $(cat "$tmp/usage.out")"
 
 echo '{ "slotTypes": {} }' >"$tmp/bad_rules.json"
-out="$(dotnet "$tool" --rules "$tmp/bad_rules.json" --parts assets/parts --job data/first_job.json 2>&1)"
+out="$(dotnet "$tool" --rules "$tmp/bad_rules.json" --parts src/Game/assets/parts --job src/Game/data/first_job.json 2>&1)"
 status=$?
 [ "$status" -eq 2 ] && grep -q "'slotTypes' must hold at least one slot type" <<<"$out"
 report a_bad_rules_file_exits_2_naming_the_key $? "exit $status: $out"

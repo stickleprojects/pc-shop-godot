@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Writes assets/palette/palette_lut.png from assets/palette/palette.gpl.
+"""Writes src/Game/assets/palette/palette_lut.png from src/Game/assets/palette/palette.gpl.
 
-The post-process shader (shaders/retro_post.gdshader) snaps each screen colour to the nearest palette
+The post-process shader (src/Game/shaders/retro_post.gdshader) snaps each screen colour to the nearest palette
 colour with one texture read. The lookup is a 1024x32 image: 32 slices of 32x32, slice = blue step,
 x within the slice = red step, y = green step, each step being a 5-bit channel value. A texel holds
 the nearest palette colour to that colour (distance in luma and chroma, chroma counting double).

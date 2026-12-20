@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# make play: the game in a real window for a playtest. The job is data/first_job.json with no faults, so it can be handed
-# back at once; JOB=<file> plays that job file as it is, for example JOB=data/first_job.json. The fault-free copy is made from the real job on every run, so it can't go stale.
+# make play: the game in a real window for a playtest. The job is src/Game/data/first_job.json with no faults, so it can be handed
+# back at once; JOB=<file> plays that job file as it is, for example JOB=src/Game/data/first_job.json. The fault-free copy is made from the real job on every run, so it can't go stale.
 # The game reads its job's path from a project setting, which override.cfg (git-ignored, removed afterwards) changes.
 # A live window is exclusive on the shared laptop, so, like tools/fps.sh, it takes the CPU lock and the quiet marker.
 set -euo pipefail
@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 godot="${GODOT_BIN:-godot}"
 run="${XDG_RUNTIME_DIR:-/tmp}"
 marker="$run/cpu-quiet"
-override="override.cfg"
+override="src/Game/override.cfg"
 job="build/playtest_job.json"
 if [ -e "$marker" ]; then
   echo "play: refusing, a quiet marker is up: $(cat "$marker")" >&2
@@ -34,7 +34,7 @@ if [ -n "${JOB:-}" ]; then
   echo "play: $JOB"
 else
   mkdir -p build
-  python3 -I - data/first_job.json "$job" <<'PY'
+  python3 -I - src/Game/data/first_job.json "$job" <<'PY'
 import json
 import sys
 
@@ -60,7 +60,7 @@ with open(target, "w", encoding="utf-8") as file:
     json.dump(job, file, indent=2)
 PY
   path="$(realpath "$job")"
-  echo "play: the first job with no faults (make play JOB=data/first_job.json for the real one)"
+  echo "play: the first job with no faults (make play JOB=src/Game/data/first_job.json for the real one)"
 fi
 printf '[pc_shop]\n\nshop/data_path="%s"\n' "$path" > "$override"
-"$godot" --path . "$@"
+"$godot" --path src/Game "$@"

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Builds the model of every part that has its own folder, assets/parts/<library>/<kind>/<model>/, and of every prop, assets/props/<name>/: runs the folder's build.py in Blender
+# Builds the model of every part that has its own folder, src/Game/assets/parts/<library>/<kind>/<model>/, and of every prop, src/Game/assets/props/<name>/: runs the folder's build.py in Blender
 # (headless) and either writes model.glb (and any other .glb it makes, the case's cover.glb) next to it (the default) or, with --check, compares what it makes with the committed model.glb, byte for byte,
 # naming each part that differs or has no model. Needs Blender, which CI has not, so run it through heavy: `heavy tools/build_parts.sh [--check] [DIR...]`.
-# With no DIR it does assets/parts and assets/props; a prop is named props/<name>. `make models-check` runs the check. BLENDER overrides the blender on the PATH.
+# With no DIR it does src/Game/assets/parts and src/Game/assets/props; a prop is named props/<name>. `make models-check` runs the check. BLENDER overrides the blender on the PATH.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mode="write"
 if [ "${1:-}" = "--check" ]; then mode=check; shift; fi
-if [ "$#" -gt 0 ]; then dirs=("$@"); else dirs=("$root/assets/parts" "$root/assets/props"); fi
+if [ "$#" -gt 0 ]; then dirs=("$@"); else dirs=("$root/src/Game/assets/parts" "$root/src/Game/assets/props"); fi
 blender="${BLENDER:-blender}"
 command -v "$blender" >/dev/null 2>&1 || { echo "build_parts: '$blender' is not on the PATH (set BLENDER)"; exit 2; }
 for parts in "${dirs[@]}"; do

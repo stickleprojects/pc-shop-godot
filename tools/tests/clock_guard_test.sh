@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guard for 0021-test-speed AC8: every test named in tests/Game/kept_at_normal_clock.txt (the ones that measure a real
+# Guard for 0021-test-speed AC8: every test named in tests/InEngine/kept_at_normal_clock.txt (the ones that measure a real
 # duration) exists and calls TestClock.AssertNormal() at the start of its body, and none of them names TestClock.Fast.
 # CLOCK_ROOT points at another tree (used by this guard's own test of itself). Usage: tools/tests/clock_guard_test.sh
 set -uo pipefail
@@ -8,13 +8,13 @@ python3 -I - "$root" <<'PY'
 import re, sys, pathlib
 root = pathlib.Path(sys.argv[1])
 bad = []
-for line in (root / "tests/Game/kept_at_normal_clock.txt").read_text().splitlines():
+for line in (root / "tests/InEngine/kept_at_normal_clock.txt").read_text().splitlines():
     if not line.strip() or line.startswith("#"):
         continue
     suite, method = line.strip().split(".", 1)
-    src = root / f"tests/Game/{suite}.cs"
-    if not src.exists():  # a suite of the tests/InEngine project, in one of its area folders
-        src = next(iter(sorted((root / "tests/InEngine").glob(f"*/{suite}.cs"))), src)
+    # a suite sits in an area folder of the test project, or at its root
+    found = [p for p in (root / "tests/InEngine").rglob(f"{suite}.cs") if ".godot" not in p.parts]
+    src = found[0] if found else root / f"tests/InEngine/{suite}.cs"
     if not src.exists():
         bad.append(f"{line}: no file {src}")
         continue

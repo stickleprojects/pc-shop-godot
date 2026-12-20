@@ -292,12 +292,12 @@ audio_fails_without_its_tools() {
 scope_test_catches_each_fault() {
   local t="$tmp/scope"
   rm -rf "$t"
-  mkdir -p "$t/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/Game/FirstJob" "$t/data" "$t/assets/parts/base/graphics-card/vga16"
-  cp "$root/data/first_job.json" "$t/data/"
-  cp "$root/assets/parts/base/graphics-card/vga16/part.json" "$t/assets/parts/base/graphics-card/vga16/" # the card's price is read from its own file
+  mkdir -p "$t/src/Game/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/InEngine/FirstJob" "$t/src/Game/data" "$t/src/Game/assets/parts/base/graphics-card/vga16"
+  cp "$root/src/Game/data/first_job.json" "$t/src/Game/data/"
+  cp "$root/src/Game/assets/parts/base/graphics-card/vga16/part.json" "$t/src/Game/assets/parts/base/graphics-card/vga16/" # the card's price is read from its own file
   printf 'namespace X;\npublic class Border { void OrderedWork() { var b = Borderless; var s = list.OrderBy(x => x); } }\n' >"$t/src/Core/Clean.cs"
   printf 'namespace X;\n// the deadline, 50 and 120 are in a comment only\npublic class Diag : DiagnosticAnalyzer {}\n' >"$t/src/Analyzers/Roslyn.cs"
-  printf 'class T {}\n' >"$t/tests/Game/FirstJob/FullLoopTest.cs"
+  printf 'class T {}\n' >"$t/tests/InEngine/FirstJob/FullLoopTest.cs"
   # the clean tool code: a lookup in the part's own set, and a tool bar that only compares nothing and reads no key
   local clean_use='static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.AcceptedTools.Contains(t); }'
   local clean_bar='class Toolbar { bool X(Tool t) => State.Selected == Tool.Screwdriver; }'
@@ -307,7 +307,7 @@ scope_test_catches_each_fault() {
   # the old names are put together here so that this file does not hold them itself (scope_test.sh's check 9 reads tools/ too)
   local second=".2" cards="Cards" spots=".Spots"
   local faults=(
-    "scenes/counter.tscn|"
+    "src/Game/scenes/counter.tscn|"
     "src/Game/A.cs|class A { int pay = 120; }"
     "src/Core/A.cs|class A { int start = 50; }"
     "src/Game/B.cs|class B { int price = 45; }"
@@ -322,7 +322,7 @@ scope_test_catches_each_fault() {
     "src/Core/G.cs|class G { void ApplyDamage() {} }"
     "src/Core/H.cs|class H { void PlaceOrder() {} }"
     "src/Game/I.cs|class I { void Diagnose() {} }"
-    "tests/Game/FirstJob/FullLoopTest.cs|class T { InputEventKey k; }"
+    "tests/InEngine/FirstJob/FullLoopTest.cs|class T { InputEventKey k; }"
     "src/Game/K.cs|class K { bool X(Hud h) => h.Toolbar.State.Selected == Tool.Screwdriver; }"
     "src/Game/L.cs|class L { bool X(Tool t) => t != Tool.Hand; }"
     "src/Game/Toolbar.cs|class Toolbar { bool X(InputEvent e) => e is InputEventKey; }"
@@ -341,33 +341,27 @@ scope_test_catches_each_fault() {
     printf '%s\n' "$body" >"$t/$file"
     if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "the fault in $file was not caught"; return 1; fi
     case "$file" in
-      tests/Game/FirstJob/FullLoopTest.cs) printf 'class T {}\n' >"$t/$file" ;;
+      tests/InEngine/FirstJob/FullLoopTest.cs) printf 'class T {}\n' >"$t/$file" ;;
       src/Core/ToolUse.cs) printf '%s\n' "$clean_use" >"$t/$file" ;;
       src/Game/Toolbar.cs) printf '%s\n' "$clean_bar" >"$t/$file" ;;
       *) rm -f "$t/$file" ;;
     esac
   done
   # a real vendor in the POST text
-  sed 's/Millbrook System ROM v1.04/Phoenix BIOS v1.04/' "$root/data/first_job.json" >"$t/data/first_job.json"
+  sed 's/Millbrook System ROM v1.04/Phoenix BIOS v1.04/' "$root/src/Game/data/first_job.json" >"$t/src/Game/data/first_job.json"
   if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "a BIOS vendor name was not caught"; return 1; fi
 }
 
 # 0021 M2: the clock guard passes on the tree, and fails when a test on the kept-at-normal-clock list loses its call.
 clock_guard_catches_a_missing_call() {
   local t="$tmp/clock" out
-  mkdir -p "$t/tests/Game"
-  cp "$root/tests/Game/kept_at_normal_clock.txt" "$root"/tests/Game/{BeepTest,CardFitTest,CoverTest,PauseMenuTest,PowerTest,ScrewsTest}.cs "$t/tests/Game/"
+  rm -rf "$t"
+  mkdir -p "$t/tests"
+  cp -r "$root/tests/InEngine" "$t/tests/"
+  rm -rf "$t/tests/InEngine/.godot"
   out="$(CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
-  sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/Game/PowerTest.cs"
+  sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/InEngine/Boot/PowerTest.cs"
   if CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" >"$t/out" 2>&1; then echo "a missing call was not caught"; return 1; fi
-  grep -q 'PowerTest' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
-  # change 0031: a listed suite that has moved to an area folder of tests/InEngine is found there, and still checked
-  mkdir -p "$t/tests/InEngine/Display"
-  cp "$root/tests/Game/PowerTest.cs" "$t/tests/InEngine/Display/"
-  rm "$t/tests/Game/PowerTest.cs"
-  out="$(CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" 2>&1)" || { echo "a suite in tests/InEngine failed: $out"; return 1; }
-  sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/InEngine/Display/PowerTest.cs"
-  if CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" >"$t/out" 2>&1; then echo "a missing call in tests/InEngine was not caught"; return 1; fi
   grep -q 'PowerTest' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
 }
 
@@ -376,46 +370,44 @@ part_pictures_guard_catches_each_loss() {
   local t="$tmp/pictures" out
   mkdir -p "$t/tools"
   cp "$root/tools/part_pictures.sh" "$t/tools/"
-  cp "$root/.runsettings.frames" "$t/"
+  mkdir -p "$t/tests/InEngine"
+  cp "$root/tests/InEngine/.runsettings.frames" "$t/tests/InEngine/"
   out="$(PICTURES_ROOT="$t" "$root/tools/tests/part_pictures_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
   sed -i 's/^xvfb-run -a/dotnet-less -a/' "$t/tools/part_pictures.sh"
   if PICTURES_ROOT="$t" "$root/tools/tests/part_pictures_guard_test.sh" >"$t/out" 2>&1; then echo "a lost xvfb-run was not caught"; return 1; fi
   cp "$root/tools/part_pictures.sh" "$t/tools/"
-  sed -i 's/ --audio-driver Dummy//' "$t/.runsettings.frames"
+  sed -i 's/ --audio-driver Dummy//' "$t/tests/InEngine/.runsettings.frames"
   if PICTURES_ROOT="$t" "$root/tools/tests/part_pictures_guard_test.sh" >"$t/out" 2>&1; then echo "a lost Dummy audio driver was not caught"; return 1; fi
 }
 
 # 0021 M3: the start-states guard fails for a suite that plays to a state and is not listed, and for a listed suite that no longer does.
 start_states_guard_catches_both_ways() {
   local t="$tmp/start" out
-  mkdir -p "$t/tests/Game/Support" "$t/tests/Game/Frames" "$t/changes/0021-test-speed"
+  rm -rf "$t"
+  mkdir -p "$t/tests" "$t/changes/0021-test-speed"
   cp "$root/changes/0021-test-speed/start-states.md" "$t/changes/0021-test-speed/"
-  cp "$root"/tests/Game/Frames/*.cs "$t/tests/Game/Frames/"
-  cp "$root"/tests/Game/*.cs "$t/tests/Game/"
+  cp -r "$root/tests/InEngine" "$t/tests/"
+  rm -rf "$t/tests/InEngine/.godot"
   out="$(START_ROOT="$t" "$root/tools/tests/start_states_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
-  printf 'namespace X { class NewTest { void A() { UndoBracketScrew(null); } } }\n' >"$t/tests/Game/NewTest.cs"
+  printf 'namespace X { class NewTest { void A() { UndoBracketScrew(null); } } }\n' >"$t/tests/InEngine/Display/NewTest.cs"
   if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "an unlisted suite was not caught"; return 1; fi
   grep -q 'NewTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
-  rm "$t/tests/Game/NewTest.cs" "$t/tests/Game/HandViewTest.cs"
+  rm "$t/tests/InEngine/Display/NewTest.cs" "$t/tests/InEngine/Workbench/HandViewTest.cs"
   if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "a listed suite with no call was not caught"; return 1; fi
   grep -q 'HandViewTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
-  # change 0031: the tests/InEngine project is scanned too, but not its helpers
-  cp "$root/tests/Game/HandViewTest.cs" "$t/tests/Game/"
-  mkdir -p "$t/tests/InEngine/Display" "$t/tests/InEngine/Support"
+  # the shared helpers are not suites
+  cp "$root/tests/InEngine/Workbench/HandViewTest.cs" "$t/tests/InEngine/Workbench/"
   printf 'namespace X { class Helper { void A() { UndoBracketScrew(null); } } }\n' >"$t/tests/InEngine/Support/Helper.cs"
-  out="$(START_ROOT="$t" "$root/tools/tests/start_states_test.sh" 2>&1)" || { echo "a tests/InEngine helper was counted as a suite: $out"; return 1; }
-  printf 'namespace X { class NewGameTest { void A() { UndoBracketScrew(null); } } }\n' >"$t/tests/InEngine/Display/NewGameTest.cs"
-  if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "an unlisted suite in tests/InEngine was not caught"; return 1; fi
-  grep -q 'NewGameTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
+  out="$(START_ROOT="$t" "$root/tools/tests/start_states_test.sh" 2>&1)" || { echo "a helper was counted as a suite: $out"; return 1; }
 }
 
 # 0021 M4: the coverage and repeats tables fail for a removed test that is not listed, a listed test that still exists, and a covering test that is missing.
 # shellcheck disable=SC2016  # the backticks are table text, not expansions
 tables_catch_the_three_faults() {
   local t="$tmp/tables" out
-  mkdir -p "$t/base" "$t/tests/Game" "$t/tests/Core" "$t/changes/0021-test-speed"
+  mkdir -p "$t/base" "$t/tests/InEngine" "$t/tests/Core" "$t/changes/0021-test-speed"
   printf 'class AaTest { public void One() {} public void Two() {} }\n' >"$t/base/AaTest.cs"
-  printf 'class AaTest { public void One() {} }\n' >"$t/tests/Game/AaTest.cs"
+  printf 'class AaTest { public void One() {} }\n' >"$t/tests/InEngine/AaTest.cs"
   printf 'class AaTests { public void Two() {} }\n' >"$t/tests/Core/AaTests.cs"
   printf '| Removed | Covered | Why |\n|---|---|---|\n| `AaTest.Two` | `AaTests.Two` | x |\n' >"$t/changes/0021-test-speed/coverage-table.md"
   cp "$t/changes/0021-test-speed/coverage-table.md" "$t/changes/0021-test-speed/repeats.md"
@@ -453,11 +445,11 @@ readme_times_guard_catches_each_fault() {
 # 0021 M3: the test-job guard fails when a test outside FirstJob and Frames names the shipped first job.
 test_job_guard_catches_a_named_file() {
   local t="$tmp/job" out
-  mkdir -p "$t/tests/Game/Fixtures" "$t/tests/Game/FirstJob"
-  : >"$t/tests/Game/Fixtures/test_job.json"
-  printf 'var p = ShopLoader.DefaultDataPath;\n' >"$t/tests/Game/FirstJob/Ok.cs"
+  mkdir -p "$t/tests/InEngine/Fixtures" "$t/tests/InEngine/FirstJob"
+  : >"$t/tests/InEngine/Fixtures/test_job.json"
+  printf 'var p = ShopLoader.DefaultDataPath;\n' >"$t/tests/InEngine/FirstJob/Ok.cs"
   out="$(JOB_ROOT="$t" "$root/tools/tests/test_job_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
-  printf 'var p = "res://data/first_job.json";\n' >"$t/tests/Game/Bad.cs"
+  printf 'var p = "res://data/first_job.json";\n' >"$t/tests/InEngine/Bad.cs"
   if JOB_ROOT="$t" "$root/tools/tests/test_job_guard_test.sh" >"$t/out" 2>&1; then echo "a named shipped file was not caught"; return 1; fi
   grep -q 'Bad.cs' "$t/out" || { echo "message does not name the file: $(cat "$t/out")"; return 1; }
 }

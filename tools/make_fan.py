@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Synthesise the case fan's whirr as assets/sounds/fan.wav, with the Python standard library only.
+"""Synthesise the case fan's whirr as src/Game/assets/sounds/fan.wav, with the Python standard library only.
 
-    tools/make_fan.py            # write assets/sounds/fan.wav
+    tools/make_fan.py            # write src/Game/assets/sounds/fan.wav
     tools/make_fan.py OUT.wav    # write it somewhere else
 
 The whirr is a low hum (a base frequency and its second harmonic) plus soft, low-passed noise, mono, 16-bit,
@@ -32,7 +32,7 @@ SEED = 1215
 # under the beep's 8106: the beep still stands clear of it (ToneCheck.BeepOverWhirrDecibels).
 TARGET_RMS = 1500
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_OUT = ROOT / "assets" / "sounds" / "fan.wav"
+DEFAULT_OUT = ROOT / "src" / "Game" / "assets" / "sounds" / "fan.wav"
 
 
 def _rms(values: list[float]) -> float:

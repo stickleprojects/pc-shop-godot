@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Checks the tables of removed, merged and moved in-engine tests (0021-test-speed, AC2 and AC9).
 
-  coverage_table.py coverage <root>   changes/0021-test-speed/coverage-table.md: every in-engine test (tests/Game, not Frames) that is
+  coverage_table.py coverage <root>   changes/0021-test-speed/coverage-table.md: every in-engine test (tests/InEngine, not Frames; tests/Game before change 0031) that is
                                       on the base and gone now has a row, and every covering test a row names exists
   coverage_table.py repeats <root>    changes/0021-test-speed/repeats.md (issue #86): each row's in-engine test is gone and its core test exists
 
 A row is `| `Suite.Method` | `Suite.Method`; `Suite.Method` | why |`: the test that was removed, the tests that cover it (any suite under
-tests/Core or tests/Game), the reason. The base is the merge base with origin/main, or the tree in the environment variable BASE_TREE
+tests/Core or tests/InEngine), the reason. The base is the merge base with origin/main, or the tree in the environment variable BASE_TREE
 (used by the tests of this script). Exit 1 and a message per problem when a table is wrong.
 """
 import os
@@ -25,9 +25,9 @@ def methods(text):
 
 def in_engine_now(root):
     found = set()
-    for src in (root / "tests/Game").rglob("*.cs"):
-        rel = src.relative_to(root / "tests/Game")
-        if rel.parts[0] in ("Frames", "Support"):
+    for src in (root / "tests/InEngine").rglob("*.cs"):
+        rel = src.relative_to(root / "tests/InEngine")
+        if rel.parts[0] in ("Frames", "Support", ".godot", "gdunit4_testadapter_v5"):
             continue
         found |= {f"{src.stem}.{m}" for m in methods(src.read_text())}
     return found
@@ -41,7 +41,7 @@ def in_engine_base(root):
             found |= {f"{src.stem}.{m}" for m in methods(src.read_text())}
         return found
     base = subprocess.run(["git", "-C", str(root), "merge-base", "HEAD", "origin/main"], capture_output=True, text=True, check=True).stdout.strip()
-    names = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "--name-only", base, "tests/Game"], capture_output=True, text=True, check=True).stdout.split()
+    names = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "--name-only", base, "tests/Game", "tests/InEngine"], capture_output=True, text=True, check=True).stdout.split()
     for name in names:
         parts = pathlib.PurePosixPath(name).parts
         if not name.endswith(".cs") or parts[2] in ("Frames", "Support"):
@@ -53,7 +53,7 @@ def in_engine_base(root):
 
 def every_test(root):
     found = set()
-    for top in ("tests/Core", "tests/Game"):
+    for top in ("tests/Core", "tests/InEngine"):
         for src in (root / top).rglob("*.cs"):
             found |= {f"{src.stem}.{m}" for m in methods(src.read_text())}
     return found
@@ -78,7 +78,7 @@ def main(mode, root):
     if mode == "coverage":
         gone = in_engine_base(root) - in_engine_now(root)
         for test in sorted(gone - set(table)):
-            bad.append(f"{test} is gone from tests/Game and {name} does not list it")
+            bad.append(f"{test} is gone from the in-engine tests and {name} does not list it")
     for test, covering in sorted(table.items()):
         if mode == "repeats" or test not in existing:
             if test in existing:

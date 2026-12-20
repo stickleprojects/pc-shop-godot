@@ -3,7 +3,7 @@
 
 Every candidate is a short, dry tick, mono, 16-bit, 44.1 kHz, well under a second. The script writes
 them all to a folder that git ignores (default reports/click_candidates/) so they can be played and
-compared, and installs the chosen one as assets/sounds/click.wav:
+compared, and installs the chosen one as src/Game/assets/sounds/click.wav:
 
     tools/make_click.py                  # write the candidates, install the default pick
     tools/make_click.py --pick latch     # write the candidates, install "latch" instead
@@ -126,7 +126,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pick", default=DEFAULT_PICK, help="the candidate to install (default: %(default)s)")
     parser.add_argument("--out", default=str(ROOT / "reports" / "click_candidates"), help="where the candidates go")
-    parser.add_argument("--install", default=str(ROOT / "assets" / "sounds" / "click.wav"), help="the installed file")
+    parser.add_argument("--install", default=str(ROOT / "src" / "Game" / "assets" / "sounds" / "click.wav"), help="the installed file")
     parser.add_argument("--list", action="store_true", help="only list the candidate names")
     args = parser.parse_args()
 
