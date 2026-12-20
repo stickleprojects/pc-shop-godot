@@ -11,7 +11,7 @@ namespace PcShop.Tools;
 /// <summary>
 /// <c>MachineCheck --rules RULES.json [--parts FOLDER]... --job JOB.json...</c>: asks the machine of each job for its problems and notes and prints them. The typical power ranges are read from
 /// <c>typical_power.json</c> beside the rules. Each
-/// <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and <c>model.glb</c>; a part is read from the first folder that has it.
+/// <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and <c>model.glb</c>; a part in two of them is an error that names both (<see cref="PartLibrary"/>).
 /// Exits 0 when no machine has an error (notes are printed and never fail), 1 when one has, and 2 for arguments or files it cannot read.
 /// </summary>
 internal static class Program
@@ -21,9 +21,6 @@ internal static class Program
     private const string RulesFlag = "--rules";
     private const string PartsFlag = "--parts";
     private const string JobFlag = "--job";
-    private const string PartFile = "part.json";
-    private const string ModelFile = "model.glb";
-
     private static int Main(string[] args)
     {
         try
@@ -76,7 +73,8 @@ internal static class Program
             throw new InvalidDataException($"{rulesPath}: {rules.Error}");
         }
 
-        var catalogue = new PartCatalogue(id => ReadFirst(folders, id, PartFile), id => ReadModel(folders, id));
+        var library = PartLibrary.FromFolders(folders);
+        var catalogue = library.Catalogue;
         var rangesPath = Path.Combine(Path.GetDirectoryName(rulesPath) ?? string.Empty, PowerRangesConfig.FileName);
         var ranges = PowerRangesConfig.Parse(File.ReadAllText(rangesPath));
         if (!ranges.IsValid)
@@ -84,7 +82,7 @@ internal static class Program
             throw new InvalidDataException($"{rangesPath}: {ranges.Error}");
         }
 
-        var conditions = MachineConditions.Standard(rules.Value, id => ReadModel(folders, id), ranges.Value);
+        var conditions = MachineConditions.Standard(rules.Value, library.Model, ranges.Value);
         var exitCode = MachineReport.Valid;
         foreach (var job in jobs)
         {
@@ -106,38 +104,5 @@ internal static class Program
     {
         Console.Error.WriteLine($"usage: MachineCheck {RulesFlag} RULES.json {PartsFlag} FOLDER [{PartsFlag} FOLDER]... {JobFlag} JOB.json [{JobFlag} JOB.json]...");
         return Unreadable;
-    }
-
-    private static string? ReadFirst(List<string> folders, string id, string file)
-    {
-        var path = FindFirst(folders, id, file);
-        return path is null ? null : File.ReadAllText(path);
-    }
-
-    private static GlbBounds? ReadModel(List<string> folders, string id)
-    {
-        var path = FindFirst(folders, id, ModelFile);
-        if (path is null)
-        {
-            return null;
-        }
-
-        var bounds = GlbBounds.Read(File.ReadAllBytes(path), id);
-        return bounds.IsValid ? bounds.Value : throw new InvalidDataException(bounds.Error);
-    }
-
-    // The part's file in the first folder that has it, or null when none does.
-    private static string? FindFirst(List<string> folders, string id, string file)
-    {
-        foreach (var folder in folders)
-        {
-            var path = Path.Combine(folder, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), file);
-            if (File.Exists(path))
-            {
-                return path;
-            }
-        }
-
-        return null;
     }
 }

@@ -222,7 +222,7 @@ public class MachineAssemblyTest
         var shipped = ShopLoader.Catalogue();
         var caseText = Godot.FileAccess.GetFileAsString("res://assets/parts/base/case/at-desktop/part.json")
             .Replace("slot.bay_525_lower", "slot.bay_9", StringComparison.Ordinal);
-        var catalogue = new PartCatalogue(id => id == "base/case/at-desktop" ? caseText : Godot.FileAccess.GetFileAsString($"res://assets/parts/{id}/part.json"));
+        var catalogue = new PartCatalogue(id => id == "base/case/at-desktop" ? caseText : ShopLoader.ReadPart(id));
         var data = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopDataPath.TestJobFile), catalogue).Value;
         AssertThat(shipped).IsNotNull();
         var turntable = new Node3D();
