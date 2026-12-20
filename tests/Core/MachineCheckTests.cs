@@ -110,7 +110,7 @@ public class MachineCheckTests
     {
         var rules = MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", "machine_rules.json"))).Value;
         var conditions = MachineConditions.Standard(rules, id =>
-            GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);
+            GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value, TestParts.Ranges);
         var all = ShopTests.Shipped().Parts.Build.Problems(conditions).ToList();
         Assert.DoesNotContain(all, found => found.Part.StartsWith("base/hard-disk", StringComparison.Ordinal));
         var note = Assert.Single(all, found => found.Kind == SizeNoteRule.Kind && found.Part.StartsWith("base/drive-cage", StringComparison.Ordinal));

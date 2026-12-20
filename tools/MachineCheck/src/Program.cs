@@ -2,13 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using PcShop.Core.Checks;
+using PcShop.Core.Config;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 
 namespace PcShop.Tools;
 
 /// <summary>
-/// <c>MachineCheck --rules RULES.json [--parts FOLDER]... --job JOB.json...</c>: asks the machine of each job for its problems and notes and prints them. Each
+/// <c>MachineCheck --rules RULES.json [--parts FOLDER]... --job JOB.json...</c>: asks the machine of each job for its problems and notes and prints them. The typical power ranges are read from
+/// <c>typical_power.json</c> beside the rules. Each
 /// <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and <c>model.glb</c>; a part is read from the first folder that has it.
 /// Exits 0 when no machine has an error (notes are printed and never fail), 1 when one has, and 2 for arguments or files it cannot read.
 /// </summary>
@@ -75,7 +77,14 @@ internal static class Program
         }
 
         var catalogue = new PartCatalogue(id => ReadFirst(folders, id, PartFile), id => ReadModel(folders, id));
-        var conditions = MachineConditions.Standard(rules.Value, id => ReadModel(folders, id));
+        var rangesPath = Path.Combine(Path.GetDirectoryName(rulesPath) ?? string.Empty, PowerRangesConfig.FileName);
+        var ranges = PowerRangesConfig.Parse(File.ReadAllText(rangesPath));
+        if (!ranges.IsValid)
+        {
+            throw new InvalidDataException($"{rangesPath}: {ranges.Error}");
+        }
+
+        var conditions = MachineConditions.Standard(rules.Value, id => ReadModel(folders, id), ranges.Value);
         var exitCode = MachineReport.Valid;
         foreach (var job in jobs)
         {

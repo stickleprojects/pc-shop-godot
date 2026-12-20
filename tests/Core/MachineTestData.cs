@@ -105,9 +105,9 @@ internal static class MachineTestData
     /// <summary>A part fitted in <paramref name="slot"/> of its holder, with the parts in its own slots.</summary>
     public static FittedPart Fitted(Part part, string slot, params FittedPart[] inside) => new(part, slot, inside, []);
 
-    /// <summary>The test conditions: the models are the bytes in <paramref name="models"/> by part id, and a part with none has no model.</summary>
+    /// <summary>The test conditions: the models are the bytes in <paramref name="models"/> by part id, and a part with none has no model. No typical power range is recorded.</summary>
     public static MachineConditions Conditions(IReadOnlyDictionary<string, byte[]> models, MachineRules? rules = null) =>
-        MachineConditions.Standard(rules ?? Rules(), id => models.TryGetValue(id, out var bytes) ? GlbBounds.Read(bytes, id).Value : null);
+        MachineConditions.Standard(rules ?? Rules(), id => models.TryGetValue(id, out var bytes) ? GlbBounds.Read(bytes, id).Value : null, new TypicalPower(new Dictionary<PowerRangeKey, PowerRange>()));
 
     /// <summary>A model that is a plain box of the given sizes along its three axes.</summary>
     public static byte[] Model(double width, double reach, double length) => BoxGlb.Box(width, reach, length);

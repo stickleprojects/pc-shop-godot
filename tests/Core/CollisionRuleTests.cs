@@ -276,7 +276,7 @@ public class CollisionRuleTests
     {
         var shipped = MachineConditions.Standard(
             MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", "machine_rules.json"))).Value,
-            id => GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);
+            id => GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value, TestParts.Ranges);
         var problems = ShopTests.Shipped().Parts.Build.Problems(shipped);
         Assert.DoesNotContain(problems, problem => problem.Severity == Severity.Error);
         Assert.Contains(PlacedPart.Of(ShopTests.Shipped().Parts.Build, shipped), part => part.Part.Part.Id == "base/motherboard/mb386#isa_slot");

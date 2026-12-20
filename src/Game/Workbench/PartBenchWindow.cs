@@ -2,6 +2,7 @@ using System;
 using Godot;
 using PcShop.Controller;
 using PcShop.Core.Checks;
+using PcShop.Core.Config;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Display;
@@ -22,6 +23,7 @@ public partial class PartBenchWindow : Node
     public const string PartArgument = "--part";
 
     private const string RulesPath = "res://data/machine_rules.json";
+    private const string RangesPath = "res://data/typical_power.json";
     private const string PretendJobPath = "res://data/first_job.json";
     private const string ModelFile = "model.glb";
 
@@ -66,7 +68,7 @@ public partial class PartBenchWindow : Node
     {
         var rules = MachineRules.Parse(Godot.FileAccess.GetFileAsString(RulesPath));
         var catalogue = ShopLoader.Catalogue();
-        var conditions = MachineConditions.Standard(rules.Value, ModelBounds);
+        var conditions = MachineConditions.Standard(rules.Value, ModelBounds, PowerRangesConfig.Parse(Godot.FileAccess.GetFileAsString(RangesPath)).Value);
         var job = ShopData.Parse(Godot.FileAccess.GetFileAsString(PretendJobPath), catalogue);
         var report = PartReport.Of(id, catalogue, conditions, job.Value.Parts, job.Value.Machine.Name);
         if (!report.IsValid)

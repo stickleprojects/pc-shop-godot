@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using PcShop.Core.Checks;
+using PcShop.Core.Config;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 
@@ -14,6 +15,9 @@ internal static class PartBenchRepo
 
     /// <summary>The numbers the machine check works from.</summary>
     public const string RulesFile = "src/Game/data/machine_rules.json";
+
+    /// <summary>The typical ranges of the parts' power figures.</summary>
+    public const string RangesFile = "src/Game/data/typical_power.json";
 
     /// <summary>The shipped parts' folder.</summary>
     public const string PartsFolder = "src/Game/assets/parts";
@@ -80,8 +84,9 @@ internal static class PartBenchRepo
         GlbBounds? Model(string part) => File.Exists(Path.Combine(parts, part, "model.glb")) ? GlbBounds.Read(File.ReadAllBytes(Path.Combine(parts, part, "model.glb")), part).Value : null;
         var catalogue = new PartCatalogue(Read, Model);
         var rules = MachineRules.Parse(File.ReadAllText(Path.Combine(root, RulesFile))).Value;
+        var ranges = PowerRangesConfig.Parse(File.ReadAllText(Path.Combine(root, RangesFile))).Value;
         var job = ShopData.Parse(File.ReadAllText(Path.Combine(root, JobFile)), catalogue).Value;
-        var report = PartReport.Of(id, catalogue, MachineConditions.Standard(rules, Model), job.Parts, job.Machine.Name);
+        var report = PartReport.Of(id, catalogue, MachineConditions.Standard(rules, Model, ranges), job.Parts, job.Machine.Name);
         return PartReportText.Of(report.Value, pictures, inPlace);
     }
 }

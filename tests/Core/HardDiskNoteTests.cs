@@ -17,7 +17,7 @@ public class HardDiskNoteTests
     internal static MachineConditions Shipped() =>
         MachineConditions.Standard(
             MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", "machine_rules.json"))).Value,
-            id => GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);
+            id => GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value, TestParts.Ranges);
 
     private static FittedPart WithSecondCage()
     {

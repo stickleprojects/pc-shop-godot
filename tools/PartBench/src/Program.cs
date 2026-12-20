@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using PcShop.Core.Checks;
+using PcShop.Core.Config;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 
@@ -10,7 +11,7 @@ namespace PcShop.Tools;
 
 /// <summary>
 /// <c>PartBench --rules RULES.json [--parts FOLDER]... --job JOB.json --out FOLDER [--views part_views.json] PART_ID</c>: writes <c>FOLDER/report.md</c>, the test bench's report for the part
-/// <c>PART_ID</c>, with the machine of the job as the pretend PC. Pictures of the part alone (<c>alone_front.png</c> and the others of <see cref="PartReportText.AlonePictures"/>) found beside it are linked; with <c>--views</c> the report also has the part-in-place section (the pictures of <c>tools/part_pictures.sh</c> in <c>FOLDER/in_place</c>, or why there are none). With <c>--node-only</c> (and no <c>--out</c>) it prints the part's node name in the machine for that script, empty when there is none. Each <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and
+/// <c>PART_ID</c>, with the machine of the job as the pretend PC, and the typical power ranges of <c>typical_power.json</c> beside the rules. Pictures of the part alone (<c>alone_front.png</c> and the others of <see cref="PartReportText.AlonePictures"/>) found beside it are linked; with <c>--views</c> the report also has the part-in-place section (the pictures of <c>tools/part_pictures.sh</c> in <c>FOLDER/in_place</c>, or why there are none). With <c>--node-only</c> (and no <c>--out</c>) it prints the part's node name in the machine for that script, empty when there is none. Each <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and
 /// <c>model.glb</c>; a part is read from the first folder that has it, and only read. Exits 0 whenever the report was written, whatever its marks; 1, naming the id,
 /// when there is no such part; 2 for arguments or files it cannot read.
 /// </summary>
@@ -108,7 +109,14 @@ internal static class Program
         }
 
         var catalogue = new PartCatalogue(id => ReadFirst(folders, id, PartFile), id => ReadModel(folders, id));
-        var conditions = MachineConditions.Standard(rules.Value, id => ReadModel(folders, id));
+        var rangesPath = Path.Combine(Path.GetDirectoryName(rulesPath) ?? string.Empty, PowerRangesConfig.FileName);
+        var ranges = PowerRangesConfig.Parse(File.ReadAllText(rangesPath));
+        if (!ranges.IsValid)
+        {
+            throw new InvalidDataException($"{rangesPath}: {ranges.Error}");
+        }
+
+        var conditions = MachineConditions.Standard(rules.Value, id => ReadModel(folders, id), ranges.Value);
         var job = ShopData.Parse(File.ReadAllText(jobPath), catalogue);
         if (!job.IsValid)
         {

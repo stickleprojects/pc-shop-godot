@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using PcShop.Core.Checks;
+using PcShop.Core.Config;
 using PcShop.Core.Parts;
 
 namespace PcShop.Core.Tests;
@@ -12,6 +14,12 @@ internal static class TestParts
 
     /// <summary>The shipped parts' folder.</summary>
     public static string Shipped => Path.Combine(ShopTests.RepoRoot(), "src", "Game", "assets", "parts");
+
+    /// <summary>The shipped typical power ranges, as the machine check reads them.</summary>
+    public static TypicalPower Ranges => PowerRangesConfig.Parse(File.ReadAllText(RangesFile)).Value;
+
+    /// <summary>The shipped typical power ranges' file, beside the machine rules.</summary>
+    public static string RangesFile => Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", PowerRangesConfig.FileName);
 
     /// <summary>The fixture parts' folder.</summary>
     public static string Fixtures => Path.Combine(ShopTests.RepoRoot(), "tests", "Core", "Fixtures", "parts");
