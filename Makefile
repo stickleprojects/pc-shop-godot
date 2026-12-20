@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play coverage validate check-machines check check-pr check-docs board board-check board-token board-doctor
+.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play bench coverage validate check-machines check check-pr check-docs board board-check board-token board-doctor
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -154,6 +154,12 @@ fps:
 play:
 	dotnet build PcShop.csproj -c Debug
 	JOB="$(JOB)" tools/play.sh
+
+# The part test bench's window (change 0028) for one part: `make bench PART=base/hard-disk/hd40`. Exclusive, like play: tools/bench.sh takes the CPU lock and the quiet marker.
+# Not part of `make check`, and no workflow calls it.
+bench:
+	dotnet build PcShop.csproj -c Debug
+	PART="$(PART)" tools/bench.sh
 
 # make test is groups 1 to 3 (the 2 minutes); each prints a banner and its time (tools/group.sh).
 test:
