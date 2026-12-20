@@ -1,6 +1,6 @@
 # PC architecture
 
-Status: stage 1 is in (change 0017, 16 Dec 2026); the rest is proposed. Target milestone: M4, Power and diagnosis (`roadmap.md`).
+Status: stage 1 is in (change 0017, 16 Dec 2026); the rest is proposed. *Power and start-up* is the agreed target (20 Dec 2026) and is not built. Target milestone: M4, Power and diagnosis (`roadmap.md`).
 
 ## Purpose
 
@@ -9,7 +9,7 @@ This document describes how the game models a PC: its parts, their faults, its p
 ## Principles
 
 1. **A part owns its behaviour.** It knows what it needs, what it provides and how its faults change it.
-2. **The machine owns only what no single part can know:** the connections, the total power drawn and the order of the checks.
+2. **The machine owns only what no single part can know:** the tree of what is fitted where. The power supply checks its own rail limits, and the BIOS owns the order of the checks.
 3. **Causes stay in Core.** The player sees symptoms, and finds the cause by measuring and swapping parts.
 4. **Facts are data; behaviour is code.** Data names a fault. The part implements it.
 
@@ -19,26 +19,29 @@ This document describes how the game models a PC: its parts, their faults, its p
 |---|---|
 | Data (JSON) | Name, price, slot type, power drawn per rail, and the faults a given part has. A part's facts are its own `part.json` (`src/Game/assets/parts/<library>/<kind>/<model>/`, `docs/model-data.md`), and a job names parts by id |
 | Part (Core) | Its behaviour at each stage of POST, including the effect of its own faults |
-| Machine (Core) | Connections, power totals, and the order of POST |
-| BIOS (Core) | Turns the parts' answers into beeps, POST codes and screen text |
+| Machine (Core) | The tree of what is fitted where, and one `Changed` event (proposed) |
+| Power supply (Core) | Its rail limits, and whether it has tripped |
+| BIOS (Core, on the motherboard) | The order of POST; turns the parts' answers into beeps, POST codes and screen text |
 | Godot layer | Presents the result and passes on the player's input |
 
 ## Parts
 
 | Part | Requires | Provides |
 |---|---|---|
-| Power supply | Mains cable | Power, up to a limit on each rail |
-| Motherboard | Power supply | ISA slots, CPU socket, memory sockets |
+| Case | Nothing | Power switch; speaker, cabled to the board's speaker header |
+| Power supply | The case's power switch | Power, up to a limit on each rail |
+| Motherboard | Power supply | ISA slots, CPU socket, memory sockets, and power to what is in them; speaker header |
 | CPU | CPU socket; a heatsink on faster 486 models | Processing |
 | Memory | Memory socket, +5 V | Working memory |
 | Graphics card | ISA slot, which also powers it | Picture |
 | Sound card | ISA slot, which also powers it | Sound |
 | Drive controller | ISA slot, which also powers it | Drive connections |
-| Hard disk, CD-ROM drive, floppy drive | Controller, +5 V, +12 V | Storage to start from |
+| Hard disk, CD-ROM drive, floppy drive | Controller; +5 V and +12 V from the power supply | Storage to start from |
+| Monitor | A graphics card's output; its own power, always on for now | The screen text, or nothing |
 
 A piece (the motherboard's ISA slot) is a part of the tree with no id of its own: it is held in its parent's folder and is checked like any part, with a box of its own.
 
-Every part has a connection state (fitted or not, connected or not) as well as its faults.
+Every part has a connection state (fitted or not, connected or not) as well as its faults. For now a fitted part counts as connected, until the cables change (M3) adds a plugged-in fact for each connection.
 
 ## Problems and notes: worked out when asked
 
@@ -67,16 +70,40 @@ card.Check(stage, conditions):
 
 A fault may change a part's answer, its power draw, or both. A new kind of fault is added as a class that belongs to a part, without changes to the machine, the BIOS or the jobs.
 
-## Power
+## Power and start-up
+
+This is the target; none of it is built yet.
+
+### The chain
+
+1. The player works the power switch on the case, and the case passes that to the power supply.
+2. The supply powers the motherboard and the drives.
+3. The motherboard passes power on to its slots: the cards, the CPU and the memory. A board with no power starves what is on it while the drives still spin.
+4. Once the board has power, the BIOS runs POST. Beep codes go through the board to the case speaker; screen text goes through the graphics card to the monitor.
+
+Power lost during POST stops it, and the next start runs POST from the beginning. The game passes time to the machine in one place, not through the switch.
+
+### Asking for power (proposed design)
+
+Voltage is pushed and current is pulled. Both are worked out when asked: no part stores that it is powered.
+
+- Something that supplies power is an `IPowerSource`, with `IsLive(rail)`.
+- Something that draws it is an `IPowerLoad`, with `DrawOn(rail)`.
+- The supply is live when the case switch is on, it has not tripped, and the draw of its loads is within the limit of each rail.
+- The motherboard is a load on the supply and a source for its slots.
+
+There is one interface for each connection ([ADR 0004](adr/0004-parts-model-follows-the-hardware.md)). The machine keeps only the tree and raises one `Changed` event, and each view asks its own part again.
+
+### Limits, trips and shorts
 
 - The power supply has a limit on each rail. The first version models +5 V and +12 V.
-- The machine totals the draw of all connected parts on each rail and compares it with the limit.
-- When a rail is overloaded, the machine is dead.
-- A shorted part raises its own draw, so it can stop the whole machine. The fault can be found with the multimeter and the current adapter.
+- The supply checks its own limits; the machine does not total power. An overload trips it, and everything downstream loses power.
+- A tripped supply stays off until it is switched off and on again. The trip is the only stored fact about power, and the switch clears it.
+- A part's own faults change its draw. A short raises it, so it can trip the supply. The fault can be found with the multimeter and the current adapter.
 
 ## Power-on checks
 
-POST runs in a fixed order: power, CPU, memory, video, drives. A fatal fault stops it at that stage. When no drive is found, it ends with "No system disk", which still counts as a boot without a fault.
+The BIOS owns the order of POST. Once the board has power, it runs in a fixed order: CPU, memory, video, drives. A fatal fault stops it at that stage. When no drive is found, it ends with "No system disk", which still counts as a boot without a fault.
 
 POST does not test sound. The player notices a faulty sound card by its silence once the machine is running.
 
@@ -98,11 +125,13 @@ The three changes below are in (stage 1, change 0017).
 
 ## Introduction in stages
 
+*Power and start-up* above is the target for these stages; the code does not yet work that way.
+
 0. **Done: the real inside (change 0026):** the first job's machine is the fuller tree: the board with its CPU, four memory modules (the memory total in the start-up text is their sum, 4096 KB), the graphics card and the drive controller card; the power supply drawn with its label, vents, fan opening and switch, and its fan; the drive cage with the hard disk in its `slot.drive_35`; and the floppy drive in the case's `slot.bay_35` (the start-up text has its floppy line). Each part is its own model in its own folder and is look-only. Nothing in play reads a power figure.
 1. **Done: with the visible power supply and hard disk (change 0017):** a power supply and a drive list holding one hard disk in Core, POST as ordered stages that end by starting from that disk, the dead graphics card's fault moved into the card, and the unscrewed-card changes above.
 2. **When a job needs it:** one further fault with its own symptom, such as faulty memory.
-3. **In M4:** power per rail, shorts and the measuring tools.
+3. **In M4:** the power chain, rail limits and trips, shorts and the measuring tools.
 
 ## Out of scope
 
-Water cooling and case lighting, other than the existing LEDs. Cables, IRQ conflicts and detailed chip faults are left to the changes that introduce them.
+Water cooling, case lighting other than the existing LEDs, and the monitor's own power. Cables, IRQ conflicts and detailed chip faults are left to the changes that introduce them.
