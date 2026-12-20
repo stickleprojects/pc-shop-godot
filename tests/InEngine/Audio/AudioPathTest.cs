@@ -38,6 +38,10 @@ public class AudioPathTest
     // Chosen, not derived: how long parec or pactl may take, on a busy machine.
     private const int ToolLimitMillis = 10_000;
 
+    // Chosen, not derived: the quiet waited before a recording starts. The tests share one Godot, so the end of the one before is still
+    // in the sink's buffer, which holds up to 2 s; on CI's runner 10 ms of it reached the next recording.
+    private const int DrainMillis = 2_500;
+
     private static string Sink => System.Environment.GetEnvironmentVariable("AUDIO_TEST_SINK") ?? string.Empty;
 
     [TestCase]
@@ -136,6 +140,7 @@ public class AudioPathTest
         RequirePrivateServer();
         Directory.CreateDirectory(RepoFiles.At(ReportsFolder));
         var path = RepoFiles.At($"{ReportsFolder}/{name}.wav");
+        await Task.Delay(DrainMillis);
         using var parec = Process.Start("parec", ["-d", Sink + ".monitor", $"--latency-msec={RecordLatencyMillis}", "--file-format=wav", "--format=s16le", "--rate=44100", "--channels=1", path]);
         try
         {
