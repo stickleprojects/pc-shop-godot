@@ -6,8 +6,8 @@ It succeeds a DOS/486 version frozen on 13 Dec 2026 (README, *History: why Godot
 
 - Work goes through the claude-sdlc pipeline: `/sdlc-intent`, `/sdlc-plan`, `/sdlc-build`, `/sdlc-pr`, `/sdlc-next`.
 - It is an original game: no names, art, brands or content from existing games. Assets are made by us (Blender, through the Blender MCP) or sourced under a licence that allows their use, with source URL, author and licence recorded beside them (README, *Content pipeline*). Each model is drawn by its own folder's `build.py` and exported to a committed `.glb`; no `.blend` is committed.
-- Identifiers and comments are English. C#, formatted and checked with `dotnet format`: a plain core (`src/Core`, Godot's value types only, tested with xUnit) under a thin Godot layer (`src/Game`, tested in engine with GdUnit4Net). Shaders are Godot shader files.
-- **Where code goes** is in `docs/project-structure.md` (ADR 0003): the layers (`src/Domain` <- `src/Core` <- `src/Controller` and `src/Presentation` <- the game), the areas and their namespaces. New code goes there; move the old files you touch when that is a plain move. Game code goes in `src/`, test code in `tests/`, a tool in `tools/<name>/src` and `tools/<name>/tests`. New in-engine suites go in `tests/InEngine/`.
+- Identifiers and comments are English. C#, formatted and checked with `dotnet format`: a plain core (`src/Core`, Godot's value types only, tested with xUnit) under a thin Godot layer (`src/Game`, the Godot project, tested in engine with GdUnit4Net from `tests/InEngine`). Shaders are Godot shader files.
+- **Where code goes** is in `docs/project-structure.md` (ADR 0003): the layers (`src/Domain` <- `src/Core` <- `src/Controller` and `src/Presentation` <- the game), the areas and their namespaces. New code goes there; move the old files you touch when that is a plain move. Game code goes in `src/`, test code in `tests/`, a tool in `tools/<name>/src` and `tools/<name>/tests`. In-engine suites go in `tests/InEngine/`.
 - Targets: Linux and Windows desktop.
 
 Deploy targets: none
@@ -20,14 +20,14 @@ Merging: PRs merge with a merge commit, never squashed (`SDLC_AUTO_MERGE=merge`;
 | Command | Does |
 |---|---|
 | `make setup` | Provides the Godot .NET build in `.tools/` (see the Godot bullet below), restores and builds, and imports the project headless |
-| `make blend` / `make models-check` | `make blend` draws every part and prop into `build/models.blend` (never committed). `make models-check` rebuilds every `build.py` and compares each `.glb` byte for byte, for the shipped and the test library (`tests/Game/Fixtures/parts`). Both need Blender: run them through `~/.local/bin/heavy` |
-| `make play` | Builds and opens the game in a real window for a playtest, with no faults in the job (`JOB=<file>` plays that job file as it is, e.g. `JOB=data/first_job.json`). Exclusive: takes the CPU lock and the quiet marker itself; ask Kieron first |
+| `make blend` / `make models-check` | `make blend` draws every part and prop into `build/models.blend` (never committed). `make models-check` rebuilds every `build.py` and compares each `.glb` byte for byte, for the shipped and the test library (`tests/InEngine/Fixtures/parts`). Both need Blender: run them through `~/.local/bin/heavy` |
+| `make play` | Builds and opens the game in a real window for a playtest, with no faults in the job (`JOB=<file>` plays that job file as it is, e.g. `JOB=src/Game/data/first_job.json`). Exclusive: takes the CPU lock and the quiet marker itself; ask Kieron first |
 | `make fmt` / `make lint` | `dotnet format`; lint is `dotnet format whitespace . --folder --verify-no-changes` (using order is not checked), a build (which runs the analyzer), shellcheck and ruff |
 | `make coverage` | The xUnit suites of the plain libraries (`Domain`, `Core`, `Controller`, `Presentation` together) and of the analyzer: 90% lines and 80% branches each, or it fails |
-| `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/Game` and `tests/InEngine`), headless; reports in `reports/` |
-| `make test-job` | The first job played start to finish with the mouse (`tests/Game/FirstJob`) at normal speed, within the `make_test_job` limit; in `make check`, outside `make test` |
-| `make frames` | The frame suites (`tests/Game/Frames`): real rendering on Mesa software GL under `xvfb-run`; frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
-| `make check-machines` | The machine check (change 0027): each shipped job's machine (`data/*_job.json`) asked for its errors (exit 1) and notes (printed, exit 0). Rules in `src/Core`, numbers in `data/machine_rules.json`; errors, notes and `--job` / `--parts` are in the README, *The machine check*. Part of `make check` |
+| `make test` | `make coverage`, then the in-engine GdUnit4Net suites (`tests/InEngine`), headless; reports in `reports/` |
+| `make test-job` | The first job played start to finish with the mouse (`tests/InEngine/FirstJob`) at normal speed, within the `make_test_job` limit; in `make check`, outside `make test` |
+| `make frames` | The frame suites (`tests/InEngine/Frames`): real rendering on Mesa software GL under `xvfb-run`; frames go to `reports/frames/`. Heavy: run it through `~/.local/bin/heavy` |
+| `make check-machines` | The machine check (change 0027): each shipped job's machine (`src/Game/data/*_job.json`) asked for its errors (exit 1) and notes (printed, exit 0). Rules in `src/Core`, numbers in `src/Game/data/machine_rules.json`; errors, notes and `--job` / `--parts` are in the README, *The machine check*. Part of `make check` |
 | `tools/part_bench.sh PART_ID` | The report of one part (change 0028), with four pictures of it alone and four in place (it calls 0030's `tools/part_pictures.sh` unchanged): run it through `~/.local/bin/heavy`; not part of `make check` or CI. README, *The part test bench*. Its window: `make bench PART=<id>` (exclusive, ask Kieron first) |
 | `make check` | lint, test-tools, test, frames, audio, machines, validate, exec-bits: the full check |
 | `make check-pr` | What CI runs on a PR: the full check, minus the Godot, frame and audio tests when only workflow files, `.sdlc/`, `.claude/` and documents changed (README, *What CI runs*) |
@@ -35,11 +35,11 @@ Merging: PRs merge with a merge commit, never squashed (`SDLC_AUTO_MERGE=merge`;
 | Make a release | Start the Release workflow by hand (Actions, Release, Run workflow, or `gh workflow run release.yml -f branch=<branch> -f prerelease=<true\|false> -f dry_run=<true\|false>`; README, *Making a release*). Only once it is on `main`; never in ordinary CI |
 | `tools/watch_pr.py N HH:MM` | Watches PR N (*Watching PRs*) |
 | One core suite | `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~ModelNamesTests` |
-| One in-engine suite | `make test-game FILTER=...`, for either test project (for a `tests/Game` suite also `dotnet test PcShop.csproj --no-build --settings .runsettings --filter FullyQualifiedName~ModelsTest` after a build, `GODOT_BIN` set) |
+| One in-engine suite | `make test-game FILTER=...` (or `dotnet test tests/InEngine/PcShop.Game.Tests.csproj --settings tests/InEngine/.runsettings --filter FullyQualifiedName~ModelsTest`, `GODOT_BIN` set) |
 
 - Godot is the 4.7.2 **.NET** build; `tools/godot/version.env` is the one place its version and pinned zip SHA512 live. `make` points `GODOT` (and `GODOT_BIN`, which GdUnit4Net reads) at `.tools/godot/...`, which `tools/fetch_godot.sh` provides (in a worktree it copies the main checkout's verified copy first, else downloads, checked against the SHA512 in `version.env`; git-ignored); CI runs the same script. `~/.local/bin/godot` is the plain build: it cannot run C#, so use `$(GODOT)`.
 - The .NET SDK is pinned in `global.json`; the projects target net8.0 and roll forward.
-- GdUnit4Net: api 5.1.0-rc7 with test adapter 3.2.0 (stable 5.0.0 does not build against 4.7.2; README, *Tech stack*). Suites in `tests/Game` and `tests/InEngine` carry `[TestSuite]` and `[RequireGodotRuntime]`. Those in `tests/Game` compile into `PcShop.csproj` in every configuration except the two export ones, because the runner always builds Debug; `tests/InEngine` is a project of its own that references it.
+- GdUnit4Net: api 5.1.0-rc7 with test adapter 3.2.0 (stable 5.0.0 does not build against 4.7.2; README, *Tech stack*). Suites in `tests/InEngine` carry `[TestSuite]` and `[RequireGodotRuntime]`; it is a project of its own that references the game, `src/Game/PcShop.csproj`, which holds no test code.
 - `src/Domain` and `src/Core` use only Godot's value types, from the `GodotSharp` package at the version in `tools/godot/version.env` (ADR 0001, Amendment 1); the analyzer rule PCS0005 and `GodotAllowlistTests` enforce the allowlist. The coding-standards analyzer is `src/Analyzers` (PCS0001 to PCS0005; its README). Game code has no line coverage (approved descope, change 0001); its behaviour is tested in engine.
 - Frame reference images come from CI's software renderer or are compared with a tolerance; never from a local GPU.
 
@@ -49,7 +49,7 @@ Merging: PRs merge with a merge commit, never squashed (`SDLC_AUTO_MERGE=merge`;
 
 Tools check these where they can, the review where none can:
 - Analyzer rules (`src/Analyzers`, README there) and their severities: `.editorconfig`.
-- Shared test helpers and constants: `tests/Game/Support/`.
+- Shared test helpers and constants: `tests/InEngine/Support/`.
 - Review rules, with examples and severities: `docs/review-rules.md`.
 - Naming numbers: `docs/review-rules.md` rule 2 (names say meaning; no formulae disguised as constants).
 - Guardrail habit: a review finding's fix comes with a lint or analyzer rule where one is possible.
@@ -76,7 +76,7 @@ Every session and subagent that waits on a PR runs `tools/watch_pr.py <number> <
 
 `make test` has to stay inside the limit in `tests/time_limits.json` (about 2 minutes in CI; `tools/test_times.py` lists the slowest tests and fails a run over it). Kieron, 17 Dec 2026 (change 0021, issue #86; README, *What CI runs*):
 - **In-engine tests do not repeat core rules.** A rule is tested once, in core (`docs/review-rules.md`, rule 9); the in-engine test shows only what the engine adds (the node shows it, the mouse reaches it).
-- **A test starts at its state** through `StartAt.*` (`tests/Game/Support/`) and runs at `TestClock.Fast`, unless it measures a real duration (listed in `tests/Game/kept_at_normal_clock.txt`, which call `TestClock.AssertNormal()`). Only the four mouse tests (screw, cover, card, power switch) and `tests/Game/FirstJob` play through to a state.
+- **A test starts at its state** through `StartAt.*` (`tests/InEngine/Support/`) and runs at `TestClock.Fast`, unless it measures a real duration (listed in `tests/InEngine/kept_at_normal_clock.txt`, which call `TestClock.AssertNormal()`). Only the four mouse tests (screw, cover, card, power switch) and `tests/InEngine/FirstJob` play through to a state.
 - **Time limits live in `tests/time_limits.json` only**; a limit is at least 1.5 times the CI time, and a change adds an entry with its reason and measurement.
 
 ## Running tests
