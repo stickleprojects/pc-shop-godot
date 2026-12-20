@@ -86,6 +86,7 @@ None.
 - **The power tests were changed on Kieron's review comments of 19 Dec:** typed reading of `typical_power.json`, the shipped machine's total draw instead of per-part rail lists, and the source test removed (loading refuses a blank source; `PartPowerParseTests`).
 - **The close view and the bench window share their mouse and key handling (20 Dec 2026).** Kieron: "the bench ... should not copy business logic or code". It is `HeldControls`, used by `HandView` and `PartBenchWindow`; the game behaves as before.
 - **Picture and view names are unique sets (20 Dec 2026).** Kieron: "change the data storage to force unique values, and the input args ... to care - so store keys as sets not lists" and "we dont generate the same picture 99 times, we generate it once and its based on a unique request". `UniqueNames` refuses a repeated name; the report lists pictures in name order.
+- **A card is made from its part in one place (20 Dec 2026).** The session's own choice; no person asked for this code change. It follows ADR 0004 (accepted direction: no new check on a kind of part outside where it is created), after a PO session pointed to that ADR, because the report classes moved by this PR checked the part's kind id. `CardKinds.CardFrom` is used by `ShopData` and `PartReport`; the game behaves as before. Core tests with coverage passed.
 
 ## Flaky tests
 
