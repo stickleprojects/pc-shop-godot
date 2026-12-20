@@ -36,6 +36,9 @@ internal sealed class ShopJson
         return new ShopJson(element, string.Empty);
     }
 
+    /// <summary>The JSON object itself, for a part of the file that <see cref="System.Text.Json"/> reads into a config record.</summary>
+    public JsonElement Element => _object;
+
     public string Text(string key)
     {
         var element = Find(key, JsonValueKind.String, "a text");

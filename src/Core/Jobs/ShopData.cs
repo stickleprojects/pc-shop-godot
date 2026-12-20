@@ -7,6 +7,7 @@ using PcShop.Core.Audio;
 using PcShop.Core.Bios;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
+using PcShop.Core.Config;
 using PcShop.Core.Parts;
 using PcShop.Domain.Chassis;
 
@@ -175,12 +176,9 @@ public sealed class ShopData
         var customer = root.Text("customer");
         var machineJson = root.Object("machine");
         RefuseOldKeys(machineJson);
-        var name = machineJson.Text("name");
-        var year = machineJson.PositiveWholeNumber("year");
-        var startUp = machineJson.NonNegativeNumber("startUpSeconds");
-        var (parts, caseModel, fan) = ReadBuild(machineJson.Object("build"), catalogue);
-        var machine = new MachineInfo(name, year, startUp, parts.Build.Part.Id);
-        machineJson.End();
+        var config = MachineConfigReader.Read(machineJson.Element);
+        var (parts, caseModel, fan) = ReadBuild(config.Build, "machine.build", catalogue);
+        var machine = new MachineInfo(config.Name, config.Year, config.StartUpSeconds, parts.Build.Part.Id);
         var complaint = root.Text("complaint");
         var moneyJson = root.Object("money");
         var start = moneyJson.NonNegativeWholeNumber("start");
@@ -240,26 +238,26 @@ public sealed class ShopData
 
     // The tree of parts: the case at its root, and in each slot the part the job names. What the game needs is taken from it: the power supply with its fan,
     // the hard disks, the card with its faults.
-    private static (MachineParts Parts, CaseModel CaseModel, FanModel Fan) ReadBuild(ShopJson build, PartCatalogue catalogue)
+    private static (MachineParts Parts, CaseModel CaseModel, FanModel Fan) ReadBuild(FittedPartConfig build, string path, PartCatalogue catalogue)
     {
-        var casePart = ReadPartKey(build, catalogue);
+        var casePart = ReadPartKey(build, path, catalogue);
         if (casePart.Kind != CaseModel.KindId)
         {
-            throw new ShopDataException($"{casePart.Id}: '{build.Where(PartKey)}' is a {casePart.Kind}, which is not a case the game knows");
+            throw new ShopDataException($"{casePart.Id}: '{path}.{PartKey}' is a {casePart.Kind}, which is not a case the game knows");
         }
 
-        var root = Inside(build, casePart, new SlotOwner($"the case '{casePart.Id}'", SlotTakes(casePart), catalogue));
+        var root = Inside(build, path, casePart, new SlotOwner($"the case '{casePart.Id}'", SlotTakes(casePart), catalogue));
         var all = Walk(root).ToList();
-        var supply = One(all, PowerSupply.KindId, "power supply", build, root.Part.Id);
+        var supply = One(all, PowerSupply.KindId, "power supply", path, root.Part.Id);
         var fanPart = supply.Parts.Select(f => f.Part).FirstOrDefault(p => p.Kind == FanModel.KindId)
             ?? throw new ShopDataException($"{supply.Part.Id}: it has no fan: its '{SlotsKey}' must fill a slot with a fan part");
         var drives = all.Where(f => f.Part.Kind == HardDisk.KindId).Select(f => new HardDisk((int)f.Part.Facts[PartKinds.Megabytes])).ToList();
         if (drives.Count == 0)
         {
-            throw new ShopDataException($"{casePart.Id}: '{build.Where(SlotsKey)}' must fill a slot with a hard disk part: the machine has no drive");
+            throw new ShopDataException($"{casePart.Id}: '{path}.{SlotsKey}' must fill a slot with a hard disk part: the machine has no drive");
         }
 
-        var cardEntry = One(all, CardKinds.GraphicsCardKindId, "graphics card", build, casePart.Id);
+        var cardEntry = One(all, CardKinds.GraphicsCardKindId, "graphics card", path, casePart.Id);
         var card = CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults)!;
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
         return (new MachineParts(new PowerSupply(fanPart.Id), drives, card, root, cardEntry.Part, cardEntry.Slot), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
@@ -271,27 +269,27 @@ public sealed class ShopData
     private static IEnumerable<FittedPart> Walk(FittedPart part) => part.Parts.SelectMany(child => Walk(child).Prepend(child));
 
     // The one part of a kind the machine needs exactly one of.
-    private static FittedPart One(IReadOnlyList<FittedPart> all, string kind, string what, ShopJson build, string caseId)
+    private static FittedPart One(IReadOnlyList<FittedPart> all, string kind, string what, string path, string caseId)
     {
         var found = all.Where(f => f.Part.Kind == kind).ToList();
         return found.Count switch
         {
             1 => found[0],
-            0 => throw new ShopDataException($"{caseId}: '{build.Where(SlotsKey)}' must fill a slot with a {what} part: the machine has none"),
+            0 => throw new ShopDataException($"{caseId}: '{path}.{SlotsKey}' must fill a slot with a {what} part: the machine has none"),
             _ => throw new ShopDataException($"{found[1].Part.Id}: the machine has {found.Count.ToString(CultureInfo.InvariantCulture)} {what}s, and takes one"),
         };
     }
 
     // The part an entry names under its 'part' key, found in the catalogue.
-    private static Part ReadPartKey(ShopJson entry, PartCatalogue catalogue)
+    private static Part ReadPartKey(FittedPartConfig entry, string path, PartCatalogue catalogue)
     {
-        var found = catalogue.Find(entry.Text(PartKey));
-        return found.IsValid ? found.Value : throw new ShopDataException($"{found.Error} (named by '{entry.Where(PartKey)}')");
+        var found = catalogue.Find(entry.Part);
+        return found.IsValid ? found.Value : throw new ShopDataException($"{found.Error} (named by '{path}.{PartKey}')");
     }
 
     // Puts a part in a slot of its owner, the one way every part in the job is placed: the owner must have the slot, the slot must take the part and
     // nothing else may be in it; then the parts in the part's own slots are fitted the same way, the keys of its 'slots' object naming them.
-    private static FittedPart Fit(ShopJson entry, Part part, string slot, string slotPath, SlotOwner owner)
+    private static FittedPart Fit(FittedPartConfig entry, Part part, string slot, string slotPath, SlotOwner owner)
     {
         if (!owner.Takes.TryGetValue(slot, out var takes))
         {
@@ -309,46 +307,39 @@ public sealed class ShopData
         }
 
         var own = new SlotOwner($"the part '{part.Id}'", SlotTakes(part), owner.Catalogue);
-        var inside = Inside(entry, part, own);
+        var inside = Inside(entry, slotPath, part, own);
         return new FittedPart(part, slot, inside.Parts, inside.Faults);
     }
 
     // What an entry holds besides its part: the parts in the part's own slots and its faults, read the same way for the case at the root and for every part.
-    private static FittedPart Inside(ShopJson entry, Part part, SlotOwner own)
+    private static FittedPart Inside(FittedPartConfig entry, string path, Part part, SlotOwner own)
     {
         var faults = new List<CardFault>();
-        if (entry.Has(FaultsKey))
+        if (entry.Faults is { } named)
         {
             if (part.Kind != CardKinds.GraphicsCardKindId)
             {
-                throw new ShopDataException($"{part.Id}: '{entry.Where(FaultsKey)}' is for a graphics card, and this is a {part.Kind}: no fault of it is known to the game");
+                throw new ShopDataException($"{part.Id}: '{path}.{FaultsKey}' is for a graphics card, and this is a {part.Kind}: no fault of it is known to the game");
             }
 
-            foreach (var id in entry.TextsMayBeEmpty(FaultsKey))
+            foreach (var id in named)
             {
                 faults.Add(CardFaults.FromId(id)
-                    ?? throw new ShopDataException($"'{entry.Where(FaultsKey)}' names '{id}', which is not a card fault the game knows"));
+                    ?? throw new ShopDataException($"'{path}.{FaultsKey}' names '{id}', which is not a card fault the game knows"));
             }
         }
         else if (part.Kind == CardKinds.GraphicsCardKindId)
         {
-            throw new ShopDataException($"missing '{entry.Where(FaultsKey)}'");
+            throw new ShopDataException($"missing '{path}.{FaultsKey}'");
         }
 
         var inside = new List<FittedPart>();
-        if (entry.Has(SlotsKey))
+        foreach (var (key, child) in entry.Slots)
         {
-            var slotsJson = entry.Object(SlotsKey);
-            foreach (var key in slotsJson.Keys)
-            {
-                var child = slotsJson.Object(key);
-                inside.Add(Fit(child, ReadPartKey(child, own.Catalogue), key, slotsJson.Where(key), own));
-            }
-
-            slotsJson.End();
+            var childPath = $"{path}.{SlotsKey}.{key}";
+            inside.Add(Fit(child, ReadPartKey(child, childPath, own.Catalogue), key, childPath, own));
         }
 
-        entry.End();
         return new FittedPart(part, string.Empty, inside, faults);
     }
 

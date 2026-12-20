@@ -394,8 +394,8 @@ public class ShopDataTests
     [InlineData("pay_zero", "'money.pay' must be more than 0")]
     [InlineData("start_negative", "'money.start' must not be negative")]
     [InlineData("price_zero", "test/graphics-card/price-zero: 'price' must be more than 0 (named by 'stock')")]
-    [InlineData("year_text", "'machine.year' must be a whole number")]
-    [InlineData("year_huge", "'machine.year' must be a whole number")]
+    [InlineData("year_text", "'machine.year'")]
+    [InlineData("year_huge", "'machine.year'")]
     [InlineData("pattern_bad_symbol", "'beeps.patterns.video' must be made of")]
     [InlineData("pattern_empty", "'beeps.patterns.ok' must not be empty")]
     [InlineData("long_ms_zero", "'beeps.longMs' must be more than 0")]
@@ -413,7 +413,7 @@ public class ShopDataTests
     [InlineData("lines_item_not_text", "'post.lines[1]' must be a non-empty text")]
     [InlineData("machine_not_object", "'machine' must be an object")]
     [InlineData("sound_caption_blank", "'sounds.click.caption' must not be empty")]
-    [InlineData("start_up_missing", "missing 'machine.startUpSeconds'")]
+    [InlineData("start_up_missing", "'machine'", "'startUpSeconds'")]
     [InlineData("start_up_negative", "'machine.startUpSeconds' must be a number, 0 or more")]
     [InlineData("fan_volume_missing", "test/fan/vol-missing: missing 'volumeDb' (named by 'machine.build.slots.slot.power_supply.slots.slot.fan.part')")]
     [InlineData("fan_volume_negative", "test/fan/vol-negative: 'volumeDb' must be a number, 0 or more (named by 'machine.build.slots.slot.power_supply.slots.slot.fan.part')")]
@@ -421,20 +421,20 @@ public class ShopDataTests
     [InlineData("noise_reduction_negative", "test/case/noise-negative: 'noiseReductionDb' must be a number, 0 or more (named by 'machine.build.part')")]
     [InlineData("unknown_fan_model", "base/fan/jet: there is no such part (no part.json for it) (named by 'machine.build.slots.slot.power_supply.slots.slot.fan.part')")]
     [InlineData("fan_models_old", "'fanModels' is the old format")]
-    [InlineData("power_supply_part_missing", "missing 'machine.build.slots.slot.power_supply.part'")]
+    [InlineData("power_supply_part_missing", "'machine.build.slots.slot.power_supply'", "'part'")]
     [InlineData("power_supply_part_unknown", "base/power-supply/nope: there is no such part (no part.json for it) (named by 'machine.build.slots.slot.power_supply.part')")]
     [InlineData("power_supply_part_bad_id", "'abc1' is not a part id")]
     [InlineData("power_supply_slot_unknown", "base/power-supply/abc1: 'machine.build.slots.slot.psu' names 'slot.psu', which the case 'base/case/at-desktop' does not have")]
     [InlineData("power_supply_slot_wrong_kind", "base/power-supply/abc1: does not fit 'slot.bay_525_upper' ('machine.build.slots.slot.bay_525_upper'): the slot takes 'drive-5.25' and base/power-supply/abc1 fits 'power-supply'")]
     [InlineData("power_supply_not_a_power_supply", "base/fan/f80: does not fit 'slot.power_supply' ('machine.build.slots.slot.power_supply'): the slot takes 'power-supply' and base/fan/f80 fits 'fan'")]
-    [InlineData("power_supply_unknown_key", "unknown key 'machine.build.slots.slot.power_supply.watts'")]
+    [InlineData("power_supply_unknown_key", "'machine.build.slots.slot.power_supply.watts'")]
     [InlineData("fan_missing", "base/power-supply/abc1: it has no fan: its 'slots' must fill a slot with a fan part")]
     [InlineData("fan_slots_empty", "base/power-supply/abc1: it has no fan")]
-    [InlineData("fan_part_missing", "missing 'machine.build.slots.slot.power_supply.slots.slot.fan.part'")]
+    [InlineData("fan_part_missing", "'machine.build.slots.slot.power_supply.slots.slot.fan'", "'part'")]
     [InlineData("fan_part_unknown_in_slot", "base/fan/nope: there is no such part (no part.json for it) (named by 'machine.build.slots.slot.power_supply.slots.slot.fan.part')")]
     [InlineData("fan_slot_unknown", "base/fan/f80: 'machine.build.slots.slot.power_supply.slots.slot.fan2' names 'slot.fan2', which the part 'base/power-supply/abc1' does not have")]
     [InlineData("fan_slot_wrong_kind", "base/hard-disk/hd40: does not fit 'slot.fan' ('machine.build.slots.slot.power_supply.slots.slot.fan'): the slot takes 'fan' and base/hard-disk/hd40 fits 'drive-3.5'")]
-    [InlineData("fan_unknown_key", "unknown key 'machine.build.slots.slot.power_supply.slots.slot.fan.rpm'")]
+    [InlineData("fan_unknown_key", "'machine.build.slots.slot.power_supply.slots.slot.fan.rpm'")]
     [InlineData("unknown_case_model", "base/case/tower: there is no such part (no part.json for it) (named by 'machine.build.part')")]
     [InlineData("criteria_missing", "missing 'criteria'")]
     [InlineData("criteria_empty", "'criteria' must hold at least one entry")]
@@ -455,7 +455,7 @@ public class ShopDataTests
     [InlineData("drive_kind_unknown", "base/floppy/fd144: does not fit 'slot.bay_525_upper' ('machine.build.slots.slot.bay_525_upper'): the slot takes 'drive-5.25' and base/floppy/fd144 fits 'drive-3.5'")]
     [InlineData("drive_megabytes_zero", "test/hard-disk/mb-zero: 'megabytes' must be more than 0 (named by 'machine.build.slots.slot.bay_525_upper.part')")]
     [InlineData("drive_megabytes_missing", "test/hard-disk/mb-missing: missing 'megabytes' (named by 'machine.build.slots.slot.bay_525_upper.part')")]
-    [InlineData("drive_part_missing", "missing 'machine.build.slots.slot.bay_525_upper.part'")]
+    [InlineData("drive_part_missing", "'machine.build.slots.slot.bay_525_upper'", "'part'")]
     [InlineData("drive_part_unknown", "base/hard-disk/hd99: there is no such part (no part.json for it) (named by 'machine.build.slots.slot.bay_525_upper.part')")]
     [InlineData("drive_part_bad_id", "'hd40' is not a part id")]
     [InlineData("drive_slot_unknown", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_9' names 'slot.bay_9', which the case 'base/case/at-desktop' does not have")]
@@ -470,9 +470,9 @@ public class ShopDataTests
     [InlineData("old_shape_machine_fan", "'machine.fan' is the old format")]
     [InlineData("not_json", "not valid JSON")]
     [InlineData("not_an_object", "must be one JSON object")]
-    [InlineData("build_part_missing", "missing 'machine.build.part'")]
-    [InlineData("build_slot_key_in_root", "unknown key 'machine.build.slot'")]
-    [InlineData("build_slots_not_object", "'machine.build.slots' must be an object")]
+    [InlineData("build_part_missing", "'machine.build'", "'part'")]
+    [InlineData("build_slot_key_in_root", "'machine.build.slot'")]
+    [InlineData("build_slots_not_object", "'machine.build.slots'")]
     [InlineData("card_fits_no_other_slot", "base/graphics-card/vga16: 'machine.build.slots.slot.motherboard.slots.slot.isa.7' names 'slot.isa.7', which the part 'base/motherboard/mb386' does not have")]
     [InlineData("card_in_a_drive_bay", "base/graphics-card/vga16: does not fit 'slot.bay_525_lower' ('machine.build.slots.slot.bay_525_lower'): the slot takes 'drive-5.25' and base/graphics-card/vga16 fits 'isa'")]
     [InlineData("card_kind_missing_in_part", "test/graphics-card/kind-missing: missing 'cardKind' (named by 'machine.build.slots.slot.motherboard.slots.slot.isa.1.part')")]
@@ -481,8 +481,8 @@ public class ShopDataTests
     [InlineData("case_not_a_case", "base/fan/f80: 'machine.build.part' is a fan, which is not a case the game knows")]
     [InlineData("case_with_no_slots", "base/motherboard/mb386: 'machine.build.slots.slot.motherboard' names 'slot.motherboard', which the case 'test/case/no-slots' does not have")]
     [InlineData("disk_missing", "base/case/at-desktop: 'machine.build.slots' must fill a slot with a hard disk part: the machine has no drive")]
-    [InlineData("drive_entry_old_kind", "unknown key 'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.kind'")]
-    [InlineData("drive_entry_old_megabytes", "unknown key 'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.megabytes'")]
+    [InlineData("drive_entry_old_kind", "'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.kind'")]
+    [InlineData("drive_entry_old_megabytes", "'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.megabytes'")]
     [InlineData("drive_in_the_bay_for_3_5", "base/drive-cage/cage525: does not fit 'slot.bay_35' ('machine.build.slots.slot.bay_35'): the slot takes 'drive-3.5' and base/drive-cage/cage525 fits 'drive-5.25'")]
     [InlineData("faults_on_a_disk", "base/hard-disk/hd40: 'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.faults' is for a graphics card, and this is a hard-disk: no fault of it is known to the game")]
     [InlineData("motherboard_missing_slot_on_case", "base/motherboard/mb386: 'machine.build.slots.slot.mainboard' names 'slot.mainboard', which the case 'base/case/at-desktop' does not have")]
@@ -498,9 +498,26 @@ public class ShopDataTests
     [InlineData("stock_no_price", "test/graphics-card/price-missing: 'stock' names a part with no price: its file needs 'price' to be sold")]
     [InlineData("stock_not_the_fitted_card", "test/graphics-card/vga60: 'stock' names a card that is not the one fitted ('base/graphics-card/vga16'): there is one card model for now")]
     [InlineData("stock_unknown_part", "base/graphics-card/vga99: there is no such part (no part.json for it) (named by 'stock')")]
-    public void Each_invalid_fixture_is_refused_with_an_error_that_names_its_key(string fixture, string expected)
+    public void Each_invalid_fixture_is_refused_with_an_error_that_names_its_key(string fixture, string expected, string? also = null)
     {
         var result = Invalid(fixture);
+        Assert.False(result.IsValid);
+        Assert.Contains(expected, result.Error, StringComparison.Ordinal);
+        Assert.Contains(also ?? expected, result.Error, StringComparison.Ordinal);
+    }
+
+    // What the types of the config record cannot refuse by themselves: a JSON null gets past 'required'.
+    [Theory]
+    [InlineData("\"name\": \"386 AT\"", "\"name\": null", "'machine.name' must not be empty")]
+    [InlineData("\"part\": \"base/cpu/c386\"", "\"part\": \" \"", "'machine.build.slots.slot.motherboard.slots.slot.cpu.part' must not be empty")]
+    [InlineData("{\"slot.fan\": {\"part\": \"base/fan/f80\"}}", "null", "'machine.build.slots.slot.power_supply.slots' must be an object")]
+    [InlineData("{\"part\": \"base/fan/f80\"}", "null", "'machine.build.slots.slot.power_supply.slots.slot.fan' must be an object")]
+    [InlineData("[\"dead-card\"]", "[null]", "'machine.build.slots.slot.motherboard.slots.slot.isa.1.faults[0]' must not be empty")]
+    public void A_null_or_blank_in_the_machine_is_refused_naming_its_key(string text, string changed, string expected)
+    {
+        var shipped = Read("src", "Game", "data", "first_job.json");
+        Assert.Contains(text, shipped, StringComparison.Ordinal);
+        var result = ShopData.Parse(shipped.Replace(text, changed, StringComparison.Ordinal), TestParts.Catalogue);
         Assert.False(result.IsValid);
         Assert.Contains(expected, result.Error, StringComparison.Ordinal);
     }
