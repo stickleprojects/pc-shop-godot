@@ -1,10 +1,10 @@
-using System;
 using System.Collections.Generic;
 using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Game.Display;
 using PcShop.Presentation;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Game.Jobs;
 
@@ -46,9 +46,8 @@ public partial class TicketPanel : PanelContainer
 
     /// <summary>
     /// Fills the ticket from <paramref name="shop"/>, keeps its state in step with the job, and shows a refused hand-back on <paramref name="message"/>.
-    /// <paramref name="closure"/> says how the case is closed up at the moment of each press.
     /// </summary>
-    public void Setup(Shop shop, MessageLine message, Func<CaseClosure> closure)
+    public void Setup(Shop shop, MessageLine message)
     {
         Customer.Text = shop.Data.Customer;
         Machine.Text = ShopText.MachineLine(shop.Data.Machine);
@@ -58,7 +57,7 @@ public partial class TicketPanel : PanelContainer
         AddCriteria(shop.Job);
         HandBack.Pressed += () =>
         {
-            var result = shop.Job.TryHandBack(HandBackFacts.From(shop.Machine, closure()), shop.Wallet);
+            var result = shop.Job.TryHandBack(HandBackFacts.From(shop.Machine), shop.Wallet);
             switch (result.Outcome)
             {
                 case HandBackOutcome.NotDone:

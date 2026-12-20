@@ -345,19 +345,16 @@ public static class BenchHelpers
     }
 
     /// <summary>
-    /// Puts the working card in the machine's slot, through Core (a card can be fitted by hand only from M5): the screw out, the dead card
-    /// pulled, the working one seated and screwed. Nothing is drawn differently.
+    /// Puts the working card in the machine's slot, through the chassis and Core (a card can be fitted by hand only from M5): the screw out, the dead card
+    /// pulled, the working one seated and screwed. Nothing is left drawn differently.
     /// </summary>
-    /// <param name="machine">The machine on the bench, with its power off.</param>
-    public static void FitWorkingCard(Machine machine)
+    /// <param name="runner">The scene runner of the accepted bench, with its power off.</param>
+    /// <returns>The task that ends once the card is in.</returns>
+    public static async Task FitWorkingCard(ISceneRunner runner)
     {
-        ArgumentNullException.ThrowIfNull(machine);
-        const bool coverOff = true;
-        var refusals = new[] { machine.TryUnscrew(coverOff), machine.TryPull(coverOff, out _), machine.TryFit(Card.WorkingVga, coverOff), machine.TryScrew(coverOff) };
-        if (refusals.Any(refusal => refusal is not null))
-        {
-            throw new InvalidOperationException($"the working card could not be fitted: {string.Join(", ", refusals)}");
-        }
+        await ChassisStates.PullSlotCard(runner);
+        ChassisStates.SeatWorkingCard(BenchOf(runner).Shop.Machine);
+        await StartAt.BracketScrewIn(runner);
     }
 
     /// <summary>

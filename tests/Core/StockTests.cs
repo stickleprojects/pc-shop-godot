@@ -1,8 +1,8 @@
 using System;
-using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using Xunit;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Tests;
 
@@ -38,7 +38,7 @@ public class StockTests
     [Fact]
     public void A_card_in_the_parts_box_does_not_stop_the_card_being_taken()
     {
-        var shop = Shop.Open(ShopTests.Shipped());
+        var shop = TestMachines.Open(ShopTests.Shipped());
         shop.Box.Put(Card.DeadVga);
         Assert.Null(shop.Stock.TryTake());
         Assert.Equal(1, shop.Box.Count);

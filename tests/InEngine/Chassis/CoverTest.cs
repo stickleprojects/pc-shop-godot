@@ -13,6 +13,7 @@ using PcShop.Game.Parts;
 using PcShop.Game.Workbench;
 using PcShop.Presentation;
 using PcShop.Tests.Support;
+using PcShop.Domain.Chassis;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
 using static PcShop.Tests.Support.BenchPoints;

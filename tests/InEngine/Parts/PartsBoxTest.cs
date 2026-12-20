@@ -138,7 +138,7 @@ public class PartsBoxTest
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         AssertThat(bench.Cards.Carry.Carried).IsNull();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Empty);
         AssertThat(bench.BoxView.Cards.Count).IsEqual(1);
         AssertInsideBox(bench, bench.BoxView.Cards[0]);
         AssertThat(Nodes.Find<Node3D>(bench.BoxView.Cards[0], CardView.ScorchName).Visible).IsTrue();
@@ -151,11 +151,11 @@ public class PartsBoxTest
         var bench = BenchOf(runner);
         await StartAt.DeadCardInBox(runner);
         await DragBoxCardTo(runner, 0, SlotPoint(runner));
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
         AssertThat(bench.BoxView.Cards.Count).IsEqual(0);
         await DoUpBracketScrew(runner);
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
     }
 
     [TestCase]
@@ -180,7 +180,7 @@ public class PartsBoxTest
         AssertThat(bench.Shop.Box.At(0)).IsSame(removed);
         await DragBoxCardTo(runner, 0, SlotPoint(runner));
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
-        AssertThat(bench.Shop.Machine.Slot.Card).IsSame(removed);
+        AssertThat(bench.Shop.Machine.SlotCard()).IsSame(removed);
     }
 
     [TestCase]

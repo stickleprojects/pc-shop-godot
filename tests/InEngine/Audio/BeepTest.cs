@@ -67,7 +67,7 @@ public class BeepTest
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.GoodBoot);
-        FitWorkingCard(bench.Shop.Machine);
+        await FitWorkingCard(runner);
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
         AssertLogged(bench.Sound, cue);

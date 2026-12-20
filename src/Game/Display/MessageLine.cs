@@ -1,6 +1,6 @@
 using Godot;
-using PcShop.Core.Chassis;
 using PcShop.Presentation;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Game.Display;
 

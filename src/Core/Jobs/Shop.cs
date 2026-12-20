@@ -15,7 +15,7 @@ public sealed class Shop
 {
     private readonly Dictionary<HandBackProblem, ReplyPicker> _replies;
 
-    private Shop(ShopData data)
+    private Shop(ShopData data, double coverTravel, int coverScrews, double holdSeconds)
     {
         Data = data;
         Wallet = new Wallet(data.StartMoney);
@@ -24,7 +24,9 @@ public sealed class Shop
         Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
         Job = new Job(data.Pay, data.Criteria);
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
-        Machine = new Machine(data.Parts.PowerSupply, data.Parts.Card, data.Parts.Drives, data.Machine.StartUpSeconds);
+        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds);
+        chassis.AddBracketScrew(data.Parts.CardConnector);
+        Machine = new Machine(chassis, data.Parts.PowerSupply, data.Parts.Card, data.Parts.CardConnector, data.Parts.Drives, data.Machine.StartUpSeconds);
     }
 
     /// <summary>What the shop was built from.</summary>
@@ -51,10 +53,14 @@ public sealed class Shop
     /// <summary>The machine the job brings, with the card the data fits.</summary>
     public Machine Machine { get; }
 
-    /// <summary>A shop in its starting state: the job on offer, the money at its start, the machine as it comes in.</summary>
-    public static Shop Open(ShopData data)
+    /// <summary>
+    /// A shop in its starting state: the job on offer, the money at its start, the machine as it comes in. What the models and the project setting say about the chassis
+    /// comes in from the game: the cover's travel (<paramref name="coverTravel"/>, metres), how many screw points hold it (<paramref name="coverScrews"/>)
+    /// and how long a screw is held to undo it (<paramref name="holdSeconds"/>).
+    /// </summary>
+    public static Shop Open(ShopData data, double coverTravel, int coverScrews, double holdSeconds)
     {
         ArgumentNullException.ThrowIfNull(data);
-        return new Shop(data);
+        return new Shop(data, coverTravel, coverScrews, holdSeconds);
     }
 }

@@ -1,4 +1,4 @@
-using PcShop.Core.Chassis;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Controller;
 

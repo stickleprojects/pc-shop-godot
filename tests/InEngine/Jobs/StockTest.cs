@@ -1,11 +1,11 @@
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
-using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Game.Jobs;
 using PcShop.Presentation;
 using PcShop.Tests.Support;
+using PcShop.Domain.Chassis;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
 

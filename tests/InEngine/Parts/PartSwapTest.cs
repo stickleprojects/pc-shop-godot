@@ -135,7 +135,7 @@ public class PartSwapTest
         var bench = BenchOf(runner);
         var post = bench.Shop.Data.Post;
         var seconds = bench.Shop.Machine.StartUpSeconds + post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds);
-        FitWorkingCard(bench.Shop.Machine);
+        await FitWorkingCard(runner);
         await ClickPowerSwitch(runner);
         var disk = bench.Lights.DiskLed;
         await Wait.Until(runner, () => PowerLights.ColourOf(disk) == PowerLights.Green, TestTimings.Beyond(seconds), "the disk light to flicker on");

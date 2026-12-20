@@ -7,6 +7,7 @@ using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Workbench;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Game.Parts;
 
@@ -32,7 +33,6 @@ public partial class CardView : Node
     private Node3D? _carriedCard;
     private Node3D? _slotPoint;
     private int _fromIndex;
-    private Func<bool> _coverOff = () => false;
     private CardOrigin _origin;
     private float _pressY;
     private Vector3 _carriedAt;
@@ -57,8 +57,7 @@ public partial class CardView : Node
 
     /// <summary>Gives the view what it works with (the main scene does this when it is ready).</summary>
     /// <param name="slotPoint">The case's named slot point: where a card stands, and the plane a carried card follows.</param>
-    /// <param name="coverOff">Says whether the cover is off the case.</param>
-    public void Setup(Shop shop, Node3D slotCard, Node3D restCard, PartsBoxView box, Node3D carriedCard, Node3D slotPoint, PartPicker picker, CameraRig camera, Hud hud, Func<bool> coverOff)
+    public void Setup(Shop shop, Node3D slotCard, Node3D restCard, PartsBoxView box, Node3D carriedCard, Node3D slotPoint, PartPicker picker, CameraRig camera, Hud hud)
     {
         _shop = shop;
         _slotCard = slotCard;
@@ -69,7 +68,6 @@ public partial class CardView : Node
         _picker = picker;
         _camera = camera;
         _hud = hud;
-        _coverOff = coverOff;
         Carry = new CardCarry(shop);
         shop.Machine.Changed += Refresh;
         shop.RestPlace.Changed += Refresh;
@@ -80,8 +78,8 @@ public partial class CardView : Node
     /// <summary>Shows each card where the shop's state says: in the slot, on the rest place, in the carry (those in the box are the box view's); each with or without its scorch.</summary>
     public void Refresh()
     {
-        var slot = _shop!.Machine.Slot;
-        Show(_slotCard!, slot.State != SlotState.Empty ? slot.Card : null);
+        var machine = _shop!.Machine;
+        Show(_slotCard!, machine.CardIn(machine.CardConnector));
         Show(_restCard!, _shop.RestPlace.Card);
 
         Show(_carriedCard!, Carry.Carried);
@@ -160,7 +158,7 @@ public partial class CardView : Node
         var tool = _hud!.Toolbar.State.Selected;
         if (!ToolUse.Acts(tool, ThingKind.Card))
         {
-            if (CardGuard.GuardPress(_origin, tool, _coverOff()) is { } refusal)
+            if (CardGuard.GuardPress(_origin, tool, _shop!.Machine.Chassis) is { } refusal)
             {
                 _hud.Message.ShowRefusal(refusal);
             }
@@ -179,7 +177,7 @@ public partial class CardView : Node
     {
         if (_state == PressState.Pressed && CardLift.Lifts(_pressY - at.Y))
         {
-            if (Carry.TryLift(_origin, _coverOff(), _fromIndex) is { } refusal)
+            if (Carry.TryLift(_origin, _fromIndex) is { } refusal)
             {
                 _hud!.Message.ShowRefusal(refusal);
                 _state = PressState.Refused;
@@ -223,7 +221,7 @@ public partial class CardView : Node
         var overBox = _box!.HitsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
         var target = CardDrop.Choose(_hud!.Bin.Contains(at), overBox, flat.Length());
         var origin = Carry.Origin;
-        var result = Carry.Drop(target, _coverOff());
+        var result = Carry.Drop(target);
         if (result.Refusal is { } refusal)
         {
             _hud.Message.ShowRefusal(refusal);

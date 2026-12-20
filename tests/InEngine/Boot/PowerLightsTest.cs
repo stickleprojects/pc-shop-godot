@@ -93,7 +93,7 @@ public class PowerLightsTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Sampled);
         var bench = BenchOf(runner);
-        FitWorkingCard(bench.Shop.Machine);
+        await FitWorkingCard(runner);
         await ClickPowerSwitch(runner);
         var seen = await WatchDiskLed(runner, bench.Shop.Machine.StartUpSeconds + PostSeconds(bench));
         AssertThat(seen.Contains(PowerLights.Green)).OverrideFailureMessage("never lit").IsTrue();
@@ -115,8 +115,7 @@ public class PowerLightsTest
         await ClickPowerSwitch(runner);
         AssertThat((await WatchDiskLed(runner, watch)).All(c => c == PowerLights.Dark)).OverrideFailureMessage("lit with the dead card").IsTrue();
         await ClickPowerSwitch(runner);
-        AssertThat(bench.Shop.Machine.TryUnscrew(coverOff: true)).IsNull();
-        AssertThat(bench.Shop.Machine.TryPull(coverOff: true, out _)).IsNull();
+        await ChassisStates.PullSlotCard(runner);
         await ClickPowerSwitch(runner);
         AssertThat((await WatchDiskLed(runner, watch)).All(c => c == PowerLights.Dark)).OverrideFailureMessage("lit with no card").IsTrue();
     }
@@ -127,7 +126,7 @@ public class PowerLightsTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Sampled);
         var bench = BenchOf(runner);
         var disk = LightsOf(runner).DiskLed;
-        FitWorkingCard(bench.Shop.Machine);
+        await FitWorkingCard(runner);
         await ClickPowerSwitch(runner);
         await Wait.Until(runner, () => PowerLights.ColourOf(disk) == PowerLights.Green, TestTimings.Beyond(bench.Shop.Machine.StartUpSeconds + PostSeconds(bench)), "the disk LED to light");
         bench.Power.Toggle();
@@ -146,24 +145,17 @@ public class PowerLightsTest
         bench.Power.Toggle();
         AssertThat(PowerLights.ColourOf(disk)).OverrideFailureMessage("lit with the dead card").IsEqual(PowerLights.Dark);
         bench.Power.Toggle();
-        bench.Shop.Machine.TryUnscrew(coverOff: true);
-        bench.Shop.Machine.TryPull(coverOff: true, out _);
+        await ChassisStates.PullSlotCard(runner);
         bench.Power.Toggle();
         AssertThat(PowerLights.ColourOf(disk)).OverrideFailureMessage("lit with no card").IsEqual(PowerLights.Dark);
         bench.Power.Toggle();
-        FitWorkingCardInto(bench.Shop.Machine);
+        ChassisStates.SeatWorkingCard(bench.Shop.Machine);
+        await StartAt.BracketScrewIn(runner);
         bench.Power.Toggle();
         AssertThat(PowerLights.ColourOf(disk)).OverrideFailureMessage("lit with the working card").IsEqual(PowerLights.Dark);
         bench.Power.Toggle();
         AssertThat(PowerLights.ColourOf(disk)).IsEqual(PowerLights.Dark);
         AssertThat(await HoverLabel(runner, disk)).IsEqual("Hard disk LED");
-    }
-
-    // The slot is empty here (the previous test pulled the dead card); fitting is the same Core steps as the shared helper without the pull.
-    private static void FitWorkingCardInto(Machine machine)
-    {
-        AssertThat(machine.TryFit(Card.WorkingVga, coverOff: true)).IsNull();
-        AssertThat(machine.TryScrew(coverOff: true)).IsNull();
     }
 
     [TestCase]
@@ -250,22 +242,21 @@ public class PowerLightsTest
         bench.Power.Toggle();
 
         // a working card seated but not screwed: it still boots, so green and the POST screen
-        AssertThat(machine.TryUnscrew(coverOff: true)).IsNull();
-        AssertThat(machine.TryPull(coverOff: true, out _)).IsNull();
-        AssertThat(machine.TryFit(Card.WorkingVga, coverOff: true)).IsNull();
+        await ChassisStates.PullSlotCard(runner);
+        ChassisStates.SeatWorkingCard(machine);
         bench.Power.Toggle();
         FinishStartUp(runner);
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0, TestTimings.Slack, "the POST screen to start with the card seated and not screwed");
         Check("on, seated and not screwed");
         bench.Power.Toggle();
 
-        AssertThat(machine.TryScrew(coverOff: true)).IsNull();
+        await StartAt.BracketScrewIn(runner);
         bench.Power.Toggle();
         FinishStartUp(runner);
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0, TestTimings.Slack, "the POST screen to start");
         Check("on, working card");
         // undone while the machine runs: the picture stays
-        AssertThat(machine.TryUnscrew(coverOff: true)).IsNull();
+        await ChassisStates.UndoBracket(runner);
         Check("on, working card, screw undone while running");
         bench.Power.Toggle();
         Check("off, working card");

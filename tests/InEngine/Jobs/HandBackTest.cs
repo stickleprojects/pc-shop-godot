@@ -86,7 +86,7 @@ public class HandBackTest
         // a second go: the button is gone, a click where it was does nothing, and Core refuses too
         await Click(runner, hud.Ticket.HandBack);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(paid));
-        var facts = HandBackFacts.From(bench.Shop.Machine, bench.CaseClosureNow());
+        var facts = HandBackFacts.From(bench.Shop.Machine);
         AssertThat(bench.Shop.Job.TryHandBack(facts, bench.Shop.Wallet)).IsEqual(HandBackResult.NoOpenJob);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(paid));
     }
@@ -133,7 +133,7 @@ public class HandBackTest
         var hud = HudOf(runner);
         await SeatAndBoot(runner);
         await CloseCase(runner);
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Seated);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Machine.BootedSinceChange).IsTrue();
         await Press(runner);
         AssertReplyOfKind(runner, HandBackProblem.LeftUndone);
@@ -154,7 +154,7 @@ public class HandBackTest
         var hud = HudOf(runner);
         await SeatAndBoot(runner);
         await DoUpBracketScrew(runner);
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         AssertThat(bench.Shop.Machine.BootedSinceChange).OverrideFailureMessage("screwing the card in cleared the test result").IsTrue();
         await CloseCase(runner);
         await Press(runner);
@@ -196,22 +196,19 @@ public class HandBackTest
     }
 
     [TestCase]
-    public async Task What_the_bench_tells_Core_about_the_case_follows_the_cover_and_its_screws()
+    public async Task The_cover_is_locked_as_the_chassis_says_after_the_screw_views_turn_its_own_screws()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
-        var bench = BenchOf(runner);
-        var screws = bench.CaseClosureNow().ScrewCount;
-        AssertThat(screws).IsEqual(BenchPoints.ScrewsOnCase);
-        AssertThat(bench.CaseClosureNow()).IsEqual(new CaseClosure(true, screws, screws));
+        var chassis = BenchOf(runner).Shop.Machine.Chassis;
+        var views = Screws(runner).Select(Nodes.ScrewViewOf).ToList();
+        AssertThat(views.Count).IsEqual(BenchPoints.ScrewsOnCase);
+        AssertThat(chassis.CoverScrewCount).IsEqual(views.Count);
+        AssertThat(views.All(view => chassis.CoverScrews.Contains(view.State))).OverrideFailureMessage("a screw view turns a screw that is not the chassis's").IsTrue();
+        AssertThat(chassis.CoverLocked).IsTrue();
         await TakeScrewsOut(runner);
-        AssertThat(bench.CaseClosureNow()).IsEqual(new CaseClosure(true, 0, screws));
-        await TakeCoverOff(runner);
-        AssertThat(bench.CaseClosureNow()).IsEqual(new CaseClosure(false, 0, screws));
-        await CloseCase(runner);
-        AssertThat(bench.CaseClosureNow()).IsEqual(new CaseClosure(true, screws, screws));
-        var screw = Nodes.ScrewViewOf(Screws(runner)[0]);
-        screw.State.Hold(ScrewState.MaxHoldSeconds);
-        screw.Apply();
-        AssertThat(bench.CaseClosureNow()).IsEqual(new CaseClosure(true, screws - 1, screws));
+        AssertThat(chassis.CoverLocked).IsFalse();
+        views[0].State.Refit(ScrewState.MaxHoldSeconds);
+        views[0].Apply();
+        AssertThat(chassis.CoverLocked).IsTrue();
     }
 }

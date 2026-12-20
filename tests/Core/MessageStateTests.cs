@@ -1,7 +1,7 @@
 using System;
-using PcShop.Core.Chassis;
 using PcShop.Presentation;
 using Xunit;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Tests;
 

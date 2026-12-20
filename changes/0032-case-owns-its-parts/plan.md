@@ -14,8 +14,8 @@ spec names. Each owner has an interface in `src/Domain` and one class in `src/Co
 | `IMotherboard` | `Motherboard` | `Parts` | CPU and memory sockets, ISA connectors, POST and its start-up delay (3) |
 | `IIsaCard` | `Card`, `DriveControllerCard` | `Parts` | a card's POST answer and whether it looks burnt (3) |
 
-The class is `Chassis` because `Case` is a C# keyword (CA1716). `Chassis`, `Case` and `CaseModel` are
-separate things; nothing existing is renamed (R17).
+The class is `Chassis` because `Case` is a C# keyword (CA1716). The `Chassis` class is the chassis itself, `CaseModel` is the existing data about it, and the cover is a
+separate thing the chassis holds; nothing existing is renamed (R17).
 
 - **A screw is recorded once:** the `ScrewState` itself, held by the case. `ScrewView` wraps the case's
   object, so the view and the rule cannot differ. `SlotState`, `Machine.TryScrew`/`TryUnscrew` and
@@ -32,6 +32,19 @@ separate things; nothing existing is renamed (R17).
   Nothing is written that a library does.
 
 Paths below use the layout after 0031 PR 2 (`src/Game`, `tests/InEngine`, area `Chassis`).
+
+## Checked against the architecture of 20 Dec
+
+`docs/pc-architecture.md` (*Power and start-up*) and `docs/project-structure.md` (PR #205) are newer than
+this plan. Step 1 stands as written, except that it waits for #206 (the tray moves to `Workbench`).
+Steps 2 and 3 are amended below, each change with its reason. Step 2's "unplugging while on switches
+off" stands, and the latching switch of a real machine is tech debt (issue #207). Kieron, 20 Dec 2026:
+"suggest (b), we arent modelling a wall switch and the power cable is automatic for now, list as a
+techdebt to address later". So plugging back in does not start the machine until the switch is pressed.
+
+Out of this change (M4): rail limits, the trip latch, the board passing rails to slots, the speaker as a
+part, `IPowerSource` and `IPowerLoad`. Nothing here stores that a part is powered: `HasPower` is worked out
+when asked.
 
 ## Steps
 
@@ -60,15 +73,22 @@ screws at least, R19). A file 0031 has already moved stays where it is.
    required key `machine.mainsPluggedIn`; `data/`, test fixtures and `docs/shop-data.md` updated.
 2. `IPowerSupply`, `PowerSupply`: `PlugIn`, `Unplug`, `HasPower`. The case holds the supply and the
    switch: switching on without mains changes nothing, unplugging while on switches off. In a job that
-   starts plugged in, the last screw going in plugs a pulled cable back.
-3. `src/Game`: a click with the hand on the coiled cable plugs it in; a click on the plug at the back
+   starts plugged in, the last screw going in plugs a pulled cable back. AC15's tests also show that
+   unplugging while on leaves the switch off, and that plugging back runs no POST until it is pressed.
+3. `src/Game`, grouped by physical part (the project structure's *Still to move*; plain moves first):
+   - `PowerSwitch` moves to `Game.Chassis` and only flips the case switch.
+   - A small node in `Game.Boot` passes time to the machine (`Machine.Advance`), not the switch.
+   - A small node in `Game.Bios` plays POST's beep; there is no speaker part yet.
+   - `MonitorView` and the monitor light move to a new `Game.Peripherals` (with its rows and folders),
+     and the monitor follows the machine itself. The disk LED's clock comes out of `MonitorView`.
+4. `src/Game`: a click with the hand on the coiled cable plugs it in; a click on the plug at the back
    unplugs it. `assets/props/power-cable/build.py` also exports `plugged.glb`; the power supply's
    `build.py` gets the point it sits on. The monitor blanks when power goes by any route.
-4. Core and in-engine tests; README and docs: mains in data, no power without mains.
+5. Core and in-engine tests; README and docs: mains in data, no power without mains.
 
 ### Step 3: the motherboard owns the ISA connectors and POST
 
-1. `StageAnswer`, `PostStage`, `IPart` move to Domain (plain moves). `IIsaCard`;
+1. `StageAnswer` and `PostStage` move to `Domain.Bios` (plain moves; `IPart` is in Domain already). `IIsaCard`;
    `DriveControllerCard` answers no stage, made where cards are made. `CardCarry` and `RestPlace` hold
    `IIsaCard`, so there is no switch on a kind (ADR 0004).
 2. `IMotherboard`, `Motherboard`: built from the job's board: sockets and every `isa` connector of its

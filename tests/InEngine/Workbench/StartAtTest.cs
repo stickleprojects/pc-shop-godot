@@ -35,8 +35,8 @@ public class StartAtTest
         await StartAt.CardSwapped(runner);
         var bench = BenchOf(runner);
         var data = bench.Shop.Data;
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
-        AssertThat(bench.Shop.Machine.Slot.Card!.IsWorking).IsTrue();
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotCard()!.IsWorking).IsTrue();
         AssertThat(bench.Shop.RestPlace.Card).IsNull();
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
         AssertThat(HudOf(runner).Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));

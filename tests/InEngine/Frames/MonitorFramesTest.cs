@@ -19,7 +19,7 @@ public class MonitorFramesTest
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         HideJobPanels(runner);
-        FitWorkingCard(bench.Shop.Machine);
+        await FitWorkingCard(runner);
         bench.Power.Toggle();
         FinishStartUp(bench.Shop.Machine);
         var post = bench.Shop.Data.Post;
