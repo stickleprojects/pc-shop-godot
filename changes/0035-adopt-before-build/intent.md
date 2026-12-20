@@ -13,6 +13,7 @@ We write, test and have to explain code that the .NET libraries or well-known pa
 ## Proposed outcome
 
 - [ADR 0006](../../docs/adr/0006-build-only-what-adds-value.md) is accepted: the principle, how to decide, and the tech lead role.
+- What is stored in a file has a typed config record, apart from the runtime model (ADR 0006).
 - The Claude review checks it (a rule in `docs/review-rules.md`), and a tech lead subagent is defined for plans.
 - Existing code moves as changes touch it, following [impact.md](impact.md). This change migrates none.
 
@@ -27,4 +28,4 @@ Everyone who plans, writes or reviews code here. The player sees no change.
 
 ## Open questions
 
-The two in ADR 0006, each with a recommendation: whether a NuGet package may enter `src/Core`, and whether the tech lead is a subagent as well as a review rule.
+The three in ADR 0006, each with a recommendation: whether a NuGet package may enter `src/Core`, whether the tech lead is a subagent as well as a review rule, and what a save game holds.

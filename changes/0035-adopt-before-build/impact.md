@@ -14,6 +14,19 @@ Repo at `5526d41` (main, 20 Dec 2026); line counts are `wc -l`. Nothing here was
 | PNG writers `tools/make_cursors.py:112-126`, `make_palette_lut.py:56-68` | ~15 each | Pillow (already used by `make_font.py`) | Low; output bytes change, so assets are regenerated and checked | Low | **Move when touched** |
 | Hand `sys.argv` in `tools/make_beep.py`, `make_fan.py`, `make_palette*.py`, `make_font.py`, `time_limits.py`, `test_times.py`, `orphan_check.py`, `coverage_table.py` | small | `argparse` | Low | Low | **Move when touched** |
 
+## Stored shape: config records (ADR 0006)
+
+The first row above is also the chance to give each file's shape a type. None exists today.
+
+| Config record | Read today by | Maps to | When |
+|---|---|---|---|
+| `MachineConfig`: name, year, start-up seconds, and the tree of part id, slot, children, faults | `ShopData.cs:169-175` (`ReadBuild`) | `MachineInfo`, `MachineParts`, `FittedPart` (`FittedPart.cs:12`) | First change to edit how a machine is read; 0032 adds to the job file, so check there |
+| `JobConfig`: the rest of a job file, holding a `MachineConfig` | `ShopData.cs:160-196` | `ShopData` | With `MachineConfig`, or after |
+| `PartConfig` (`part.json`) | `PartCatalogue.cs`, `PartKinds.cs`, `PartPower.cs` | `Part` and its kinds | When touched; a third party's format, so keys do not change |
+| `MachineRulesConfig`, `AudioSequenceConfig` | `MachineRules.cs`, `AudioSequence.cs` | the same names | 0034 for the rules (below) |
+
+All go in `src/Core/Config/` (`PcShop.Core.Config`). Against 0031 (`docs/project-structure.md` on `build/0031-project-layout`): its areas have no config namespace, and `NamespaceTests` fails a listed namespace with no folder, so the row arrives with the first record. Its PR 4, moving the old readers, puts them in `Core`'s areas as planned; the records are new code and go in `Config`. The file formats do not change. A save game would reuse `MachineConfig` (open question 3).
+
 ## Copies of our own logic (no library; ADR 0006 step 2)
 
 | What | Recommendation |
@@ -42,6 +55,6 @@ Repo at `5526d41` (main, 20 Dec 2026); line counts are `wc -l`. Nothing here was
 
 No CSV reading or writing was found on main or #184, so CsvHelper has no use today.
 
-## For 0034 (#191)
+## For 0034
 
 Its ranges are a new data file or new keys in `data/machine_rules.json`. Read them with typed `System.Text.Json`, not more `ShopJson`. Recommended: convert the whole of `MachineRules.cs`'s reading while there; it is that change's area and the trial the first row needs. If the new messages are worse, record that here and in ADR 0006. Its argument parsing is the System.CommandLine row.

@@ -28,6 +28,17 @@ Before writing anything that is not a game rule, take the first that works:
 
 For 4 and 5 the plan's **Build or adopt** line names the candidates and says why each was not taken. Good reasons: none does the job; it cannot run where it is needed; using it takes as much code as writing it; it fails a package check. "Already tested", "too heavy" or "the library cannot" come with a link or a measurement.
 
+### The stored shape is its own type
+
+Kieron, 20 Dec 2026: "if we load a machine from config file (and i think we do) there should be a machineconfig to hold that part of the savegame - its difficult to see since everything is in one ns etc".
+
+Today the job file is read key by key straight into runtime types (`ShopData.Parse`, `src/Core/ShopData.cs:147`; the machine from `:169`, into `MachineInfo`, `MachineParts` and the `FittedPart` tree), and no type says what a machine looks like when stored. From now:
+
+- What is read from or written to a file has a typed config record of its own (`MachineConfig`, `JobConfig`, `PartConfig`, ...), which the serializer fills. It holds what the file holds and no behaviour.
+- One step checks it and maps it to the runtime model. The runtime model has no serialisation attributes, and config records are not used as the model.
+- They live together, so they are found: `src/Core/Config/` (`PcShop.Core.Config`), which 0031's `docs/project-structure.md` does not have yet. The change that writes the first record adds its row. It is in `Core`, not `Domain`: records are implementation, not a base class or interface.
+- A future save game stores a machine with the same `MachineConfig`, plus whatever state a job file has no key for. The save game is not designed here.
+
 ### Package checks
 
 A new package needs: a stated reason (the security policy, `security.dependencies`), a pinned version, a licence that allows its use (MIT, Apache-2.0, BSD, MS-PL), a release within the last two years, and a note of what it brings with it and what it adds to the export.
@@ -57,10 +68,14 @@ Each change moves what it touches (the restructure rule of 20 Dec): no big-bang 
 1. **May a NuGet package enter `src/Core`?** Recommendation: yes, one at a time, each named in an ADR amendment with the package checks above, and only packages that run with no engine on every target. Core ships with the game, so the bar is higher than for tools. The BCL needs no permission.
 2. **Is the tech lead a subagent or only a review rule?** Recommendation: both as above; a plan is the cheapest place to change the choice, and a session is not worth its cost (ADR 0005: "a new role is another inherent claude session so it needs to add value"). A script can find which plans need the call.
 
+3. **The save game.** What it holds beyond `MachineConfig` and `JobConfig`, its format and its versioning belong to its own change. Recommendation: design nothing now; keep the config records able to be written as well as read.
+
 ## Alternatives considered
 
 - **Judge each case as it comes:** how ShopJson grew into a reader for five kinds of file.
 - **Never write what a library does, whatever it costs:** a large package for ten lines is more to understand, not less.
+- **Config records beside each area** (`Core/Jobs`, `Core/Parts`): closer to their users, but the stored shape is then spread out, which is what Kieron found hard to see.
+- **Deserialise straight into the runtime model:** shorter, but file format and model then change together, and a save game would need its own.
 - **A tech lead session:** another standing cost for a judgement needed about once per plan.
 
 ## Consequences
