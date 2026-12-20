@@ -1,6 +1,6 @@
 # Shop data
 
-The first job's values are data, not code (R12, R16): `src/Game/data/first_job.json`. `PcShop.Core.ShopData.Parse` reads it and is
+The first job's values are data, not code (R12, R16): `src/Game/data/first_job.json`. `PcShop.Core.Jobs.ShopData.Parse` reads it and is
 the format's schema: every key below is checked, a missing key or a key not listed is an error, and each error names its key
 by its path (`'money.pay' must be more than 0`). There is no migration from an older format: each old key is refused with an error that names it: `machine.case`, `machine.powerSupply`, `machine.drives`, `machine.card` and `machine.fan` (the machine is a tree of parts under `machine.build`), and the root keys `caseModels` (the case is a part), `fanModels` (a fan is a part, and its own file gives its volume) and `card` (`stock` names the part for sale). A part entry holds no part fact: a key it does not list is an error. The game reads the file
 named by the project setting `pc_shop/shop/data_path` (default `res://data/first_job.json`); tests point it at a fixture. The parts it names are read from the folders in `pc_shop/shop/parts_paths` (default `res://assets/parts`; `docs/model-data.md`, *Where parts are read from*).
@@ -17,7 +17,7 @@ All money is whole pounds. A text must not be blank. "More than 0" and "not nega
 | `machine.startUpSeconds` | number, 0 or more | How long the machine takes from switch-on to its power-on checks (the memory count or the beep code), in seconds. The power LED and the fan start at once; the monitor's light is amber until the checks give a picture. `1` for the 386 AT. |
 | `machine.build` | object | The machine as a tree of named parts, with the case at its root. It names each part and the slot it goes in, and no fact of any part (`docs/model-data.md`, Parts). |
 | `machine.build.part` | text, a part id (`base/case/at-desktop`) | The case, read from its own `part.json`: its kind must be `case`, and it gives `noiseReductionDb` (how many decibels quieter the fan is with the cover on than with it off) and its `slots`. An id that is not `<library>/<kind>/<model>`, has no part file or has a mistake in it is an error that starts with the id. |
-| `machine.build.slots` | object, slot name to a part entry | The parts in the case's slots. Each key is a slot the part lists in its `slots` (`slot.motherboard`, `slot.power_supply`, `slot.bay_525_upper`), and only the filled slots are named: how many a part has is its own data. An entry is an object with `part`, and `slots` again for a part that has slots of its own, so the tree goes as deep as the parts do (the card in the motherboard's `slot.isa.1`, the fan in the power supply's `slot.fan`). A slot the part does not have, a part that does not fit the slot (the slot takes `drive-5.25` and the part's `fits` says another, `PcShop.Core.SlotFit`) and a slot named twice are errors that start with the part's id and name the slot. |
+| `machine.build.slots` | object, slot name to a part entry | The parts in the case's slots. Each key is a slot the part lists in its `slots` (`slot.motherboard`, `slot.power_supply`, `slot.bay_525_upper`), and only the filled slots are named: how many a part has is its own data. An entry is an object with `part`, and `slots` again for a part that has slots of its own, so the tree goes as deep as the parts do (the card in the motherboard's `slot.isa.1`, the fan in the power supply's `slot.fan`). A slot the part does not have, a part that does not fit the slot (the slot takes `drive-5.25` and the part's `fits` says another, `PcShop.Core.Parts.SlotFit`) and a slot named twice are errors that start with the part's id and name the slot. |
 | `machine.build.slots.<slot>.part` | text, a part id | The part in that slot, read from its own file. |
 | `machine.build.slots.<slot>.faults` | list of texts, may be empty | For a graphics card (and only for one, which must have it): what is wrong with this customer's card, by id: `dead-card` (gives no answer at all, shows a scorch mark). An id the game does not know is an error; an empty list is a card that works. The faults stay in the job because they describe this card and not the model. |
 
@@ -41,7 +41,7 @@ The machine must hold exactly one power supply (with a fan in one of its slots),
 | `post.prompt` | text | The last line (`C:\>`). |
 | `sounds.<id>.caption` | text | The caption of each sound, free text shown as written (`Beep: 1 long, 2 short`, `♪ weird music ♪`). |
 
-`sounds` must hold exactly the ids of `PcShop.Core.SoundIds`: `click`, `beep.video` and `beep.ok`. A sound added to `SoundIds`
+`sounds` must hold exactly the ids of `PcShop.Core.Audio.SoundIds`: `click`, `beep.video` and `beep.ok`. A sound added to `SoundIds`
 without a caption here makes parsing fail, and a caption for an id the code does not know is an unknown key.
 
 Each entry of `criteria` is an object with exactly `check` and `words`; a bare word is an error, and so is any other field (a later change adds

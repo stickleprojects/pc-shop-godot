@@ -48,7 +48,7 @@ A part's hover name is the `name` in its `part.json`, not a label in its model. 
 
 ## Slot types
 
-A slot is a named point in a part's model (`slot.<name>`) with a kind of slot in its data. A part goes into a slot when its `fits` says the same kind (`PcShop.Core.SlotFit`); a slot refuses any other kind, with a reason. These are names that libraries rely on, so a new library uses them as they are:
+A slot is a named point in a part's model (`slot.<name>`) with a kind of slot in its data. A part goes into a slot when its `fits` says the same kind (`PcShop.Core.Parts.SlotFit`); a slot refuses any other kind, with a reason. These are names that libraries rely on, so a new library uses them as they are:
 
 | Slot type | Taken by | Offered by |
 |---|---|---|
@@ -67,7 +67,7 @@ A slot's point is where the fitted part's origin goes, with the point's own turn
 
 ## Power
 
-Nothing in the game acts on power figures yet: the game stores and checks them (`PcShop.Core.PartPower`, `PartPowerTests`). A part's draw or supply on each rail (`+5V`, `+12V`, `-5V`, `-12V`) is its `power` in `part.json` (format: `docs/model-data.md`), and every figure carries its `source` in the file: a real period manual or data sheet, the place in it and what the figure is there. A figure with no trustworthy source is left out, never guessed. Part names, brands and model numbers stay our own inventions; only the amperes come from the references.
+Nothing in the game acts on power figures yet: the game stores and checks them (`PcShop.Core.Parts.PartPower`, `PartPowerTests`). A part's draw or supply on each rail (`+5V`, `+12V`, `-5V`, `-12V`) is its `power` in `part.json` (format: `docs/model-data.md`), and every figure carries its `source` in the file: a real period manual or data sheet, the place in it and what the figure is there. A figure with no trustworthy source is left out, never guessed. Part names, brands and model numbers stay our own inventions; only the amperes come from the references.
 
 Loading refuses a figure with no source, and `PartPowerTests` checks that every figure lies within the range `tests/Core/typical_power.json` holds as typical for the period for that kind of part, direction and rail, with the source of the range beside it, and that the shipped machine draws no more than its power supply gives. A new kind of part, or a rail a kind has not used before, needs an entry there with its source.
 
