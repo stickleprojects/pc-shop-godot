@@ -68,7 +68,7 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 - Beside them goes only what Godot has to reach by `res://`: scenes, shaders, assets, the data the export ships, `export_presets.cfg`, and the scripts Godot loads by path (those attached to scenes, and autoloads). Keep it in area subfolders, not one flat pile.
 - Anything that can live in a library goes in one.
 
-**Scene scripts stay in the game.** A script attached to a scene node goes in the game's own project (`src/Game/`): Godot loads it by its file under `res://`, and its class name must match that file ([C# basics](https://docs.godotengine.org/en/4.7/tutorials/scripting/c_sharp/c_sharp_basics.html)). A library can hold the logic those scripts call. That a library's `Node` subclass cannot be attached to a scene, and what it needs to be used from code, is our understanding and not stated in Godot's docs: change 0031's spike confirms it.
+**Scene scripts stay in the game.** A script attached to a scene node goes in the game's own project (`src/Game/`): Godot loads it by its file under `res://`, and its class name must match that file ([C# basics](https://docs.godotengine.org/en/4.7/tutorials/scripting/c_sharp/c_sharp_basics.html)). A library can hold the logic those scripts call. A library's script cannot be attached to a scene. A `Node` subclass in a library works when added from code only if the library uses `Godot.NET.Sdk`; to attach one to a scene, the game holds a thin `partial class X : LibraryNode` (change 0031, `changes/0031-project-layout/findings.md`).
 
 ## Rules for parts
 
