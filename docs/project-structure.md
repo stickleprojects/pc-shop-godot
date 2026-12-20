@@ -62,6 +62,8 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 3. Test it with xUnit in `tests/Core/` and add `[PcShop.<Name>]*` to that project's coverage `Include`. `make coverage`, `make lint` and CI then cover it with no Makefile change.
 4. Add it to the layer table above and to `tests/Core/ReferenceDirectionTests.cs`, and its folder to the namespace table and `tests/Core/NamespaceTests.cs`.
 
+**What `src/Game/` must hold.** Kieron, 20 Dec 2026: "according to the example project, only the csproj and godot needs-needs to go into /src/game, we _can_ put other things but those 2 need to be in the same folder". So `project.godot` and `PcShop.csproj` sit together in `src/Game/` (from PR 2; both at the repository root until then). Beyond them, `src/Game/` holds only what Godot has to reach by `res://`: scenes, shaders, assets, the data the export ships, `export_presets.cfg`, and the scripts Godot loads by path (those attached to scenes, and autoloads). Everything else may live in libraries under `src/`.
+
 **Scene scripts stay in the game.** A script attached to a scene node goes in the game's own project (`src/Game/`): Godot loads it by its file under `res://`, and its class name must match that file ([C# basics](https://docs.godotengine.org/en/4.7/tutorials/scripting/c_sharp/c_sharp_basics.html)). A library can hold the logic those scripts call. That a library's `Node` subclass cannot be attached to a scene, and what it needs to be used from code, is our understanding and not stated in Godot's docs: change 0031's spike confirms it.
 
 ## Rules for parts
