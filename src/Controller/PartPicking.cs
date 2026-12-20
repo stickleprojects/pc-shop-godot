@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Controller;
 
 /// <summary>Where a pointer ray met one mesh: which mesh, how far along the ray, and its part's label (null for an unnamed part).</summary>
 /// <param name="Id">The caller's identifier for the mesh.</param>

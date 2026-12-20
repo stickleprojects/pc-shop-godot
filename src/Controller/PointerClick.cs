@@ -1,6 +1,6 @@
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Controller;
 
 /// <summary>What counts as a click of the mouse and not a drag (R1): the press and the release are about the same place.</summary>
 public static class PointerClick

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using PcShop.Core;
+using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 

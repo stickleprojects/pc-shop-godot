@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using PcShop.Controller;
 using PcShop.Core;
 using PcShop.Game;
 using static PcShop.Tests.Support.BenchHelpers;

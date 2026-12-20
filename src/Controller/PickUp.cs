@@ -1,6 +1,6 @@
 using PcShop.Core.Chassis;
 
-namespace PcShop.Core;
+namespace PcShop.Controller;
 
 /// <summary>What picking a part up gives (R1, R8, R9).</summary>
 public enum PickUpOutcome

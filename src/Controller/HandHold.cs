@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Controller;
 
 /// <summary>How near the held part's camera may come, in metres from the middle of the part.</summary>
 /// <param name="Nearest">The nearest: just short of the part reaching the eye.</param>

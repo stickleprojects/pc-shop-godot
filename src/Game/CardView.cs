@@ -1,6 +1,6 @@
 using System;
 using Godot;
-using PcShop.Core;
+using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;

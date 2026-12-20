@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Controller;
 
 /// <summary>When a drag on a seated card has become a lift (R6): it must go up by more than a click's wobble.</summary>
 public static class CardLift

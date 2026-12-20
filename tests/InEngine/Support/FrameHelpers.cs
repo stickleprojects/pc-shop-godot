@@ -177,7 +177,7 @@ public static class FrameHelpers
     {
         var camera = BenchHelpers.CameraOf(runner);
         var view = camera.View ?? throw new InvalidOperationException("the camera has no view");
-        view.Zoom(1 - (1 / Math.Pow(1 - PcShop.Core.OrbitView.ZoomPerStep, zoomSteps)));
+        view.Zoom(1 - (1 / Math.Pow(1 - PcShop.Controller.OrbitView.ZoomPerStep, zoomSteps)));
         view.Tilt(-tilt);
         view.Turn(-turn);
         typeof(PcShop.Game.CameraRig).GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(camera, null);

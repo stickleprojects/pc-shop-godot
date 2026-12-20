@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using PcShop.Controller;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Domain.Parts;

@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Controller;
 
 /// <summary>
 /// How far a drag of the pointer moves the cover along its rails (R13): the pointer's motion on the screen

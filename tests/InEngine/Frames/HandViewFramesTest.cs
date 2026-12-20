@@ -204,7 +204,7 @@ public class HandViewFramesTest
     }
 
     // Chosen, not derived: how far the drag goes that turns the card a quarter turn (90 degrees at HandHold's degrees a pixel), and how many wheel notches carry it past its nearest.
-    private static readonly float QuarterTurnDrag = (float)(90 / PcShop.Core.HandHold.DegreesPerPixel);
+    private static readonly float QuarterTurnDrag = (float)(90 / PcShop.Controller.HandHold.DegreesPerPixel);
     private static readonly float HalfTurnDrag = 2 * QuarterTurnDrag;
     private const int NotchesToTheNearest = 60;
 
@@ -294,7 +294,7 @@ public class HandViewFramesTest
             body = Nodes.Find<Node3D>(bench.RestCard, "vga_card");
         }
 
-        HandViewOf(runner).TakeUp(body, dead ? PcShop.Core.PartPlace.Box : PcShop.Core.PartPlace.Bench);
+        HandViewOf(runner).TakeUp(body, dead ? PcShop.Controller.PartPlace.Box : PcShop.Controller.PartPlace.Bench);
         runner.SimulateMouseMove(BenchPoints.EmptyBench);
         await runner.AwaitInputProcessed();
         return body;
@@ -369,7 +369,7 @@ public class HandViewFramesTest
 
         var body = Nodes.Find<Node3D>(bench.BoxView.Cards[0], "vga_card");
         var hand = HandViewOf(runner);
-        hand.TakeUp(body, PcShop.Core.PartPlace.Box);
+        hand.TakeUp(body, PcShop.Controller.PartPlace.Box);
         runner.SimulateMouseMove(BenchPoints.EmptyBench);
         await runner.AwaitInputProcessed();
         await BringNearest(runner);
@@ -385,10 +385,10 @@ public class HandViewFramesTest
         await runner.AwaitInputProcessed();
 
         // the burn at an angle
-        await Turn(runner, Vector2.Up * (float)(TiltDegrees / PcShop.Core.HandHold.DegreesPerPixel));
+        await Turn(runner, Vector2.Up * (float)(TiltDegrees / PcShop.Controller.HandHold.DegreesPerPixel));
         Save(await Capture(runner), "hand_view_dead_nearest_tilted.png");
         // and from the other sides, for the soot's colour as the light on it changes
-        var tilt = (float)(TiltDegrees / PcShop.Core.HandHold.DegreesPerPixel);
+        var tilt = (float)(TiltDegrees / PcShop.Controller.HandHold.DegreesPerPixel);
         await Turn(runner, Vector2.Down * tilt);
         foreach (var (side, name) in new[] { (Vector2.Down, "down"), (Vector2.Left, "left"), (Vector2.Right, "right") })
         {

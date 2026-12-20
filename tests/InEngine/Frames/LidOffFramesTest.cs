@@ -3,7 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
-using PcShop.Core;
+using PcShop.Controller;
 using PcShop.Game;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;

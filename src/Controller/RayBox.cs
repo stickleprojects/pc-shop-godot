@@ -1,6 +1,6 @@
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Controller;
 
 /// <summary>A quick test of whether a ray meets an axis-aligned box, used to skip the triangles of a mesh the ray cannot touch.</summary>
 public static class RayBox

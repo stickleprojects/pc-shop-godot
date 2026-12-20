@@ -1,6 +1,6 @@
 using PcShop.Core.Chassis;
 
-namespace PcShop.Core;
+namespace PcShop.Controller;
 
 /// <summary>What a press of the left button with the screwdriver is aimed at.</summary>
 public enum ScrewTarget

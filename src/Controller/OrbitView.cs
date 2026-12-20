@@ -2,7 +2,7 @@ using System;
 using Godot;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Controller;
 
 /// <summary>
 /// The bench camera as a turntable: the case turns about its vertical axis (<see cref="Yaw"/>) while
