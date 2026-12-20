@@ -41,4 +41,4 @@ Kieron, the PO and every session that waits on a PR. `tools/group.sh`, `tools/te
 ## Open questions
 
 - Where the history lives (a file on a branch, workflow artifacts, or the job summary alone) and how long it is kept: for the plan to propose.
-- This is process tooling in M3, like 0021 to 0023, via a new adjustment record. Is that the right place?
+- Settled: M3, as process tooling, via adjustment 0031-ci-timings (Kieron, 21 Dec 2026: "M3 is fine").

@@ -7,7 +7,7 @@ Intent: [0037-ci-records-its-timings](../../../changes/0037-ci-records-its-timin
 
 ## What changes
 
-M3 takes 0037-ci-records-its-timings, process tooling: CI records the time of each group and step where it can be read without the log, with a history across runs. M3's goal and exit criteria don't change.
+M3 takes 0037-ci-records-its-timings, process tooling: CI records the time of each group and step, and of the slowest tests, where it can be read without the log, with a history across runs. M3's goal and exit criteria don't change.
 
 ## Why
 
