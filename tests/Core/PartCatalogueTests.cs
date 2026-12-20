@@ -267,18 +267,15 @@ public class PartCatalogueTests
     [Fact]
     public void Every_shipped_part_folder_has_a_part_file_that_loads_and_a_model()
     {
-        var any = false;
-        foreach (var file in Directory.EnumerateFiles(TestParts.Shipped, "part.json", SearchOption.AllDirectories))
+        var library = PartLibrary.FromFolders([TestParts.Shipped]);
+        Assert.NotEmpty(library.Ids);
+        foreach (var id in library.Ids)
         {
-            any = true;
-            var folder = Path.GetDirectoryName(file)!;
-            var id = Path.GetRelativePath(TestParts.Shipped, folder).Replace(Path.DirectorySeparatorChar, PartId.Separator);
-            Assert.True(TestParts.Catalogue.Find(id).IsValid, id);
-            Assert.True(File.Exists(Path.Combine(folder, "model.glb")), id + " has no model.glb");
+            var folder = Path.Combine(TestParts.Shipped, id);
+            Assert.True(library.Catalogue.Find(id).IsValid, id);
+            Assert.True(File.Exists(Path.Combine(folder, PartLibrary.ModelFile)), id + " has no model.glb");
             Assert.True(File.Exists(Path.Combine(folder, "build.py")), id + " has no build.py");
         }
-
-        Assert.True(any);
     }
 
     [Fact]

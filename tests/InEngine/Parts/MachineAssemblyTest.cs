@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using PcShop.Core.Checks;
+using PcShop.Core.Config;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
@@ -221,7 +222,7 @@ public class MachineAssemblyTest
         var shipped = ShopLoader.Catalogue();
         var caseText = Godot.FileAccess.GetFileAsString("res://assets/parts/base/case/at-desktop/part.json")
             .Replace("slot.bay_525_lower", "slot.bay_9", StringComparison.Ordinal);
-        var catalogue = new PartCatalogue(id => id == "base/case/at-desktop" ? caseText : Godot.FileAccess.GetFileAsString($"res://assets/parts/{id}/part.json"));
+        var catalogue = new PartCatalogue(id => id == "base/case/at-desktop" ? caseText : ShopLoader.ReadPart(id));
         var data = ShopData.Parse(Godot.FileAccess.GetFileAsString(ShopDataPath.TestJobFile), catalogue).Value;
         AssertThat(shipped).IsNotNull();
         var turntable = new Node3D();
@@ -283,7 +284,8 @@ public class MachineAssemblyTest
         {
             var assembly = MachineAssembly.Place(turntable, data);
             var rules = MachineRules.Parse(Godot.FileAccess.GetFileAsString("res://data/machine_rules.json")).Value;
-            var conditions = MachineConditions.Standard(rules, id => GlbBounds.Read(Godot.FileAccess.GetFileAsBytes(MachineAssembly.ModelPath(id)), id).Value);
+            var ranges = PowerRangesConfig.Parse(Godot.FileAccess.GetFileAsString("res://data/typical_power.json")).Value;
+            var conditions = MachineConditions.Standard(rules, id => GlbBounds.Read(Godot.FileAccess.GetFileAsBytes(MachineAssembly.ModelPath(id)), id).Value, ranges);
             var everything = PlacedPart.Of(data.Parts.Build, conditions).Skip(1).ToList();
             var placed = everything.Where(part => !part.Part.Part.IsPiece).ToList();
             AssertThat(placed.Count).IsEqual(assembly.Parts.Count);

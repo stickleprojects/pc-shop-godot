@@ -57,4 +57,5 @@ The pretend PC's answer at each stage, in the order the checks run:
 - **PASS** Size against the standard size of its slot
 - **PASS** Room around it
 - **PASS** Power drawn against the power supply's
+- **PASS** Power figures against the typical range for its kind
 

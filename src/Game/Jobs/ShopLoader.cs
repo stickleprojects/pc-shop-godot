@@ -64,8 +64,8 @@ public static class ShopLoader
     /// <summary>A catalogue that reads every part from its <c>part.json</c> under <see cref="PartsPaths"/>, made afresh each time.</summary>
     public static PartCatalogue Catalogue() => new(ReadPart);
 
-    // A part's data text: the part.json in the part's folder, or null when it has none.
-    private static string? ReadPart(string id)
+    /// <summary>A part's data text: the <c>part.json</c> in the part's folder, or null when it has none.</summary>
+    public static string? ReadPart(string id)
     {
         var path = $"{FolderOf(id)}/{PartFile}";
         return Godot.FileAccess.FileExists(path) ? Godot.FileAccess.GetFileAsString(path) : null;

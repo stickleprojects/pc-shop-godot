@@ -1,8 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using PcShop.Core.Checks;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -28,14 +28,15 @@ public class MachineRulesTests
     public void Every_slot_type_a_shipped_part_has_or_fits_has_an_entry()
     {
         var rules = MachineRules.Parse(Shipped).Value;
-        foreach (var file in Directory.GetFiles(TestParts.Shipped, "part.json", SearchOption.AllDirectories))
+        var library = PartLibrary.FromFolders([TestParts.Shipped]);
+        Assert.NotEmpty(library.Ids);
+        foreach (var id in library.Ids)
         {
-            using var part = JsonDocument.Parse(File.ReadAllText(file));
-            var types = part.RootElement.TryGetProperty("slots", out var slots) ? slots.EnumerateArray().Select(slot => slot.GetProperty("takes").GetString()!) : [];
-            var fits = part.RootElement.TryGetProperty("fits", out var one) ? [one.GetString()!] : Array.Empty<string>();
-            foreach (var type in types.Concat(fits))
+            var part = library.Catalogue.Find(id).Value;
+            var fits = part.Fits is null ? [] : new[] { part.Fits };
+            foreach (var type in part.Slots.Select(slot => slot.Takes).Concat(fits))
             {
-                Assert.True(rules.SlotType(type) is not null, $"{file}: machine_rules.json has no slot type '{type}'");
+                Assert.True(rules.SlotType(type) is not null, $"{id}: machine_rules.json has no slot type '{type}'");
             }
         }
     }

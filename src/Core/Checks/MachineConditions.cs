@@ -15,9 +15,13 @@ namespace PcShop.Core.Checks;
 /// <param name="Holder">The part the one being asked is fitted in; null for the case, the root.</param>
 public sealed record MachineConditions(MachineRules Rules, Func<string, GlbBounds?> Models, IReadOnlyList<IMachineRule> Checks, FittedPart? Holder = null)
 {
-    /// <summary>The conditions with the rules of the size check: whether a part goes in its slot, the notes for a part larger than standard, the layout of a part's slots, parts that run into each other, the notes about room, and the power drawn against the power supply's.</summary>
-    public static MachineConditions Standard(MachineRules rules, Func<string, GlbBounds?> models) =>
-        new(rules, models, [new OpeningRule(), new SizeNoteRule(), new SlotLayoutRule(), new CollisionRule(), new RoomNoteRule(), new PowerRule()]);
+    /// <summary>The conditions with the rules of the size check: whether a part goes in its slot, the notes for a part larger than standard, the layout of a part's slots, parts that run into each other, the notes about room, the power drawn against the power supply's, and each part's figures against the typical <paramref name="ranges"/>.</summary>
+    public static MachineConditions Standard(MachineRules rules, Func<string, GlbBounds?> models, TypicalPower ranges) =>
+        new(rules, models, [new OpeningRule(), new SizeNoteRule(), new SlotLayoutRule(), new CollisionRule(), new RoomNoteRule(), new PowerRule(), new TypicalPowerRule(ranges)]);
+
+    /// <summary>The conditions with only the rules that can be asked of a part on its own, with nothing fitted and in nothing: the others need a machine or a holder.</summary>
+    public static MachineConditions PerPart(MachineRules rules, Func<string, GlbBounds?> models, TypicalPower ranges) =>
+        new(rules, models, [new OpeningRule(), new SlotLayoutRule(), new TypicalPowerRule(ranges)]);
 
     /// <summary>The same conditions with one more rule to check by.</summary>
     public MachineConditions With(IMachineRule rule)
