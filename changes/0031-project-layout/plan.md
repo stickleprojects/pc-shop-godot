@@ -22,25 +22,21 @@ tools/         console tools and libraries, incl. tools/AudioJudge (today's judg
 ```
 
 - **Adopt** GdUnit4Net's MultiProjectSetup (sibling test project that references the game); nothing is hand-built.
-- **`game/` cannot be a second project beside today's.** Code in another Godot project is not in the running game. So `game/src/` is a plain folder now, compiled by the root project; `project.godot` and the rest move into `game/` in one mechanical PR (Kieron, 20 Dec: "game/src/ folder now").
+- **Tests first, then the game** (Kieron, 20 Dec): PR 1 adds `game.tests/` beside today's game, so new in-engine tests have their place; PR 2 moves the game into `game/`. Until then `game.tests/` sits inside the game's folder.
 - **Several PRs**, each building green with every command working. Moves are commits of their own.
 
 ## Steps
 
-**PR 1: the new projects (on its own, mergeable to main).** Moves no code.
+**PR 1: the test project (on its own, mergeable to main).** Moves no code.
 1. `game.tests/`: `project.godot`, `PcShop.Game.Tests.csproj` (same gdUnit4 and test SDK versions as `PcShop.csproj`, `ProjectReference` to `../PcShop.csproj`), one test that loads the game's main scene through the reference. If GdUnit4Net cannot work with a test project nested inside the game's folder, stop and bring the plan back.
-2. `tools/AudioJudge/PcShop.AudioJudge.csproj` (references Core, empty until PR 4) and `game/src/` (with a README saying what goes there).
-3. Wiring: `PcShop.sln`; `PcShop.csproj` excludes `game.tests/**` (temporary); `export_presets.cfg` excludes `game.tests/*`; `.gitignore`; `Makefile` `test-game` runs both test projects, with orphan check and `make_test` time limit covering both; `setup` builds them; the analyzers' test-path rules (`src/Analyzers/SourcePaths.cs`) also apply under `game.tests/`.
-4. Guard test in `tests/Core`: fixed lists of the files in `src/Game/` and `tests/Game/`, which may only shrink (the lists include 0028's new files). A new file there fails with a message naming the new place.
-5. `docs/project-structure.md`, ADR 0003, and a short rule in CLAUDE.md and `docs/review-rules.md`: new code goes in the new structure; a change moves the old files it edits when that is a plain move (tests to `game.tests/`), MVP only.
+2. Wiring: `PcShop.sln`; `PcShop.csproj` excludes `game.tests/**` (temporary); `export_presets.cfg` excludes `game.tests/*`; `.gitignore`; `Makefile` `test-game` runs both test projects, with orphan check and `make_test` time limit covering both; `setup` builds them; the analyzers' test-path rules (`src/Analyzers/SourcePaths.cs`) also apply under `game.tests/`.
+3. `docs/project-structure.md`, ADR 0003, and a short rule in CLAUDE.md and `docs/review-rules.md`: new in-engine tests go in `game.tests/`.
 
-**PR 2: spike** (scratch folder outside the repo, under `heavy`, private PulseAudio only): export without test code; audio folder and audio project, including a scene-attached `Node` script; sound played and judged inside a GdUnit4Net test; where the bench window can live so the released game omits it. Result: `changes/0031-project-layout/findings.md`; `docs/project-structure.md` updated. Kieron merging it is the go-ahead for PRs 3 to 5.
+**Spike** (before any code moves, spec R5; runs while PR 1 is in review; scratch folder outside the repo, under `heavy`, private PulseAudio only): the layout and export without test code; audio folder and audio project, including a scene-attached `Node` script; sound played and judged inside a GdUnit4Net test; where the bench window can live so the released game omits it. Its own PR holds only `changes/0031-project-layout/findings.md`. Kieron merging it is the go-ahead for PRs 2 to 4.
 
-**PR 3: tests.** Remaining `tests/Game/` to `game.tests/`; `PcShop.csproj` loses test packages and `WithTests`.
+**PR 2: move the game.** First update `docs/project-structure.md` with what the spike found. `project.godot`, `PcShop.csproj`, `src/Game/` (to `game/src/`), scenes, shaders, assets and data move into `game/`. The remaining `tests/Game/` moves to `game.tests/` in the same PR, because it is compiled into the game project; `PcShop.csproj` loses the test packages, `WithTests` and `Compile Remove`. `make test-game`, `test-job`, `frames` and `audio`, `.runsettings`, `.runsettings.frames` and the audio driver scene's path move with them. Every file that names an old path is updated: `Makefile`, `tools/*.sh`, `tools/fetch_godot.sh`'s worktree copy, `.sdlc-local/hooks` (if any by then), `export_presets.cfg`, `.runsettings`, `PcShop.sln`, the analyzer and coverage settings (`src/Analyzers`, `.editorconfig`, `make coverage`), README, CLAUDE.md, `docs/review-rules.md` and ADR 0001. The Release workflow and `.github/actions/setup-stack` edits are prepared as a patch for Kieron.
 
-**PR 4: audio.** Code to `game/src/Audio/` (or its own project, per findings); judging code out of Core into `tools/AudioJudge`; audio tests as `Category=Audio`; `audio_test.sh` cut to what the spike could not replace; one patterns file, the guard test, and the workflow patch.
-
-**PR 5: game folder.** `project.godot`, `PcShop.csproj`, scenes, shaders, assets, data and the rest of `src/Game/` into `game/`; paths updated in Makefile, `tools/`, README, CLAUDE.md, `docs/`; root `Compile Remove` gone. Done when no build PR is open. Release workflow edit prepared as a patch for Kieron.
+**PR 3: audio.** Code to `game/src/Audio/` (or its own project, per findings); judging code out of Core into `tools/AudioJudge`; audio tests as `Category=Audio`; `audio_test.sh` cut to what the spike could not replace; one patterns file, the guard test, the Audio workflow's path filter as a patch for Kieron, and README *What CI runs* describing that filter.
 
 ## Verification
 
@@ -48,35 +44,33 @@ tools/         console tools and libraries, incl. tools/AudioJudge (today's judg
 
 Local runs are approved by a `po` agent first and go through `~/.local/bin/heavy`.
 
-| Criteria (requirement) | PR | Command and expected result |
+| Criteria (requirement) | Step | Command and expected result |
 |---|---|---|
-| Start: new test project works | 1 | `make test-game` runs both projects, exit 0; `make lint`, `make validate` exit 0 |
-| Start: guard | 1 | the guard test fails with a fixture file added to a frozen folder, passes on the repo |
-| Start: export unchanged | 1 | `export_scripts_test.sh` (`make test-tools`) exit 0, extended to reject `game.tests/` |
-| AC1, AC2 (R1) | 2 | in the spike `dotnet build` and `dotnet test` exit 0; a game scene loads |
-| AC3 (R2) | 2 | spike script lists the export: no test files or assemblies, exit 0 |
-| AC4, AC5 (R3) | 2 | spike tests pass for the audio folder and the audio project |
-| AC6, AC7 (R4) | 2 | spike audio test passes on a private null sink; findings name each part of `audio_test.sh` |
-| AC8, AC26 (R5) | 2 | findings list versions, results and each `heavy` command; spike commits touch only the change folder |
-| AC9, AC10 (R6) | 3 | a core test parses `PcShop.csproj`; `make test-game` exit 0 |
-| AC11, AC12 (R7) | 5 | `dotnet build PcShop.sln` exit 0; a core test checks `game/` holds one project; export check finds no test files |
-| AC13, AC14, AC27 (R8) | 4 | `make audio` exit 0; test listings show `Category=Audio` in audio only; source test for folder and namespace |
-| AC15, AC16 (R9) | 4 | test scans the game assembly for the four types; `make coverage` exit 0 |
-| AC17, AC18 (R10) | 4 | test compares the patterns file with the workflow (or its patch until applied); guard fails on a fixture |
-| AC19, AC20, AC25 (R11, R14) | 5 | `make check` exit 0 (PO may cut to what can catch something), `test_times.py` passes, no frame reference changed |
-| AC21 (R11) | 5 | headless start of the `play` and `fps` paths with `--quit-after` exit 0; Release dry run (human check) |
-| AC22, AC23 (R12) | 5 | `grep` for old paths finds none dead; `.github/` diff empty on Claude's commits, patch in the change folder |
-| AC24 (R13) | 4 | source test: one Core namespace; pinned versions unchanged |
+| Start: new test project works | PR 1 | `make test-game` runs both projects, exit 0; `make lint`, `make validate` exit 0 |
+| Start: export unchanged | PR 1 | `export_scripts_test.sh` (`make test-tools`) exit 0, extended to reject `game.tests/` |
+| AC1, AC2 (R1) | spike | in the spike `dotnet build` and `dotnet test` exit 0; a game scene loads |
+| AC3 (R2) | spike | spike script lists the export: no test files or assemblies, exit 0 |
+| AC4, AC5 (R3) | spike | spike tests pass for the audio folder and the audio project |
+| AC6, AC7 (R4) | spike | spike audio test passes on a private null sink; findings name each part of `audio_test.sh` |
+| AC8, AC26 (R5) | spike | findings list versions, results and each `heavy` command; spike commits touch only the change folder |
+| AC9, AC10 (R6) | PR 2 | a core test parses `PcShop.csproj`; `make test-game`, `test-job`, `frames` and `audio` exit 0 |
+| AC11, AC12 (R7) | PR 2 | `dotnet build PcShop.sln` exit 0; a core test checks `game/` holds one project; export check finds no test files |
+| AC19, AC20, AC25 (R11, R14) | PR 2 | `make check` exit 0 (PO may cut to what can catch something), `test_times.py` passes, no frame reference changed |
+| AC21 (R11) | PR 2 | headless start of the `play` and `fps` paths with `--quit-after` exit 0; Release dry run (human check) |
+| AC22, AC23 (R12) | PR 2, PR 3 | `make lint`, `make validate` exit 0 and `grep` for old paths finds none dead; `.github/` diff empty on Claude's commits, patches in the change folder |
+| AC13, AC14, AC27 (R8) | PR 3 | `make audio` exit 0; test listings show `Category=Audio` in audio only; source test for folder and namespace |
+| AC15, AC16 (R9) | PR 3 | test scans the game assembly for the four types; `make coverage` exit 0 |
+| AC17, AC18 (R10) | PR 3 | test compares the patterns file with the workflow (or its patch until applied); guard fails on a fixture |
+| AC24 (R13) | PR 3 | source test: one Core namespace; pinned versions unchanged |
 
 ## Risks
 
 - Architecture decision needed: how the projects are laid out (no ADR). Kieron decided 20 Dec: write ADR 0003 (PR 1), folders `game/` and `game.tests/`.
 - A test project nested in the game's folder is unproven (the GdUnit4Net example uses siblings); PR 1 step 1 settles it.
 - Two Godot test runs cost a second start-up; `make test` has a 2 minute limit (ADR 0001 revisit trigger). Measured in PR 1.
-- The guard's lists will clash with in-flight branches that add files to `src/Game/` or `tests/Game/` (0028, 0032).
-- 0032 edits `src/Core`, the cover, screw and power views in `src/Game/`, their tests, Makefile, README and CLAUDE.md. PRs 3 and 5 move or edit the same files, so 0032's plan should use the new paths; PR 5 waits for open build PRs.
-- `.github/` edits (Release `--path game`, Audio path filter) are Kieron's to push.
+- PR 2 is large and every open branch must merge it. 0028 and 0032 edit files it moves; git follows the renames, new files must be moved by hand.
+- `.github/` edits (Release `--path game`, `setup-stack`, Audio path filter) are Kieron's to push.
 
 ## Descopes
 
-- Human check: start the Release workflow with `dry_run=true` on PR 5 and check its artifacts match a normal release, because only Kieron may run workflows. Approved: Kieron, 2026-12-20.
+- Human check: start the Release workflow with `dry_run=true` on PR 2 and check its artifacts match a normal release, because only Kieron may run workflows. Approved: Kieron, 2026-12-20 ("agreed", to: "Will you run the Release workflow dry run on PR 2 and check its artifacts?").
