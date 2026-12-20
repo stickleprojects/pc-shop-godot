@@ -39,7 +39,8 @@ tools/tests/   test code shared between tools, and the script tests
 | `Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
 | `Case` | the case, cover, screws, tray and the assembled `Machine` |
-| `Boot` | power on: POST, beeps, fans, screen text of the machine |
+| `Boot` | the hardware level of power on: power, fans, lights, and invoking the BIOS |
+| `Bios` | what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen (Kieron, 20 Dec: "lets add a bios folder, the boot is the hardware level that invokes bios") |
 | `Jobs` | tickets, criteria, hand back, shop, stock, money |
 
 - **Several PRs**, each building green with every command working. Moves are commits of their own.

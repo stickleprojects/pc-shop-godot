@@ -118,20 +118,23 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Domain.Parts` | `src/Domain/Parts` | base classes and interfaces for a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Domain.Checks` | `src/Domain/Checks` | base classes and interfaces for the machine check: rules, fit, collisions, sizes, problems and notes |
 | `PcShop.Domain.Case` | `src/Domain/Case` | base classes and interfaces for the case, cover, screws, tray and the assembled `Machine` |
-| `PcShop.Domain.Boot` | `src/Domain/Boot` | base classes and interfaces for power on: POST, beeps, fans, the text on the machine's screen |
+| `PcShop.Domain.Boot` | `src/Domain/Boot` | base classes and interfaces for the hardware level of power on: power, fans, lights, and invoking the BIOS |
+| `PcShop.Domain.Bios` | `src/Domain/Bios` | base classes and interfaces for what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen |
 | `PcShop.Domain.Jobs` | `src/Domain/Jobs` | base classes and interfaces for tickets, criteria, hand back, shop, stock, money |
 | `PcShop.Core.Audio` | `src/Core/Audio` | sound cues, ids, log, loudness, WAV data |
 | `PcShop.Core.Parts` | `src/Core/Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Core.Checks` | `src/Core/Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
 | `PcShop.Core.Case` | `src/Core/Case` | the case, cover, screws, tray and the assembled `Machine` |
-| `PcShop.Core.Boot` | `src/Core/Boot` | power on: POST, beeps, fans, the text on the machine's screen |
+| `PcShop.Core.Boot` | `src/Core/Boot` | the hardware level of power on: power, fans, lights, and invoking the BIOS |
+| `PcShop.Core.Bios` | `src/Core/Bios` | what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen |
 | `PcShop.Core.Jobs` | `src/Core/Jobs` | tickets, criteria, hand back, shop, stock, money |
 | `PcShop.Core.Config` | `src/Core/Config` | config records: what a file holds, with no behaviour, and the step that checks and maps them to the model (ADR 0006) |
 | `PcShop.Game.Audio` | `src/Game/Audio` | Godot wiring only: sound playback |
 | `PcShop.Game.Parts` | `src/Game/Parts` | Godot wiring only: the nodes that show and hold parts |
 | `PcShop.Game.Checks` | `src/Game/Checks` | Godot wiring only: showing the machine check's results |
 | `PcShop.Game.Case` | `src/Game/Case` | Godot wiring only: the case, cover, screw and tray nodes |
-| `PcShop.Game.Boot` | `src/Game/Boot` | Godot wiring only: lights, fans and the machine's screen in the scene |
+| `PcShop.Game.Boot` | `src/Game/Boot` | Godot wiring only: lights, fans and the power on in the scene |
+| `PcShop.Game.Bios` | `src/Game/Bios` | Godot wiring only: the machine's screen in the scene |
 | `PcShop.Game.Jobs` | `src/Game/Jobs` | Godot wiring only: the ticket, shop, stock and money panels |
 | `PcShop.Game.Workbench` | `src/Game/Workbench` | Godot wiring only: the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
 | `PcShop.Game.Display` | `src/Game/Display` | Godot wiring only: views, look, window, labels and frame rate, wired to the presentation |
@@ -139,7 +142,8 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Tests.Parts` | `tests/InEngine/Parts` | in-engine suites for the nodes that show and hold parts |
 | `PcShop.Tests.Checks` | `tests/InEngine/Checks` | in-engine suites for showing the machine check's results |
 | `PcShop.Tests.Case` | `tests/InEngine/Case` | in-engine suites for the case, cover, screw and tray nodes |
-| `PcShop.Tests.Boot` | `tests/InEngine/Boot` | in-engine suites for lights, fans and the machine's screen in the scene |
+| `PcShop.Tests.Boot` | `tests/InEngine/Boot` | in-engine suites for lights, fans and the power on in the scene |
+| `PcShop.Tests.Bios` | `tests/InEngine/Bios` | in-engine suites for the machine's screen in the scene |
 | `PcShop.Tests.Jobs` | `tests/InEngine/Jobs` | in-engine suites for the ticket, shop, stock and money panels |
 | `PcShop.Tests.Workbench` | `tests/InEngine/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
 | `PcShop.Tests.Display` | `tests/InEngine/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |
