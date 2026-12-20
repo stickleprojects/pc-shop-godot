@@ -9,12 +9,12 @@ Intent: ./intent.md
 
 A rule in `src/Core` takes one part and the recorded typical ranges and says which of the part's power figures lie outside the typical range for its kind, direction and rail. The ranges and their sources move from `tests/Core/typical_power.json` into `data/`. An out-of-range figure is a note (never an error) wherever the rule runs: in the machine check, which can now also run the per-part rules over every part in the `--parts` folders and not only the parts of a job's machine, and in the part bench's report. `make check` fails on such a note for the shipped library only. The bench's tests use the same loader of parts and models as the bench command and window; the picture checks cover every committed bench report; and the tests that search source text by hand-kept file lists are replaced by a check that cannot miss a new file, or removed where nothing needs them. The player sees no change.
 
-Order: 0028 (PR #184) merges first for the bench parts (the shared loader, the report's note, the picture checks, the bench's source-text test) and for its edit of `typical_power.json`; 0031 moves these files after this change. The rule, its data and the machine check's mode do not depend on 0028.
+Order: 0028 (PR #184) has merged, so the bench parts exist (the shared loader, the report's note, the picture checks, the bench's source-text test). This change is built on 0031's layout (`docs/project-structure.md`) after 0031's moves (its PR 2) have merged (Kieron, 20 Dec 2026: 0035 first, then the restructure).
 
 ## Requirements
 
 - R1. A rule in `src/Core`, callable by any caller (the machine check, the bench, later the game), takes a part and the recorded ranges and returns each figure of the part that falls outside the typical range for the part's kind, direction (draws or supplies) and rail.
-- R2. The typical ranges, each with its source, live in `data/` (moved from `tests/Core/typical_power.json`), in one file read by the rule and by the tests.
+- R2. The typical ranges, each with its source, live in `data/` (moved from `tests/Core/typical_power.json`), in one file read by the rule and by the tests. The file is read into a typed config record in `src/Core/Config/` with the .NET serializer, not by hand (ADR 0006, *The stored shape is its own type*).
 - R3. An out-of-range figure is reported as a note for any part, never as an error: the machine check exits 0 for it, and a part author's own library gets the note.
 - R4. When no range is recorded for a part's kind, direction or rail, the rule reports a note saying so. (Assumes the recommendation to open question 2; see Open questions.)
 - R5. `make check` fails when a note of R3 or R4 is raised for any part of the shipped library, and does not fail for a part of any other library.
@@ -29,15 +29,15 @@ Order: 0028 (PR #184) merges first for the bench parts (the shared loader, the r
 
 - AC1 (R1): An xUnit test gives the rule a part with one draw below, one above and one inside the recorded range, and a supply outside its range: it returns exactly the outside figures, each naming the part, direction, rail, the figure and the range; a part with every figure inside gives none, and a part without power figures gives none.
 - AC2 (R1): An xUnit test shows the rule reads only its arguments (the part and the ranges), so a caller other than the machine check can ask it: the rule is called directly with parts and ranges built in the test, with no folder, job or machine.
-- AC3 (R2): `data/` holds the ranges file, each range with a non-empty source; `tests/Core/typical_power.json` no longer exists; an xUnit test shows the rule, `PartPowerTests` and `make check` read the same file in `data/`, and that every range has a source.
+- AC3 (R2): `data/` holds the ranges file, each range with a non-empty source; `tests/Core/typical_power.json` no longer exists; an xUnit test shows the rule, `PartPowerTests` and `make check` read the same file in `data/`, through the config record of R2, and that every range has a source.
 - AC4 (R3): Running `MachineCheck` on a library with a part whose figure is outside the typical range prints the note and exits 0; a job file or machine with a real error still exits 1.
 - AC5 (R3): An xUnit test shows an out-of-range figure is a note and never an error for a part of a third-party library (a fixture library outside `parts/`), in the machine check's result.
-- AC6 (R4): An xUnit test with a part whose kind, and another whose rail, has no recorded range gets a note that says no range is recorded for that kind or rail; neither is an error.
+- AC6 (R4): An xUnit test with a part whose kind, another whose rail, and another whose direction (a supply where only a draw is recorded, or the reverse) has no recorded range gets a note that says which of kind, rail or direction has none; none is an error.
 - AC7 (R5): With a shipped part whose figure is outside its range (a fixture), the `make check` step for the shipped library exits non-zero and prints the note; with a part of another library outside its range, the same step exits 0.
 - AC8 (R5): With a shipped part for which no range is recorded (a fixture), the `make check` step exits non-zero (R4's note); `make check` exits 0 on the real shipped library.
 - AC9 (R6): Running `MachineCheck --rules ... --parts FOLDER` with no `--job` (or with a job whose machine does not use a given part) prints the per-part notes and errors for every part under FOLDER, including a part no job uses; the existing `--job` mode still prints what it printed before.
 - AC10 (R6): An xUnit test of the command's argument handling shows `--parts` with no `--job` is accepted, a missing `--rules` is refused with exit 2, and the usage text states the mode.
-- AC11 (R7): A core test shows the bench report for a part with an out-of-range figure carries the note, marked as a note and not a fail, and for a part without one carries none; the report's marks still equal the problems of 0027's rules for the same part and machine (0028 AC9).
+- AC11 (R7): A core test shows the bench report for a part with an out-of-range figure carries the note, marked as a note and not a fail, and for a part without one carries none; and for a part with no recorded range for its kind, direction or rail the report carries R4's note, marked as a note and not a fail; the report's marks still equal the problems of 0027's rules for the same part and machine (0028 AC9).
 - AC12 (R7): The committed bench report of the hard disk (or each committed report) shows the note when the part has one, checked by a test that reads the markdown.
 - AC13 (R8): An xUnit or in-engine test shows the bench command, the bench window and the bench's tests all call the one loader of parts and models (a test of the loader is called by the command's entry point and by the test support, not a copy); a search finds no second implementation of loading parts or building the report in `tests/`.
 - AC14 (R8): The bench command run on the committed fixtures prints the same report the test checks (the test runs the loader the command runs, so a change to the command's loading fails the test).
@@ -49,10 +49,16 @@ Order: 0028 (PR #184) merges first for the bench parts (the shared loader, the r
 
 ## Open questions
 
-For the product owner (not resolved here):
+None open.
 
-1. **Heat.** Kieron's example was "a 100w psu and a big case and 17 nvidia 128tb graphics cards without any heat extraction". Power overdraw is already an error; nothing models heat, and no spec mentions it. Is heat wanted, and where? Intent recommendation: not in this change; record it as an idea for M4 or later. This spec has no requirement for heat.
-2. **No range recorded** for a part's kind or rail (likely for a third party's new kind): say nothing, or a note? Intent recommendation: a note saying so, which therefore still fails `make check` for a shipped part, as today. R4, AC6 and AC8 assume that recommendation; they change if the answer differs.
+## Product owner decisions
+
+Kieron, 20 Dec 2026, in the PO terminal's review of this PR (`/sdlc-pr 192`), each picked from options the PO gave:
+- **Heat:** not in this change; recorded as an idea for M4 or later. This spec has no requirement for heat.
+- **No range recorded:** a note saying so (R4), which fails `make check` for a shipped part only (R5, AC8).
+- **R4 direction:** AC6 also covers a missing range for the direction (draws or supplies).
+- **R7:** AC11 also covers R4's note in the bench report.
+- **ADR 0006 and order:** R2 and AC3 read the ranges through a typed config record in `src/Core/Config/`; the change is built on 0031's layout after 0031's moves.
 
 ## Policy concerns
 
@@ -63,5 +69,4 @@ None found. The security policy is a placeholder; the change reads local part fi
 - Heat, airflow or any model of a machine's cooling (open question 1).
 - Changing any figure of any shipped part, or the play: nothing in `src/` reads the figures to change play (0019 AC19).
 - Making an out-of-range figure an error, or having `make check` fail on a part outside the shipped library.
-- Anything that depends on 0031's moving of these files; it follows this change.
 - Checking at run time: the rule states what a believable part is; a shipped machine that breaks it is still allowed (Kieron, 20 Dec 2026).
