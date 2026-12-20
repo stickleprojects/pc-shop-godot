@@ -26,7 +26,7 @@ tools/<name>/src, tools/<name>/tests                  each tool; tools/tests sha
 ```
 
 - Dependencies point towards the domain. The hosts (`src/Game/`, later `src/Bench/`) only wire Godot input and scenes to the controller and presentation.
-- In-engine tests are a project of their own that references the game (GdUnit4Net's multi-project setup); nothing is hand-built.
+- In-engine tests are a project of their own that references the game (GdUnit4Net's multi-project setup, [MultiProjectSetup](https://github.com/godot-gdunit-labs/gdUnit4NetExamples/tree/master/Examples/Advanced/Setup/MultiProjectSetup)); nothing is hand-built.
 - A namespace matches its folder, and each is grouped by area. `docs/project-structure.md` holds the areas and says where code goes.
 - The migration is in steps: the structure and `tests/InEngine/`, then the game's root into `src/Game/`, then audio, then the remaining types into their namespaces. `src/Bench/` is planned and not created.
 
@@ -46,6 +46,6 @@ This adds layers to ADR 0001's "plain core under a thin Godot layer"; its rules 
 
 ## Revisit when
 
-- A suite in `tests/InEngine/` cannot load and drive the game once its root is `src/Game/` (change 0031's first spike gate).
+- A suite in `tests/InEngine/` cannot load and drive the game once its root is `src/Game/`, a folder that is not its sibling (change 0031's first spike gate).
 - Change 0031's spike shows that the layout cannot export, or that a needed part of it does not work.
 - A second host (`src/Bench/`) is planned: check that it needs nothing from the game project.
