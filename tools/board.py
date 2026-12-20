@@ -226,13 +226,14 @@ def issues():
 def resolve_milestones(changes):
     """Turns each change's short milestone ("M3") into the GitHub title that starts "M3:". Returns lines about unknown ones."""
     found = rest_list(f"repos/{REPO}/milestones?state=all&per_page=100", "milestones")
-    titles = [m["title"] for m in found]
+    numbers = {m["title"]: m["number"] for m in found}
     notes = []
     for slug, info in changes.items():
         short = info["milestone"]
         if not short:
             continue
-        info["milestone"] = next((t for t in titles if t == short or t.startswith(f"{short}:")), None)
+        info["milestone"] = next((t for t in numbers if t == short or t.startswith(f"{short}:")), None)
+        info["milestone_number"] = numbers.get(info["milestone"])
         if info["milestone"] is None:
             notes.append(f"{slug}: no GitHub milestone for {short}, left alone")
     return notes
@@ -306,10 +307,12 @@ def board_items():
 def create_issue(slug, info):
     body = f"The change `{slug}`: https://github.com/{REPO}/tree/main/changes/{slug}\n\nThis issue mirrors it on the progress board."
     cmd = [plain_gh(), "issue", "create", "--repo", REPO, "--title", f"{slug}: {info['title']}", "--body", body]
-    done = _run(cmd + (["--milestone", info["milestone"]] if info["milestone"] else []))
+    done = _run(cmd)
     if done.returncode != 0:
         raise Problem(f"could not open the issue of {slug}: {done.stderr.strip()}")
     number = int(done.stdout.strip().splitlines()[-1].rsplit("/", 1)[1])
+    if info["milestone"]:
+        set_milestone(number, info["milestone_number"])
     if info["stage"] == "Done":
         close_issue(number)
     return number
@@ -321,8 +324,9 @@ def close_issue(number):
         raise Problem(f"could not close #{number}: {done.stderr.strip()}")
 
 
-def set_milestone(number, title):
-    done = _run([plain_gh(), "issue", "edit", str(number), "--repo", REPO, "--milestone", title])
+def set_milestone(number, milestone):
+    """By number through REST: `gh issue --milestone <title>` does not find a closed milestone."""
+    done = _run([plain_gh(), "api", "-X", "PATCH", f"repos/{REPO}/issues/{number}", "-F", f"milestone={milestone}"])
     if done.returncode != 0:
         raise Problem(f"could not set the milestone of #{number}: {done.stderr.strip()}")
 
@@ -333,7 +337,7 @@ def tidy_issue(slug, info, issue, write):
     number, pending = issue["number"], 0
     if info["milestone"] and issue.get("milestone") != info["milestone"]:
         if write:
-            set_milestone(number, info["milestone"])
+            set_milestone(number, info["milestone_number"])
             print(f"{slug}: #{number} milestone set to {info['milestone']} (was {issue.get('milestone') or 'none'})")
         else:
             pending += 1
