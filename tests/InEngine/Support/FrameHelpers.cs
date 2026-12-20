@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
-using PcShop.Core;
+using PcShop.Core.Config;
 
 namespace PcShop.Tests.Support;
 

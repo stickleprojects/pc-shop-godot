@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Config;
 
 /// <summary>
 /// The game's fixed colour table (assets/palette/palette.gpl, a GIMP palette file): the colours

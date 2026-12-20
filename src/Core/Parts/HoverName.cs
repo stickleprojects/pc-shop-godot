@@ -2,7 +2,7 @@ using System;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>
 /// The name the player sees when the mouse is over a part (Kieron, 17 Dec 2026): it comes from the part's own data (<see cref="Part.Name"/>, the <c>name</c> in its <c>part.json</c>),

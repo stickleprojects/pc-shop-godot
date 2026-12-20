@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using PcShop.Core.Config;
 using Xunit;
 
 namespace PcShop.Core.Tests;

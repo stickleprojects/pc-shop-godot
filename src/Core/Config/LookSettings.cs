@@ -1,7 +1,7 @@
 using System;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Config;
 
 /// <summary>How the post-process pass limits colour (R6): to a fixed palette, or by cutting each channel to a few levels.</summary>
 public enum ColourMode

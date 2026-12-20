@@ -1,5 +1,5 @@
 using Godot;
-using PcShop.Core;
+using PcShop.Core.Config;
 
 namespace PcShop.Game;
 
