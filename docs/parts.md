@@ -5,7 +5,7 @@ A machine part is a folder, and the game builds a machine by putting parts into 
 ## Where parts live
 
 ```text
-assets/parts/<library>/<kind>/<model>/
+src/Game/assets/parts/<library>/<kind>/<model>/
   build.py     draws the model in Blender
   part.json    the facts, read by the game
   model.glb    exported by tools/build_parts.sh and committed, with its .import file and textures
@@ -13,13 +13,13 @@ assets/parts/<library>/<kind>/<model>/
 
 A part's id is `<library>/<kind>/<model>` (`base/power-supply/abc1`). Each of the three names is lower-case letters and digits with single hyphens. The game's own library is `base`. Today's parts are `base/case/at-desktop` (its folder also holds `cover.glb`), `base/motherboard/mb386`, `base/power-supply/abc1`, `base/fan/f80`, `base/hard-disk/hd40` and `base/graphics-card/vga16`.
 
-A prop (bench, monitor, parts box, power cable, screw) is not a part: it lives in `assets/props/<name>/` with a `build.py` and `model.glb` and no `part.json`.
+A prop (bench, monitor, parts box, power cable, screw) is not a part: it lives in `src/Game/assets/props/<name>/` with a `build.py` and `model.glb` and no `part.json`.
 
 No `.blend` is committed. The Python is the source, and the exported `.glb` files stay committed so that building and testing never need Blender.
 
 ## Adding a part
 
-1. **Make the folder** `assets/parts/<library>/<kind>/<model>/`. Copy a part of the same kind (`base/fan/f80` for a fan) and change it.
+1. **Make the folder** `src/Game/assets/parts/<library>/<kind>/<model>/`. Copy a part of the same kind (`base/fan/f80` for a fan) and change it.
 2. **Draw it in `build.py`** with `tools/models/shared.py`, at real-world size, with generic designs: no brand and no text from a real product. The origin and the turn matter, because the part is placed at its slot's point (see *Which way a slot faces* below). Label the part's root node with a `label` extra: it marks where the player's hover name goes, and a part without one is an error.
 3. **Write `part.json`**: `name` (the hover name), `fits` (the kind of slot it goes in), `price` if the shop sells it, `slots` if other parts go into it, `pieces` if the part holds a part of its own in its folder (*A piece held in its parent's folder* below), and the facts its kind requires (a fan `volumeDb`, a case `noiseReductionDb`, a hard disk `megabytes`, a graphics card `cardKind`). A kind the game does not know has only the common facts, so a new kind (memory, a CPU) needs no code. Every key and its rules are in `docs/model-data.md`, *Parts*; a missing or unknown key is an error that starts with the part's id.
 4. **Export it** with `heavy tools/build_parts.sh <library folder>`, which writes `model.glb` next to `build.py`. Godot's import writes the `.import` file when the project is opened; commit both.
@@ -38,9 +38,9 @@ Some things are a part of their own but are made in their parent's model, such a
 
 ## Adding a library
 
-A library is a folder of `<library>/<kind>/<model>` parts beside `assets/parts`. Add its folder to the project setting `pc_shop/shop/parts_paths`, an array of folders that defaults to `res://assets/parts` alone, and name its parts by id in a job. The game reads the setting each time a scene loads. A part id that is in two of the folders is an error that names both, so two libraries cannot shadow each other.
+A library is a folder of `<library>/<kind>/<model>` parts beside `src/Game/assets/parts`. Add its folder to the project setting `pc_shop/shop/parts_paths`, an array of folders that defaults to `res://assets/parts` alone, and name its parts by id in a job. The game reads the setting each time a scene loads. A part id that is in two of the folders is an error that names both, so two libraries cannot shadow each other.
 
-The tests' own library is `tests/Game/Fixtures/parts/test/` (a second motherboard, power supply, fan and hard disk); it is never exported with the game. `make models-check` checks both it and the shipped library.
+The tests' own library is `tests/InEngine/Fixtures/parts/test/` (a second motherboard, power supply, fan and hard disk); it is never exported with the game. `make models-check` checks both it and the shipped library.
 
 ## Names the player sees
 

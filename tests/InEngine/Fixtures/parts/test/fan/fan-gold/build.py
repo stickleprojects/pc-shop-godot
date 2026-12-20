@@ -24,7 +24,7 @@ sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirnam
 from models.shared import Builder, export_glb, reset_scene  # noqa: E402
 
 # The fan is first drawn in the frame it stands in, in the case, with the power supply's box at CENTRE (the power supply's own numbers,
-# tests/Game/Fixtures/parts/test/power-supply/psu-red/build.py).
+# tests/InEngine/Fixtures/parts/test/power-supply/psu-red/build.py).
 PANEL_IN = 0.2025  # the case's back panel's inner face (y)
 PSU_FRONT_Y = 0.062
 MOTHERBOARD_TOP = 0.012 + 0.025 + 0.004

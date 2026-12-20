@@ -23,9 +23,9 @@ A plain move is: the file (with its `.uid`) goes to its area folder, its namespa
 | A test of `Domain`, `Core`, `Controller` or `Presentation` | `tests/Core/` (xUnit, no Godot) |
 | A test of an analyzer rule | `tests/Analyzers/` |
 | A new in-engine suite | `tests/InEngine/<area>/` |
-| A new frame suite, or a change to the first-job test | `tests/Game/Frames/`, `tests/Game/FirstJob/` until PR 2 |
-| A shared test helper or test data for in-engine suites | `tests/Game/Support/`, `tests/Game/Fixtures/` until PR 2 |
-| A scene, shader, asset or data file | `scenes/`, `shaders/`, `assets/`, `data/` (under `src/Game/` after PR 2) |
+| A new frame suite, or a change to the first-job test | `tests/InEngine/Frames/`, `tests/InEngine/FirstJob/` |
+| A shared test helper or test data for in-engine suites | `tests/InEngine/Support/`, `tests/InEngine/Fixtures/` |
+| A scene, shader, asset or data file | `src/Game/scenes/`, `src/Game/shaders/`, `src/Game/assets/`, `src/Game/data/` |
 | A console tool with a project of its own | `tools/<name>/src/`, its tests in `tools/<name>/tests/` |
 | A script | `tools/`, its test in `tools/tests/` |
 
@@ -49,7 +49,7 @@ Dependencies point towards the domain, and never back.
 | `src/Core` | `Domain` |
 | `src/Controller` | `Domain`, `Core` |
 | `src/Presentation` | `Domain`, `Core` |
-| the game (`PcShop.csproj`) | `Core`, `Controller`, `Presentation` |
+| the game (`src/Game/PcShop.csproj`) | `Core`, `Controller`, `Presentation` |
 
 `tests/Core/ReferenceDirectionTests.cs` fails a reference against the direction. A host only wires Godot input and scenes to the controller and presentation. `Domain` and `Core` run without the engine and use only Godot's value types (ADR 0001; PCS0005); they are tested with xUnit.
 
@@ -58,13 +58,13 @@ Dependencies point towards the domain, and never back.
 Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj structure we need (for example, middleware cs projects for various components that both the game and the tests reference, etc)". The layers are not the only libraries: add one for a component whenever the game and tests, or two hosts, share it.
 
 1. Put it in `src/<Name>/PcShop.<Name>.csproj` (`Microsoft.NET.Sdk`, net8.0), then `dotnet sln PcShop.sln add` it. The analyzers and build settings come from `Directory.Build.props` by themselves.
-2. Reference it from the projects that use it (`PcShop.csproj`, `tests/Core`), and add `src/<Name>/**` to `PcShop.csproj`'s `Compile Remove`, so the game does not compile the sources twice.
+2. Reference it from the projects that use it (`src/Game/PcShop.csproj`, `tests/Core`).
 3. Test it with xUnit in `tests/Core/` and add `[PcShop.<Name>]*` to that project's coverage `Include`. `make coverage`, `make lint` and CI then cover it with no Makefile change.
 4. Add it to the layer table above and to `tests/Core/ReferenceDirectionTests.cs`, and its folder to the namespace table and `tests/Core/NamespaceTests.cs`.
 
 **`src/Game/` stays a thin host.** The structure follows the design, not Godot's convenience. Kieron, 20 Dec 2026: "just higlhighting dont dump everything into 1 folder if its not a good design", and "only the csproj and godot needs-needs to go into /src/game, we _can_ put other things but those 2 need to be in the same folder".
 
-- `project.godot` and `PcShop.csproj` sit together in `src/Game/` (from PR 2; at the repository root until then).
+- `project.godot` and `PcShop.csproj` sit together in `src/Game/`; the solution, `PcShop.sln`, stays at the repository root.
 - Beside them goes only what Godot has to reach by `res://`: scenes, shaders, assets, the data the export ships, `export_presets.cfg`, and the scripts Godot loads by path (those attached to scenes, and autoloads). Keep it in area subfolders, not one flat pile.
 - Anything that can live in a library goes in one.
 
@@ -85,26 +85,29 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 | `src/Controller/` | `PcShop.Controller`: the player's actions into changes |
 | `src/Presentation/` | `PcShop.Presentation`: shows the domain (views, look) |
 | `src/Analyzers/` | the coding-standards analyzer, loaded into every project |
-| the repository root | the game, `PcShop.csproj` and `project.godot` (moves to `src/Game/` in PR 2) |
-| `src/Game/`, `scenes/`, `shaders/`, `assets/`, `data/` | the game's code and files (the files move under `src/Game/` in PR 2) |
+| `src/Game/` | the game: `project.godot`, `PcShop.csproj`, `export_presets.cfg`, its code, `scenes/`, `shaders/`, `assets/`, `data/` |
 | `tests/Core/` | xUnit tests of the plain libraries (`tests/Core/Fixtures/`: projects and files they load) |
 | `tests/Analyzers/` | xUnit tests of the analyzer |
-| `tests/Game/` | the older in-engine suites, helpers and fixtures, compiled into the game project; move to `tests/InEngine/` in PR 2 |
-| `tests/InEngine/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot` |
+| `tests/InEngine/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot`; the game project holds no test code |
 | `src/Bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench` |
 | `tools/` | console tools (`MachineCheck`, `PartBench`, `tone_check`) and scripts, `tools/tests/` their script tests. A new tool is `tools/<name>/src/` and `tools/<name>/tests/`; the older tools, and their tests now in `tests/Core/`, move as they are touched and in PR 4; PR 3 makes `tools/AudioJudge` that way |
 | `docs/`, `changes/` | documents; one folder for each change |
 
-## Where existing code is until PR 2
+## The in-engine test project
 
-- Most game and core code is still directly in `src/Game/` and `src/Core/`, in the root namespaces. It moves as it is touched, and change 0031's PR 4 moves what is left.
-- The existing tests are in `tests/Core/` (xUnit), `tests/Analyzers/` (xUnit) and `tests/Game/` (every in-engine suite written before this change).
-- A suite in `tests/InEngine/` loads the game's scenes by their `res://` paths and uses the helpers in `tests/Game/Support/`. A file in `tests/InEngine/` hides a game file with the same `res://` path, so don't reuse one.
-- A file in `tests/InEngine/` that names a game type or a helper starts with `extern alias game;` and then `using game::PcShop.Game;` or `using game::PcShop.Tests;` (the alias goes in PR 2).
-- Run its suites through `make test-game` (`FILTER=` for one): a plain `dotnet test` after a run of the older suites finds the game's scripts missing.
-- `make test-game` runs both test projects. `make frames` and `make test-job` run only `tests/Game/`, so frame suites and the first-job test stay there until PR 2.
-- A suite in `tests/InEngine/` that measures a real duration is listed in `tests/Game/kept_at_normal_clock.txt`, like the others.
-- Audio code is still in `src/Core` and `src/Game`, and moves in PR 3; new playback code goes in `src/Game/Audio/`.
+`tests/InEngine/` references the game. GdUnit4Net mounts the game's folder at `res://` while its suites run and applies the game's project settings.
+
+- A file in `tests/InEngine/` hides a game file with the same `res://` path, so don't reuse one.
+- The game's files are mounted from a resource pack, so they have no path on disk: read them through Godot (`FileAccess`), and repository files through `Support/RepoFiles.cs`.
+- Settings Godot reads at engine start come from the test project's `project.godot`, which repeats the game's `display`, `rendering` and `pc_shop` sections (`tests/Core/GameProjectTests.cs`).
+- Run its suites through `make test-game` (`FILTER=` for one), `make test-job` or `make frames`.
+- A suite that measures a real duration is listed in `tests/InEngine/kept_at_normal_clock.txt`.
+
+## Where existing code is until change 0031's PR 4
+
+- Most game and core code is still directly in `src/Game/` and `src/Core/`, in the root namespaces. It moves as it is touched, and PR 4 moves what is left.
+- The tests are in `tests/Core/` (xUnit), `tests/Analyzers/` (xUnit) and `tests/InEngine/`.
+- Audio code is still in `src/Core` and `src/Game`, and moves in PR 3; new playback code goes in `src/Game/Audio/`. Until PR 3, `make audio` does not work: its driver runs in the test project without the game's files.
 
 ## Namespaces
 

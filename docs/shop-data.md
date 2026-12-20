@@ -1,6 +1,6 @@
 # Shop data
 
-The first job's values are data, not code (R12, R16): `data/first_job.json`. `PcShop.Core.ShopData.Parse` reads it and is
+The first job's values are data, not code (R12, R16): `src/Game/data/first_job.json`. `PcShop.Core.ShopData.Parse` reads it and is
 the format's schema: every key below is checked, a missing key or a key not listed is an error, and each error names its key
 by its path (`'money.pay' must be more than 0`). There is no migration from an older format: each old key is refused with an error that names it: `machine.case`, `machine.powerSupply`, `machine.drives`, `machine.card` and `machine.fan` (the machine is a tree of parts under `machine.build`), and the root keys `caseModels` (the case is a part), `fanModels` (a fan is a part, and its own file gives its volume) and `card` (`stock` names the part for sale). A part entry holds no part fact: a key it does not list is an error. The game reads the file
 named by the project setting `pc_shop/shop/data_path` (default `res://data/first_job.json`); tests point it at a fixture. The parts it names are read from the folders in `pc_shop/shop/parts_paths` (default `res://assets/parts`; `docs/model-data.md`, *Where parts are read from*).
@@ -74,7 +74,7 @@ another. When both kinds apply, *not working* wins. The reply says only what kin
 Both keys are required, and no other key is allowed. A reply must fit the message line inside the 640-wide frame without overlapping the stock
 or bin panels (a frame test measures the longest shipped one).
 
-The fan's level while the machine runs is the fan part's `volumeDb` (in decibels relative to `assets/sounds/fan.wav` as it is: `0` plays the file unchanged, `2.5` is 2.5 dB louder), less `noiseReductionDb` while the cover is fully on, and it changes as soon as the
+The fan's level while the machine runs is the fan part's `volumeDb` (in decibels relative to `src/Game/assets/sounds/fan.wav` as it is: `0` plays the file unchanged, `2.5` is 2.5 dB louder), less `noiseReductionDb` while the cover is fully on, and it changes as soon as the
 cover starts to slide. The beep must stay at least `ToneCheck.BeepOverWhirrDecibels` (12 dB) above the fan, so with today's sound files
 the fan cannot be more than about 2.65 dB louder than `fan.wav`; a test checks the shipped numbers.
 
