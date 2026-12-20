@@ -16,7 +16,7 @@ namespace PcShop.Core.Tests;
 public class RecognisablePartsTests
 {
     private const string DocumentPath = "docs/recognisable-parts.md";
-    private const string FirstJobPath = "data/first_job.json";
+    private const string FirstJobPath = "src/Game/data/first_job.json";
     private const string NotPossible = "not possible:";
     private const char ListSeparator = ';';
     private const char CellSeparator = '|';
@@ -81,12 +81,12 @@ public class RecognisablePartsTests
     private static string Root()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+        return dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
     }
 
     private static string ReadDocument() => File.ReadAllText(Path.Combine(Root(), DocumentPath));
@@ -159,7 +159,7 @@ public class RecognisablePartsTests
         foreach (var row in LoadTable())
         {
             Assert.True(File.Exists(Path.Combine(Root(), row.Readme)), $"{row.Id}: README {row.Readme} does not exist");
-            var libraryPart = Path.GetRelativePath("assets/parts", Path.GetDirectoryName(row.Readme)!).Replace('\\', '/');
+            var libraryPart = Path.GetRelativePath("src/Game/assets/parts", Path.GetDirectoryName(row.Readme)!).Replace('\\', '/');
             Assert.True(job.Contains($"\"{libraryPart}\"", StringComparison.Ordinal), $"{row.Id}: the first job does not use {libraryPart}");
         }
     }

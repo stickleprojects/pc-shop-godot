@@ -75,13 +75,13 @@ One row per part, the single source the tests read. The part id is the node name
 
 | Part id | README | Hover name | Synonyms | Forbidden near-synonyms | Control |
 |---|---|---|---|---|---|
-| cpu | assets/parts/base/cpu/c386/README.md | CPU | processor; microprocessor; central processing unit; CPU chip | chip; integrated circuit; square chip; ic | memory |
-| drive_cage | assets/parts/base/drive-cage/cage525/README.md | Drive cage | drive bay; drive bracket; drive frame; cage | bracket; metal frame; frame; chassis; case; enclosure | hard_disk |
-| drive_controller_card | assets/parts/base/drive-controller/dc16/README.md | Drive controller card | drive controller; disk controller; multi-i/o card | card; expansion card; isa card; controller; circuit board; interface card | motherboard |
-| floppy_drive | assets/parts/base/floppy-drive/fd35/README.md | Floppy drive | floppy disk drive; 3.5-inch floppy drive; diskette drive; fdd | drive; disk drive; disk; storage drive; 3.5-inch drive | hard_disk |
-| hard_disk | assets/parts/base/hard-disk/hd40/README.md | Hard disk | hard disk drive; hard drive; hdd; 3.5-inch hard disk | drive; disk; disk drive; storage drive; 3.5-inch drive | drive_cage |
-| memory | assets/parts/base/memory/simm1m/README.md | Memory module | memory; simm; ram module; ram stick; ram | module; memory chip; chip; card | cpu |
-| motherboard | assets/parts/base/motherboard/mb386/README.md | Motherboard | mainboard; main board; system board; logic board | board; circuit board; pcb; green board; expansion board | drive_controller_card |
-| power_supply | assets/parts/base/power-supply/abc1/README.md | Power supply | psu; power supply unit; power unit | metal box; steel box; box; transformer; power box | hard_disk |
+| cpu | src/Game/assets/parts/base/cpu/c386/README.md | CPU | processor; microprocessor; central processing unit; CPU chip | chip; integrated circuit; square chip; ic | memory |
+| drive_cage | src/Game/assets/parts/base/drive-cage/cage525/README.md | Drive cage | drive bay; drive bracket; drive frame; cage | bracket; metal frame; frame; chassis; case; enclosure | hard_disk |
+| drive_controller_card | src/Game/assets/parts/base/drive-controller/dc16/README.md | Drive controller card | drive controller; disk controller; multi-i/o card | card; expansion card; isa card; controller; circuit board; interface card | motherboard |
+| floppy_drive | src/Game/assets/parts/base/floppy-drive/fd35/README.md | Floppy drive | floppy disk drive; 3.5-inch floppy drive; diskette drive; fdd | drive; disk drive; disk; storage drive; 3.5-inch drive | hard_disk |
+| hard_disk | src/Game/assets/parts/base/hard-disk/hd40/README.md | Hard disk | hard disk drive; hard drive; hdd; 3.5-inch hard disk | drive; disk; disk drive; storage drive; 3.5-inch drive | drive_cage |
+| memory | src/Game/assets/parts/base/memory/simm1m/README.md | Memory module | memory; simm; ram module; ram stick; ram | module; memory chip; chip; card | cpu |
+| motherboard | src/Game/assets/parts/base/motherboard/mb386/README.md | Motherboard | mainboard; main board; system board; logic board | board; circuit board; pcb; green board; expansion board | drive_controller_card |
+| power_supply | src/Game/assets/parts/base/power-supply/abc1/README.md | Power supply | psu; power supply unit; power unit | metal box; steel box; box; transformer; power box | hard_disk |
 
 Reading the table: a hard disk best answer of "hard disk drive" counts; "disk drive" or "drive" does not, because a floppy drive or a drive cage can be called that. A control of `hard_disk` for the power supply and the floppy drive is a steel or plastic box with a label, the most likely neighbour to be mistaken for them.

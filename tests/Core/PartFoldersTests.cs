@@ -193,7 +193,7 @@ public class PartFoldersTests
     [Fact]
     public void No_prop_name_or_label_is_a_real_brand_or_model()
     {
-        var props = Path.Combine(ShopTests.RepoRoot(), "assets", "props");
+        var props = Path.Combine(ShopTests.RepoRoot(), "src", "Game", "assets", "props");
         var seen = new List<string>();
         foreach (var folder in Directory.GetDirectories(props))
         {

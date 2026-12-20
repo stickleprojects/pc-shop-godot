@@ -106,7 +106,7 @@ public class MachineCheckTests
     [Fact]
     public void The_shipped_jobs_hard_disk_has_no_note_and_its_drive_cage_has_the_one_larger_than_standard_note()
     {
-        var rules = MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "data", "machine_rules.json"))).Value;
+        var rules = MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", "machine_rules.json"))).Value;
         var conditions = MachineConditions.Standard(rules, id =>
             GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);
         var all = ShopTests.Shipped().Parts.Build.Problems(conditions).ToList();

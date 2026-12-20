@@ -54,12 +54,12 @@ internal sealed class GlbModel : IDisposable
     public static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+        return dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
     }
 
     /// <summary>Opens the model of a prop in its own folder, <c>assets/props/&lt;prop&gt;/model.glb</c>.</summary>
@@ -67,7 +67,7 @@ internal sealed class GlbModel : IDisposable
     /// <returns>The model; the caller disposes it.</returns>
     public static GlbModel OpenProp(string prop)
     {
-        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), "assets", "props", prop, "model.glb"));
+        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), "src", "Game", "assets", "props", prop, "model.glb"));
         var length = (int)BitConverter.ToUInt32(bytes, JsonLengthOffset);
         return new GlbModel(JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, JsonOffset, length)));
     }
@@ -78,7 +78,7 @@ internal sealed class GlbModel : IDisposable
     /// <param name="file">The model's file in the folder.</param>
     public static GlbModel OpenPart(string partId, string file = "model.glb")
     {
-        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), "assets", "parts", partId.Replace(PartId.Separator, Path.DirectorySeparatorChar), file));
+        var bytes = File.ReadAllBytes(Path.Combine(RepoRoot(), "src", "Game", "assets", "parts", partId.Replace(PartId.Separator, Path.DirectorySeparatorChar), file));
         var length = (int)BitConverter.ToUInt32(bytes, JsonLengthOffset);
         return new GlbModel(JsonDocument.Parse(new ReadOnlyMemory<byte>(bytes, JsonOffset, length)));
     }

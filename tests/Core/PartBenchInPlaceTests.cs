@@ -13,12 +13,12 @@ namespace PcShop.Core.Tests;
 /// </summary>
 public class PartBenchInPlaceTests : IDisposable
 {
-    // Git blob ids (git rev-parse 3bc5aaf:<path>) of the files as at 0030's merge commit 3bc5aaf (PR #183, recognisable parts): the picture script, its test and the views file the bench calls unchanged.
+    // Git blob ids (git rev-parse 3bc5aaf:<path>) of the files as at 0030's merge commit 3bc5aaf (PR #183, recognisable parts): the picture script, its test and the views file the bench calls unchanged. Change 0031 moved the game and its tests, so the script and test are pinned as that move left them (paths, namespace and using lines only).
     private const int GitTimeoutMilliseconds = 30_000;
     private static readonly (string Path, string Blob)[] PictureFilesAtMerge =
     [
-        ("tools/part_pictures.sh", "935ba9480942d613b2af6a5bccb49a8b310e2c8d"),
-        ("tests/Game/Frames/PartPicturesTest.cs", "09261bebd3346fc3fbb3910fe7613d5716cad394"),
+        ("tools/part_pictures.sh", "b4ecb37a12b5f211727cf0a5d6b3b47a78b54c38"),
+        ("tests/InEngine/Frames/PartPicturesTest.cs", "34958fa32a77a1310f0f4952c91f6b05fae3194a"),
         ("tools/part_views.json", "003a3196bfbed3819fee43f4cad6e02199918f67"),
     ];
 

@@ -11,7 +11,7 @@ public class MachineRulesTests
 {
     private const double Centred = 0.5; // a centred room starts half its size before the point
 
-    private static string Shipped => File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "data", "machine_rules.json"));
+    private static string Shipped => File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", "machine_rules.json"));
 
     [Fact]
     public void The_shipped_rules_are_valid_and_the_drive_bay_fixes_only_its_width()

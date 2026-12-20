@@ -41,13 +41,13 @@ public class ReferenceDirectionTests
 
     [Theory]
     [InlineData(Domain, "../Core/PcShop.Core.csproj", Core)]
-    [InlineData(Domain, "..\\..\\PcShop.csproj", Game)]
+    [InlineData(Domain, "..\\Game\\PcShop.csproj", Game)]
     [InlineData(Core, "../Controller/PcShop.Controller.csproj", Controller)]
     [InlineData(Core, "../Presentation/PcShop.Presentation.csproj", Presentation)]
-    [InlineData(Core, "../../PcShop.csproj", Game)]
-    [InlineData(Controller, "../../PcShop.csproj", Game)]
+    [InlineData(Core, "../Game/PcShop.csproj", Game)]
+    [InlineData(Controller, "../Game/PcShop.csproj", Game)]
     [InlineData(Controller, "../Presentation/PcShop.Presentation.csproj", Presentation)]
-    [InlineData(Presentation, "../../PcShop.csproj", Game)]
+    [InlineData(Presentation, "../Game/PcShop.csproj", Game)]
     [InlineData(Presentation, "../../tests/InEngine/PcShop.Game.Tests.csproj", "PcShop.Game.Tests")]
     public void A_reference_against_the_direction_is_named(string layer, string reference, string named)
     {

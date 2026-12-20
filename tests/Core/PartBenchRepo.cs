@@ -8,13 +8,13 @@ namespace PcShop.Core.Tests;
 internal static class PartBenchRepo
 {
     /// <summary>The first job's machine is the pretend PC.</summary>
-    public const string JobFile = "data/first_job.json";
+    public const string JobFile = "src/Game/data/first_job.json";
 
     /// <summary>The numbers the machine check works from.</summary>
-    public const string RulesFile = "data/machine_rules.json";
+    public const string RulesFile = "src/Game/data/machine_rules.json";
 
     /// <summary>The shipped parts' folder.</summary>
-    public const string PartsFolder = "assets/parts";
+    public const string PartsFolder = "src/Game/assets/parts";
 
     /// <summary>The hard disk the first report is for.</summary>
     public const string HardDiskId = "base/hard-disk/hd40";
@@ -26,12 +26,12 @@ internal static class PartBenchRepo
     public static string Root()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+        return dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
     }
 
     /// <summary>The views file of the part pictures (change 0030), whose keys are the node names the in-place pictures take.</summary>
@@ -49,7 +49,7 @@ internal static class PartBenchRepo
     public static GlbBounds? ModelOf(string id)
     {
         var root = Root();
-        foreach (var folder in new[] { PartsFolder, "tests/Game/Fixtures/parts" })
+        foreach (var folder in new[] { PartsFolder, "tests/InEngine/Fixtures/parts" })
         {
             var path = Path.Combine(root, folder, id, "model.glb");
             if (File.Exists(path))

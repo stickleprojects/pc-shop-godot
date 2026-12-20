@@ -37,13 +37,13 @@ public class AudioSequenceTests
     public void The_shipped_fixture_is_valid()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        var root = dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
-        var result = AudioSequence.Parse(File.ReadAllText(Path.Combine(root, "tests", "Game", "Fixtures", "audio_sequence.json")));
+        var root = dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
+        var result = AudioSequence.Parse(File.ReadAllText(Path.Combine(root, "tests", "InEngine", "Fixtures", "audio_sequence.json")));
         Assert.True(result.IsValid, result.Error);
     }
 

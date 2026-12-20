@@ -14,12 +14,12 @@ public class DocumentedMachineCheckTests
     private static string Root()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+        return dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
     }
 
     private static string Read(string file) => File.ReadAllText(Path.Combine(Root(), file));
@@ -38,7 +38,7 @@ public class DocumentedMachineCheckTests
     [InlineData("README.md", "`--job`")]
     [InlineData("README.md", "**Errors**")]
     [InlineData("README.md", "**Notes**")]
-    [InlineData("docs/model-data.md", "data/machine_rules.json")]
+    [InlineData("docs/model-data.md", "src/Game/data/machine_rules.json")]
     [InlineData("docs/model-data.md", "`touchAllowance`")]
     [InlineData("docs/model-data.md", "`containers`")]
     [InlineData("docs/model-data.md", "`slotTypes`")]

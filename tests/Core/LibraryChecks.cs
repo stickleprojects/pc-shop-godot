@@ -40,8 +40,8 @@ internal static class LibraryChecks
     /// <summary>The libraries that ship with or are tested with the game, by name: <c>base</c> in <c>assets/parts</c>, <c>test</c> in the swap test's fixtures.</summary>
     public static IReadOnlyDictionary<string, string> Libraries { get; } = new Dictionary<string, string>
     {
-        ["base"] = Path.Combine(ShopTests.RepoRoot(), "assets", "parts", "base"),
-        ["test"] = Path.Combine(ShopTests.RepoRoot(), "tests", "Game", "Fixtures", "parts", "test"),
+        ["base"] = Path.Combine(ShopTests.RepoRoot(), "src", "Game", "assets", "parts", "base"),
+        ["test"] = Path.Combine(ShopTests.RepoRoot(), "tests", "InEngine", "Fixtures", "parts", "test"),
     };
 
     /// <summary>The library names, for a theory.</summary>

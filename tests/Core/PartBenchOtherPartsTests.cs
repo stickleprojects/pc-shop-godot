@@ -38,7 +38,7 @@ public class PartBenchOtherPartsTests : IDisposable
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = root };
         var arguments = new[]
         {
-            dll, "--rules", PartBenchRepo.RulesFile, "--parts", PartBenchRepo.PartsFolder, "--parts", "tests/Game/Fixtures/parts", "--job", PartBenchRepo.JobFile, "--out", _temp, id,
+            dll, "--rules", PartBenchRepo.RulesFile, "--parts", PartBenchRepo.PartsFolder, "--parts", "tests/InEngine/Fixtures/parts", "--job", PartBenchRepo.JobFile, "--out", _temp, id,
         };
         foreach (var argument in arguments)
         {

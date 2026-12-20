@@ -73,12 +73,12 @@ public class PaletteTests
     public void The_shipped_palette_is_a_full_set_of_distinct_colours()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        var palette = Palette.Parse(File.ReadAllText(Path.Combine(dir!.FullName, "assets/palette/palette.gpl"))).Value;
+        var palette = Palette.Parse(File.ReadAllText(Path.Combine(dir!.FullName, "src/Game/assets/palette/palette.gpl"))).Value;
         Assert.Equal(Palette.MaxColours, palette.Colours.Count);
         Assert.Equal(Palette.MaxColours, new System.Collections.Generic.HashSet<(byte, byte, byte)>(palette.Colours).Count);
     }
