@@ -35,5 +35,7 @@
     <ProjectReference Include="Fixtures/AllowedTypes/PcShop.Core.Fixtures.AllowedTypes.csproj" />
     <!-- The bench's rules are tested here, and its command is run as a user would run it (PartBenchToolTests). -->
     <ProjectReference Include="../../tools/PartBench/PcShop.PartBench.csproj" />
+    <!-- The beep code and fan level tests measure with the audio judge. -->
+    <ProjectReference Include="../../tools/AudioJudge/src/PcShop.AudioJudge.csproj" />
   </ItemGroup>
 </Project>

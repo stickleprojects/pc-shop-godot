@@ -1,13 +1,14 @@
 using System;
 using System.Linq;
 using System.Text.Json;
+using PcShop.Core;
 using PcShop.Core.Audio;
 
-namespace PcShop.Core;
+namespace PcShop.Tools;
 
 /// <summary>
 /// The fixed test sequence <c>make audio</c> plays (AC22): one beep code, then the click. The driver scene plays it and
-/// tools/tone_check looks for it in the recording, both from the same file (tests/InEngine/Fixtures/audio_sequence.json).
+/// the AudioJudge command looks for it in the recording, both from the same file (tests/InEngine/Fixtures/audio_sequence.json).
 /// </summary>
 /// <param name="Pattern">The beep code's long and short tones (<see cref="BeepCode"/>).</param>
 /// <param name="Timings">How long the tones and the gaps last.</param>

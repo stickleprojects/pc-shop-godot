@@ -26,6 +26,8 @@ GAME_TESTS := $(GAME_TESTS_DIR)/PcShop.Game.Tests.csproj
 RUNSETTINGS := $(GAME_TESTS_DIR)/.runsettings
 RUNSETTINGS_FRAMES := $(GAME_TESTS_DIR)/.runsettings.frames
 ANALYZER_TESTS := tests/Analyzers/PcShop.Analyzers.Tests.csproj
+# The audio check's judge (tools/AudioJudge) has its own tests.
+JUDGE_TESTS := tools/AudioJudge/tests/PcShop.AudioJudge.Tests.csproj
 
 setup:
 	@dotnet --version >/dev/null || { echo "setup: the .NET SDK is missing (global.json names the version)"; exit 1; }
@@ -91,11 +93,13 @@ blend:
 test-core:
 	dotnet test $(CORE_TESTS)
 	dotnet test $(ANALYZER_TESTS)
+	dotnet test $(JUDGE_TESTS)
 
-# The analyzer's own suite (tests/Analyzers) has the same floor.
+# The analyzer's own suite (tests/Analyzers) and the audio judge's (tools/AudioJudge/tests) have the same floor.
 coverage:
 	dotnet test $(CORE_TESTS) -p:Coverage=true
 	dotnet test $(ANALYZER_TESTS) -p:Coverage=true
+	dotnet test $(JUDGE_TESTS) -p:Coverage=true
 
 # In-engine GdUnit4Net suites (tests/InEngine) in headless Godot. The runner builds Debug itself, without
 # its project references, so build first.

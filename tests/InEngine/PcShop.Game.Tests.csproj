@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Game/PcShop.csproj" />
+    <ProjectReference Include="../../tools/AudioJudge/src/PcShop.AudioJudge.csproj" />
   </ItemGroup>
 </Project>

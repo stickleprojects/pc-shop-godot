@@ -1,9 +1,11 @@
 using System;
 using System.Linq;
 using PcShop.Core.Audio;
+using PcShop.Core;
+using PcShop.Core.Tests;
 using Xunit;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 public class WhirrCheckTests
 {

@@ -21,7 +21,7 @@ indent_style = tab
 file_scoped_namespace = warning:suggestion
 csharp_style_namespace_declarations = file_scoped:warning
 # Test names read as sentences: underscores are fine there.
-[tests/**.cs]
+[{tests/**.cs,tools/*/tests/**.cs}]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.CA1822.severity = none

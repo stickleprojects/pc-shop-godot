@@ -2,12 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using PcShop.Core;
 using PcShop.Core.Audio;
 
-namespace PcShop.Core;
+namespace PcShop.Tools;
 
 /// <summary>
-/// What tools/tone_check decides (AC22): whether a recording of the audio test holds the fixture's tones, in order and with their lengths, then the click,
+/// What the audio check decides (AC22): whether a recording of the audio test holds the fixture's tones, in order and with their lengths, then the click,
 /// and whether the game's <c>[sound]</c> log lines say the same. The tool only reads the files and prints these findings.
 /// </summary>
 public static class ToneCheck

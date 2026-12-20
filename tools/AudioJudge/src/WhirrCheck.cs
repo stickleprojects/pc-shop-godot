@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using PcShop.Core;
 using PcShop.Core.Audio;
 
-namespace PcShop.Core;
+namespace PcShop.Tools;
 
 /// <summary>
-/// What tools/tone_check decides about the whirr alone (AC14b): whether a recording of the fan loop playing for <see cref="Loops"/> loops
+/// What the audio check decides about the whirr alone (AC14b): whether a recording of the fan loop playing for <see cref="Loops"/> loops
 /// is one unbroken sound, as long as that, and as loud as the whirr file in every window of it. The loop's own joins fall inside it, so a
 /// gap or a step where the loop starts again fails.
 /// </summary>

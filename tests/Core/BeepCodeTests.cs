@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using PcShop.Core.Audio;
 using Xunit;
+using PcShop.Tools;
 
 namespace PcShop.Core.Tests;
 
