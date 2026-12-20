@@ -11,8 +11,6 @@
     <CoverletOutput>$(MSBuildThisFileDirectory)../../../reports/coverage-audiojudge/</CoverletOutput>
     <CoverletOutputFormat>cobertura</CoverletOutputFormat>
     <Include>[AudioJudge]*</Include>
-    <!-- The command reads files and prints: its decisions are the classes beside it. -->
-    <ExcludeByFile>**/tools/AudioJudge/src/Program.cs</ExcludeByFile>
     <Threshold>90,80</Threshold>
     <ThresholdType>line,branch</ThresholdType>
     <ThresholdStat>total</ThresholdStat>

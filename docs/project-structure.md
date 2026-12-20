@@ -90,7 +90,7 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 | `tests/Analyzers/` | xUnit tests of the analyzer |
 | `tests/InEngine/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot`; the game project holds no test code |
 | `src/Bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/Workbench/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench/src` |
-| `tools/` | console tools, each in `tools/<name>/src/` with its xUnit tests in `tools/<name>/tests/` (`MachineCheck`, `PartBench`, `AudioJudge`; the machine check's test is a script), scripts, and `tools/tests/` their script tests |
+| `tools/` | console tools, each in `tools/<name>/src/` with its xUnit tests in `tools/<name>/tests/` (`MachineCheck` and `PartBench`, and the `AudioJudge` library; the machine check's test is a script), scripts, and `tools/tests/` their script tests |
 | `docs/`, `changes/` | documents; one folder for each change |
 
 ## The in-engine test project

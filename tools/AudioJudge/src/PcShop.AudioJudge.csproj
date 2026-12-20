@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The audio check's judge (make audio, AC22): decides whether a recording holds the fixture's tones and click over the whirr. The
-       audio suite (tests/InEngine/Audio) asks it; run as a command it judges a saved recording. The game does not reference it. -->
+       audio suite (tests/InEngine/Audio) asks it. A library (ADR 0006: nothing ran it as a command). The game does not reference it. -->
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>PcShop.Tools</RootNamespace>
     <AssemblyName>AudioJudge</AssemblyName>

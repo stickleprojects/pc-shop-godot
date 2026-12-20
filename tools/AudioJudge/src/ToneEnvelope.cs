@@ -9,7 +9,7 @@ namespace PcShop.Tools;
 /// <param name="Seconds">How long it lasts.</param>
 public sealed record ToneRun(double StartSeconds, double Seconds);
 
-/// <summary>Finds the tones in a PCM16 buffer, so a test (and the AudioJudge command) can check the lengths of what was played or recorded.</summary>
+/// <summary>Finds the tones in a PCM16 buffer, so a test (and the audio judge) can check the lengths of what was played or recorded.</summary>
 public static class ToneEnvelope
 {
     /// <summary>The loudest sample still counted as silence: just above the noise floor of a quiet recording, far below a tone.</summary>
