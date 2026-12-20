@@ -15,7 +15,7 @@ using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
 using static PcShop.Tests.Support.BenchPoints;
 
-namespace PcShop.Tests;
+namespace PcShop.Tests.Chassis;
 
 /// <summary>R12, R16, R17 (AC15, AC20, AC21): the screwdriver undoes a screw by holding, a drag on empty space still turns the view, and the screws sit at the model's points.</summary>
 [TestSuite]

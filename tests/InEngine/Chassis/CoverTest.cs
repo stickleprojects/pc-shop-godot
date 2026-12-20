@@ -18,7 +18,7 @@ using static PcShop.Tests.Support.BenchHelpers;
 using static PcShop.Tests.Support.BenchPoints;
 using static PcShop.Tests.Support.CoverHelpers;
 
-namespace PcShop.Tests;
+namespace PcShop.Tests.Chassis;
 
 /// <summary>R13 to R15, R19 (AC17, AC18, AC19, AC23): the cover is locked while a screw is in (shake and click), slides off and is set aside once the screws are out, and goes back on with the screws put back from the tray.</summary>
 [TestSuite]

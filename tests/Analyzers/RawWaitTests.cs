@@ -27,11 +27,11 @@ public class RawWaitTests
 
     [Fact]
     public Task A_call_in_a_test_file_is_flagged() =>
-        Run("tests/InEngine/ScrewsTest.cs", "await {|PCS0002:r.AwaitMillis(350)|};");
+        Run("tests/InEngine/Chassis/ScrewsTest.cs", "await {|PCS0002:r.AwaitMillis(350)|};");
 
     [Fact]
     public Task A_call_on_an_implementing_class_is_flagged() =>
-        Run("tests/InEngine/ScrewsTest.cs", "await {|PCS0002:f.AwaitMillis(350)|};");
+        Run("tests/InEngine/Chassis/ScrewsTest.cs", "await {|PCS0002:f.AwaitMillis(350)|};");
 
     [Fact]
     public Task The_wait_helper_itself_is_allowed() =>
