@@ -57,6 +57,31 @@ public static class StartAt
     }
 
     /// <summary>
+    /// The case open and the screws that hold the cage, a drive or the disk in the cage (the part at <paramref name="place"/>) out and in the tray, the part still fitted. Starts from
+    /// <see cref="CoverOff"/> when the cover is still on.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench.</param>
+    /// <param name="place">The place the part is fitted in.</param>
+    /// <returns>The task that ends once the screws have landed in the tray.</returns>
+    public static async Task DriveScrewsOut(ISceneRunner runner, PcShop.Core.Chassis.Place place)
+    {
+        if (!BenchOf(runner).CoverControl.State.IsAside)
+        {
+            await CoverOff(runner);
+        }
+
+        var screws = BenchOf(runner).FixingScrewsAt(place);
+        var before = HudOf(runner).Tray.Tray.Count;
+        foreach (var screw in screws)
+        {
+            screw.State.Hold(ScrewState.MaxHoldSeconds);
+            screw.Apply();
+        }
+
+        await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == before + screws.Count, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "the screws to land in the tray");
+    }
+
+    /// <summary>
     /// The dead card taken out of its slot and dropped on the bin, the slot empty. Starts from <see cref="BracketScrewOut"/>, which this calls.
     /// </summary>
     /// <param name="runner">The scene runner of the accepted bench, with the cover on.</param>

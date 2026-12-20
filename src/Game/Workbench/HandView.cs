@@ -7,6 +7,7 @@ using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Parts;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Game.Workbench;
 
@@ -51,6 +52,7 @@ public partial class HandView : Node
     private Vector2? _pressAt;
     private bool _wandered;
     private bool _pressedOnPart;
+    private UnitId? _heldUnit;
 
     // What is held down while a part is held: the buttons that turn (left) and zoom (right), and the keys that roll (Q counterclockwise, E clockwise).
     private readonly HeldControls _controls = new();
@@ -392,6 +394,13 @@ public partial class HandView : Node
 
         _pressAt = null;
         _controls.Release();
+        if (_heldUnit is { } unit)
+        {
+            // the part keeps the turn the player gave it, wherever it goes next (R8)
+            _bench!.Turns.Keep(unit, _hold!.Orientation);
+            _heldUnit = null;
+        }
+
         var back = _hold!.PutDown();
         _hold = null;
         return back;
@@ -491,6 +500,8 @@ public partial class HandView : Node
         if (outcome == PickUpOutcome.Holds)
         {
             TakeUp(viewable!, place);
+            var inBox = place == PartPlace.Box ? _bench!.BoxView.IndexOf(at) : -1;
+            _heldUnit = inBox >= 0 ? _bench!.Shop.Box.At(inBox).Unit : null;
         }
     }
 

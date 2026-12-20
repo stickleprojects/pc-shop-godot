@@ -169,7 +169,7 @@ public class ToolbarTest
 
         AssertThat(string.Join(",", seen)).IsEqual(string.Join(",", Enumerable.Range(0, screws.Count + 1).Select(n => $"Tray: {n}")));
         // the tray has room for the card's bracket screw too, and then one more would not fit
-        var bracketScrews = BenchOf(runner).BracketScrewCount;
+        var bracketScrews = BenchOf(runner).BracketScrewCount + BenchOf(runner).FixingScrewCount;
         AssertThat(tray.Tray.Capacity).IsEqual(screws.Count + bracketScrews);
         for (var n = 0; n < bracketScrews; n++)
         {

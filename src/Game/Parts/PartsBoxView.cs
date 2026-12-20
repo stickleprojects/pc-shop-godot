@@ -120,13 +120,16 @@ public partial class PartsBoxView : Node
             {
                 scorch.Visible = _contents.At(i) is IIsaCard { LooksBurnt: true };
             }
+
+            PartLook.ShowHeld(model, _contents.At(i));
         }
     }
 
     private Node3D NewModel(string modelId)
     {
         var part = _partsByModel.TryGetValue(modelId, out var known) ? known : throw new InvalidOperationException($"the parts box cannot show a part of the model '{modelId}'");
-        var model = BenchProps.NewCard(part, $"BoxPart{_made.Count + 1}");
+        var inside = part.Slots.Count > 0 ? _partsByModel.Values.FirstOrDefault(other => other.Kind == HardDisk.KindId) : null;
+        var model = BenchProps.NewCard(part, $"BoxPart{_made.Count + 1}", inside);
         _box!.AddChild(model);
         model.Visible = false;
         return model;

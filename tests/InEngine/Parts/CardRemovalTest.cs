@@ -31,7 +31,7 @@ public class CardRemovalTest
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         await UndoBracketScrew(runner);
         AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(caseScrews + OneBracketScrew);
-        AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(caseScrews + bench.BracketScrewCount);
+        AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(caseScrews + bench.BracketScrewCount + bench.FixingScrewCount);
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Machine.SlotCard()).IsNotNull();
         var chassis = bench.Shop.Machine.Chassis;

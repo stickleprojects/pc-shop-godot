@@ -86,25 +86,30 @@ public partial class CardView : Node
     /// <summary>Shows each card where the shop's state says: in its slot, on the rest place, in the carry (those in the box are the box view's); each with or without its scorch.</summary>
     public void Refresh()
     {
-        var machine = _shop!.Machine;
+        var chassis = _shop!.Machine.Chassis;
         foreach (var card in _cards)
         {
-            Show(card.Node, machine.CardIn(card.Connector) is { } seated && seated.ModelId == card.ModelId ? seated : null);
+            Show(card.Node, chassis.PartAt(card.Place) is { } seated && seated.ModelId == card.ModelId ? seated : null);
         }
 
         Show(_restCard!, _shop.RestPlace.Card);
         foreach (var (modelId, node) in _carried)
         {
-            Show(node, Carry.Carried is IIsaCard carried && carried.ModelId == modelId ? carried : null);
+            Show(node, Carry.Carried is { } carried && carried.ModelId == modelId ? carried : null);
         }
     }
 
-    private static void Show(Node3D node, IIsaCard? card)
+    private static void Show(Node3D node, IPart? part)
     {
-        node.Visible = card is not null;
+        node.Visible = part is not null;
         if (ScorchOf(node) is { } scorch)
         {
-            scorch.Visible = card is { LooksBurnt: true };
+            scorch.Visible = part is IIsaCard { LooksBurnt: true };
+        }
+
+        if (part is not null)
+        {
+            PartLook.ShowHeld(node, part);
         }
     }
 
@@ -150,7 +155,9 @@ public partial class CardView : Node
         }
 
         var inBox = _box!.IndexOf(part);
-        _fromCard = _cards.FirstOrDefault(card => IsOn(card.Node, part));
+        // a cage holds its disk's model as a child of its own: the part clicked is the innermost one that holds the picked node
+        var onPart = _cards.Where(card => IsOn(card.Node, part)).ToList();
+        _fromCard = onPart.FirstOrDefault(card => !onPart.Any(other => other != card && card.Node.IsAncestorOf(other.Node)));
         if (_fromCard is not null)
         {
             _origin = CarryOrigin.Slot;
@@ -186,11 +193,9 @@ public partial class CardView : Node
         GetViewport().SetInputAsHandled();
     }
 
-    private static Place IsaPlace(string connector) => PcShop.Core.Chassis.Chassis.IsaPlace(connector);
-
     private Refusal? TryLift() => _origin switch
     {
-        CarryOrigin.Slot => Carry.TryLiftFromMachine(IsaPlace(_fromCard!.Connector)),
+        CarryOrigin.Slot => Carry.TryLiftFromMachine(_fromCard!.Place),
         CarryOrigin.Rest => Carry.TryLiftFromRest(),
         _ => Carry.TryLiftFromBox(_shop!.Box.At(_fromIndex).Unit),
     };
@@ -223,7 +228,7 @@ public partial class CardView : Node
     private void Follow(Vector2 at)
     {
         var slot = ReferencePoint;
-        var hit = new Plane(Vector3.Up, slot.GlobalPosition.Y).IntersectsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
+        var hit = new Plane(Vector3.Up, PlaneLevel).IntersectsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
         if (hit is not { } point)
         {
             return;
@@ -236,11 +241,14 @@ public partial class CardView : Node
     // The slot the carried card is turned and levelled by: the one it was lifted from, else the first card's.
     private Node3D ReferencePoint => (Node3D)(_fromCard ?? _cards[0]).Node.GetParent();
 
+    // The level a carried part follows: the plane of the card slots, whatever part is carried, so a drive floats over the case as a card does.
+    private float PlaneLevel => ((Node3D)_cards[0].Node.GetParent()).GlobalPosition.Y;
+
     // The slot a card let go at (flat, in the world) is nearest to, among the slots it can be drawn in or refused at: its own model's slots and the case's own;
     // the distance to it in metres.
     private (Place Place, double Metres) NearestSlot(IPart carried)
     {
-        var candidates = _cards.Where(card => card.ModelId == carried.ModelId).Select(card => (IsaPlace(card.Connector), (Node3D)card.Node.GetParent())).Concat(_caseSlots);
+        var candidates = _cards.Where(card => card.ModelId == carried.ModelId).Select(card => (card.Place, (Node3D)card.Node.GetParent())).Concat(_caseSlots);
         var best = (Place: default(Place), Metres: double.MaxValue);
         foreach (var (place, point) in candidates)
         {

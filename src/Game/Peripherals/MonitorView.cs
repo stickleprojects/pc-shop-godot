@@ -48,7 +48,7 @@ public partial class MonitorView : Node
     {
         ArgumentNullException.ThrowIfNull(monitor);
         _machine = machine ?? throw new ArgumentNullException(nameof(machine));
-        _post = new PostScreen(script, () => machine.Chassis.Motherboard?.HasDriveController ?? false);
+        _post = new PostScreen(script, () => machine.Chassis.Motherboard?.HasDriveController ?? false, machine.Chassis.IsFitted);
         var font = GD.Load<Font>(FontPath);
         var cell = font.GetStringSize("W");
         Screen = monitor.FindChild(ScreenName, true, false) as MeshInstance3D

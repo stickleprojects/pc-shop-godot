@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
@@ -49,10 +51,31 @@ public static class BenchProps
         return screw;
     }
 
-    /// <summary>Puts a model of <paramref name="cardPart"/> on <paramref name="stage"/>, hidden until a card of that model is carried: the card the player has lifted and moves about.</summary>
-    public static Node3D PlaceCarriedCard(Node3D stage, Part cardPart)
+    /// <summary>
+    /// Puts a screw model at each point of <paramref name="part"/>'s model named like <paramref name="prefix"/> (<c>screw.fix.</c>, <c>screw.disk.</c>), in the order of their names, and returns the screws:
+    /// the screws that hold a cage, a drive or the disk in the cage (change 0036). Each is named like a case screw's (<c>Screw</c>) and is in the bracket screws' group.
+    /// </summary>
+    public static List<Node3D> FitFixingScrews(Node3D part, string prefix)
     {
-        var card = NewCard(cardPart, $"CarriedCard_{cardPart.Id.Replace(PartId.Separator, '_')}");
+        var scene = GD.Load<PackedScene>(ScrewPath);
+        var points = part.FindChildren(ModelNames.ToGodotName(prefix) + "*", "Node3D", true, false).OfType<Node3D>().OrderBy(point => point.Name.ToString(), System.StringComparer.Ordinal);
+        var screws = new List<Node3D>();
+        foreach (var point in points)
+        {
+            var screw = scene.Instantiate<Node3D>();
+            screw.Name = "Screw";
+            screw.AddToGroup(BracketScrewGroup);
+            point.AddChild(screw);
+            screws.Add(screw);
+        }
+
+        return screws;
+    }
+
+    /// <summary>Puts a model of <paramref name="cardPart"/> on <paramref name="stage"/>, hidden until a part of that model is carried: the part the player has lifted and moves about. A cage is drawn with <paramref name="inside"/> in it.</summary>
+    public static Node3D PlaceCarriedCard(Node3D stage, Part cardPart, Part? inside = null)
+    {
+        var card = NewCard(cardPart, $"CarriedCard_{cardPart.Id.Replace(PartId.Separator, '_')}", inside);
         stage.AddChild(card);
         card.Visible = false;
         return card;
@@ -113,13 +136,24 @@ public static class BenchProps
     }
 
     /// <summary>A card model (the graphics card part's own, with the part's name for hover), in the <see cref="Things.CardGroup"/> group, not yet put anywhere.</summary>
-    public static Node3D NewCard(Part cardPart, string name)
+    public static Node3D NewCard(Part cardPart, string name, Part? inside = null)
     {
         var card = MachineAssembly.NewModel(cardPart);
         card.Name = name;
         card.AddToGroup(Things.CardGroup);
+        if (inside is not null && cardPart.Slots.Count > 0)
+        {
+            // a cage is drawn with a disk in its slot; whether the cage in hand or in the box holds one decides whether it shows (PartLook.ShowHeld)
+            var held = MachineAssembly.NewModel(inside);
+            held.Name = HeldName;
+            Point(card, cardPart.Slots[0].Point).AddChild(held);
+        }
+
         return card;
     }
+
+    /// <summary>The name of the model of the disk drawn in a loose cage.</summary>
+    public const string HeldName = "HeldDisk";
 
     // A named point in a model: Godot has no dots in node names, so the point is found under its Godot name.
     private static Node3D Point(Node root, string name) =>
