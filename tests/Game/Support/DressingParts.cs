@@ -7,12 +7,12 @@ namespace PcShop.Tests;
 /// Every labelled part of the case and bench that is dressing (R3, AC7): named here by hand, not found by asking the hover rule,
 /// so a test that walks it checks the rule instead of repeating it. A part added to a model must be added here, and a test fails until it is.
 /// </summary>
-internal static class DressingParts
+public static class DressingParts
 {
     /// <summary>One dressing part: its node's name in the scene and the name the game shows.</summary>
     /// <param name="Node">The node's name in the scene.</param>
     /// <param name="Label">The name the model gives it, which the hover shows.</param>
-    internal sealed record Part(string Node, string Label);
+    public sealed record Part(string Node, string Label);
 
     /// <summary>The dressing parts, every one.</summary>
     public static readonly IReadOnlyList<Part> All = new[]

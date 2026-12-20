@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The domain (change 0031, docs/project-structure.md): the business base classes and interfaces. It references no
+       other project of ours, and runs without the engine. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PcShop.Domain</RootNamespace>
+    <AssemblyName>PcShop.Domain</AssemblyName>
+  </PropertyGroup>
+</Project>

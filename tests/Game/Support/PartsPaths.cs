@@ -5,7 +5,7 @@ using PcShop.Game;
 namespace PcShop.Tests;
 
 /// <summary>Points the game at other parts folders for the life of a test (0019 M5): the setting is read when the scene loads, and put back on disposal.</summary>
-internal sealed class PartsPaths : IDisposable
+public sealed class PartsPaths : IDisposable
 {
     /// <summary>The second library, which only tests use: four parts that differ from the shipped ones, in <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;</c> folders.</summary>
     public const string TestLibraryRoot = "res://tests/Game/Fixtures/parts";

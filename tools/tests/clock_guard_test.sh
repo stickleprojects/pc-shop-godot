@@ -13,6 +13,8 @@ for line in (root / "tests/Game/kept_at_normal_clock.txt").read_text().splitline
         continue
     suite, method = line.strip().split(".", 1)
     src = root / f"tests/Game/{suite}.cs"
+    if not src.exists():  # a suite of the tests/InEngine project, in one of its area folders
+        src = next(iter(sorted((root / "tests/InEngine").glob(f"*/{suite}.cs"))), src)
     if not src.exists():
         bad.append(f"{line}: no file {src}")
         continue

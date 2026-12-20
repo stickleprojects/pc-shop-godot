@@ -3,7 +3,7 @@ using GdUnit4;
 namespace PcShop.Tests;
 
 /// <summary>How the in-engine tests load a scene to run: so that the scene is freed when the test ends.</summary>
-internal static class SceneRunners
+public static class SceneRunners
 {
     /// <summary>
     /// Loads <paramref name="scene"/> into a scene runner that frees the scene when the runner is disposed. Declare it with

@@ -6,10 +6,10 @@ using Godot;
 namespace PcShop.Tests;
 
 /// <summary>One view of a part, from <c>tools/part_views.json</c>: the file number it is saved under, the turn and tilt (degrees) and zoom steps in, and why it was chosen.</summary>
-internal sealed record PartViewSpec(int Number, double Turn, double Tilt, int ZoomSteps, string Reason);
+public sealed record PartViewSpec(int Number, double Turn, double Tilt, int ZoomSteps, string Reason);
 
 /// <summary>The views file the picture tools and the mark frame test read: four views for each part, chosen for the part's recognisable features (change 0030).</summary>
-internal static class PartViewsFile
+public static class PartViewsFile
 {
     /// <summary>Where the views file is, as the game and the tests address it.</summary>
     public const string Path = "res://tools/part_views.json";

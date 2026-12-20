@@ -8,6 +8,9 @@
     <AssemblyName>PcShop.Core</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Domain/PcShop.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="GodotSharp" Version="4.7.2" />
   </ItemGroup>
   <!-- The part test bench's rules live with their tool (change 0028), so that the game does not hold them; they format and report as the core does. -->

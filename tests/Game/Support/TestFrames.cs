@@ -3,7 +3,7 @@ using Godot;
 namespace PcShop.Tests;
 
 /// <summary>The size of the game's frame and how many frames a test lets pass for something to settle.</summary>
-internal static class TestFrames
+public static class TestFrames
 {
     /// <summary>The width of the frame the game draws, in pixels, read from the project setting the game uses.</summary>
     public static readonly int Width = (int)ProjectSettings.GetSetting("display/window/size/viewport_width");

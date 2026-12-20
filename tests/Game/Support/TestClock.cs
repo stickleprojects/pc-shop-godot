@@ -8,7 +8,7 @@ namespace PcShop.Tests;
 /// <see cref="Fast"/> when it loads the scene (<see cref="SceneRunners.Load(string, double)"/>). A test that measures a
 /// real duration never names it, and calls <see cref="AssertNormal"/> at its start.
 /// </summary>
-internal static class TestClock
+public static class TestClock
 {
     /// <summary>The game's normal speed: one second of game time per second of real time.</summary>
     public const double Normal = 1;

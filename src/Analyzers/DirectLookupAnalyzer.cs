@@ -40,7 +40,7 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
         "Standards",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Tests find nodes through tests/Game/Support/Nodes.cs, which fails loudly.");
+        description: "Tests, in tests/Game and tests/InEngine alike, find nodes through tests/Game/Support/Nodes.cs, which fails loudly.");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);

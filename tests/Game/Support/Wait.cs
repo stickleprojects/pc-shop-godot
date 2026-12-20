@@ -7,7 +7,7 @@ using Godot;
 namespace PcShop.Tests;
 
 /// <summary>Waiting in the in-engine tests for something the game does over several frames.</summary>
-internal static class Wait
+public static class Wait
 {
     /// <summary>How often <see cref="Until"/> checks its condition, in milliseconds.</summary>
     public const uint PollMillis = 40;

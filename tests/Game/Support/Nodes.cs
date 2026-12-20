@@ -13,7 +13,7 @@ namespace PcShop.Tests;
 /// returning null (a later <c>NullReferenceException</c> or a <c>!</c> would hide which lookup failed).
 /// Tests never call <c>FindChild</c>, <c>GetNode</c> or <c>GetNodesInGroup</c> themselves (PCS0003).
 /// </summary>
-internal static class Nodes
+public static class Nodes
 {
     /// <summary>The node called <paramref name="name"/> at or under <paramref name="root"/>, as a <typeparamref name="T"/>.</summary>
     /// <typeparam name="T">The type the node must have.</typeparam>

@@ -9,7 +9,7 @@ using static PcShop.Tests.BenchHelpers;
 namespace PcShop.Tests;
 
 /// <summary>Dragging the cover along its rails with the mouse, as CoverTest and FullLoopTest do.</summary>
-internal static class CoverHelpers
+public static class CoverHelpers
 {
     /// <summary>The way out along the rails, in the case's own space.</summary>
     public static readonly Vector3 Outward = new(0, 0, -1);

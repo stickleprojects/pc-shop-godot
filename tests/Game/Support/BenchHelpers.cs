@@ -10,7 +10,7 @@ using PcShop.Game;
 namespace PcShop.Tests;
 
 /// <summary>What the bench tests share: finding the parts of the main scene, and driving the mouse.</summary>
-internal static class BenchHelpers
+public static class BenchHelpers
 {
     /// <summary>
     /// The scene the bench tests load: the game's main scene with the job already accepted, so the case and the monitor are
