@@ -9,7 +9,7 @@ This document describes how the game models a PC: its parts, their faults, its p
 ## Principles
 
 1. **A part owns its behaviour.** It knows what it needs, what it provides and how its faults change it.
-2. **The machine owns only what no single part can know:** the tree of what is fitted where. The power supply checks its own rail limits, and the BIOS owns the order of the checks.
+2. **The machine is a facade:** it forwards to the owners (chassis, power supply, motherboard) and holds no state an owner holds. The power supply checks its own rail limits, and the BIOS owns the order of the checks.
 3. **Causes stay in Core.** The player sees symptoms, and finds the cause by measuring and swapping parts.
 4. **Facts are data; behaviour is code.** Data names a fault. The part implements it.
 
