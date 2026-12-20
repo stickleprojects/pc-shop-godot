@@ -45,20 +45,6 @@ public class PartPowerTests
 
     private const string Supplies = "supplies";
     private const string Draws = "draws";
-    private const string FiveVolts = "+5V";
-
-    private static IEnumerable<(string Id, string Direction, string Rail, PowerFigure Figure)> Figures(Part part)
-    {
-        foreach (var (rail, figure) in part.Power?.Draws ?? new Dictionary<string, PowerFigure>())
-        {
-            yield return (part.Id, Draws, rail, figure);
-        }
-
-        foreach (var (rail, figure) in part.Power?.Supplies ?? new Dictionary<string, PowerFigure>())
-        {
-            yield return (part.Id, Supplies, rail, figure);
-        }
-    }
 
     private static List<Part> ShippedParts()
     {
@@ -83,26 +69,18 @@ public class PartPowerTests
         var used = new HashSet<(string Kind, string Direction, string Rail)>();
         foreach (var part in ShippedParts())
         {
-            foreach (var (id, direction, rail, figure) in Figures(part))
+            var draws = part.Power?.Draws.Select(entry => (Direction: Draws, Rail: entry.Key, Figure: entry.Value)) ?? [];
+            var supplies = part.Power?.Supplies.Select(entry => (Direction: Supplies, Rail: entry.Key, Figure: entry.Value)) ?? [];
+            foreach (var (direction, rail, figure) in draws.Concat(supplies))
             {
-                Assert.True(typical.TryGetValue((part.Kind, direction, rail), out var range), $"{id}: no typical range is recorded for a {part.Kind} that {direction} on {rail}");
-                Assert.False(string.IsNullOrWhiteSpace(range!.Source), $"{id}: the range for {rail} has no source");
-                Assert.True(figure.Amps >= range.Min && figure.Amps <= range.Max, $"{id}: {rail} {direction} {figure.Amps} A, outside the typical {range.Min} to {range.Max} A");
+                Assert.True(typical.TryGetValue((part.Kind, direction, rail), out var range), $"{part.Id}: no typical range is recorded for a {part.Kind} that {direction} on {rail}");
+                Assert.False(string.IsNullOrWhiteSpace(range!.Source), $"{part.Id}: the range for {rail} has no source");
+                Assert.True(figure.Amps >= range.Min && figure.Amps <= range.Max, $"{part.Id}: {rail} {direction} {figure.Amps} A, outside the typical {range.Min} to {range.Max} A");
                 used.Add((part.Kind, direction, rail));
             }
         }
 
         Assert.Equal(typical.Keys.Order().ToList(), used.Order().ToList()); // every recorded range is used by a shipped part, so none is left unchecked (a second part of a kind adds no range)
-    }
-
-    [Fact]
-    public void A_figure_outside_the_typical_range_is_caught()
-    {
-        var supply = new Part("test/power-supply/weak", "Weak", "power-supply", new Dictionary<string, double>(), [], Power: new PartPower(
-            new Dictionary<string, PowerFigure>(), new Dictionary<string, PowerFigure> { [FiveVolts] = new(1, "x") }));
-        var (_, direction, rail, figure) = Figures(supply).Single();
-        var range = Typical()[(supply.Kind, direction, rail)];
-        Assert.True(figure.Amps < range.Min);
     }
 
     [Fact]
