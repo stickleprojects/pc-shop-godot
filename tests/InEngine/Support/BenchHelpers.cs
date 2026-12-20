@@ -12,6 +12,7 @@ using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game;
 using PcShop.Game.Audio;
+using PcShop.Game.Boot;
 using PcShop.Game.Chassis;
 using PcShop.Presentation;
 using PcShop.Tools;

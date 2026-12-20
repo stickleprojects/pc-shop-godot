@@ -4,7 +4,7 @@ using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Game.Audio;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Boot;
 
 /// <summary>
 /// The lamps that show the machine's power state (R3, R4, R6): the case's power LED, its hard disk LED (it flickers while the POST screen reads the disk) and the monitor's
