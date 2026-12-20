@@ -39,6 +39,7 @@ CAGE_STRAP_DEPTH = 0.010  # the cross strap at each end of the cage: its length 
 CAGE_SLOT_PITCH, CAGE_SLOT_LENGTH, CAGE_SLOT_HEIGHT, CAGE_SLOT_RISE = 0.020, 0.030, 0.010, 0.020  # the vent slots in each plate: spacing from the middle, length, height, how far under the disk's underside
 CAGE_SHELF = 0.003  # the plate across the cage under the disk that carries it
 CAGE_SCREW_SEGMENTS = 8
+HAND_VIEW = [0.0, 0.0, 0.0]  # hand.view: the Godot-space turn in degrees the cage comes up with in the hand view (as it stands in the case)
 FIRST_HEAD = 0  # the head nearest the front on each plate and each lip is not drawn: a real screw is drawn there (change 0036)
 OUT_OF_FRONT = math.radians(90)  # the turn about x that takes the case's up (+Z) to out of the front (-Y): the slot point's rotation
 
@@ -101,6 +102,7 @@ def build_drive_cage() -> bpy.types.Object:
     slot = Matrix.Translation(Vector(DISK_CENTRE)) @ Matrix.Rotation(OUT_OF_FRONT, 4, "X")
     d.turn(slot.inverted())
     cage = d.finish("drive_cage", "Drive cage")
+    cage["hand.view"] = HAND_VIEW
     # the 3.5-inch drive's slot: the middle of the drive it holds, its up axis out of the front like the cage's own
     add_empty("slot.drive_35", (0.0, 0.0, 0.0), cage)
     # the screws that hold the cage to the case (one on each side plate) and the disk (one on each lip): the points the game draws a screw at, each backing out the way it goes in
