@@ -4,7 +4,7 @@ using System.Linq;
 using Godot;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// A fitted part in the machine's own space (the case's), as simple boxes: where its origin stands (the holder's slot point times the part's own placement) and the box

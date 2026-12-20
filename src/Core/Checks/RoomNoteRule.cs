@@ -4,7 +4,7 @@ using System.Linq;
 using Godot;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// The notes about room (R10), never an error: a fitted part that sticks out of the case's box, by how much (a hole in a wall is fine, so this is only a note: the parts

@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// The two boxes a type of slot stands for, in the slot's own frame (x the width, y the reach, z the length; the origin is the slot point). The <i>mouth</i> is as big

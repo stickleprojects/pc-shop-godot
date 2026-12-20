@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// One kind of problem the machine check can find. A rule is one small class: a new kind of problem is a new rule in the list the conditions carry

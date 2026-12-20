@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// The power fitted parts draw against what the power supply gives, rail by rail (R7). It applies to a part that holds a power supply (the case): each part's

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// What a part is told when it is asked for its problems: the rules' data, the model of each part, the rules to apply, and the part it is fitted in. Passed down

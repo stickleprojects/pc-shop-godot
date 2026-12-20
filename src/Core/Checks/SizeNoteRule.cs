@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// A part larger than the standard size for its slot's type that still fits: a note and never a problem (R10), because the standard sizes are about the room a

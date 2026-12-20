@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>How the machine check writes a size in a problem: metres to the millimetre, so a part 1 mm too wide shows the difference.</summary>
 internal static class MachineText

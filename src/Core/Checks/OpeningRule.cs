@@ -4,7 +4,7 @@ using System.Linq;
 using Godot;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// Whether a part can physically go in its slot (R4): it is the right type for the slot, it is no larger than the slot type's opening in each measurement the

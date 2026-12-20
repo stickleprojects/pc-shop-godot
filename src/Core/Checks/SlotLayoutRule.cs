@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// Slots of one part that are laid out badly (R5). Each slot has a <i>mouth</i>, a box centred on its slot point in the slot's own frame that is as big as the

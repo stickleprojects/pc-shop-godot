@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// What the machine-check command prints for one machine and the exit code it gives (R12): the errors, then the notes, each on its own line with the part named.

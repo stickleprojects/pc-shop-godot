@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>What the data says about one type of slot (<c>drive-5.25</c>).</summary>
 /// <param name="Opening">The measurements of the slot's opening that a part must not exceed, in metres, by name (<see cref="Measurements"/>); the measurements it leaves out are free. Empty for a type that fixes none (an ISA slot fixes only its connector, which the type covers).</param>

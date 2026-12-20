@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using PcShop.Core.Checks;
 using PcShop.Core.Parts;
 using Xunit;
 

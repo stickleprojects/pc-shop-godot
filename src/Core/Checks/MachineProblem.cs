@@ -1,6 +1,6 @@
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>How serious a finding of the machine check is.</summary>
 public enum Severity

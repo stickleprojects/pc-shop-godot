@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using PcShop.Core.Checks;
 using Xunit;
 
 namespace PcShop.Core.Tests;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// The measurements a slot type's data can name, each along one axis of the slot's own frame (the frame of the slot point, which a fitted part's model

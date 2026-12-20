@@ -4,7 +4,7 @@ using System.Linq;
 using Godot;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Checks;
 
 /// <summary>
 /// Fitted parts that run into each other (R6), compared as simple boxes in the machine's own space (an L-shaped part counts as its full box). Every pair is compared
