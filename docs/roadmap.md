@@ -99,6 +99,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - A stricter written check that a part is recognisable, run again on 0026's parts, before the test bench builds on it ([adjustment 0025](roadmap/adjustments/0025-recognisable-parts.md)).
 - Process tooling: the .NET projects laid out the standard way, the in-engine tests in their own project, proved first by a spike outside the game's code ([adjustment 0026](roadmap/adjustments/0026-project-layout.md)).
 - The case owns its cover, screws and what is inside it; the power supply supplies the power once the player plugs the mains in; a motherboard owns the ISA connector and POST ([adjustment 0027](roadmap/adjustments/0027-case-owns-its-parts.md)).
+- Process tooling: the team's roles, when the PO runs, and metrics that show each role's value ([adjustment 0028](roadmap/adjustments/0028-team-roles.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -126,6 +127,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0030-recognisable-parts](../changes/0030-recognisable-parts/) | A stricter, written check that a part is recognisable: recorded prompts, views per feature, a negative control, 0026's parts checked again | ✅ done |
 | [0031-project-layout](../changes/0031-project-layout/) | The .NET projects laid out the standard way: a spike first, then the in-engine tests in their own project and audio as a test set of its own | planned |
 | [0032-case-owns-its-parts](../changes/0032-case-owns-its-parts/) | The case owns what is inside it, and the machine needs mains | planned |
+| [0033-team-roles](../changes/0033-team-roles/) | The team's roles written down, the PO run only where it adds value, and metrics that show it | planned |
 
 ## M4: Power and diagnosis · `draft`
 
