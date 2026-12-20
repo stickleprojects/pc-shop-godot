@@ -8,8 +8,8 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace PcShop.Analyzers;
 
 /// <summary>
-/// PCS0005: a Godot symbol in <c>src/Core</c> that is not one of the allowlisted value types. The core runs without the
-/// engine; it may use Godot's vectors, boxes, colours and maths from the <c>GodotSharp</c> package and nothing else
+/// PCS0005: a Godot symbol in <c>src/Domain</c> or <c>src/Core</c> that is not one of the allowlisted value types. The plain
+/// core runs without the engine; it may use Godot's vectors, boxes, colours and maths from the <c>GodotSharp</c> package and nothing else
 /// (ADR 0001, Amendment 1; R20, AC26).
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -18,8 +18,11 @@ public sealed class GodotAllowlistAnalyzer : DiagnosticAnalyzer
     /// <summary>The rule's id.</summary>
     public const string Id = "PCS0005";
 
-    /// <summary>The folder the rule covers.</summary>
+    /// <summary>The core's folder, which the rule covers.</summary>
     public const string CoreFolder = "src/Core";
+
+    /// <summary>The domain's folder (change 0031), part of the plain core, which the rule covers too.</summary>
+    public const string DomainFolder = "src/Domain";
 
     /// <summary>The Godot value types the core may use (R20); <c>GodotAllowlistTests</c> in tests/Core holds a copy, and a test here pins this one's length.</summary>
     public static readonly ImmutableArray<string> Allowed = ImmutableArray.Create(
@@ -31,11 +34,11 @@ public sealed class GodotAllowlistAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "Godot type outside the allowlist",
-        "{0} is a Godot type the core may not use; src/Core runs without the engine and may use only Godot's value types (Vector2, Vector3, Aabb, Basis, Color, Mathf and the others on the allowlist)",
+        "{0} is a Godot type the plain core may not use; src/Domain and src/Core run without the engine and may use only Godot's value types (Vector2, Vector3, Aabb, Basis, Color, Mathf and the others on the allowlist)",
         "Standards",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "src/Core may use only the 16 allowlisted Godot value types (ADR 0001, Amendment 1).");
+        description: "src/Domain and src/Core may use only the 16 allowlisted Godot value types (ADR 0001, Amendment 1).");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
@@ -50,7 +53,8 @@ public sealed class GodotAllowlistAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeName(SyntaxNodeAnalysisContext context)
     {
-        if (!SourcePaths.IsUnder(context.Node.SyntaxTree.FilePath, CoreFolder))
+        var path = context.Node.SyntaxTree.FilePath;
+        if (!SourcePaths.IsUnder(path, CoreFolder) && !SourcePaths.IsUnder(path, DomainFolder))
         {
             return;
         }

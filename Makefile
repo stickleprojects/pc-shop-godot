@@ -115,7 +115,6 @@ JOB_FILTER := FullyQualifiedName~PcShop.Tests.FirstJob
 # Gone once the older suites leave the game project (change 0031, PR 2).
 test-game:
 	rm -rf gdunit4_testadapter_v5
-	dotnet build $(GAME_TESTS) -c Debug
 	rm -f $(GAME_TRX) $(GAME_TESTS_TRX)
 	status=0; for run in "$(GAME_TESTS) $(abspath $(GAME_TESTS_TRX))" "PcShop.csproj $(abspath $(GAME_TRX))"; do \
 	  set -- $$run; \

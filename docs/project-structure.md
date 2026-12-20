@@ -43,7 +43,7 @@ Dependencies point towards the domain, and never back.
 | `src/Presentation` | `Domain`, `Core` |
 | the game (`PcShop.csproj`) | `Core`, `Controller`, `Presentation` |
 
-`tests/Core/ReferenceDirectionTests.cs` fails a reference against the direction. A host only wires Godot input and scenes to the controller and presentation. `Domain` and `Core` run without the engine (ADR 0001); they are tested with xUnit.
+`tests/Core/ReferenceDirectionTests.cs` fails a reference against the direction. A host only wires Godot input and scenes to the controller and presentation. `Domain` and `Core` run without the engine and use only Godot's value types (ADR 0001; PCS0005); they are tested with xUnit.
 
 ## Rules for parts
 
@@ -72,7 +72,8 @@ Dependencies point towards the domain, and never back.
 
 ## Where existing code is until PR 2
 
-- Most game, core and test code is still directly in `src/Game/`, `src/Core/` and `tests/`, in the root namespaces. It moves as it is touched, and change 0031's PR 4 moves what is left.
+- Most game and core code is still directly in `src/Game/` and `src/Core/`, in the root namespaces. It moves as it is touched, and change 0031's PR 4 moves what is left.
+- The existing tests are in `tests/Core/` (xUnit), `tests/Analyzers/` (xUnit) and `tests/Game/` (every in-engine suite written before this change).
 - A suite in `game.tests/` loads the game's scenes by their `res://` paths and uses the helpers in `tests/Game/Support/`. A file in `game.tests/` hides a game file with the same `res://` path, so don't reuse one.
 - A file in `game.tests/` that names a game type or a helper starts with `extern alias game;` and then `using game::PcShop.Game;` or `using game::PcShop.Tests;` (the alias goes in PR 2).
 - Run its suites through `make test-game` (`FILTER=` for one): a plain `dotnet test` after a run of the older suites finds the game's scripts missing.
@@ -82,40 +83,53 @@ Dependencies point towards the domain, and never back.
 
 ## Namespaces
 
-A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` reads this table: it fails a namespace that is not listed, one that does not match its folder, and a listed one with no folder.
+A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks this for `src/Domain`, `src/Core`, `src/Controller`, `src/Presentation`, `src/Game` and `game.tests` only: there it fails a namespace that the table below does not list, one that does not match its folder, and a listed one with no folder. Nothing checks the namespaces of the second table.
 
 | Namespace | Folder | What goes there |
 |---|---|---|
 | `PcShop.Controller` | `src/Controller` | what turns the player's input into a change, with no Godot node |
 | `PcShop.Presentation` | `src/Presentation` | what is drawn, as far as it needs no Godot node |
-| `PcShop.Domain.Audio` | `src/Domain/Audio` | base classes and interfaces for sound cues, ids, log, loudness, WAV data; playback (in `Game`) |
+| `PcShop.Domain.Audio` | `src/Domain/Audio` | base classes and interfaces for sound cues, ids, log, loudness, WAV data |
 | `PcShop.Domain.Parts` | `src/Domain/Parts` | base classes and interfaces for a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Domain.Checks` | `src/Domain/Checks` | base classes and interfaces for the machine check: rules, fit, collisions, sizes, problems and notes |
 | `PcShop.Domain.Case` | `src/Domain/Case` | base classes and interfaces for the case, cover, screws, tray and the assembled `Machine` |
 | `PcShop.Domain.Boot` | `src/Domain/Boot` | base classes and interfaces for power on: POST, beeps, fans, the text on the machine's screen |
 | `PcShop.Domain.Jobs` | `src/Domain/Jobs` | base classes and interfaces for tickets, criteria, hand back, shop, stock, money |
-| `PcShop.Core.Audio` | `src/Core/Audio` | sound cues, ids, log, loudness, WAV data; playback (in `Game`) |
+| `PcShop.Core.Audio` | `src/Core/Audio` | sound cues, ids, log, loudness, WAV data |
 | `PcShop.Core.Parts` | `src/Core/Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Core.Checks` | `src/Core/Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
 | `PcShop.Core.Case` | `src/Core/Case` | the case, cover, screws, tray and the assembled `Machine` |
 | `PcShop.Core.Boot` | `src/Core/Boot` | power on: POST, beeps, fans, the text on the machine's screen |
 | `PcShop.Core.Jobs` | `src/Core/Jobs` | tickets, criteria, hand back, shop, stock, money |
-| `PcShop.Game.Audio` | `src/Game/Audio` | sound cues, ids, log, loudness, WAV data; playback (in `Game`) |
-| `PcShop.Game.Parts` | `src/Game/Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
-| `PcShop.Game.Checks` | `src/Game/Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
-| `PcShop.Game.Case` | `src/Game/Case` | the case, cover, screws, tray and the assembled `Machine` |
-| `PcShop.Game.Boot` | `src/Game/Boot` | power on: POST, beeps, fans, the text on the machine's screen |
-| `PcShop.Game.Jobs` | `src/Game/Jobs` | tickets, criteria, hand back, shop, stock, money |
-| `PcShop.Game.Workbench` | `src/Game/Workbench` | the controller's side: the player's input, picking up, carrying, turning, zoom, tools, camera |
-| `PcShop.Game.Display` | `src/Game/Display` | the presentation's side: views, look, palette, window, labels, frame rate |
-| `PcShop.Tests.Audio` | `game.tests/Audio` | in-engine suites for sound cues, ids, log, loudness, WAV data; playback (in `Game`) |
-| `PcShop.Tests.Parts` | `game.tests/Parts` | in-engine suites for a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
-| `PcShop.Tests.Checks` | `game.tests/Checks` | in-engine suites for the machine check: rules, fit, collisions, sizes, problems and notes |
-| `PcShop.Tests.Case` | `game.tests/Case` | in-engine suites for the case, cover, screws, tray and the assembled `Machine` |
-| `PcShop.Tests.Boot` | `game.tests/Boot` | in-engine suites for power on: POST, beeps, fans, the text on the machine's screen |
-| `PcShop.Tests.Jobs` | `game.tests/Jobs` | in-engine suites for tickets, criteria, hand back, shop, stock, money |
-| `PcShop.Tests.Workbench` | `game.tests/Workbench` | in-engine suites for the controller's side: the player's input, picking up, carrying, turning, zoom, tools, camera |
-| `PcShop.Tests.Display` | `game.tests/Display` | in-engine suites for the presentation's side: views, look, palette, window, labels, frame rate |
+| `PcShop.Game.Audio` | `src/Game/Audio` | Godot wiring only: sound playback |
+| `PcShop.Game.Parts` | `src/Game/Parts` | Godot wiring only: the nodes that show and hold parts |
+| `PcShop.Game.Checks` | `src/Game/Checks` | Godot wiring only: showing the machine check's results |
+| `PcShop.Game.Case` | `src/Game/Case` | Godot wiring only: the case, cover, screw and tray nodes |
+| `PcShop.Game.Boot` | `src/Game/Boot` | Godot wiring only: lights, fans and the machine's screen in the scene |
+| `PcShop.Game.Jobs` | `src/Game/Jobs` | Godot wiring only: the ticket, shop, stock and money panels |
+| `PcShop.Game.Workbench` | `src/Game/Workbench` | Godot wiring only: the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
+| `PcShop.Game.Display` | `src/Game/Display` | Godot wiring only: views, look, window, labels and frame rate, wired to the presentation |
+| `PcShop.Tests.Audio` | `game.tests/Audio` | in-engine suites for sound playback |
+| `PcShop.Tests.Parts` | `game.tests/Parts` | in-engine suites for the nodes that show and hold parts |
+| `PcShop.Tests.Checks` | `game.tests/Checks` | in-engine suites for showing the machine check's results |
+| `PcShop.Tests.Case` | `game.tests/Case` | in-engine suites for the case, cover, screw and tray nodes |
+| `PcShop.Tests.Boot` | `game.tests/Boot` | in-engine suites for lights, fans and the machine's screen in the scene |
+| `PcShop.Tests.Jobs` | `game.tests/Jobs` | in-engine suites for the ticket, shop, stock and money panels |
+| `PcShop.Tests.Workbench` | `game.tests/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
+| `PcShop.Tests.Display` | `game.tests/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |
 | `PcShop.Core` | `src/Core` | old files only, until change 0031 PR 4 |
 | `PcShop.Game` | `src/Game` | old files only, until change 0031 PR 4 |
 | `PcShop.Tests` | `game.tests` | nothing new; allowed until change 0031 PR 4 |
+
+The other namespaces, which `NamespaceTests` does not check:
+
+| Folder | Namespace | What it is |
+|---|---|---|
+| `tests/Core` | `PcShop.Core.Tests` | xUnit suites for the plain libraries |
+| `tests/Core/Fixtures` | `PcShop.Core.Fixtures` | small projects those suites load |
+| `tests/Analyzers` | `PcShop.Analyzers.Tests` | xUnit suites for the analyzer |
+| `tests/Game` | `PcShop.Tests` | the older in-engine suites and their helpers (`Support/`) |
+| `tests/Game/Frames` | `PcShop.Tests.Frames` | frame suites |
+| `tests/Game/FirstJob` | `PcShop.Tests.FirstJob` | the first job, played start to finish |
+| `src/Analyzers` | `PcShop.Analyzers` | the coding-standards analyzer |
+| `tools/MachineCheck`, `tools/tone_check` | `PcShop.Tools` | console tools |

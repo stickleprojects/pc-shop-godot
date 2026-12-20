@@ -29,7 +29,7 @@ public sealed class RawWaitAnalyzer : DiagnosticAnalyzer
         "Standards",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Waits go through tests/Game/Support/Wait.cs, the only caller of ISceneRunner.AwaitMillis.");
+        description: "Waits, in tests/Game and game.tests alike, go through tests/Game/Support/Wait.cs, the only caller of ISceneRunner.AwaitMillis.");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);

@@ -8,9 +8,9 @@ The coding-standards analyzer (change 0005): one in-repo Roslyn analyzer, loaded
 | PCS0002 raw wait | `ISceneRunner.AwaitMillis` | the call in `tests/Game/Support/Wait.cs`; the message names `Wait.Until` |
 | PCS0003 direct lookup | `FindChild`, `FindChildren`, `GetNode`, `GetNodeOrNull` and `GetNodesInGroup` of the `Godot` namespace, and GdUnit4's `ISceneRunner.FindChild` (its only node lookup), called in a file under `tests/` or `game.tests/`; and the null-forgiving `!` applied to a call (parentheses ignored) whose declared return type is a nullable reference type deriving from `Godot.Node` (`ScrewView.Of(x)!`, `GetNodeOrNull<T>(p)!`), whatever the method's name | `tests/Game/Support/Nodes.cs`; a `!` after one of the lookups above is reported once, as the lookup; the message names `Nodes.Find` |
 | PCS0004 undocumented helper | a non-private member without an XML doc comment in `tests/Game/Support/` or `game.tests/Support/` | nothing |
-| PCS0005 Godot outside the allowlist | any `Godot` symbol in `src/Core` other than the 16 value types of ADR 0001, Amendment 1 | nothing |
+| PCS0005 Godot outside the allowlist | any `Godot` symbol in `src/Domain` or `src/Core` other than the 16 value types of ADR 0001, Amendment 1 | nothing |
 
-Rules find their folders by file path (`src/Core/`, `tests/`, `tests/Game/Support/`, `game.tests/`), so a checkout must not itself live in a folder named `tests`.
+Rules find their folders by file path (`src/Domain/`, `src/Core/`, `tests/`, `tests/Game/Support/`, `game.tests/`), so a checkout must not itself live in a folder named `tests`.
 
 Every rule is on in every folder it applies to: `.editorconfig` lowers no PCS rule. The only lowered severities are the three test relaxations under `[{tests,game.tests}/**.cs]` (CA1707, CA1861 and CA1822), approved in change 0005's plan.
 

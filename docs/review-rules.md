@@ -11,7 +11,7 @@ The project's own rules for the automated review (`.sdlc/REVIEW.md`, pass 6 read
 
 `src/Game` wires nodes, input and drawing to `src/Core`. A decision, a state machine, or arithmetic beyond simple glue belongs in `src/Core` (or `src/Controller` or `src/Presentation`, rule 12), with an xUnit test and no engine.
 
-- `src/Core` may use only Godot's value types (`Vector2`, `Vector2I`, `Vector3`, `Vector3I`, `Vector4`, `Basis`, `Quaternion`, `Transform2D`, `Transform3D`, `Aabb`, `Rect2`, `Rect2I`, `Plane`, `Color`, `Colors`, `Mathf`; PCS0005 and `GodotAllowlistTests` check it). Core code that takes or returns a position, direction, box or colour uses them, not loose floats.
+- `src/Domain` and `src/Core` may use only Godot's value types (`Vector2`, `Vector2I`, `Vector3`, `Vector3I`, `Vector4`, `Basis`, `Quaternion`, `Transform2D`, `Transform3D`, `Aabb`, `Rect2`, `Rect2I`, `Plane`, `Color`, `Colors`, `Mathf`; PCS0005 and `GodotAllowlistTests` check it). Core code that takes or returns a position, direction, box or colour uses them, not loose floats.
 - Breach: Important.
 - Example. This is a decision in a node, so it moves to Core:
 

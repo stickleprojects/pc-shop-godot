@@ -62,6 +62,7 @@ def main(argv):
             if not filtered:
                 print(f"orphan_check: cannot read test results from {trx_path}: {error}", file=sys.stderr)
                 return EXIT_NO_RESULTS
+            print(f"orphan_check: skipped {trx_path} (filtered run): {error}", file=sys.stderr)
     if not read:
         print(f"orphan_check: cannot read test results from any of {', '.join(paths)}", file=sys.stderr)
         return EXIT_NO_RESULTS

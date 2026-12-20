@@ -80,7 +80,9 @@ one_empty_file_of_two_fails_unless_filtered() {
   python3 -I "$check" "$tmp/clean.trx" "$tmp/none.trx" >/dev/null 2>&1
   rc=$?
   [ "$rc" -eq 2 ] || { echo "exit $rc, wanted 2"; return 1; }
-  python3 -I "$check" --filtered "$tmp/clean.trx" "$tmp/none.trx" >/dev/null 2>&1 || { echo "a filtered run with one empty file failed"; return 1; }
+  local out
+  out="$(python3 -I "$check" --filtered "$tmp/clean.trx" "$tmp/none.trx" 2>&1)" || { echo "a filtered run with one empty file failed: $out"; return 1; }
+  grep -q 'skipped .*none.trx' <<<"$out" || { echo "the skipped file is not named: $out"; return 1; }
   python3 -I "$check" --filtered "$tmp/none.trx" >/dev/null 2>&1
   rc=$?
   [ "$rc" -eq 2 ] || { echo "nothing ran at all: exit $rc, wanted 2"; return 1; }

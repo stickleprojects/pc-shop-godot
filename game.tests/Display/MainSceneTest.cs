@@ -15,7 +15,7 @@ public class MainSceneTest
     [TestCase]
     public void The_games_main_scene_loads_with_its_script()
     {
-        using var runner = SceneRunners.Load("res://scenes/main.tscn");
+        using var runner = SceneRunners.Load("res://scenes/main.tscn", TestClock.Fast);
         AssertThat(runner.Scene() is Bench).IsTrue();
     }
 }

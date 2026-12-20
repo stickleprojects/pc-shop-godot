@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace PcShop.Analyzers;
 
 /// <summary>
-/// PCS0004: a non-private member without an XML doc comment in <c>tests/Game/Support/</c>, where the shared test
+/// PCS0004: a non-private member without an XML doc comment in <c>tests/Game/Support/</c> or <c>game.tests/Support/</c>, where the shared test
 /// helpers live and engineers look first for the right thing to reach for (R5, AC7).
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -30,7 +30,7 @@ public sealed class UndocumentedHelperAnalyzer : DiagnosticAnalyzer
         "Standards",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Every non-private member in tests/Game/Support/ has an XML doc comment.");
+        description: "Every non-private member in tests/Game/Support/ and game.tests/Support/ has an XML doc comment.");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);

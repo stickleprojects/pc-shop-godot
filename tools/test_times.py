@@ -88,6 +88,7 @@ def main(argv):
             found, wall = read_results(trx_path)
         except (OSError, ElementTree.ParseError, ValueError) as error:
             if filtered:
+                print(f"test_times: skipped {trx_path} (filtered run): {error}", file=sys.stderr)
                 continue
             print(f"test_times: cannot read test results from {trx_path}: {error}", file=sys.stderr)
             return EXIT_UNREADABLE

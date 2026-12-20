@@ -61,6 +61,14 @@ detects_game_sdk_drift() {
   grep -q "Godot.NET.Sdk '9.9.9'" <<<"$out" || { echo "message does not name the wrong version: $out"; return 1; }
 }
 
+detects_game_tests_sdk_drift() {
+  local d="$tmp/tests-sdk-drift" out
+  copy_tree "$d"
+  sed -i 's|Godot.NET.Sdk/[0-9.]*|Godot.NET.Sdk/9.9.9|' "$d/game.tests/PcShop.Game.Tests.csproj"
+  out="$(check_tree "$d")" && { echo "a wrong Godot.NET.Sdk version in game.tests passed"; return 1; }
+  grep -q "game.tests/PcShop.Game.Tests.csproj has Godot.NET.Sdk '9.9.9'" <<<"$out" || { echo "message does not name the wrong version: $out"; return 1; }
+}
+
 detects_extra_godot_package() {
   local d="$tmp/extra" out
   copy_tree "$d"
@@ -75,7 +83,7 @@ run_case() {
   report "$1" $? "$out"
 }
 
-for c in versions_match detects_core_version_drift detects_game_sdk_drift detects_extra_godot_package; do
+for c in versions_match detects_core_version_drift detects_game_sdk_drift detects_game_tests_sdk_drift detects_extra_godot_package; do
   run_case "$c"
 done
 
