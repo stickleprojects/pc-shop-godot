@@ -25,6 +25,19 @@ A PC motherboard is a green printed circuit board covered in sockets, black chip
 
 The check on pictures is in `changes/0026-real-inside/ac27/motherboard/`.
 
+## Recognisable features
+
+Each feature of the part that makes it recognisable, with the views that show it (`view_N`, as in `tools/part_views.json`), or the words "not visible to the player" (such a feature does not count towards recognition).
+
+1. A green board with a large square processor socket and its chip (view_1, view_3)
+2. Four long black memory sockets side by side, with their modules standing in them (view_1, view_3)
+3. A row of six long pale expansion sockets (the ISA row), the graphics card in the first (view_1, view_3, view_4)
+4. Several black chips with pin rows: two ROM chips, a larger square chip, a column of smaller chips (view_1, view_3, view_4)
+5. A blue barrel battery in a dark holder (view_3, view_4)
+6. A round keyboard connector on the back edge (view_2)
+7. Two white power connectors with gold pins, and a four-pin speaker header (view_3, view_4)
+8. Blue and dark capacitors and a metal crystal can (view_1, view_3)
+
 ## Credits
 
 Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

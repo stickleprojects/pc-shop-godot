@@ -169,6 +169,21 @@ internal static class FrameHelpers
         await runner.SimulateFrames(TestFrames.CaptureFrames);
     }
 
+    /// <summary>
+    /// Puts the eye back where <see cref="LookFrom"/> found it (the same turn, tilt and zoom steps, which stood inside the limits and so were not clamped), so one
+    /// scene can be looked at from several views in turn. Each zoom step in took the distance to nine tenths, so the way back is the one division.
+    /// </summary>
+    public static async Task LookBack(ISceneRunner runner, double turn, double tilt, int zoomSteps)
+    {
+        var camera = BenchHelpers.CameraOf(runner);
+        var view = camera.View ?? throw new InvalidOperationException("the camera has no view");
+        view.Zoom(1 - (1 / Math.Pow(1 - PcShop.Core.OrbitView.ZoomPerStep, zoomSteps)));
+        view.Tilt(-tilt);
+        view.Turn(-turn);
+        typeof(PcShop.Game.CameraRig).GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(camera, null);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+    }
+
     /// <summary>The screen position of a world point, in the game's frame.</summary>
     public static Vector2 ToScreen(Camera3D camera, Vector3 world) => camera.UnprojectPosition(world);
 

@@ -1,0 +1,5 @@
+part hard_disk, marked part hard_disk
+view_3.png: case turned 0 degrees, eye tilted up 38 degrees, 3 zoom steps in; reason: From above and the front: the lid with its paper label and the flat box shape in its cage.
+view_1.png: case turned 40 degrees, eye tilted up 15 degrees, 3 zoom steps in; reason: Turned to one side: the side of the box with its mounting holes, standing in the cage.
+view_4.png: case turned -40 degrees, eye tilted up 15 degrees, 3 zoom steps in; reason: Turned to the other side: the other side of the box with its mounting holes.
+view_2.png: case turned 180 degrees, eye tilted up 38 degrees, 3 zoom steps in; reason: Turned right round to the rear and from above: the 40-pin header and the 4-pin power plug at the connector end.

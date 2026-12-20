@@ -23,6 +23,17 @@ A 3.5-inch floppy drive is a low, flat box whose front is a small bezel with a w
 
 The check on pictures (the front view too) is in `changes/0026-real-inside/ac27/floppy_drive/`.
 
+## Recognisable features
+
+Each feature of the part that makes it recognisable, with the views that show it (`view_N`, as in `tools/part_views.json`), or the words "not visible to the player" (such a feature does not count towards recognition).
+
+1. A grey front bezel the whole width of the drive (4 in) and only 1 in high (view_1, view_3)
+2. A wide, thin, black disk slot in the upper half of the bezel, in a darker lip (view_1, view_3)
+3. A small pale eject button at the lower right of the bezel, standing out of it (view_1, view_3)
+4. A small bright green activity LED at the lower left (view_1, view_3)
+5. A flat steel body behind it, with a circuit board over its rear half on the lid (view_2, view_4)
+6. At the rear, a dark 34-pin header with gold pins and the small 4-pin power plug (view_2)
+
 ## Credits
 
 Made for this project: our own drawing (`build.py`), no brand, no outside model or texture. The sizes and figures above name their sources.

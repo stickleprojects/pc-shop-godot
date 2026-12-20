@@ -1,0 +1,5 @@
+part drive_controller_card, marked part motherboard
+view_3.png: case turned -60 degrees, eye tilted up 35 degrees, 4 zoom steps in; reason: Turned well round to the side its parts face, and above: the board with its headers, chips and jumpers.
+view_1.png: case turned -50 degrees, eye tilted up 30 degrees, 4 zoom steps in; reason: A little less turned, from lower: the headers and chips with the board edge and fingers.
+view_4.png: case turned -70 degrees, eye tilted up 35 degrees, 3 zoom steps in; reason: Turned further, wider: the whole card in its socket.
+view_2.png: case turned -45 degrees, eye tilted up 25 degrees, 3 zoom steps in; reason: The lowest and least turned view: the bracket end and the edge fingers against the board.

@@ -1,0 +1,5 @@
+part memory, marked part cpu
+view_3.png: case turned 0 degrees, eye tilted up 38 degrees, 4 zoom steps in; reason: From the front and high above: the board's face with its three chips, standing in the socket.
+view_1.png: case turned 30 degrees, eye tilted up 30 degrees, 4 zoom steps in; reason: Turned to one side and above: the face and the capacitors between the chips.
+view_4.png: case turned -30 degrees, eye tilted up 30 degrees, 4 zoom steps in; reason: Turned to the other side and above: the face seen from the other side, with the neighbouring modules.
+view_2.png: case turned 0 degrees, eye tilted up 20 degrees, 3 zoom steps in; reason: Lower and wider: the module as one of four standing side by side in their long socket.

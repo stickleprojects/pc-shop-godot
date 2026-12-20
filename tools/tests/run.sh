@@ -363,6 +363,20 @@ clock_guard_catches_a_missing_call() {
   grep -q 'PowerTest' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
 }
 
+# 0030 AC17: the picture script keeps xvfb-run and .runsettings.frames keeps --audio-driver Dummy; the guard fails when either is lost.
+part_pictures_guard_catches_each_loss() {
+  local t="$tmp/pictures" out
+  mkdir -p "$t/tools"
+  cp "$root/tools/part_pictures.sh" "$t/tools/"
+  cp "$root/.runsettings.frames" "$t/"
+  out="$(PICTURES_ROOT="$t" "$root/tools/tests/part_pictures_guard_test.sh" 2>&1)" || { echo "a clean copy failed: $out"; return 1; }
+  sed -i 's/^xvfb-run -a/dotnet-less -a/' "$t/tools/part_pictures.sh"
+  if PICTURES_ROOT="$t" "$root/tools/tests/part_pictures_guard_test.sh" >"$t/out" 2>&1; then echo "a lost xvfb-run was not caught"; return 1; fi
+  cp "$root/tools/part_pictures.sh" "$t/tools/"
+  sed -i 's/ --audio-driver Dummy//' "$t/.runsettings.frames"
+  if PICTURES_ROOT="$t" "$root/tools/tests/part_pictures_guard_test.sh" >"$t/out" 2>&1; then echo "a lost Dummy audio driver was not caught"; return 1; fi
+}
+
 # 0021 M3: the start-states guard fails for a suite that plays to a state and is not listed, and for a listed suite that no longer does.
 start_states_guard_catches_both_ways() {
   local t="$tmp/start" out
@@ -487,6 +501,8 @@ report group_banners "$("$root/tools/tests/group_test.sh" >"$tmp/group.out" 2>&1
 
 report clock_guard "$("$root/tools/tests/clock_guard_test.sh" >"$tmp/clock_guard.out" 2>&1; echo $?)" "$(cat "$tmp/clock_guard.out")"
 run_case clock_guard_catches_a_missing_call
+report part_pictures_guard "$("$root/tools/tests/part_pictures_guard_test.sh" >"$tmp/pictures.out" 2>&1; echo $?)" "$(cat "$tmp/pictures.out")"
+run_case part_pictures_guard_catches_each_loss
 
 report start_states_guard "$("$root/tools/tests/start_states_test.sh" >"$tmp/start_states.out" 2>&1; echo $?)" "$(cat "$tmp/start_states.out")"
 run_case start_states_guard_catches_both_ways
