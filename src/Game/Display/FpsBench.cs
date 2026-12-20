@@ -5,6 +5,7 @@ using PcShop.Controller;
 using PcShop.Core.Audio;
 using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
+using PcShop.Game.Workbench;
 using PcShop.Presentation;
 
 namespace PcShop.Game.Display;

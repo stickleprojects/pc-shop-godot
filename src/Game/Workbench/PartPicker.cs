@@ -9,7 +9,7 @@ using PcShop.Game.Display;
 using PcShop.Game.Parts;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// Finds the part under the pointer (R10). It casts the pointer's ray at every mesh on the turntable

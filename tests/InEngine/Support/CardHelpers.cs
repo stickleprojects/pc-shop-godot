@@ -5,7 +5,7 @@ using Godot;
 using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
-using PcShop.Game;
+using PcShop.Game.Workbench;
 using PcShop.Presentation;
 using static PcShop.Tests.Support.BenchHelpers;
 

@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using PcShop.Controller;
 using PcShop.Core.Parts;
+using PcShop.Game.Workbench;
 using PcShop.Presentation;
 
 namespace PcShop.Game.Parts;

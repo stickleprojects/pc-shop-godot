@@ -302,7 +302,7 @@ scope_test_catches_each_fault() {
   local clean_use='static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.AcceptedTools.Contains(t); }'
   local clean_bar='class Toolbar { bool X(Tool t) => State.Selected == Tool.Screwdriver; }'
   printf '%s\n' "$clean_use" >"$t/src/Core/Chassis/ToolUse.cs"
-  printf '%s\n' "$clean_bar" >"$t/src/Game/Toolbar.cs"
+  printf '%s\n' "$clean_bar" >"$t/src/Game/Workbench/Toolbar.cs"
   SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1 || { echo "a clean tree failed: $(cat "$t/out")"; return 1; }
   # the old names are put together here so that this file does not hold them itself (scope_test.sh's check 9 reads tools/ too)
   local second=".2" cards="Cards" spots=".Spots"
@@ -325,7 +325,7 @@ scope_test_catches_each_fault() {
     "tests/InEngine/FirstJob/FullLoopTest.cs|class T { InputEventKey k; }"
     "src/Game/K.cs|class K { bool X(Hud h) => h.Toolbar.State.Selected == Tool.Screwdriver; }"
     "src/Game/L.cs|class L { bool X(Tool t) => t != Tool.Hand; }"
-    "src/Game/Toolbar.cs|class Toolbar { bool X(InputEvent e) => e is InputEventKey; }"
+    "src/Game/Workbench/Toolbar.cs|class Toolbar { bool X(InputEvent e) => e is InputEventKey; }"
     "src/Game/M.cs|class M { string s = \"place.loose_card$second\"; }"
     "src/Game/N.cs|class N { Node3D[] Rest${cards}; }"
     "src/Core/O.cs|class O { int n = Hand$spots; }"
@@ -343,7 +343,7 @@ scope_test_catches_each_fault() {
     case "$file" in
       tests/InEngine/FirstJob/FullLoopTest.cs) printf 'class T {}\n' >"$t/$file" ;;
       src/Core/Chassis/ToolUse.cs) printf '%s\n' "$clean_use" >"$t/$file" ;;
-      src/Game/Toolbar.cs) printf '%s\n' "$clean_bar" >"$t/$file" ;;
+      src/Game/Workbench/Toolbar.cs) printf '%s\n' "$clean_bar" >"$t/$file" ;;
       *) rm -f "$t/$file" ;;
     esac
   done

@@ -260,7 +260,7 @@ class PresetsTest(unittest.TestCase):
                 left_out = [pattern for pattern in excluded if fnmatch.fnmatchcase(path, pattern)]
                 self.assertEqual(left_out, [], f"{name} leaves out {path}")
             # the same match does leave out what is meant to stay out of the game
-            for path in ("PartBenchWindow.cs", "scenes/part_bench.tscn", "assets/parts/base/hard-disk/hd40/README.md"):
+            for path in ("Workbench/PartBenchWindow.cs", "scenes/part_bench.tscn", "assets/parts/base/hard-disk/hd40/README.md"):
                 self.assertTrue(any(fnmatch.fnmatchcase(path, pattern) for pattern in excluded), f"{name} does not leave out {path}")
 
     def test_compatibility_renderer_is_unchanged(self):

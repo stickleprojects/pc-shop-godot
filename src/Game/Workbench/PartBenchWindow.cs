@@ -8,7 +8,7 @@ using PcShop.Game.Display;
 using PcShop.Game.Jobs;
 using PcShop.Tools;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// The test bench's window (change 0028, <c>make bench PART=id</c>): the part alone, in the game's own look (<c>scenes/part_bench.tscn</c> shares the game's environment, and has its lights and

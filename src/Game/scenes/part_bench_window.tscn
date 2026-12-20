@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://PartBenchWindow.cs" id="1"]
+[ext_resource type="Script" path="res://Workbench/PartBenchWindow.cs" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/part_bench.tscn" id="2"]
 [ext_resource type="FontFile" path="res://assets/fonts/label.fnt" id="3"]
 

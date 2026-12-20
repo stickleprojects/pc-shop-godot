@@ -5,7 +5,7 @@ using PcShop.Core.Chassis;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// The screwdriver at work (R12, R16). With it chosen, pressing the left button on a screw starts a

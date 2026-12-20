@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using PcShop.Core.Chassis;
+using PcShop.Game.Workbench;
 
 namespace PcShop.Game.Display;
 

@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using PcShop.Core.Chassis;
-using PcShop.Game;
+using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;

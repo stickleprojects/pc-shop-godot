@@ -4,6 +4,7 @@ using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Game.Parts;
+using PcShop.Game.Workbench;
 using PcShop.Presentation;
 
 namespace PcShop.Game.Chassis;

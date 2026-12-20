@@ -10,11 +10,11 @@ using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
-using PcShop.Game;
 using PcShop.Game.Audio;
 using PcShop.Game.Boot;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
+using PcShop.Game.Workbench;
 using PcShop.Presentation;
 using PcShop.Tools;
 

@@ -94,17 +94,17 @@ hit="$(grep -iwE -- "$vendors" <<<"$post" || true)"
 
 # 6. No direct tool comparison in src/Game outside Toolbar.cs (the tool bar shows which button is pressed; every action asks ToolUse).
 while IFS= read -r file; do
-  case "$file" in */src/Game/Toolbar.cs) continue ;; esac
+  case "$file" in */src/Game/Workbench/Toolbar.cs) continue ;; esac
   case "$file" in */src/Game/*) ;; *) continue ;; esac
   found="$(code_of "$file" | grep -nE '(Selected|\bTool\.[A-Za-z]+)[[:space:]]*(==|!=)|(==|!=)[[:space:]]*(Tool\.[A-Za-z]+|[A-Za-z_.]*Selected)\b|\bis[[:space:]]+(not[[:space:]]+)?Tool\.' || true)"
   [ -z "$found" ] || fail "${file#"$root"/} compares the tool itself (ask ToolUse.Acts): $(head -1 <<<"$found")"
 done < <(game_files)
 
 # 7. No key event in the tool bar's right-click code.
-bar="$root/src/Game/Toolbar.cs"
+bar="$root/src/Game/Workbench/Toolbar.cs"
 if [ -f "$bar" ]; then
   found="$(code_of "$bar" | grep -nE 'InputEventKey|\bKey\.|Keycode' || true)"
-  [ -z "$found" ] || fail "src/Game/Toolbar.cs handles a key: $(head -1 <<<"$found")"
+  [ -z "$found" ] || fail "src/Game/Workbench/Toolbar.cs handles a key: $(head -1 <<<"$found")"
 fi
 
 # 8. ToolUse only looks the tool up in the part's own set: no switch, if, case or conditional expression, and no ThingKind or Tool member named.

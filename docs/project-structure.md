@@ -89,7 +89,7 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 | `tests/Core/` | xUnit tests of the plain libraries (`tests/Core/Fixtures/`: projects and files they load) |
 | `tests/Analyzers/` | xUnit tests of the analyzer |
 | `tests/InEngine/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot`; the game project holds no test code |
-| `src/Bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench` |
+| `src/Bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/Workbench/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench` |
 | `tools/` | console tools (`MachineCheck`, `PartBench`, `AudioJudge`) and scripts, `tools/tests/` their script tests. A new tool is `tools/<name>/src/` and `tools/<name>/tests/`, as `tools/AudioJudge` is; the older tools, and their tests now in `tests/Core/`, move as they are touched and in PR 4 |
 | `docs/`, `changes/` | documents; one folder for each change |
 

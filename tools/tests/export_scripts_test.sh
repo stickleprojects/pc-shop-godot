@@ -34,7 +34,7 @@ presets() {
   grep -qx 'binary_format/embed_pck=false' "$f" || { echo "the pck must be a separate file (check_zip looks for PcShop.pck)"; return 1; }
   grep -qx 'dotnet/include_scripts_content=false' "$f" || { echo "scripts content is exported"; return 1; }
   # the game's folder holds no test code to leave out; the part bench's window stays out
-  [ "$(grep -c '^exclude_filter="\*\.md, PartBenchWindow\.cs, ' "$f")" -eq 2 ] || { echo "the bench's window is not excluded from both exports"; return 1; }
+  [ "$(grep -c '^exclude_filter="\*\.md, Workbench/PartBenchWindow\.cs, ' "$f")" -eq 2 ] || { echo "the bench's window is not excluded from both exports"; return 1; }
   [ -z "$(find "$root/src/Game" -name '*Test*.cs' -not -path '*/.godot/*')" ] || { echo "the game's folder holds test code"; return 1; }
   grep -qx 'renderer/rendering_method="gl_compatibility"' "$root/src/Game/project.godot" || { echo "project is not Compatibility"; return 1; }
   git -C "$root" check-ignore -q build/linux/PcShop.x86_64 || { echo "build/ is not git-ignored"; return 1; }
@@ -52,8 +52,8 @@ ready_line_matches_main() {
   local expected
   expected="$(sed -n "s/^ready='\(.*\)'\$/\1/p" "$rel/smoke.sh")"
   [ -n "$expected" ] || { echo "smoke.sh has no ready line"; return 1; }
-  grep -qF "ReadyLine = \"$expected\"" "$root/src/Game/Bench.cs" || { echo "Bench.cs does not define ReadyLine as '$expected'"; return 1; }
-  grep -qF 'GD.Print(ReadyLine);' "$root/src/Game/Bench.cs" || { echo "Bench.cs does not print ReadyLine"; return 1; }
+  grep -qF "ReadyLine = \"$expected\"" "$root/src/Game/Workbench/Bench.cs" || { echo "Bench.cs does not define ReadyLine as '$expected'"; return 1; }
+  grep -qF 'GD.Print(ReadyLine);' "$root/src/Game/Workbench/Bench.cs" || { echo "Bench.cs does not print ReadyLine"; return 1; }
 }
 
 # ---- smoke.sh with fake game executables. Each fake logs to the file given after --log-file.

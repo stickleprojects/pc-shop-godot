@@ -8,7 +8,7 @@ using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Parts;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// The hand view (0018): a part held up to look at, drawn large over a softly blurred bench. The part is a copy of the

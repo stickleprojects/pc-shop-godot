@@ -2,7 +2,7 @@ using Godot;
 using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// What the first job adds to the bench (R2): the VGA card in the slot with its bracket screw, the monitor beside the case,

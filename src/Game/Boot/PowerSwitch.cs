@@ -4,6 +4,7 @@ using PcShop.Core.Chassis;
 using PcShop.Game.Audio;
 using PcShop.Game.Bios;
 using PcShop.Game.Display;
+using PcShop.Game.Workbench;
 
 namespace PcShop.Game.Boot;
 

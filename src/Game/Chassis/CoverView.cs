@@ -3,6 +3,7 @@ using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Game.Audio;
 using PcShop.Game.Display;
+using PcShop.Game.Workbench;
 using PcShop.Presentation;
 
 namespace PcShop.Game.Chassis;

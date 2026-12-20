@@ -13,7 +13,7 @@ using PcShop.Game.Display;
 using PcShop.Game.Jobs;
 using PcShop.Game.Parts;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// The main scene's root: puts the case on the bench, fits its cover and five screws from the named

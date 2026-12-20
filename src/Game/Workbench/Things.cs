@@ -3,7 +3,7 @@ using PcShop.Core.Chassis;
 using PcShop.Game.Boot;
 using PcShop.Game.Chassis;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// What a picked node is (R2): the one mapping from a node to its <see cref="ThingKind"/>, by the groups and names the game already uses.

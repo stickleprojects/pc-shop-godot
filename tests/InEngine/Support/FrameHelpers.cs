@@ -165,7 +165,7 @@ public static class FrameHelpers
             view.ZoomStep(true);
         }
 
-        typeof(PcShop.Game.CameraRig).GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(camera, null);
+        typeof(PcShop.Game.Workbench.CameraRig).GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(camera, null);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
     }
 
@@ -180,7 +180,7 @@ public static class FrameHelpers
         view.Zoom(1 - (1 / Math.Pow(1 - PcShop.Controller.OrbitView.ZoomPerStep, zoomSteps)));
         view.Tilt(-tilt);
         view.Turn(-turn);
-        typeof(PcShop.Game.CameraRig).GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(camera, null);
+        typeof(PcShop.Game.Workbench.CameraRig).GetMethod("Apply", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(camera, null);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
     }
 

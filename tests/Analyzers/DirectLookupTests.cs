@@ -59,7 +59,7 @@ public class DirectLookupTests
 
     [Fact]
     public Task The_scene_runners_FindChild_is_allowed_in_game_code() =>
-        Run("src/Game/Bench.cs", "runner.FindChild(\"a\");");
+        Run("src/Game/Workbench/Bench.cs", "runner.FindChild(\"a\");");
 
     [Fact]
     public Task A_lookalike_scene_runner_in_another_namespace_is_not_flagged() =>
@@ -79,7 +79,7 @@ public class DirectLookupTests
 
     [Fact]
     public Task Game_code_may_look_nodes_up() =>
-        Run("src/Game/Bench.cs", "n.FindChild(\"a\"); n.GetNode(\"b\");");
+        Run("src/Game/Workbench/Bench.cs", "n.FindChild(\"a\"); n.GetNode(\"b\");");
 
     [Fact]
     public Task The_lookup_helper_itself_is_allowed() =>
@@ -108,5 +108,5 @@ public class DirectLookupTests
 
     [Fact]
     public Task A_bang_after_a_nullable_node_call_is_allowed_in_game_code() =>
-        Run("src/Game/Bench.cs", "var a = Mine.View.Of(n)!;");
+        Run("src/Game/Workbench/Bench.cs", "var a = Mine.View.Of(n)!;");
 }

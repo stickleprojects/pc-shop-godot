@@ -1,7 +1,7 @@
 using Godot;
 using PcShop.Controller;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// The mouse and keys that turn, zoom, roll and reset a held part, for the close view and the test bench's window (change 0028) alike: a left drag turns, a right drag, the wheel and + / - zoom,

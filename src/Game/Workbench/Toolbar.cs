@@ -2,7 +2,7 @@ using Godot;
 using PcShop.Controller;
 using PcShop.Core.Chassis;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// The tool bar at the top left (R11): the empty hand and one button per tool, and the <see cref="ToolState"/> they set. Pressing the

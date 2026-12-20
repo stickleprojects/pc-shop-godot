@@ -2,7 +2,7 @@ using Godot;
 using PcShop.Controller;
 using PcShop.Core.Parts;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Workbench;
 
 /// <summary>
 /// The bench camera. Left-drag turns the case (sideways) and moves the eye on its arc (up and down);

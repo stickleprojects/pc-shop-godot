@@ -12,7 +12,7 @@
     <WithBench Condition="'$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">true</WithBench>
   </PropertyGroup>
   <ItemGroup Condition="'$(WithBench)' != 'true'">
-    <Compile Remove="PartBenchWindow.cs" />
+    <Compile Remove="Workbench/PartBenchWindow.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/PcShop.Core.csproj" />
