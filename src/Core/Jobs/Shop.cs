@@ -26,7 +26,7 @@ public sealed class Shop
         Job = new Job(data.Pay, data.Criteria);
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
         var supply = new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn);
-        var board = Motherboard.From(data.Parts.Board, data.Machine.StartUpSeconds);
+        var board = new Motherboard(data.Parts.Board, data.Machine.StartUpSeconds);
         var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, data.Parts.Drives, data.Parts.Floppies);
         chassis.AddBracketScrew(data.Parts.CardConnector);
         Machine = new Machine(chassis);

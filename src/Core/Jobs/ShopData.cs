@@ -29,8 +29,8 @@ public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, s
 /// <param name="CardPart">The graphics card's part, whose model the card is drawn from.</param>
 /// <param name="CardConnector">The name of the connector (the motherboard's slot point) the card is fitted in.</param>
 /// <param name="Floppies">The floppy drives, in the order of the job's tree.</param>
-/// <param name="Board">The motherboard with the parts fitted in it, which the machine's board is built from.</param>
-public sealed record MachineParts(string FanId, IReadOnlyList<HardDisk> Drives, Card Card, FittedPart Build, Part CardPart, string CardConnector, IReadOnlyList<FloppyDrive> Floppies, FittedPart Board);
+/// <param name="Board">What the motherboard has, read from the job's board with the parts fitted in it: the machine's board is built from it.</param>
+public sealed record MachineParts(string FanId, IReadOnlyList<HardDisk> Drives, Card Card, FittedPart Build, Part CardPart, string CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout Board);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -273,7 +273,7 @@ public sealed class ShopData
 
         var floppies = all.Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes])).ToList();
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
-        return (new MachineParts(fanPart.Id, drives, card, root, cardEntry.Part, cardEntry.Slot, floppies, board), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
+        return (new MachineParts(fanPart.Id, drives, card, root, cardEntry.Part, cardEntry.Slot, floppies, BoardLayout.From(board)), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
     }
 
     private static Dictionary<string, string> SlotTakes(Part part) => part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);

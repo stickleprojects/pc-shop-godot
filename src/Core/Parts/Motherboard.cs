@@ -22,10 +22,8 @@ public sealed class Motherboard : IMotherboard
     // Seconds are added up as doubles, so many small steps can land a rounding error short of the delay; this much short still counts as reached.
     private const double RoundingToleranceSeconds = 1e-9;
 
-    private readonly Dictionary<string, IsaSlot> _isa = new(StringComparer.Ordinal);
-    private readonly List<string> _isaConnectors;
-    private readonly Dictionary<string, string?> _sockets;
-    private readonly List<string> _socketNames;
+    private readonly Dictionary<string, IsaSlot> _isa;
+    private readonly BoardLayout _layout;
     private Chassis.Chassis? _chassis;
     private double _startedUpSeconds;
     private bool _checksDone;
@@ -35,32 +33,25 @@ public sealed class Motherboard : IMotherboard
     /// (the socket's name, and the id of the part in it or null); <paramref name="startUpSeconds"/> (0 or more, finite) is the time from switch-on to the power-on checks.
     /// </summary>
     public Motherboard(IReadOnlyList<string> isaConnectors, IReadOnlyDictionary<string, IIsaCard> cards, IReadOnlyDictionary<string, string?> sockets, double startUpSeconds)
+        : this(new BoardLayout(isaConnectors, cards, sockets), startUpSeconds)
     {
-        ArgumentNullException.ThrowIfNull(isaConnectors);
-        ArgumentNullException.ThrowIfNull(cards);
-        ArgumentNullException.ThrowIfNull(sockets);
+    }
+
+    /// <summary>A board laid out as <paramref name="layout"/> says, with the start-up delay <paramref name="startUpSeconds"/> (0 or more, finite).</summary>
+    public Motherboard(BoardLayout layout, double startUpSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
         if (!double.IsFinite(startUpSeconds) || startUpSeconds < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(startUpSeconds), "the start-up delay must be a number of seconds, 0 or more");
         }
 
-        if (isaConnectors.Distinct().Count() != isaConnectors.Count)
-        {
-            throw new ArgumentException("a connector is named twice", nameof(isaConnectors));
-        }
-
-        if (cards.Keys.FirstOrDefault(connector => !isaConnectors.Contains(connector)) is { } unknown)
-        {
-            throw new ArgumentException($"the board has no connector '{unknown}' for its card", nameof(cards));
-        }
-
         StartUpSeconds = startUpSeconds;
-        _isaConnectors = [.. isaConnectors];
-        _sockets = new Dictionary<string, string?>(sockets, StringComparer.Ordinal);
-        _socketNames = [.. sockets.Keys];
-        foreach (var connector in _isaConnectors)
+        _layout = layout;
+        _isa = new Dictionary<string, IsaSlot>(layout.IsaConnectors.Count, StringComparer.Ordinal);
+        foreach (var connector in layout.IsaConnectors)
         {
-            var slot = cards.TryGetValue(connector, out var card) ? IsaSlot.WithFitted(card) : new IsaSlot();
+            var slot = layout.Cards.TryGetValue(connector, out var card) ? IsaSlot.WithFitted(card) : new IsaSlot();
             slot.Changed += OnCardChanged;
             _isa.Add(connector, slot);
         }
@@ -73,10 +64,10 @@ public sealed class Motherboard : IMotherboard
     public event Action<PostResult>? Checked;
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> IsaConnectors => _isaConnectors;
+    public IReadOnlyList<string> IsaConnectors => _layout.IsaConnectors;
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> Sockets => _socketNames;
+    public IReadOnlyList<string> Sockets => _layout.SocketNames;
 
     /// <summary>How long the board takes from switch-on to its power-on checks, in seconds.</summary>
     public double StartUpSeconds { get; }
@@ -102,27 +93,15 @@ public sealed class Motherboard : IMotherboard
     /// </summary>
     public bool ShowedPictureSinceChange { get; private set; }
 
-    /// <summary>The board built from the job's board, <paramref name="board"/> with the parts fitted in it: its ISA connectors (the slots that take a card), the card in each, and its other sockets with their parts.</summary>
+    /// <summary>The board built from the job's board, <paramref name="board"/> with the parts fitted in it (see <see cref="BoardLayout.From"/>).</summary>
     /// <exception cref="InvalidOperationException">A part sits on a connector and is not a card the game knows; the job's data is checked for that.</exception>
-    public static Motherboard From(FittedPart board, double startUpSeconds)
-    {
-        ArgumentNullException.ThrowIfNull(board);
-        var connectors = board.Part.Slots.Where(slot => slot.Takes == IsaTakes).Select(slot => slot.Point).ToList();
-        var cards = new Dictionary<string, IIsaCard>();
-        foreach (var fitted in board.Parts.Where(fitted => connectors.Contains(fitted.Slot)))
-        {
-            cards.Add(fitted.Slot, CardKinds.IsaCardFrom(fitted) ?? throw new InvalidOperationException($"{fitted.Part.Id} is not a card the game knows"));
-        }
-
-        var sockets = board.Part.Slots.Where(slot => slot.Takes != IsaTakes).ToDictionary(slot => slot.Point, slot => board.Parts.FirstOrDefault(fitted => fitted.Slot == slot.Point)?.Part.Id);
-        return new Motherboard(connectors, cards, sockets, startUpSeconds);
-    }
+    public static Motherboard From(FittedPart board, double startUpSeconds) => new(BoardLayout.From(board), startUpSeconds);
 
     /// <inheritdoc/>
     public string? PartIn(string socket)
     {
         ArgumentNullException.ThrowIfNull(socket);
-        return _sockets.TryGetValue(socket, out var id) ? id : throw new ArgumentException($"the board has no socket '{socket}'", nameof(socket));
+        return _layout.Sockets.TryGetValue(socket, out var id) ? id : throw new ArgumentException($"the board has no socket '{socket}'", nameof(socket));
     }
 
     /// <inheritdoc/>
@@ -131,18 +110,30 @@ public sealed class Motherboard : IMotherboard
     /// <inheritdoc/>
     public StageAnswer AnswerAt(PostStage stage)
     {
-        if (!Enum.IsDefined(stage))
+        if (!PowerOnChecks.Stages.Contains(stage))
         {
             throw new ArgumentOutOfRangeException(nameof(stage), stage, "a stage the board does not know");
         }
 
-        var answers = _isa.Values.Select(slot => slot.Card?.AnswerAt(stage)).OfType<StageAnswer>().ToList();
-        if (answers.Count == 0)
+        var any = false;
+        var passes = true;
+        var shows = false;
+        foreach (var slot in _isa.Values)
+        {
+            if (slot.Card?.AnswerAt(stage) is { } answer)
+            {
+                any = true;
+                passes &= answer.Passes;
+                shows |= answer.ShowsPicture;
+            }
+        }
+
+        if (!any)
         {
             return stage == PostStage.Video ? StageAnswer.Dead : StageAnswer.Healthy;
         }
 
-        return new StageAnswer(answers.All(answer => answer.Passes), answers.Any(answer => answer.ShowsPicture));
+        return new StageAnswer(passes, shows);
     }
 
     /// <summary>What POST makes of the machine as it is now: the power-on checks, run in order over what the board answers, starting from the chassis's first hard disk.</summary>
