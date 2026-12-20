@@ -10,4 +10,8 @@
   <ItemGroup>
     <PackageReference Include="GodotSharp" Version="4.7.2" />
   </ItemGroup>
+  <!-- The part test bench's rules live with their tool (change 0028), so that the game does not hold them; they format and report as the core does. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="PartBenchTool" />
+  </ItemGroup>
 </Project>

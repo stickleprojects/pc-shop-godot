@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
-namespace PcShop.Core;
+using PcShop.Core;
+
+namespace PcShop.Tools;
 
 /// <summary>
 /// The pictures of a part in place in the first job's machine, as the bench links them (change 0028): which node of the machine is the part (the name

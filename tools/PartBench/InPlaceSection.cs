@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+using PcShop.Core;
+
+namespace PcShop.Tools;
 
 /// <summary>What the report says of the part in place: the picture files it links, or the reason there are none.</summary>
 /// <param name="Files">The picture files in the in-place folder, linked in this order; empty for none.</param>

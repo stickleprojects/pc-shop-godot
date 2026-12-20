@@ -10,7 +10,9 @@
     <CollectCoverage Condition="'$(Coverage)' == 'true'">true</CollectCoverage>
     <CoverletOutput>$(MSBuildThisFileDirectory)../../reports/coverage/</CoverletOutput>
     <CoverletOutputFormat>cobertura</CoverletOutputFormat>
-    <Include>[PcShop.Core]*</Include>
+    <Include>[PcShop.Core]*,[PartBenchTool]*</Include>
+    <!-- The command's arguments and files are tested by running it (PartBenchToolTests), which coverlet does not see. -->
+    <ExcludeByFile>**/tools/PartBench/Program.cs</ExcludeByFile>
     <Threshold>90,80</Threshold>
     <ThresholdType>line,branch</ThresholdType>
     <ThresholdStat>total</ThresholdStat>
@@ -29,7 +31,7 @@
     <ProjectReference Include="../../src/Core/PcShop.Core.csproj" />
     <ProjectReference Include="Fixtures/OutsideAllowlist/PcShop.Core.Fixtures.OutsideAllowlist.csproj" />
     <ProjectReference Include="Fixtures/AllowedTypes/PcShop.Core.Fixtures.AllowedTypes.csproj" />
-    <!-- The bench's command is built with the tests and run as a user would run it (PartBenchToolTests); nothing of it is referenced. -->
-    <ProjectReference Include="../../tools/PartBench/PcShop.PartBench.csproj" ReferenceOutputAssembly="false" />
+    <!-- The bench's rules are tested here, and its command is run as a user would run it (PartBenchToolTests). -->
+    <ProjectReference Include="../../tools/PartBench/PcShop.PartBench.csproj" />
   </ItemGroup>
 </Project>

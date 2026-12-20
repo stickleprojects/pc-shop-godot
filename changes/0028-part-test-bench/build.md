@@ -82,6 +82,8 @@ None.
 ## Deviations from the plan
 
 - **The window's look and turning were rebuilt after Kieron's playtests (18 and 19 Dec 2026), beyond R14's wording.** Kieron, 18 Dec, after `make bench PART=base/hard-disk/hd40`: "the graphics are awful; the font is awful ... they didnt check whether it was set up the same as the game"; "its limited rotation along the xasis ... it doesnt do the full rotation or zoom". Kieron, 19 Dec, on the real GPU: "there is black background on the bench now (ie no background) and significant artefacts, are you sure this is the same as the game would have?"; he chose "Patch the look-alike" (relayed by the PO session). So: the window reuses `HandHold` for turn, zoom, roll and reset (`PartTurn` deleted); the game's environment moved to the shared `scenes/look_environment.tres` (same values, used by `main.tscn` and the bench scene); the bench scene has the outline pass and the game's label font; `HandView.StartTurnOf`, `NearShare` and `FarMultiple` are public so the window holds a part at the close view's own angle and depth range; a tan backdrop. Tests: `PartBenchWindowTest` (turn, zoom, roll, reset, start pose against the game's `HandView`), `PartBenchLookTest` (look pictures, bench against the game's close view; runs only with `PART_BENCH_ID`). The game's behaviour is unchanged.
+- **The bench's code is no longer in the game (20 Dec 2026).** Kieron, 19 Dec (as relayed by the PO session): the released game holds only what it needs. `PartReport`, `PartReportText`, `PartReportFit`, `InPlacePictures`, `InPlaceSection` and `StageStepper` moved from `src/Core` to `tools/PartBench` (the core gives the tool its internals). The window script and its two scenes stay in place and are left out of export builds (`PcShop.csproj` conditions, `export_presets.cfg` `exclude_filter`). Placement agreed with the 0031 session (Kieron, 20 Dec: "liaise with 0031"). The coverage floor now counts `PartBenchTool` too, less `Program.cs`.
+- **The power tests were changed on Kieron's review comments of 19 Dec:** typed reading of `typical_power.json`, the shipped machine's total draw instead of per-part rail lists, and the source test removed (loading refuses a blank source; `PartPowerParseTests`).
 
 ## Flaky tests
 
@@ -95,3 +97,4 @@ None.
 - 2026-12-18: M3 built: PR template, tests for the second part and the faulty card, README section and CLAUDE.md line.
 - 2026-12-18: M4 built: bench window, `make bench`, tests, README and CLAUDE.md.
 - 2026-12-18: M5 built: in-place pictures through 0030's script, report section, tests.
+- 2026-12-20: bench code moved out of the game; PartPower review comments answered.

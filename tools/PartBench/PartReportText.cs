@@ -4,7 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace PcShop.Core;
+using PcShop.Core;
+
+namespace PcShop.Tools;
 
 /// <summary>
 /// The test bench's report as markdown (change 0028): the facts unmarked, then each checkable item marked PASS, FAIL or NOTE with the machine check's own message.

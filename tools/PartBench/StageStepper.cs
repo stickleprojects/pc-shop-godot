@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+using PcShop.Core;
+
+namespace PcShop.Tools;
 
 /// <summary>
 /// Which start-up stage the test bench window (change 0028) is showing: it starts at the first, steps on and back one at a time and stops at the ends. What it shows for

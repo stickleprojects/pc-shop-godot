@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The part test bench's report (tools/part_bench.sh, change 0028): reads data/machine_rules.json, the parts' folders and the first job (the pretend PC), and writes
-       report.md for one part. Arguments, file reading and writing and the exit code only; every decision is Core's (PartReport, PartReportText, the machine check). -->
+       report.md for one part. It also holds what only the bench uses (PartReport, PartReportText, the stage stepper), so that the released game does not; the marks are
+       the machine check's (Core). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>

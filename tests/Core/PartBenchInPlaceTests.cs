@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Xunit;
+using PcShop.Tools;
 
 namespace PcShop.Core.Tests;
 

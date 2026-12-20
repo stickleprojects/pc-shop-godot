@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
+using PcShop.Tools;
 using static PcShop.Core.Tests.MachineTestData;
 
 namespace PcShop.Core.Tests;

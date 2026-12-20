@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PcShop.Core;
+using PcShop.Core;
+
+namespace PcShop.Tools;
 
 /// <summary>A part fitted into a copy of the pretend PC: the PC with it in, the part as fitted, and the part it is fitted in (rebuilt with it).</summary>
 /// <param name="Root">The pretend PC's case, as it is with the part in.</param>

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PcShop.Core;
+using PcShop.Core;
+
+namespace PcShop.Tools;
 
 /// <summary>Whether a checkable item of the report passes, fails or has a note; from the machine check's findings and nothing else.</summary>
 public enum PartMark
