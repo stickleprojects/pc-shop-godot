@@ -148,7 +148,7 @@ report a_piece_on_a_node_the_model_has_is_read $? "exit $status: $out"
 
 dotnet "$tool" --parts src/Game/assets/parts >"$tmp/usage.out" 2>&1
 status=$?
-[ "$status" -eq 2 ] && grep -q '^usage:' "$tmp/usage.out"
+[ "$status" -eq 2 ] && grep -q '^Usage:' "$tmp/usage.out"
 report wrong_arguments_exit_2_with_the_usage $? "exit $status: $(cat "$tmp/usage.out")"
 
 echo '{ "slotTypes": {} }' >"$tmp/bad_rules.json"

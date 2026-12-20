@@ -121,6 +121,6 @@ public class PartBenchToolTests : IDisposable
         var error = process.StandardError.ReadToEnd();
         Assert.True(process.WaitForExit(TimeoutMilliseconds));
         Assert.Equal(Unreadable, process.ExitCode);
-        Assert.StartsWith("usage:", error, StringComparison.Ordinal);
+        Assert.Contains("Usage:", error, StringComparison.Ordinal);
     }
 }

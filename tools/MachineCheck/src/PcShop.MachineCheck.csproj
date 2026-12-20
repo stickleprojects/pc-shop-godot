@@ -10,4 +10,11 @@
   <ItemGroup>
     <ProjectReference Include="../../../src/Core/PcShop.Core.csproj" />
   </ItemGroup>
+  <!-- The arguments are read by the library (ADR 0006), pinned here and in the other tool only. -->
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" Version="3.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PcShop.MachineCheck.Tests" />
+  </ItemGroup>
 </Project>

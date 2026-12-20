@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.CommandLine;
 using System.IO;
 using PcShop.Core.Checks;
 using PcShop.Core.Config;
@@ -17,56 +17,38 @@ namespace PcShop.Tools;
 internal static class Program
 {
     private const int Unreadable = 2;
-    private const int FlagAndValue = 2;
-    private const string RulesFlag = "--rules";
-    private const string PartsFlag = "--parts";
-    private const string JobFlag = "--job";
-    private static int Main(string[] args)
+
+    private static int Main(string[] args) => Run(args, Console.Out, Console.Error);
+
+    /// <summary>The command with the arguments <paramref name="args"/>, printing to <paramref name="output"/> and <paramref name="error"/>; returns the exit code.</summary>
+    internal static int Run(string[] args, TextWriter output, TextWriter error)
     {
+        var rulesOption = new Option<string>("--rules") { Required = true, Description = "The machine rules file; typical_power.json is read beside it", HelpName = "RULES.json" };
+        var partsOption = new Option<string[]>("--parts") { Required = true, Description = "A folder of parts; repeatable", HelpName = "FOLDER" };
+        var jobOption = new Option<string[]>("--job") { Required = true, Description = "A job whose machine is checked; repeatable", HelpName = "JOB.json" };
+        var command = new RootCommand("MachineCheck: asks the machine of each job for its errors and notes") { rulesOption, partsOption, jobOption };
+        var parsed = command.Parse(args);
+        if (parsed.Action is not null)
+        {
+            // Bad arguments print the errors and the usage and are unreadable; --help and --version print and succeed.
+            var bad = parsed.Errors.Count > 0;
+            var code = parsed.Invoke(new InvocationConfiguration { Output = bad ? error : output, Error = error });
+            return bad ? Unreadable : code;
+        }
+
         try
         {
-            return Run(args);
+            return Check(parsed.GetRequiredValue(rulesOption), parsed.GetRequiredValue(partsOption), parsed.GetRequiredValue(jobOption), output);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Console.Error.WriteLine($"MachineCheck: {e.Message}");
+            error.WriteLine($"MachineCheck: {e.Message}");
             return Unreadable;
         }
     }
 
-    private static int Run(string[] args)
+    private static int Check(string rulesPath, string[] folders, string[] jobs, TextWriter output)
     {
-        string? rulesPath = null;
-        var folders = new List<string>();
-        var jobs = new List<string>();
-        for (var index = 0; index < args.Length; index += FlagAndValue)
-        {
-            if (index + 1 >= args.Length)
-            {
-                return Usage();
-            }
-
-            switch (args[index])
-            {
-                case RulesFlag:
-                    rulesPath = args[index + 1];
-                    break;
-                case PartsFlag:
-                    folders.Add(args[index + 1]);
-                    break;
-                case JobFlag:
-                    jobs.Add(args[index + 1]);
-                    break;
-                default:
-                    return Usage();
-            }
-        }
-
-        if (rulesPath is null || jobs.Count == 0 || folders.Count == 0)
-        {
-            return Usage();
-        }
-
         var rules = MachineRules.Parse(File.ReadAllText(rulesPath));
         if (!rules.IsValid)
         {
@@ -93,16 +75,10 @@ internal static class Program
             }
 
             var report = MachineReport.Of(job, data.Value.Parts.Build.Problems(conditions));
-            Console.WriteLine(report.Text);
+            output.WriteLine(report.Text);
             exitCode = Math.Max(exitCode, report.ExitCode);
         }
 
         return exitCode;
-    }
-
-    private static int Usage()
-    {
-        Console.Error.WriteLine($"usage: MachineCheck {RulesFlag} RULES.json {PartsFlag} FOLDER [{PartsFlag} FOLDER]... {JobFlag} JOB.json [{JobFlag} JOB.json]...");
-        return Unreadable;
     }
 }

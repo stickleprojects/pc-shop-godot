@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.CommandLine;
 using System.IO;
 using System.Linq;
 using PcShop.Core.Checks;
@@ -19,89 +20,67 @@ internal static class Program
 {
     private const int Unreadable = 2;
     private const int NoSuchPart = 1;
-    private const int FlagAndValue = 2;
-    private const string RulesFlag = "--rules";
-    private const string PartsFlag = "--parts";
-    private const string JobFlag = "--job";
-    private const string OutFlag = "--out";
-    private const string ViewsFlag = "--views";
-    private const string NodeOnlyFlag = "--node-only";
     private const string PartFile = "part.json";
     private const string ModelFile = "model.glb";
     private const string ReportFile = "report.md";
 
-    private static int Main(string[] args)
+    private static int Main(string[] args) => Run(args, Console.Out, Console.Error);
+
+    /// <summary>The command with the arguments <paramref name="args"/>, printing to <paramref name="output"/> and <paramref name="error"/>; returns the exit code.</summary>
+    internal static int Run(string[] args, TextWriter output, TextWriter error)
     {
+        var rulesOption = new Option<string>("--rules") { Required = true, Description = "The machine rules file; typical_power.json is read beside it", HelpName = "RULES.json" };
+        var partsOption = new Option<string[]>("--parts") { Required = true, Description = "A folder of parts; repeatable", HelpName = "FOLDER" };
+        var jobOption = new Option<string>("--job") { Required = true, Description = "The job whose machine is the pretend PC", HelpName = "JOB.json" };
+        var outOption = new Option<string>("--out") { Description = "The folder the report is written to", HelpName = "FOLDER" };
+        var viewsOption = new Option<string>("--views") { Description = "The views of the part-in-place pictures", HelpName = "part_views.json" };
+        var nodeOption = new Option<bool>("--node-only") { Description = "Only print the part's node name in the machine; needs --views and no --out" };
+        var partArgument = new Argument<string>("PART_ID") { Description = "The part to report on" };
+        var command = new RootCommand("PartBench: writes the test bench's report for one part") { rulesOption, partsOption, jobOption, outOption, viewsOption, nodeOption, partArgument };
+        command.Validators.Add(result =>
+        {
+            var nodeOnly = result.GetValue(nodeOption);
+            if (nodeOnly && result.GetValue(viewsOption) is null)
+            {
+                result.AddError($"Option '{viewsOption.Name}' is required with '{nodeOption.Name}'.");
+            }
+
+            if (!nodeOnly && result.GetValue(outOption) is null)
+            {
+                result.AddError($"Option '{outOption.Name}' is required.");
+            }
+        });
+        var parsed = command.Parse(args);
+        if (parsed.Action is not null)
+        {
+            // Bad arguments print the errors and the usage and are unreadable; --help and --version print and succeed.
+            var bad = parsed.Errors.Count > 0;
+            var code = parsed.Invoke(new InvocationConfiguration { Output = bad ? error : output, Error = error });
+            return bad ? Unreadable : code;
+        }
+
         try
         {
-            return Run(args);
+            var arguments = new Arguments(
+                parsed.GetRequiredValue(rulesOption),
+                [.. parsed.GetRequiredValue(partsOption)],
+                parsed.GetRequiredValue(jobOption),
+                parsed.GetValue(outOption),
+                parsed.GetValue(viewsOption),
+                parsed.GetValue(nodeOption),
+                parsed.GetRequiredValue(partArgument));
+            return Report(arguments, output, error);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
-            Console.Error.WriteLine($"PartBench: {e.Message}");
+            error.WriteLine($"PartBench: {e.Message}");
             return Unreadable;
         }
     }
 
-    private static int Run(string[] args)
+    private static int Report(Arguments arguments, TextWriter output, TextWriter error)
     {
-        string? rulesPath = null;
-        string? jobPath = null;
-        string? outFolder = null;
-        string? partId = null;
-        string? viewsPath = null;
-        var nodeOnly = args.Contains(NodeOnlyFlag);
-        args = args.Where(arg => arg != NodeOnlyFlag).ToArray();
-        var folders = new List<string>();
-        var index = 0;
-        while (index < args.Length)
-        {
-            if (!args[index].StartsWith("--", StringComparison.Ordinal))
-            {
-                if (partId is not null)
-                {
-                    return Usage();
-                }
-
-                partId = args[index];
-                index++;
-                continue;
-            }
-
-            if (index + 1 >= args.Length)
-            {
-                return Usage();
-            }
-
-            switch (args[index])
-            {
-                case RulesFlag:
-                    rulesPath = args[index + 1];
-                    break;
-                case PartsFlag:
-                    folders.Add(args[index + 1]);
-                    break;
-                case JobFlag:
-                    jobPath = args[index + 1];
-                    break;
-                case ViewsFlag:
-                    viewsPath = args[index + 1];
-                    break;
-                case OutFlag:
-                    outFolder = args[index + 1];
-                    break;
-                default:
-                    return Usage();
-            }
-
-            index += FlagAndValue;
-        }
-
-        if (rulesPath is null || jobPath is null || (outFolder is null && !nodeOnly) || partId is null || folders.Count == 0 || (nodeOnly && viewsPath is null))
-        {
-            return Usage();
-        }
-
+        var (rulesPath, folders, jobPath, outFolder, viewsPath, nodeOnly, partId) = arguments;
         var rules = MachineRules.Parse(File.ReadAllText(rulesPath));
         if (!rules.IsValid)
         {
@@ -127,19 +106,17 @@ internal static class Program
         var node = viewNames is null ? null : InPlacePictures.NodeName(job.Value.Parts.Build, partId, ReadModel(folders, partId), viewNames);
         if (nodeOnly)
         {
-            Console.WriteLine(node ?? string.Empty);
+            output.WriteLine(node ?? string.Empty);
             return 0;
         }
 
-        if (outFolder is null)
-        {
-            return Usage();
-        }
+        // The validator has refused a report with no folder.
+        ArgumentNullException.ThrowIfNull(outFolder);
 
         var report = PartReport.Of(partId, catalogue, conditions, job.Value.Parts, job.Value.Machine.Name);
         if (!report.IsValid)
         {
-            Console.Error.WriteLine($"PartBench: {report.Error}");
+            error.WriteLine($"PartBench: {report.Error}");
             return NoSuchPart;
         }
 
@@ -148,7 +125,7 @@ internal static class Program
         var pictures = UniqueNames.Of(PartReportText.AlonePictures.Where(file => File.Exists(Path.Combine(outFolder, file))).ToArray());
         var inPlace = viewNames is null ? null : InPlaceOf(job.Value.Parts.Build, partId, node, outFolder);
         File.WriteAllText(path, PartReportText.Of(report.Value, pictures, inPlace));
-        Console.WriteLine($"PartBench: wrote {path}");
+        output.WriteLine($"PartBench: wrote {path}");
         return 0;
     }
 
@@ -158,12 +135,6 @@ internal static class Program
         var files = UniqueNames.Of(InPlacePictures.Files.Where(file => File.Exists(Path.Combine(outFolder, InPlacePictures.Folder, file))).ToArray());
         var reason = InPlacePictures.IsFitted(build, partId) ? InPlacePictures.NoViews : InPlacePictures.NotInTheJob;
         return new InPlaceSection(node is null ? [] : files, reason);
-    }
-
-    private static int Usage()
-    {
-        Console.Error.WriteLine($"usage: PartBench {RulesFlag} RULES.json {PartsFlag} FOLDER [{PartsFlag} FOLDER]... {JobFlag} JOB.json {OutFlag} FOLDER [{ViewsFlag} part_views.json] PART_ID, or ... {ViewsFlag} part_views.json {NodeOnlyFlag} PART_ID");
-        return Unreadable;
     }
 
     private static string? ReadFirst(List<string> folders, string id, string file)
@@ -198,4 +169,6 @@ internal static class Program
 
         return null;
     }
+
+    private sealed record Arguments(string RulesPath, List<string> Folders, string JobPath, string? OutFolder, string? ViewsPath, bool NodeOnly, string PartId);
 }
