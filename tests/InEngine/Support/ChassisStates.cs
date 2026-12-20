@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Domain.Parts;
 using PcShop.Domain.Chassis;
 using PcShop.Presentation;
 using static PcShop.Tests.Support.BenchHelpers;
@@ -25,13 +26,16 @@ public enum SlotState
 /// <summary>Asks and sets how the machine's card and its bracket screw stand, through the chassis and the machine's own guards.</summary>
 public static class ChassisStates
 {
+    /// <summary>The connector the shipped job's graphics card is on: what the extensions below ask the machine about.</summary>
+    public const string CardConnector = "slot.isa.1";
+
     /// <summary>The card in the slot, or null.</summary>
-    public static Card? SlotCard(this Machine machine) => machine.CardIn(machine.CardConnector);
+    public static IIsaCard? SlotCard(this Machine machine) => machine.CardIn(CardConnector);
 
     /// <summary>Where the slot's card is.</summary>
     public static SlotState SlotState(this Machine machine) =>
         machine.SlotCard() is null ? Support.SlotState.Empty :
-        machine.Chassis.Secure(machine.CardConnector) is null ? Support.SlotState.Fitted : Support.SlotState.Seated;
+        machine.Chassis.Secure(CardConnector) is null ? Support.SlotState.Fitted : Support.SlotState.Seated;
 
     /// <summary>The bracket screw undone through the chassis, and landed in the tray.</summary>
     /// <param name="runner">The scene runner of the accepted bench, with the bracket screw in.</param>
@@ -55,12 +59,12 @@ public static class ChassisStates
     {
         await UndoBracket(runner);
         var machine = BenchOf(runner).Shop.Machine;
-        ReachingIn(machine, () => machine.TryPull(out _));
+        ReachingIn(machine, () => machine.TryPull(CardConnector, out _));
     }
 
     /// <summary>The working card seated in the empty slot, its bracket screw still out; the chassis is left as <see cref="PullSlotCard"/> leaves it.</summary>
     /// <param name="machine">The machine on the bench, with its power off and its slot empty.</param>
-    public static void SeatWorkingCard(Machine machine) => ReachingIn(machine, () => machine.TryFit(Card.WorkingVga));
+    public static void SeatWorkingCard(Machine machine) => ReachingIn(machine, () => machine.TryFit(CardConnector, Card.WorkingVga));
 
     private static void ReachingIn(Machine machine, Func<Refusal?> act)
     {

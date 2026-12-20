@@ -43,6 +43,9 @@ public enum Refusal
 
     /// <summary>The card's bracket screw is out, so the card is not held.</summary>
     NotScrewedIn,
+
+    /// <summary>The chassis has no motherboard, so there is no connector to work on.</summary>
+    NoMotherboard,
 }
 
 /// <summary>The words the message line shows for a <see cref="Refusal"/>.</summary>
@@ -64,6 +67,7 @@ public static class Refusals
         Refusal.HandForCover => "pick the hand to move the cover",
         Refusal.MustComeOutFirst => "it has to come out first",
         Refusal.NotScrewedIn => "that's not screwed in",
+        Refusal.NoMotherboard => "there is no motherboard",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),
     };
 }

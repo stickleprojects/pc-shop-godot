@@ -146,7 +146,7 @@ public partial class Bench : Node3D
         // the parts stand in the case before the view is set up from it, as the disk always was part of its bounds
         _assembly = MachineAssembly.Place(_turntable, data);
         _fittedParts = _assembly.Parts;
-        _cardPart = data.Parts.CardPart;
+        _cardPart = data.Parts.CardPart; // the assembly above has refused a job without one
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
@@ -215,7 +215,7 @@ public partial class Bench : Node3D
             _screws.Add(NewScrewView(screws[index], hud, chassis.CoverScrews[index]));
         }
 
-        NewScrewView(_bracketScrew, hud, chassis.BracketScrew(Shop.Machine.CardConnector));
+        NewScrewView(_bracketScrew, hud, chassis.BracketScrew(Shop.Data.Parts.CardConnector!));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _powerCable = BenchProps.PlacePowerCable(benchModel, _stage!);
         Mains.Watch(chassis, _powerCable, BenchProps.PlacePluggedCable(CaseBody, _turntable!));

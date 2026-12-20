@@ -369,7 +369,7 @@ public class MachineAssemblyTest
         AssertThat(board.Value).IsEqual("Motherboard");
         var parts = BenchOf(runner).Shop.Data.Parts;
         AssertThat(parts.Build.Parts[0].Part.Name).IsEqual(board.Value);
-        AssertThat(parts.CardPart.Name).IsEqual("VGA card");
+        AssertThat(parts.CardPart!.Name).IsEqual("VGA card");
     }
 
     // AC5: the case is not in the main scene: the assembly places it, and its cover, from the case part's own folder, like every other part.

@@ -83,7 +83,7 @@ public partial class MainsCable : Node
 
     private void Apply()
     {
-        var pluggedIn = _chassis!.PowerSupply.IsPluggedIn;
+        var pluggedIn = _chassis!.PowerSupply?.IsPluggedIn ?? false;
         _coil!.Visible = _accepted && !pluggedIn;
         _plugged!.Visible = _accepted && pluggedIn;
     }

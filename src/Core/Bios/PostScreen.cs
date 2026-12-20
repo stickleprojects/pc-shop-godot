@@ -56,7 +56,7 @@ public sealed class PostScreen
     public PostScreen(PostScript script)
     {
         ArgumentNullException.ThrowIfNull(script);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.MemoryKb);
+        ArgumentOutOfRangeException.ThrowIfNegative(script.MemoryKb);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.CountSeconds);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.LineSeconds);
         _script = script;

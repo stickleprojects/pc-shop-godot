@@ -22,13 +22,16 @@ namespace PcShop.Core.Jobs;
 public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, bool MainsPluggedIn);
 
 /// <summary>The parts the machine is built from: the tree the job names, and what the game takes from it.</summary>
-/// <param name="FanId">The id of the fan part in the power supply.</param>
+/// <param name="FanId">The id of the fan part in the power supply; null when the machine has no power supply or its supply has no fan.</param>
 /// <param name="Drives">The hard disks, in the order the start-up text lists them (the order of the job's tree).</param>
-/// <param name="Card">The card fitted when the job starts, with its faults.</param>
+/// <param name="Card">The card fitted when the job starts, with its faults; null when the machine has no graphics card.</param>
 /// <param name="Build">The case, the root of the tree: each part the job names, in the slot it is fitted in, with the parts in its own slots (the card on the motherboard, the fan in the power supply).</param>
-/// <param name="CardPart">The graphics card's part, whose model the card is drawn from.</param>
-/// <param name="CardConnector">The name of the connector (the motherboard's slot point) the card is fitted in.</param>
-public sealed record MachineParts(string FanId, IReadOnlyList<HardDisk> Drives, Card Card, FittedPart Build, Part CardPart, string CardConnector);
+/// <param name="CardPart">The graphics card's part, whose model the card is drawn from; null when the machine has none.</param>
+/// <param name="CardConnector">The name of the connector (the motherboard's slot point) the card is fitted in; null when the machine has no graphics card.</param>
+/// <param name="Floppies">The floppy drives, in the order of the job's tree.</param>
+/// <param name="Board">What the motherboard has, read from the job's board with the parts fitted in it: the machine's board is built from it; null when the machine has no motherboard.</param>
+/// <param name="HasPowerSupply">True when the machine has a power supply; the machine has none otherwise.</param>
+public sealed record MachineParts(string? FanId, IReadOnlyList<HardDisk> Drives, Card? Card, FittedPart Build, Part? CardPart, string? CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout? Board, bool HasPowerSupply = true);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -190,7 +193,7 @@ public sealed class ShopData
         var criteria = ReadCriteria(root);
         var notDoneReplies = ReadReplies(root.Object("notDoneReplies"));
         var beeps = ReadBeeps(root.Object("beeps"));
-        var post = ReadPost(root.Object("post"), parts.Drives, Floppies(parts.Build), MemoryKilobytes(parts.Build));
+        var post = ReadPost(root.Object("post"), parts.Drives, parts.Floppies, MemoryKilobytes(parts.Build));
         var captions = ReadCaptions(root.Object("sounds"));
         root.End();
         return new ShopData(customer, machine, parts, complaint, start, pay, stock, beeps, post, captions, caseModel, fan, criteria, notDoneReplies);
@@ -232,7 +235,7 @@ public sealed class ShopData
         var found = catalogue.Find(id);
         var part = found.IsValid ? found.Value : throw new ShopDataException($"{found.Error} (named by '{root.Where("stock")}')");
         var price = part.Price ?? throw new ShopDataException($"{id}: '{root.Where("stock")}' names a part with no price: its file needs 'price' to be sold");
-        return part.Id == parts.CardPart.Id
+        return parts.CardPart is null || part.Id == parts.CardPart.Id
             ? new StockItem(part.Name, price)
             : throw new ShopDataException($"{id}: '{root.Where("stock")}' names a card that is not the one fitted ('{parts.CardPart.Id}'): there is one card model for now");
     }
@@ -249,19 +252,25 @@ public sealed class ShopData
 
         var root = Inside(build, path, casePart, new SlotOwner($"the case '{casePart.Id}'", SlotTakes(casePart), catalogue));
         var all = Walk(root).ToList();
-        var supply = One(all, PowerSupply.KindId, "power supply", path, root.Part.Id);
-        var fanPart = supply.Parts.Select(f => f.Part).FirstOrDefault(p => p.Kind == FanModel.KindId)
-            ?? throw new ShopDataException($"{supply.Part.Id}: it has no fan: its '{SlotsKey}' must fill a slot with a fan part");
+        // a machine may have none of these parts (the model does not need them); one power supply, one motherboard and one graphics card is as many as it takes
+        var supply = AtMostOne(all, PowerSupply.KindId, "power supply");
+        var fanPart = supply?.Parts.Select(f => f.Part).FirstOrDefault(p => p.Kind == FanModel.KindId);
         var drives = all.Where(f => f.Part.Kind == HardDisk.KindId).Select(f => new HardDisk((int)f.Part.Facts[PartKinds.Megabytes])).ToList();
-        if (drives.Count == 0)
+        var cardEntry = AtMostOne(all, CardKinds.GraphicsCardKindId, "graphics card");
+        var card = cardEntry is null ? null : CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults);
+        var board = AtMostOne(all, PartKinds.MotherboardKindId, "motherboard");
+        foreach (var fitted in board?.Parts.Where(fitted => board.Part.Slots.Any(slot => slot.Point == fitted.Slot && slot.Takes == Motherboard.IsaTakes)) ?? [])
         {
-            throw new ShopDataException($"{casePart.Id}: '{path}.{SlotsKey}' must fill a slot with a hard disk part: the machine has no drive");
+            if (CardKinds.IsaCardFrom(fitted) is null)
+            {
+                throw new ShopDataException($"{fitted.Part.Id}: it is in the ISA connector '{fitted.Slot}' of the motherboard, and is a {fitted.Part.Kind}, which is not a card the game knows");
+            }
         }
 
-        var cardEntry = One(all, CardKinds.GraphicsCardKindId, "graphics card", path, casePart.Id);
-        var card = CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults)!;
+        var floppies = all.Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes])).ToList();
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
-        return (new MachineParts(fanPart.Id, drives, card, root, cardEntry.Part, cardEntry.Slot), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
+        var fan = fanPart is null ? FanModel.None : new FanModel(fanPart.Facts[PartKinds.VolumeDb]);
+        return (new MachineParts(fanPart?.Id, drives, card, root, cardEntry?.Part, cardEntry?.Slot, floppies, board is null ? null : BoardLayout.From(board), supply is not null), caseModel, fan);
     }
 
     private static Dictionary<string, string> SlotTakes(Part part) => part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);
@@ -269,14 +278,14 @@ public sealed class ShopData
     // Every part in the tree, each before the parts in its own slots.
     private static IEnumerable<FittedPart> Walk(FittedPart part) => part.Parts.SelectMany(child => Walk(child).Prepend(child));
 
-    // The one part of a kind the machine needs exactly one of.
-    private static FittedPart One(IReadOnlyList<FittedPart> all, string kind, string what, string path, string caseId)
+    // The part of a kind a machine has none or one of: the machine is built with one at most, so a second is refused naming it.
+    private static FittedPart? AtMostOne(IReadOnlyList<FittedPart> all, string kind, string what)
     {
         var found = all.Where(f => f.Part.Kind == kind).ToList();
         return found.Count switch
         {
+            0 => null,
             1 => found[0],
-            0 => throw new ShopDataException($"{caseId}: '{path}.{SlotsKey}' must fill a slot with a {what} part: the machine has none"),
             _ => throw new ShopDataException($"{found[1].Part.Id}: the machine has {found.Count.ToString(CultureInfo.InvariantCulture)} {what}s, and takes one"),
         };
     }
@@ -395,16 +404,9 @@ public sealed class ShopData
             : throw new ShopDataException($"'beeps.patterns.{key}' must be made of '{BeepCode.LongSymbol}' (long) and '{BeepCode.ShortSymbol}' (short)");
     }
 
-    // The machine's memory: the sum of what its modules hold. A machine with none has nothing to count, which is an error.
-    private static int MemoryKilobytes(FittedPart build)
-    {
-        var total = Walk(build).Where(f => f.Part.Kind == PartKinds.MemoryKindId).Sum(f => (int)f.Part.Facts[PartKinds.Kilobytes]);
-        return total > 0 ? total : throw new ShopDataException($"{build.Part.Id}: the machine has no memory: its '{SlotsKey}' must fill a slot with a memory part");
-    }
-
-    // The floppy drives of the machine, in the order of the job's tree.
-    private static List<FloppyDrive> Floppies(FittedPart build) =>
-        [.. Walk(build).Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes]))];
+    // The machine's memory: the sum of what its modules hold; a machine with none has 0.
+    private static int MemoryKilobytes(FittedPart build) =>
+        Walk(build).Where(f => f.Part.Kind == PartKinds.MemoryKindId).Sum(f => (int)f.Part.Facts[PartKinds.Kilobytes]);
 
     private static PostScript ReadPost(ShopJson post, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, int memoryKb)
     {
@@ -441,10 +443,10 @@ public sealed class ShopData
         }
 
         var diskLines = lines.Count(PostScreen.IsDiskLine);
-        if (diskLines != 1)
+        if (diskLines > 1 || (diskLines == 0 && drives.Count > 0))
         {
             throw new ShopDataException(
-                $"'post.lines' must hold exactly one line with both {PostScreen.DiskPlaceholder} and {PostScreen.MegabytesPlaceholder}, where each drive goes (found {diskLines.ToString(CultureInfo.InvariantCulture)})");
+                $"'post.lines' must hold exactly one line with both {PostScreen.DiskPlaceholder} and {PostScreen.MegabytesPlaceholder}, where each drive goes, when the machine has a hard disk, and at most one without (found {diskLines.ToString(CultureInfo.InvariantCulture)})");
         }
 
         diskLine = null;

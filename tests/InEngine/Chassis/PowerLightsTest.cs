@@ -95,7 +95,7 @@ public class PowerLightsTest
         var bench = BenchOf(runner);
         await FitWorkingCard(runner);
         await ClickPowerSwitch(runner);
-        var seen = await WatchDiskLed(runner, bench.Shop.Machine.StartUpSeconds + PostSeconds(bench));
+        var seen = await WatchDiskLed(runner, bench.Shop.Machine.Chassis.Motherboard!.StartUpSeconds + PostSeconds(bench));
         AssertThat(seen.Contains(PowerLights.Green)).OverrideFailureMessage("never lit").IsTrue();
         AssertThat(seen.Contains(PowerLights.Dark)).OverrideFailureMessage("never dark").IsTrue();
         AssertThat(bench.MonitorDisplay.Text.EndsWith(bench.Shop.Data.Post.Prompt, System.StringComparison.Ordinal)).OverrideFailureMessage("no prompt yet").IsTrue();
@@ -110,7 +110,7 @@ public class PowerLightsTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        var watch = bench.Shop.Machine.StartUpSeconds + PostSeconds(bench);
+        var watch = bench.Shop.Machine.Chassis.Motherboard!.StartUpSeconds + PostSeconds(bench);
         AssertThat((await WatchDiskLed(runner, PostSeconds(bench))).All(c => c == PowerLights.Dark)).OverrideFailureMessage("lit with the power off").IsTrue();
         await ClickPowerSwitch(runner);
         AssertThat((await WatchDiskLed(runner, watch)).All(c => c == PowerLights.Dark)).OverrideFailureMessage("lit with the dead card").IsTrue();
@@ -128,7 +128,7 @@ public class PowerLightsTest
         var disk = LightsOf(runner).DiskLed;
         await FitWorkingCard(runner);
         await ClickPowerSwitch(runner);
-        await Wait.Until(runner, () => PowerLights.ColourOf(disk) == PowerLights.Green, TestTimings.Beyond(bench.Shop.Machine.StartUpSeconds + PostSeconds(bench)), "the disk LED to light");
+        await Wait.Until(runner, () => PowerLights.ColourOf(disk) == PowerLights.Green, TestTimings.Beyond(bench.Shop.Machine.Chassis.Motherboard!.StartUpSeconds + PostSeconds(bench)), "the disk LED to light");
         bench.Power.Toggle();
         AssertThat(PowerLights.ColourOf(disk)).OverrideFailureMessage("still lit at once after power off").IsEqual(PowerLights.Dark);
         AssertThat((await WatchDiskLed(runner, PostSeconds(bench))).All(c => c == PowerLights.Dark)).OverrideFailureMessage("lit after power off").IsTrue();

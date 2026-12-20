@@ -9,20 +9,24 @@ public sealed class PowerSupply : IPowerSupply
     /// <summary>The kind of part that is a power supply, as the part ids name it (<c>base/power-supply/abc1</c>).</summary>
     public const string KindId = "power-supply";
 
-    /// <summary>A supply with the fan part <paramref name="fanId"/> in it (<c>base/fan/f80</c>), its cable in (<paramref name="pluggedIn"/>) or not.</summary>
-    public PowerSupply(string fanId, bool fanWorks = true, bool pluggedIn = true)
+    /// <summary>A supply with the fan part <paramref name="fanId"/> in it (<c>base/fan/f80</c>; null for a supply with no fan, whose fan never turns), its cable in (<paramref name="pluggedIn"/>) or not.</summary>
+    public PowerSupply(string? fanId, bool fanWorks = true, bool pluggedIn = true)
     {
-        ArgumentException.ThrowIfNullOrEmpty(fanId);
+        if (fanId is not null)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(fanId);
+        }
+
         FanId = fanId;
-        FanWorks = fanWorks;
+        FanWorks = fanId is not null && fanWorks;
         IsPluggedIn = pluggedIn;
     }
 
     /// <summary>Raised after the cable goes in or comes out.</summary>
     public event Action? Changed;
 
-    /// <summary>Which fan the power supply has: the id of the fan part fitted in it.</summary>
-    public string FanId { get; }
+    /// <summary>Which fan the power supply has: the id of the fan part fitted in it, or null for none.</summary>
+    public string? FanId { get; }
 
     /// <summary>True when the fan turns. Always true in the shop's machine for now; nothing breaks it yet.</summary>
     public bool FanWorks { get; }

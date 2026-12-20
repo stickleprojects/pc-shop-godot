@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using PcShop.Core.Jobs;
+using PcShop.Core.Parts;
 using PcShop.Game.Jobs;
 using PcShop.Presentation;
 using PcShop.Tests.Support;
@@ -38,7 +39,7 @@ public class StockTest
         await Click(runner, hud.Stock.Take);
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(data.StartMoney - data.Card.Price));
-        AssertThat(bench.Shop.RestPlace.Card?.IsWorking).IsEqual(true);
+        AssertThat((bench.Shop.RestPlace.Card as Card)?.IsWorking).IsEqual(true);
         AssertThat(bench.RestCard.IsVisibleInTree()).IsTrue();
         AssertThat(hud.Message.Visible).IsFalse();
     }

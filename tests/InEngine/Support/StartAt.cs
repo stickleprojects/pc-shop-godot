@@ -46,8 +46,8 @@ public static class StartAt
     {
         await BracketScrewOut(runner);
         var carry = BenchOf(runner).Cards.Carry;
-        Check(carry.TryLift(CardOrigin.Slot), "the dead card could not be lifted");
-        carry.Drop(CardDropTarget.Bin);
+        Check(carry.TryLift(CardOrigin.Slot, ChassisStates.CardConnector), "the dead card could not be lifted");
+        carry.Drop(CardDropTarget.Bin, ChassisStates.CardConnector);
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
@@ -68,8 +68,8 @@ public static class StartAt
     public static async Task SlotCardToBox(ISceneRunner runner)
     {
         var carry = BenchOf(runner).Cards.Carry;
-        Check(carry.TryLift(CardOrigin.Slot), "the card could not be lifted");
-        Check(carry.Drop(CardDropTarget.Box).Refusal, "the card could not be put in the box");
+        Check(carry.TryLift(CardOrigin.Slot, ChassisStates.CardConnector), "the card could not be lifted");
+        Check(carry.Drop(CardDropTarget.Box, ChassisStates.CardConnector).Refusal, "the card could not be put in the box");
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
@@ -95,8 +95,8 @@ public static class StartAt
         var bench = BenchOf(runner);
         var carry = bench.Cards.Carry;
         Check(bench.Shop.Stock.TryTake(), "the card could not be bought");
-        Check(carry.TryLift(CardOrigin.Rest), "the bought card could not be lifted");
-        Check(carry.Drop(CardDropTarget.Slot).Refusal, "the bought card could not be fitted");
+        Check(carry.TryLift(CardOrigin.Rest, ChassisStates.CardConnector), "the bought card could not be lifted");
+        Check(carry.Drop(CardDropTarget.Slot, ChassisStates.CardConnector).Refusal, "the bought card could not be fitted");
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 

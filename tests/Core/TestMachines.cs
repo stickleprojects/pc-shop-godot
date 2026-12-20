@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Tests;
 
@@ -42,17 +44,31 @@ internal static class TestMachines
     /// <summary>The shipped machine's drives: one hard disk.</summary>
     public static IReadOnlyList<HardDisk> OneDisk { get; } = [new HardDisk(ShippedDiskMegabytes)];
 
-    /// <summary>A closed chassis with every screw in, the card's bracket screw among them, switched off, with a supply that has its cable in or not.</summary>
-    public static Chassis.Chassis ClosedChassis(bool fanWorks = true, bool pluggedIn = true)
+    /// <summary>A board with <paramref name="fitted"/> on the shipped card's connector, and <paramref name="startUpSeconds"/> to start up.</summary>
+    public static Motherboard BoardWith(IIsaCard fitted, double startUpSeconds = 0) =>
+        new([CardConnector], new Dictionary<string, IIsaCard> { [CardConnector] = fitted }, new Dictionary<string, string?>(), startUpSeconds);
+
+    /// <summary>A closed chassis with every screw in, the card's bracket screw among them, switched off, with a supply that has its cable in or not, one hard disk and <paramref name="fitted"/> on its board.</summary>
+    public static Chassis.Chassis ClosedChassis(bool fanWorks = true, bool pluggedIn = true, IIsaCard? fitted = null, double startUpSeconds = 0)
     {
-        var chassis = new Chassis.Chassis(CoverTravel, ShippedCoverScrews, Hold, new PowerSupply(ShippedFanId, fanWorks, pluggedIn));
+        var chassis = new Chassis.Chassis(CoverTravel, ShippedCoverScrews, Hold, new PowerSupply(ShippedFanId, fanWorks, pluggedIn), BoardWith(fitted ?? Card.WorkingVga, startUpSeconds), OneDisk);
         chassis.AddBracketScrew(CardConnector);
         return chassis;
     }
 
+    /// <summary>A chassis with a working card on its board and one hard disk, for a suite that tests the chassis alone: its cover travels <paramref name="travel"/> metres, with <paramref name="coverScrews"/> screws and the given supply.</summary>
+    public static Chassis.Chassis BareChassis(double travel, int coverScrews, double holdSeconds, PowerSupply supply) =>
+        new(travel, coverScrews, holdSeconds, supply, BoardWith(Card.WorkingVga), OneDisk);
+
     /// <summary>A machine with <paramref name="fitted"/> screwed in, one hard disk, a power supply whose fan works or not, plugged in or not, and <paramref name="startUpSeconds"/> to start up.</summary>
-    public static Machine Of(Card fitted, bool fanWorks = true, double startUpSeconds = 0, bool pluggedIn = true) =>
-        new(ClosedChassis(fanWorks, pluggedIn), fitted, CardConnector, OneDisk, startUpSeconds);
+    public static Machine Of(IIsaCard fitted, bool fanWorks = true, double startUpSeconds = 0, bool pluggedIn = true) =>
+        new(ClosedChassis(fanWorks, pluggedIn, fitted, startUpSeconds));
+
+    /// <summary>The machine's motherboard; the machines these tests build all have one.</summary>
+    public static Motherboard Board(this Machine machine) => machine.Chassis.Motherboard ?? throw new InvalidOperationException("the machine has no motherboard");
+
+    /// <summary>The machine's power supply; the machines these tests build all have one.</summary>
+    public static PowerSupply Supply(this Machine machine) => machine.PowerSupply ?? throw new InvalidOperationException("the machine has no power supply");
 
     /// <summary>A shop whose chassis is the shipped one.</summary>
     public static Shop Open(ShopData data) => Shop.Open(data, CoverTravel, ShippedCoverScrews, Hold);
@@ -82,19 +98,19 @@ internal static class TestMachines
     public static void Unscrew(this Machine machine)
     {
         machine.OpenChassis();
-        machine.Chassis.BracketScrew(machine.CardConnector).Hold(Hold);
+        machine.Chassis.BracketScrew(TestMachines.CardConnector).Hold(Hold);
     }
 
     /// <summary>Does the card's bracket screw up.</summary>
-    public static void Screw(this Machine machine) => machine.Chassis.BracketScrew(machine.CardConnector).Refit(Hold);
+    public static void Screw(this Machine machine) => machine.Chassis.BracketScrew(TestMachines.CardConnector).Refit(Hold);
 
     /// <summary>The card in the slot, or null.</summary>
-    public static Card? SlotCard(this Machine machine) => machine.CardIn(machine.CardConnector);
+    public static IIsaCard? SlotCard(this Machine machine) => machine.CardIn(TestMachines.CardConnector);
 
     /// <summary>Where the slot's card is.</summary>
     public static SlotState SlotState(this Machine machine) =>
         machine.SlotCard() is null ? Tests.SlotState.Empty :
-        machine.Chassis.Secure(machine.CardConnector) is null ? Tests.SlotState.Fitted : Tests.SlotState.Seated;
+        machine.Chassis.Secure(TestMachines.CardConnector) is null ? Tests.SlotState.Fitted : Tests.SlotState.Seated;
 }
 
 /// <summary>How a chassis stands at a hand back, for facts a test sets by hand.</summary>

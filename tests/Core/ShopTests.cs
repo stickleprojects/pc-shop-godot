@@ -46,7 +46,7 @@ public class ShopTests
     {
         var machine = TestMachines.Open(Shipped()).Machine;
         Assert.Equal(SlotState.Fitted, machine.SlotState());
-        Assert.False(machine.SlotCard()!.IsWorking);
+        Assert.False(Assert.IsType<Card>(machine.SlotCard()).IsWorking);
         Assert.False(machine.IsPoweredOn);
     }
 
@@ -57,7 +57,7 @@ public class ShopTests
         var shop = TestMachines.Open(data);
         Assert.Null(shop.Stock.TryTake());
         Assert.Equal(data.StartMoney - data.Card.Price, shop.Wallet.Money);
-        Assert.True(shop.RestPlace.Card!.IsWorking);
+        Assert.True(Assert.IsType<Card>(shop.RestPlace.Card).IsWorking);
     }
 
     [Fact]
