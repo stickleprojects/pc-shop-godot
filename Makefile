@@ -108,14 +108,18 @@ FRAMES_TRX := reports/frames.trx
 # finish (tests/Game/FirstJob), is test-job, outside make test and its 2 minutes; make check runs both.
 GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob
 JOB_FILTER := FullyQualifiedName~PcShop.Tests.FirstJob
-# Both test projects run, and the orphan check and the make_test limit cover the two results together. A filtered run may
-# match tests in only one of them, so there the checks need results from one (--filtered).
+# Both test projects run, game.tests first, and the orphan check and the make_test limit cover the two results together. A
+# filtered run may match tests in only one of them, so there the checks need results from one (--filtered).
+# The root gdunit4_testadapter_v5/ (the runner scene generated for the older suites, git-ignored) is removed first: while
+# PcShop.dll holds it, game.tests can't register the game's scripts, because both runner scripts have the same res:// path.
+# Gone once the older suites leave the game project (change 0031, PR 2).
 test-game:
-	dotnet build PcShop.csproj -c Debug
+	rm -rf gdunit4_testadapter_v5
 	dotnet build $(GAME_TESTS) -c Debug
 	rm -f $(GAME_TRX) $(GAME_TESTS_TRX)
-	status=0; for run in "PcShop.csproj $(abspath $(GAME_TRX))" "$(GAME_TESTS) $(abspath $(GAME_TESTS_TRX))"; do \
+	status=0; for run in "$(GAME_TESTS) $(abspath $(GAME_TESTS_TRX))" "PcShop.csproj $(abspath $(GAME_TRX))"; do \
 	  set -- $$run; \
+	  dotnet build "$$1" -c Debug && \
 	  dotnet test "$$1" -c Debug --no-build --settings .runsettings --logger "trx;LogFileName=$$2" --filter "$(if $(FILTER),$(FILTER),$(GAME_FILTER))" || status=$$?; \
 	done; \
 	python3 -I tools/orphan_check.py $(if $(FILTER),--filtered) $(GAME_TRX) $(GAME_TESTS_TRX) || status=1; \

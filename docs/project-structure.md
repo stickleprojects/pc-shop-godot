@@ -74,6 +74,8 @@ Dependencies point towards the domain, and never back.
 
 - Most game, core and test code is still directly in `src/Game/`, `src/Core/` and `tests/`, in the root namespaces. It moves as it is touched, and change 0031's PR 4 moves what is left.
 - A suite in `game.tests/` loads the game's scenes by their `res://` paths and uses the helpers in `tests/Game/Support/`. A file in `game.tests/` hides a game file with the same `res://` path, so don't reuse one.
+- A file in `game.tests/` that names a game type or a helper starts with `extern alias game;` and then `using game::PcShop.Game;` or `using game::PcShop.Tests;` (the alias goes in PR 2).
+- Run its suites through `make test-game` (`FILTER=` for one): a plain `dotnet test` after a run of the older suites finds the game's scripts missing.
 - `make test-game` runs both test projects. `make frames` and `make test-job` run only `tests/Game/`, so frame suites and the first-job test stay there until PR 2.
 - A suite in `game.tests/` that measures a real duration is listed in `tests/Game/kept_at_normal_clock.txt`, like the others.
 - Audio code is still in `src/Core` and `src/Game`, and moves in PR 3; new playback code goes in `src/Game/Audio/`.

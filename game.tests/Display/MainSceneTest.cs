@@ -1,5 +1,8 @@
+extern alias game;
+
+using game::PcShop.Game;
+using game::PcShop.Tests;
 using GdUnit4;
-using PcShop.Game;
 using static GdUnit4.Assertions;
 
 namespace PcShop.Tests.Display;
