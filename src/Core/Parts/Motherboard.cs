@@ -69,6 +69,9 @@ public sealed class Motherboard : IMotherboard
     /// <inheritdoc/>
     public IReadOnlyList<string> Sockets => _layout.SocketNames;
 
+    /// <summary>True while a drive controller card is on one of the board's connectors; the start-up text has its line only then (R12).</summary>
+    public bool HasDriveController => _isa.Values.Any(slot => slot.Card is DriveControllerCard);
+
     /// <summary>How long the board takes from switch-on to its power-on checks, in seconds.</summary>
     public double StartUpSeconds { get; }
 
@@ -95,7 +98,7 @@ public sealed class Motherboard : IMotherboard
 
     /// <summary>The board built from the job's board, <paramref name="board"/> with the parts fitted in it (see <see cref="BoardLayout.From"/>).</summary>
     /// <exception cref="InvalidOperationException">A part sits on a connector and is not a card the game knows; the job's data is checked for that.</exception>
-    public static Motherboard From(FittedPart board, double startUpSeconds) => new(BoardLayout.From(board), startUpSeconds);
+    public static Motherboard From(FittedPart board, double startUpSeconds, UnitIds ids) => new(BoardLayout.From(board, ids), startUpSeconds);
 
     /// <inheritdoc/>
     public string? PartIn(string socket)

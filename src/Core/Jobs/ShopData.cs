@@ -30,8 +30,9 @@ public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, s
 /// <param name="CardConnector">The name of the connector (the motherboard's slot point) the card is fitted in; null when the machine has no graphics card.</param>
 /// <param name="Floppies">The floppy drives, in the order of the job's tree.</param>
 /// <param name="Board">What the motherboard has, read from the job's board with the parts fitted in it: the machine's board is built from it; null when the machine has no motherboard.</param>
+/// <param name="Ids">The allocator that gave the board's cards their ids; the shop takes the ids of the parts it makes later (the stock's card) from it, so no two parts of one shop share an id.</param>
 /// <param name="HasPowerSupply">True when the machine has a power supply; the machine has none otherwise.</param>
-public sealed record MachineParts(string? FanId, IReadOnlyList<HardDisk> Drives, Card? Card, FittedPart Build, Part? CardPart, string? CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout? Board, bool HasPowerSupply = true);
+public sealed record MachineParts(string? FanId, IReadOnlyList<HardDisk> Drives, Card? Card, FittedPart Build, Part? CardPart, string? CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout? Board, UnitIds Ids, bool HasPowerSupply = true);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -64,6 +65,9 @@ public sealed class ShopData
     private const string PartKey = "part";
     private const string FaultsKey = "faults";
     private const string OldMemoryKey = "memoryKb";
+
+    // The optional line of the drive controller card in the start-up text (R12): it is shown only while the machine has the card.
+    private const string ControllerLineKey = "controllerLine";
 
     // The keys the machine used to have before it was a tree of parts: each is refused by name.
     private static readonly string[] OldMachineKeys = ["case", "powerSupply", "drives", "card", "fan"];
@@ -257,20 +261,29 @@ public sealed class ShopData
         var fanPart = supply?.Parts.Select(f => f.Part).FirstOrDefault(p => p.Kind == FanModel.KindId);
         var drives = all.Where(f => f.Part.Kind == HardDisk.KindId).Select(f => new HardDisk((int)f.Part.Facts[PartKinds.Megabytes])).ToList();
         var cardEntry = AtMostOne(all, CardKinds.GraphicsCardKindId, "graphics card");
-        var card = cardEntry is null ? null : CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults);
         var board = AtMostOne(all, PartKinds.MotherboardKindId, "motherboard");
-        foreach (var fitted in board?.Parts.Where(fitted => board.Part.Slots.Any(slot => slot.Point == fitted.Slot && slot.Takes == Motherboard.IsaTakes)) ?? [])
+        var ids = new UnitIds();
+        BoardLayout? layout = null;
+        if (board is not null)
         {
-            if (CardKinds.IsaCardFrom(fitted) is null)
+            foreach (var fitted in board.Parts.Where(fitted => board.Part.Slots.Any(slot => slot.Point == fitted.Slot && slot.Takes == Motherboard.IsaTakes)))
             {
-                throw new ShopDataException($"{fitted.Part.Id}: it is in the ISA connector '{fitted.Slot}' of the motherboard, and is a {fitted.Part.Kind}, which is not a card the game knows");
+                if (CardKinds.IsaCardFrom(fitted, new UnitIds()) is null)
+                {
+                    throw new ShopDataException($"{fitted.Part.Id}: it is in the ISA connector '{fitted.Slot}' of the motherboard, and is a {fitted.Part.Kind}, which is not a card the game knows");
+                }
             }
+
+            layout = BoardLayout.From(board, ids);
         }
+
+        // the graphics card is the one the board holds on its connector, so it has one id wherever it is looked at
+        var card = cardEntry is null ? null : (layout?.Cards.GetValueOrDefault(cardEntry.Slot) as Card ?? CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults, ids.Next()));
 
         var floppies = all.Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes])).ToList();
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
         var fan = fanPart is null ? FanModel.None : new FanModel(fanPart.Facts[PartKinds.VolumeDb]);
-        return (new MachineParts(fanPart?.Id, drives, card, root, cardEntry?.Part, cardEntry?.Slot, floppies, board is null ? null : BoardLayout.From(board), supply is not null), caseModel, fan);
+        return (new MachineParts(fanPart?.Id, drives, card, root, cardEntry?.Part, cardEntry?.Slot, floppies, layout, ids, supply is not null), caseModel, fan);
     }
 
     private static Dictionary<string, string> SlotTakes(Part part) => part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);
@@ -423,17 +436,19 @@ public sealed class ShopData
             throw new ShopDataException($"'post.memoryLine' must contain {PostScreen.KbPlaceholder}, where the count goes");
         }
 
-        var lines = WithDriveLines(post.Texts("lines"), drives, floppies, out var diskLine);
+        var controllerText = post.Has(ControllerLineKey) ? post.Text(ControllerLineKey) : null;
+        var lines = WithDriveLines(post.Texts("lines"), drives, floppies, controllerText, out var diskLine, out var controllerLine);
         var prompt = post.Text("prompt");
         post.End();
-        return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt, diskLine);
+        return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt, diskLine, controllerLine);
     }
 
     // The one line that holds both placeholders is the disk line; it is written once for every drive in the list, in the list's order.
     // diskLine is where the first drive's line lands in the result, or null when there is no drive.
     // The floppy line is written the same way, with its own two placeholders: it appears once for each floppy drive and not at all when there is none.
     // The data may leave it out only when the machine has no floppy drive.
-    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, out int? diskLine)
+    // The controller card's line, when the data has one, goes in front of the first drive line (the card comes up before the drives it runs), or at the end when no drive has one.
+    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, string? controllerText, out int? diskLine, out int? controllerLine)
     {
         var floppyLines = lines.Count(PostScreen.IsFloppyLine);
         if (floppyLines > 1 || (floppyLines == 0 && floppies.Count > 0))
@@ -450,16 +465,28 @@ public sealed class ShopData
         }
 
         diskLine = null;
+        int? controllerAt = null;
         var result = new List<string>();
+        void ControllerFirst(bool driveLine)
+        {
+            if (driveLine && controllerText is not null && controllerAt is null)
+            {
+                controllerAt = result.Count;
+                result.Add(controllerText);
+            }
+        }
+
         foreach (var line in lines)
         {
             if (PostScreen.IsDiskLine(line))
             {
+                ControllerFirst(drives.Count > 0);
                 diskLine = drives.Count > 0 ? result.Count : null;
                 result.AddRange(drives.Select((drive, index) => PostScreen.DriveLine(line, index, drive)));
             }
             else if (PostScreen.IsFloppyLine(line))
             {
+                ControllerFirst(floppies.Count > 0);
                 result.AddRange(floppies.Select((drive, index) => PostScreen.FloppyLine(line, index, drive)));
             }
             else
@@ -468,6 +495,8 @@ public sealed class ShopData
             }
         }
 
+        ControllerFirst(driveLine: true);
+        controllerLine = controllerAt;
         return result;
     }
 

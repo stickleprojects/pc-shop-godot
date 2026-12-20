@@ -50,7 +50,7 @@ public class MotherboardTests
     {
         Assert.Equal(["slot.isa.1", OtherConnector, DriveControllerConnector, "slot.isa.4", "slot.isa.5", "slot.isa.6"], board.IsaConnectors);
         Assert.True(Assert.IsType<Card>(board.CardIn(TestMachines.CardConnector)).LooksBurnt);
-        Assert.Equal(new DriveControllerCard(), board.CardIn(DriveControllerConnector));
+        Assert.IsType<DriveControllerCard>(board.CardIn(DriveControllerConnector));
         Assert.Equal(board.IsaConnectors.Count - CardsOnShippedBoard, board.IsaConnectors.Count(connector => board.CardIn(connector) is null));
         Assert.Equal(["slot.cpu", "slot.memory.1", "slot.memory.2", "slot.memory.3", "slot.memory.4"], board.Sockets);
         Assert.Equal("base/cpu/c386", board.PartIn("slot.cpu"));
@@ -77,14 +77,14 @@ public class MotherboardTests
         var card = new FittedPart(vga, "slot.isa.1", [], []);
         var cpu = new FittedPart(Plain("base/cpu/c386", "cpu-socket"), "slot.cpu", [], []);
 
-        var board = Motherboard.From(new FittedPart(part, "slot.motherboard", [card, cpu], []), SlowStartUp);
+        var board = Motherboard.From(new FittedPart(part, "slot.motherboard", [card, cpu], []), SlowStartUp, new UnitIds());
 
         Assert.Equal(["slot.isa.1"], board.IsaConnectors);
         Assert.Equal(["slot.cpu"], board.Sockets);
         Assert.Equal("base/cpu/c386", board.PartIn("slot.cpu"));
         Assert.Equal(SlowStartUp, board.StartUpSeconds);
-        Assert.Throws<InvalidOperationException>(() => Motherboard.From(new FittedPart(part, "slot.motherboard", [new FittedPart(Plain("base/mystery/x", "isa"), "slot.isa.1", [], [])], []), 0));
-        Assert.Throws<ArgumentNullException>(() => Motherboard.From(null!, 0));
+        Assert.Throws<InvalidOperationException>(() => Motherboard.From(new FittedPart(part, "slot.motherboard", [new FittedPart(Plain("base/mystery/x", "isa"), "slot.isa.1", [], [])], []), 0, new UnitIds()));
+        Assert.Throws<ArgumentNullException>(() => Motherboard.From(null!, 0, new UnitIds()));
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public class MotherboardTests
     [Fact]
     public void A_card_that_answers_no_stage_leaves_the_video_to_the_other_cards()
     {
-        var controller = new DriveControllerCard();
+        var controller = new DriveControllerCard { Unit = TestMachines.NewUnit() };
 
         Assert.Equal(StageAnswer.Dead, Board((OtherConnector, controller)).AnswerAt(PostStage.Video));
         Assert.Equal(StageAnswer.Healthy, Board((TestMachines.CardConnector, Card.WorkingVga), (OtherConnector, controller)).AnswerAt(PostStage.Video));

@@ -17,7 +17,7 @@ public class StockTests
     {
         var wallet = new Wallet(Start);
         var restPlace = new RestPlace();
-        var stock = new Stock(Name, Price, wallet, restPlace);
+        var stock = new Stock(Name, Price, wallet, restPlace, new UnitIds());
         Assert.Null(stock.TryTake());
         Assert.Equal(Start - Price, wallet.Money);
         var card = Assert.IsType<Card>(restPlace.Card);
@@ -30,7 +30,7 @@ public class StockTests
     {
         var wallet = new Wallet(Price - 1);
         var restPlace = new RestPlace();
-        var stock = new Stock(Name, Price, wallet, restPlace);
+        var stock = new Stock(Name, Price, wallet, restPlace, new UnitIds());
         Assert.Equal(Refusal.NotEnoughMoney, stock.TryTake());
         Assert.Equal(Price - 1, wallet.Money);
         Assert.Null(restPlace.Card);
@@ -43,7 +43,7 @@ public class StockTests
         shop.Box.Put(Card.DeadVga);
         Assert.Null(shop.Stock.TryTake());
         Assert.Equal(1, shop.Box.Count);
-        Assert.Same(Card.WorkingVga, shop.RestPlace.Card);
+        Assert.True(Assert.IsType<Card>(shop.RestPlace.Card).IsWorking);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class StockTests
         var wallet = new Wallet(Start);
         var restPlace = new RestPlace();
         restPlace.TryPlace(Card.DeadVga);
-        var stock = new Stock(Name, Price, wallet, restPlace);
+        var stock = new Stock(Name, Price, wallet, restPlace, new UnitIds());
         Assert.Equal(Refusal.BenchFull, stock.TryTake());
         Assert.Equal(Start, wallet.Money);
         Assert.Same(Card.DeadVga, restPlace.Card);
@@ -61,7 +61,7 @@ public class StockTests
     [Fact]
     public void The_name_and_price_are_what_the_panel_shows()
     {
-        var stock = new Stock(Name, Price, new Wallet(0), new RestPlace());
+        var stock = new Stock(Name, Price, new Wallet(0), new RestPlace(), new UnitIds());
         Assert.Equal(Name, stock.Name);
         Assert.Equal(Price, stock.Price);
     }
@@ -69,9 +69,9 @@ public class StockTests
     [Fact]
     public void Bad_arguments_are_programming_errors()
     {
-        Assert.Throws<ArgumentException>(() => new Stock(" ", Price, new Wallet(0), new RestPlace()));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Stock(Name, -1, new Wallet(0), new RestPlace()));
-        Assert.Throws<ArgumentNullException>(() => new Stock(Name, Price, null!, new RestPlace()));
-        Assert.Throws<ArgumentNullException>(() => new Stock(Name, Price, new Wallet(0), null!));
+        Assert.Throws<ArgumentException>(() => new Stock(" ", Price, new Wallet(0), new RestPlace(), new UnitIds()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Stock(Name, -1, new Wallet(0), new RestPlace(), new UnitIds()));
+        Assert.Throws<ArgumentNullException>(() => new Stock(Name, Price, null!, new RestPlace(), new UnitIds()));
+        Assert.Throws<ArgumentNullException>(() => new Stock(Name, Price, new Wallet(0), null!, new UnitIds()));
     }
 }

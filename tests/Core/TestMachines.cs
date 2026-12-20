@@ -41,6 +41,14 @@ internal static class TestMachines
 
     private const double Hold = ScrewState.DefaultHoldSeconds;
 
+    private static readonly UnitIds Ids = new();
+
+    /// <summary>A new hidden id for a part a test makes by hand: never given twice in a run.</summary>
+    public static UnitId NewUnit() => Ids.Next();
+
+    /// <summary>A chassis with a power supply and a hard disk but no motherboard, its cover held by no screw.</summary>
+    public static Chassis.Chassis NoBoardChassis() => new(CoverTravel, 0, Hold, new PowerSupply(ShippedFanId, true, true), null, OneDisk);
+
     /// <summary>The shipped machine's drives: one hard disk.</summary>
     public static IReadOnlyList<HardDisk> OneDisk { get; } = [new HardDisk(ShippedDiskMegabytes)];
 
