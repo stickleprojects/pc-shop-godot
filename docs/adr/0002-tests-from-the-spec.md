@@ -40,7 +40,7 @@ Limits: there was no control run without a rulebook, so the cost of the style al
 
 ## Decision
 
-Keep the original workflow (A). Do not adopt the house style or the rulebook. Add these amendments, written as rule 10 of `docs/review-rules.md`:
+This decides how tests are written and checked. Keep the original workflow (A). Do not adopt the house test style or the rulebook's test rules. Add these amendments, written as rule 10 of `docs/review-rules.md`:
 
 1. Scenarios come from the spec and the caller's needs, and a "the spec says" quotes the line. Kieron does not check these.
 2. Every assumption ("therefore it means", or the spec is silent) is listed in the PR body under `## Assumptions` for Kieron to confirm or correct; a confirmed one goes into the spec.
@@ -51,9 +51,11 @@ Keep the original workflow (A). Do not adopt the house style or the rulebook. Ad
 
 The agent writing the tests is trusted with their form: "write a test for abc leads to d" needs no checking by Kieron.
 
+**Not decided here:** the style of the production code (kinds of type, what a service may hold, checks at the boundaries) is still open and still to be fixed. The rulebook's code rules are neither adopted nor rejected.
+
 ## Alternatives considered
 
-- **Adopt the full rulebook:** rejected; the cost above for almost no added coverage, in tests nobody reads.
+- **Adopt the full rulebook's test rules:** rejected; the cost above for almost no added coverage, in tests nobody reads.
 - **The short prompt:** rejected; its attempt had 7 important review findings against 3 for the full rulebook.
 - **A table of state, action and expected result for each class:** not tried. It could suit a state machine such as `IsaSlot`.
 - **Gherkin (Reqnroll) or another generator:** not tried. Scenarios in a strict format cost about as much to write as the tests, and step code would need keeping up.
