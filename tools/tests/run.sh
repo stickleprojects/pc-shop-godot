@@ -292,7 +292,7 @@ audio_fails_without_its_tools() {
 scope_test_catches_each_fault() {
   local t="$tmp/scope"
   rm -rf "$t"
-  mkdir -p "$t/src/Game/scenes" "$t/src/Core/Chassis" "$t/src/Game" "$t/src/Analyzers" "$t/tests/InEngine/FirstJob" "$t/src/Game/data" "$t/src/Game/assets/parts/base/graphics-card/vga16"
+  mkdir -p "$t/src/Game/scenes" "$t/src/Core/Chassis" "$t/src/Game/Workbench" "$t/src/Analyzers" "$t/tests/InEngine/FirstJob" "$t/src/Game/data" "$t/src/Game/assets/parts/base/graphics-card/vga16"
   cp "$root/src/Game/data/first_job.json" "$t/src/Game/data/"
   cp "$root/src/Game/assets/parts/base/graphics-card/vga16/part.json" "$t/src/Game/assets/parts/base/graphics-card/vga16/" # the card's price is read from its own file
   printf 'namespace X;\npublic class Border { void OrderedWork() { var b = Borderless; var s = list.OrderBy(x => x); } }\n' >"$t/src/Core/Clean.cs"

@@ -21,7 +21,7 @@ new_repo() {
   repo="$(mktemp -d "$tmp/repo.XXXX")"
   g init -q -b main
   mkdir -p "$repo/src/Core"
-  printf 'class Shop { int a; int b; int c; }\n' >"$repo/src/Core/Jobs/Shop.cs"
+  printf 'class Shop { int a; int b; int c; }\n' >"$repo/src/Core/Shop.cs"
   # A file that stays: with none, git takes a moved Shop.cs for a move of the whole folder, and the merge stops.
   echo stays >"$repo/src/Core/Stays.cs"
   g add -A
@@ -74,13 +74,13 @@ for file in src/Core/New.cs tests/InEngine/New.cs src/Game/assets/models/a.glb s
   .github/actions/setup-stack/action.yml .sdlc-local/hooks/a.sh Makefile src/Game/project.godot src/Analyzers/README.md new_folder/a.txt; do
   pr_changes "full_for_$file" check "$file" "$file"
 done
-pr_changes workflow_with_game_code_is_full check src/Core/Jobs/Shop.cs .github/workflows/audio.yml src/Core/Jobs/Shop.cs
+pr_changes workflow_with_game_code_is_full check src/Core/Shop.cs .github/workflows/audio.yml src/Core/Shop.cs
 
 new_repo
 mkdir -p "$repo/.claude"
-g mv src/Core/Jobs/Shop.cs .claude/Shop.cs
+g mv src/Core/Shop.cs .claude/Shop.cs
 merge_pr
-expect game_code_moved_to_a_light_folder_is_full check src/Core/Jobs/Shop.cs
+expect game_code_moved_to_a_light_folder_is_full check src/Core/Shop.cs
 
 new_repo
 mkdir -p "$repo/.github/workflows"
