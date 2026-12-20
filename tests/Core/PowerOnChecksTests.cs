@@ -75,14 +75,14 @@ public class PowerOnChecksTests
     {
         var machine = TestMachines.Of(Card.WorkingVga);
         var result = PowerOnChecks.Run(machine.Board().AnswerAt, machine.Chassis.HardDisks);
-        Assert.Equal(new HardDisk(TestMachines.ShippedDiskMegabytes), result.StartsFrom);
+        Assert.Equal(TestMachines.OneDisk[0], result.StartsFrom);
     }
 
     [Fact]
     public void A_machine_starts_from_the_first_of_its_drives()
     {
-        var first = new HardDisk(TestMachines.ShippedDiskMegabytes);
-        var second = new HardDisk(TestMachines.ShippedDiskMegabytes + 1);
+        var first = new HardDisk(TestMachines.ShippedDiskMegabytes) { Unit = TestMachines.NewUnit() };
+        var second = new HardDisk(TestMachines.ShippedDiskMegabytes + 1) { Unit = TestMachines.NewUnit() };
         var result = PowerOnChecks.Run(_ => StageAnswer.Healthy, [first, second]);
         Assert.Same(first, result.StartsFrom);
     }

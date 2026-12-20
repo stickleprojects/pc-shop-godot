@@ -27,10 +27,15 @@ public sealed class Shop
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
         var supply = data.Parts.HasPowerSupply ? new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn) : null;
         var board = data.Parts.Board is null ? null : new Motherboard(data.Parts.Board, data.Machine.StartUpSeconds);
-        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, data.Parts.Drives, data.Parts.Floppies);
+        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, data.Parts.Drives, data.Parts.Floppies, data.Parts.Bays);
         foreach (var connector in data.Parts.Board?.Cards.Keys ?? [])
         {
             chassis.AddBracketScrew(connector);
+        }
+
+        foreach (var plan in data.Parts.Screws ?? [])
+        {
+            chassis.AddScrews(new Chassis.Place(plan.Takes, plan.Point, plan.Within), plan.Count);
         }
 
         Machine = new Machine(chassis);

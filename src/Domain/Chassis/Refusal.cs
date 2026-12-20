@@ -49,6 +49,12 @@ public enum Refusal
 
     /// <summary>The slot is of another kind than the part fits (<c>SlotFit</c> says so).</summary>
     WrongKind,
+
+    /// <summary>A screw that holds the part is still in.</summary>
+    ScrewIn,
+
+    /// <summary>The part whose slot this is, which holds the part, is not fitted (a drive has no cage to go in).</summary>
+    NoHolder,
 }
 
 /// <summary>The words the message line shows for a <see cref="Refusal"/>.</summary>
@@ -72,6 +78,8 @@ public static class Refusals
         Refusal.NotScrewedIn => "that's not screwed in",
         Refusal.NoMotherboard => "there is no motherboard",
         Refusal.WrongKind => "that part does not fit that kind of slot",
+        Refusal.ScrewIn => "a screw is still in",
+        Refusal.NoHolder => "there is nothing to hold it there",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),
     };
 }

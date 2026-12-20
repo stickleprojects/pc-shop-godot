@@ -1,6 +1,7 @@
 {
   "name": "Drive cage",
   "fits": "drive-5.25",
+  "screws": 2,
   "slots": [
     {
       "point": "slot.drive_35",

@@ -46,6 +46,7 @@ public sealed class Machine
     {
         ArgumentNullException.ThrowIfNull(chassis);
         Chassis = chassis;
+        chassis.PartsChanged += () => Changed?.Invoke();
         if (chassis.Motherboard is { } board)
         {
             board.Changed += () => Changed?.Invoke();

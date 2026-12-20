@@ -58,7 +58,7 @@ public class ShopDataTests
         const int DiskMegabytes = 40;
         var parts = Shipped().Parts;
         Assert.Equal(TestMachines.ShippedFanId, parts.FanId);
-        Assert.Equal([new HardDisk(DiskMegabytes)], parts.Drives);
+        Assert.Equal([DiskMegabytes], parts.Drives.Select(drive => drive.Megabytes));
         Assert.Equal(CardKind.Vga, parts.Card!.Kind);
         Assert.Equal(StageAnswer.Dead, parts.Card!.Answer());
         Assert.True(parts.Card!.LooksBurnt);
@@ -133,7 +133,7 @@ public class ShopDataTests
         const string FloppyLine = "\"Floppy drive {floppy} ... {floppyKb} KB\",";
         var shipped = Read("src", "Game", "data", "first_job.json");
         Assert.Equal(["Floppy drive 0 ... 1440 KB"], Shipped().Post.Lines.Where(line => line.StartsWith("Floppy", StringComparison.Ordinal)));
-        Assert.Equal([new FloppyDrive(FloppyKilobytes)], Floppies(shipped));
+        Assert.Equal([FloppyKilobytes], Floppies(shipped).Select(drive => drive.Kilobytes));
 
         // two floppy drives (the second in the lower 5.25-inch bay's place is not a 3.5-inch bay, so it goes in a cage of its own): one line each, numbered
         var none = shipped.Replace(", " + Floppy, string.Empty, StringComparison.Ordinal);
@@ -175,7 +175,7 @@ public class ShopDataTests
         Assert.False(PostScreen.IsFloppyLine("Floppy {floppy}"));
         Assert.True(PostScreen.IsFloppyLine("Floppy {floppy} {floppyKb}"));
         Assert.Throws<ArgumentNullException>(() => PostScreen.IsFloppyLine(null!));
-        Assert.Throws<ArgumentNullException>(() => PostScreen.FloppyLine(null!, 0, new FloppyDrive(1)));
+        Assert.Throws<ArgumentNullException>(() => PostScreen.FloppyLine(null!, 0, new FloppyDrive(1) { Unit = TestMachines.NewUnit() }));
         Assert.Throws<ArgumentNullException>(() => PostScreen.FloppyLine("x", 0, null!));
     }
 
@@ -206,7 +206,7 @@ public class ShopDataTests
         var post = Shipped().Post;
         Assert.Equal("Fixed disk 0 ... 40 MB", post.Lines[post.DiskLineIndex!.Value]);
         var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
-        Assert.Equal([new HardDisk(AltMegabytes)], alt.Parts.Drives);
+        Assert.Equal([AltMegabytes], alt.Parts.Drives.Select(drive => drive.Megabytes));
         Assert.Equal(["Tanner Test ROM 2.0", "Disk 0 ... 120 MB"], alt.Post.Lines);
         var two = Read("tests", "Core", "Fixtures", "shop", "valid_alt.json")
             .Replace(
@@ -223,7 +223,7 @@ public class ShopDataTests
         Assert.False(PostScreen.IsDiskLine("Disk {disk}"));
         Assert.True(PostScreen.IsDiskLine("Disk {disk} {mb}"));
         Assert.Throws<ArgumentNullException>(() => PostScreen.IsDiskLine(null!));
-        Assert.Throws<ArgumentNullException>(() => PostScreen.DriveLine(null!, 0, new HardDisk(1)));
+        Assert.Throws<ArgumentNullException>(() => PostScreen.DriveLine(null!, 0, new HardDisk(1) { Unit = TestMachines.NewUnit() }));
         Assert.Throws<ArgumentNullException>(() => PostScreen.DriveLine("x", 0, null!));
     }
 

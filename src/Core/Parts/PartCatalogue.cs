@@ -23,6 +23,7 @@ public sealed class PartCatalogue
     private const string PiecesKey = "pieces";
     private const string NodeKey = "node";
     private const string RemovableKey = "removable";
+    private const string ScrewsKey = "screws";
 
     private readonly Func<string, string?> _read;
     private readonly Func<string, GlbBounds?>? _models;
@@ -64,8 +65,9 @@ public sealed class PartCatalogue
             var slots = json.Has(SlotsKey) ? ReadSlots(json, SlotsKey, []) : [];
             var pieces = json.Has(PiecesKey) ? ReadPieces(json, id, slots) : [];
             var power = json.Has(PowerKey) ? PartPower.Read(json.Object(PowerKey)) : null;
+            var screws = json.Has(ScrewsKey) ? json.PositiveWholeNumber(ScrewsKey) : 0;
             json.End();
-            return ModelDataResult<Part>.Ok(new Part(id, name, fits, facts, [.. slots, .. pieces.SelectMany(piece => piece.Slots)], price, words, power, pieces.Count > 0 ? pieces : null));
+            return ModelDataResult<Part>.Ok(new Part(id, name, fits, facts, [.. slots, .. pieces.SelectMany(piece => piece.Slots)], price, words, power, pieces.Count > 0 ? pieces : null, screws));
         }
         catch (ShopDataException e)
         {

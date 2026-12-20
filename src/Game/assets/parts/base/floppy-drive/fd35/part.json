@@ -1,6 +1,7 @@
 {
   "name": "Floppy drive",
   "fits": "drive-3.5",
+  "screws": 2,
   "kilobytes": 1440,
   "power": {
     "draws": {

@@ -50,7 +50,7 @@ internal static class TestMachines
     public static Chassis.Chassis NoBoardChassis() => new(CoverTravel, 0, Hold, new PowerSupply(ShippedFanId, true, true), null, OneDisk);
 
     /// <summary>The shipped machine's drives: one hard disk.</summary>
-    public static IReadOnlyList<HardDisk> OneDisk { get; } = [new HardDisk(ShippedDiskMegabytes)];
+    public static IReadOnlyList<HardDisk> OneDisk { get; } = [new HardDisk(ShippedDiskMegabytes) { Unit = TestMachines.NewUnit() }];
 
     /// <summary>A board with <paramref name="fitted"/> on the shipped card's connector, and <paramref name="startUpSeconds"/> to start up.</summary>
     public static Motherboard BoardWith(IIsaCard fitted, double startUpSeconds = 0) =>

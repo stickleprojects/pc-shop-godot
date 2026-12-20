@@ -25,7 +25,8 @@ public class TakeOutTests
     private const int CardsInPlay = 3; // the dead card, the controller card and the one bought from stock
     private const int FirstId = 7;
     private const int ShippedBracketScrews = 2; // the graphics card's and the controller card's
-    private const int ShippedScrews = ShippedBracketScrews + 5; // and the cover's five
+    private const int DriveScrews = 6; // the cage's, the disk's and the floppy drive's, two each (change 0036, M2)
+    private const int ShippedScrews = ShippedBracketScrews + 5 + DriveScrews; // and the cover's five
     private const int LinesBeyondScript = 2; // the count's line and the prompt
     private const string ControllerLine = "Drive controller ... found";
 
@@ -101,7 +102,7 @@ public class TakeOutTests
     {
         Assert.Throws<ArgumentException>(() => PartShape.Of(new LooseDisk()));
         Assert.Throws<ArgumentNullException>(() => PartShape.Of(null!));
-        Assert.Throws<InvalidOperationException>(() => new PartShape { Unit = 1, Model = "base/hard-disk/hd40" }.ToPart());
+        Assert.Throws<InvalidOperationException>(() => new PartShape { Unit = 1, Model = "base/power-supply/abc1" }.ToPart());
         Assert.Throws<InvalidOperationException>(() => new PartShape { Unit = 1, Model = "base/graphics-card/vga16", Faults = ["no-such-fault"] }.ToPart());
         Assert.Equal("dead-card", CardFaults.IdOf(new DeadCardFault()));
         Assert.Throws<ArgumentException>(() => CardFaults.IdOf(new OtherFault()));

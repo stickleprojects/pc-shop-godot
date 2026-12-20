@@ -200,6 +200,13 @@ public sealed class Motherboard : IMotherboard
     /// <summary>Lifts the card off <paramref name="connector"/>; refuses with <see cref="Refusal.SlotEmpty"/> when it holds none.</summary>
     internal Refusal? TryRemove(string connector, out IIsaCard? card) => SlotAt(connector).TryRemove(out card);
 
+    /// <summary>A drive or a cage was taken out or fitted: what the machine had found no longer holds (the same as for a card), so it has not booted or shown a picture since the change.</summary>
+    internal void ForgetResults()
+    {
+        BootedSinceChange = false;
+        ShowedPictureSinceChange = false;
+    }
+
     private IsaSlot SlotAt(string connector)
     {
         ArgumentNullException.ThrowIfNull(connector);

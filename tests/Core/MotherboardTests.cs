@@ -197,7 +197,7 @@ public class MotherboardTests
     {
         var machine = WithWorkingCard();
 
-        Assert.Equal(new PostResult(null, true, BeepKind.GoodBoot, new HardDisk(TestMachines.ShippedDiskMegabytes)), machine.Board().Post());
+        Assert.Equal(new PostResult(null, true, BeepKind.GoodBoot, TestMachines.OneDisk[0]), machine.Board().Post());
         Assert.Same(TestMachines.OneDisk[0], machine.Chassis.HardDisks[0]);
     }
 

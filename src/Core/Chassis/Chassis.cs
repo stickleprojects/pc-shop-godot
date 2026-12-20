@@ -20,6 +20,8 @@ public sealed class Chassis : IChassis
 {
     private readonly ScrewState[] _coverScrews;
     private readonly Dictionary<string, ScrewState> _bracketScrews = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Fixing> _fixings = new(StringComparer.Ordinal);
+    private readonly List<Bay> _bays = [];
     private readonly double _holdSeconds;
     private readonly bool _cameWithMains;
 
@@ -27,14 +29,28 @@ public sealed class Chassis : IChassis
     /// A chassis with its cover on, sliding <paramref name="coverTravel"/> metres to come off, held by <paramref name="coverScrews"/> screws (0 or more), all in;
     /// every screw takes <paramref name="holdSeconds"/> of holding to undo. It holds <paramref name="powerSupply"/>, switched off, the <paramref name="motherboard"/>, the
     /// <paramref name="hardDisks"/> (the machine starts from the first) and the <paramref name="floppyDrives"/>; each may be null or empty, and a chassis may hold none of them.
+    /// <paramref name="driveBays"/>, when given, are the case's drive bays with what is in each, in place of the two lists (each part of them is then in a bay of its own, without a name
+    /// the job gave it); the machine then starts from the first hard disk the bays hold, a cage's disks counted at the cage's place.
     /// </summary>
-    public Chassis(double coverTravel, int coverScrews, double holdSeconds, PowerSupply? powerSupply, Motherboard? motherboard, IReadOnlyList<HardDisk>? hardDisks, IReadOnlyList<FloppyDrive>? floppyDrives = null)
+    public Chassis(double coverTravel, int coverScrews, double holdSeconds, PowerSupply? powerSupply, Motherboard? motherboard, IReadOnlyList<HardDisk>? hardDisks, IReadOnlyList<FloppyDrive>? floppyDrives = null, IReadOnlyList<DriveBay>? driveBays = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(coverScrews);
         PowerSupply = powerSupply;
         Motherboard = motherboard;
-        HardDisks = hardDisks ?? [];
-        FloppyDrives = floppyDrives ?? [];
+        if (driveBays is not null)
+        {
+            _bays.AddRange(driveBays.Select(bay => new Bay(bay.Takes, bay.Point) { Part = bay.Part }));
+        }
+        else
+        {
+            var number = 0;
+            foreach (var drive in (IEnumerable<IPart>)[.. hardDisks ?? [], .. floppyDrives ?? []])
+            {
+                number++;
+                _bays.Add(new Bay(drive.Fits ?? HardDisk.SmallDriveFits, $"slot.drive.{number.ToString(System.Globalization.CultureInfo.InvariantCulture)}") { Part = drive });
+            }
+        }
+
         motherboard?.FitIn(this);
         _cameWithMains = powerSupply?.IsPluggedIn ?? false;
         if (powerSupply is not null)
@@ -60,11 +76,17 @@ public sealed class Chassis : IChassis
 
     IMotherboard? IChassis.Motherboard => Motherboard;
 
-    /// <summary>The hard disks, in the order the machine looks for one to start from; none for a chassis that has none.</summary>
-    public IReadOnlyList<HardDisk> HardDisks { get; }
+    /// <summary>Raised after a drive or a cage is taken out or fitted; the cards have the board's own event.</summary>
+    public event Action? PartsChanged;
 
-    /// <summary>The floppy drives, in the order of the job's tree; none for a chassis that has none.</summary>
-    public IReadOnlyList<FloppyDrive> FloppyDrives { get; }
+    /// <summary>The hard disks fitted now (a cage's too, while the cage is fitted), in the order the machine looks for one to start from; none for a chassis that has none.</summary>
+    public IReadOnlyList<HardDisk> HardDisks => [.. FittedDrives().OfType<HardDisk>()];
+
+    /// <summary>The floppy drives fitted now, in the order of the job's tree; none for a chassis that has none.</summary>
+    public IReadOnlyList<FloppyDrive> FloppyDrives => [.. FittedDrives().OfType<FloppyDrive>()];
+
+    /// <summary>The case's drive bays, in the order of the case's data: each with what is in it, which a cage carries its drives in.</summary>
+    public IReadOnlyList<string> BayPoints => [.. _bays.Select(bay => bay.Point)];
 
     /// <inheritdoc/>
     public bool IsSwitchedOn { get; private set; }
@@ -78,8 +100,8 @@ public sealed class Chassis : IChassis
     /// <summary>The cover's screws, in the order of the model's screw points.</summary>
     public IReadOnlyList<ScrewState> CoverScrews => _coverScrews;
 
-    /// <summary>Every screw of the chassis: the cover's, then the bracket screws.</summary>
-    public IReadOnlyList<ScrewState> Screws => [.. _coverScrews, .. _bracketScrews.Values];
+    /// <summary>Every screw of the chassis: the cover's, then the bracket screws, then those that hold a cage or a drive.</summary>
+    public IReadOnlyList<ScrewState> Screws => [.. _coverScrews, .. _bracketScrews.Values, .. _fixings.Values.SelectMany(fixing => fixing.Screws)];
 
     /// <inheritdoc/>
     public bool CoverLocked => CoverScrewsIn > 0;
@@ -113,6 +135,28 @@ public sealed class Chassis : IChassis
     /// </summary>
     public bool CardsHeld => _bracketScrews.All(entry => Motherboard?.CardIn(entry.Key) is not null && !entry.Value.IsOut);
 
+    /// <summary>
+    /// True while every part the machine came with that is held by screws is in its place and has all of them in (R13): the cards by their bracket screws, the cage and each drive by theirs.
+    /// A place with screws is a part's place, so an empty one is a part missing and a screw out is a part loose. Read from the board, the bays and the screws, no second record.
+    /// </summary>
+    public bool PartsHeld => CardsHeld && _fixings.Values.All(fixing => PartAt(fixing.Place) is not null && fixing.Screws.All(screw => !screw.IsOut));
+
+    /// <summary>Gives the chassis the screws, in, that hold the part at <paramref name="place"/> (a cage or a drive: <paramref name="count"/>, one or more, from the part's data); a place has one set.</summary>
+    public IReadOnlyList<ScrewState> AddScrews(Place place, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+        var key = KeyOf(place);
+        var screws = Enumerable.Range(0, count).Select(_ => NewScrew()).ToArray();
+        return _fixings.TryAdd(key, new Fixing(place, screws)) ? screws : throw new ArgumentException($"'{key}' already has its screws", nameof(place));
+    }
+
+    /// <summary>The screws that hold the part at <paramref name="place"/>, in the order of the model's screw points.</summary>
+    public IReadOnlyList<ScrewState> ScrewsOf(Place place) =>
+        _fixings.TryGetValue(KeyOf(place), out var fixing) ? fixing.Screws : throw new ArgumentException($"'{KeyOf(place)}' has no screws", nameof(place));
+
+    /// <summary>The places with screws of their own that hold a cage or a drive, in the order they were given.</summary>
+    public IReadOnlyList<Place> ScrewedPlaces => [.. _fixings.Values.Select(fixing => fixing.Place)];
+
     /// <summary>The bracket screw of the card at <paramref name="connector"/>.</summary>
     public ScrewState BracketScrew(string connector)
     {
@@ -130,22 +174,55 @@ public sealed class Chassis : IChassis
         return new Place(Motherboard.IsaTakes, connector);
     }
 
-    /// <summary>Where <paramref name="part"/> is fitted now, read from the board's connectors (no second record is kept, R14); null when it is fitted nowhere.</summary>
+    /// <summary>Where <paramref name="part"/> is fitted now, read from the board's connectors and the bays (no second record is kept, R14); null when it is fitted nowhere.</summary>
     public Place? PlaceOf(IPart part)
     {
         ArgumentNullException.ThrowIfNull(part);
-        if (Motherboard is not { } board)
+        if (Motherboard is { } board && board.IsaConnectors.FirstOrDefault(point => board.CardIn(point)?.Unit == part.Unit) is { } connector)
         {
-            return null;
+            return IsaPlace(connector);
         }
 
-        var connector = board.IsaConnectors.FirstOrDefault(point => board.CardIn(point)?.Unit == part.Unit);
-        return connector is null ? null : IsaPlace(connector);
+        foreach (var bay in _bays)
+        {
+            if (bay.Part?.Unit == part.Unit)
+            {
+                return new Place(bay.Takes, bay.Point);
+            }
+
+            if (bay.Part is DriveCage cage && cage.Slots.FirstOrDefault(slot => cage.In(slot.Point)?.Unit == part.Unit) is { } inside)
+            {
+                return new Place(inside.Takes, inside.Point, bay.Point);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>True when the part with the id <paramref name="unit"/> is fitted in the machine (in a connector, a bay or a cage that is in a bay).</summary>
+    public bool IsFitted(UnitId unit) =>
+        FittedDrives().Any(drive => drive.Unit == unit) || (Motherboard is { } board && board.IsaConnectors.Any(point => board.CardIn(point)?.Unit == unit));
+
+    /// <summary>The part fitted at <paramref name="place"/>, or null when it is empty or the chassis has no such place.</summary>
+    public IPart? PartAt(Place place)
+    {
+        if (place.Takes == Motherboard.IsaTakes)
+        {
+            return Motherboard is { } board && board.IsaConnectors.Contains(place.Point) ? board.CardIn(place.Point) : null;
+        }
+
+        if (place.Within is { } within)
+        {
+            return BayAt(within)?.Part is DriveCage cage ? cage.In(place.Point) : null;
+        }
+
+        return BayAt(place.Point)?.Part;
     }
 
     /// <summary>
-    /// Takes the part out of <paramref name="place"/> (R4 to R7). Refuses, nothing changing, with the cover on, with the power on, with no motherboard, with the place empty,
-    /// or with what holds the part still in (a card's bracket screw), checked in that order; <paramref name="part"/> is the part on success, else null.
+    /// Takes the part out of <paramref name="place"/> (R4 to R7, R9). Refuses, nothing changing, with the cover on, with the power on, with no motherboard (a card's place), with the place empty,
+    /// or with what holds the part still in (a card's bracket screw, or a screw of a cage or a drive), checked in that order; <paramref name="part"/> is the part on success, else null.
+    /// A cage comes out with the drives in it, whether or not their screws are in; a drive in a cage comes out of it once its own screws are out.
     /// </summary>
     public Refusal? TakeOut(Place place, out IPart? part)
     {
@@ -160,6 +237,12 @@ public sealed class Chassis : IChassis
             return Refusal.PowerMustBeOff;
         }
 
+        return place.Takes == Motherboard.IsaTakes ? TakeOutCard(place, out part) : TakeOutDrive(place, out part);
+    }
+
+    private Refusal? TakeOutCard(Place place, out IPart? part)
+    {
+        part = null;
         if (Motherboard is not { } board)
         {
             return Refusal.NoMotherboard;
@@ -175,9 +258,36 @@ public sealed class Chassis : IChassis
         return refusal;
     }
 
+    private Refusal? TakeOutDrive(Place place, out IPart? part)
+    {
+        part = null;
+        if (PartAt(place) is null)
+        {
+            return place.Within is { } within && BayAt(within)?.Part is not DriveCage ? Refusal.NoHolder : Refusal.SlotEmpty;
+        }
+
+        if (_fixings.TryGetValue(KeyOf(place), out var fixing) && fixing.Screws.Any(screw => !screw.IsOut))
+        {
+            return Refusal.ScrewIn;
+        }
+
+        if (place.Within is { } holder)
+        {
+            var refusal = ((DriveCage)BayAt(holder)!.Part!).TryRelease(place.Point, out part);
+            ChangedParts();
+            return refusal;
+        }
+
+        var bay = BayAt(place.Point)!;
+        part = bay.Part;
+        bay.Part = null;
+        ChangedParts();
+        return null;
+    }
+
     /// <summary>
     /// Fits <paramref name="part"/> in <paramref name="place"/> (still to be screwed). Refuses, nothing changing, with the cover on, with the power on, with a slot of another kind
-    /// than the part fits (the rule is <see cref="SlotFit"/>), with no motherboard, or with the place taken, checked in that order.
+    /// than the part fits (the rule is <see cref="SlotFit"/>), with no motherboard (a card's place), with no cage to hold a drive, or with the place taken, checked in that order.
     /// </summary>
     public Refusal? Fit(Place place, IPart part)
     {
@@ -192,13 +302,63 @@ public sealed class Chassis : IChassis
             return Refusal.PowerMustBeOff;
         }
 
-        if (SlotFit.Refusal(place.Takes, part.ModelId, part.Fits) is not null || part is not IIsaCard card)
+        if (SlotFit.Refusal(place.Takes, part.ModelId, part.Fits) is not null)
         {
             return Refusal.WrongKind;
         }
 
-        return Motherboard is { } board ? board.TrySeat(place.Point, card) : Refusal.NoMotherboard;
+        if (place.Takes == Motherboard.IsaTakes)
+        {
+            return part is not IIsaCard card ? Refusal.WrongKind : Motherboard is { } board ? board.TrySeat(place.Point, card) : Refusal.NoMotherboard;
+        }
+
+        return part is HardDisk or FloppyDrive or DriveCage ? FitDrive(place, part) : Refusal.WrongKind;
     }
+
+    private Refusal? FitDrive(Place place, IPart part)
+    {
+        Refusal? refusal;
+        if (place.Within is { } holder)
+        {
+            if (BayAt(holder)?.Part is not DriveCage cage)
+            {
+                return Refusal.NoHolder;
+            }
+
+            refusal = cage.Slots.Any(slot => slot.Point == place.Point && slot.Takes == place.Takes) ? cage.TryHold(place.Point, part) : Refusal.WrongKind;
+        }
+        else if (BayAt(place.Point) is not { } bay || bay.Takes != place.Takes)
+        {
+            return Refusal.WrongKind;
+        }
+        else
+        {
+            refusal = bay.Part is null ? null : Refusal.SlotTaken;
+            bay.Part = refusal is null ? part : bay.Part;
+        }
+
+        if (refusal is null)
+        {
+            ChangedParts();
+        }
+
+        return refusal;
+    }
+
+    private Bay? BayAt(string point) => _bays.Find(bay => bay.Point == point);
+
+    // Every drive in the machine now, a cage's included, in the order of the bays and the cage's slots: what the start-up text lists and the machine starts from.
+    private IEnumerable<IPart> FittedDrives() =>
+        _bays.Select(bay => bay.Part).OfType<IPart>().SelectMany(part => part is DriveCage cage ? cage.Held : [part]);
+
+    private void ChangedParts()
+    {
+        Motherboard?.ForgetResults();
+        PartsChanged?.Invoke();
+    }
+
+    /// <summary>The key of the screws of <paramref name="place"/>: its point, with the point of the bay that holds it in front for a place inside a cage.</summary>
+    public static string KeyOf(Place place) => place.Within is null ? place.Point : $"{place.Within}/{place.Point}";
 
     /// <inheritdoc/>
     public Refusal? Secure(string connector) => BracketScrew(connector).IsOut ? Refusal.NotScrewedIn : null;
@@ -285,6 +445,17 @@ public sealed class Chassis : IChassis
         Motherboard?.OnPowerChanged();
         PowerChanged?.Invoke();
     }
+
+    private sealed class Bay(string takes, string point)
+    {
+        public string Takes { get; } = takes;
+
+        public string Point { get; } = point;
+
+        public IPart? Part { get; set; }
+    }
+
+    private sealed record Fixing(Place Place, ScrewState[] Screws);
 
     private ScrewState NewScrew()
     {

@@ -141,7 +141,7 @@ public class BareChassisTests
         Assert.True(withBoard.HasPicture);
         Assert.Null(withBoard.Board().Post().StartsFrom);
 
-        var diskOnly = Bare(disks: TestMachines.OneDisk, floppies: [new FloppyDrive(FloppyKilobytes)]);
+        var diskOnly = Bare(disks: TestMachines.OneDisk, floppies: [new FloppyDrive(FloppyKilobytes) { Unit = TestMachines.NewUnit() }]);
         Assert.Single(diskOnly.HardDisks);
         Assert.Single(diskOnly.FloppyDrives);
         Assert.False(diskOnly.HasPower);

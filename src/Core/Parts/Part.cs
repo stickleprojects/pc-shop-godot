@@ -12,8 +12,9 @@ namespace PcShop.Core.Parts;
 /// <param name="Price">What the part costs in pounds, when it can be bought; null otherwise.</param>
 /// <param name="Words">The texts its kind requires, by name: a graphics card's <c>cardKind</c>.</param>
 /// <param name="Power">What the part draws or supplies on each rail, with the source of each figure; null when it gives none. Nothing in play reads it yet.</param>
+/// <param name="Screws">How many screws hold the part in the machine (0 or more; none for a part that is not held by screws); change 0036.</param>
 /// <param name="PieceList">The pieces the part holds in its own folder (<see cref="PartPiece"/>); null when it has none. The slots of its pieces are in <paramref name="Slots"/> too, so that whatever asks what a point takes has one list.</param>
-public sealed record Part(string Id, string Name, string? Fits, IReadOnlyDictionary<string, double> Facts, IReadOnlyList<PartSlot> Slots, int? Price = null, IReadOnlyDictionary<string, string>? Words = null, PartPower? Power = null, IReadOnlyList<PartPiece>? PieceList = null)
+public sealed record Part(string Id, string Name, string? Fits, IReadOnlyDictionary<string, double> Facts, IReadOnlyList<PartSlot> Slots, int? Price = null, IReadOnlyDictionary<string, string>? Words = null, PartPower? Power = null, IReadOnlyList<PartPiece>? PieceList = null, int Screws = 0)
 {
     /// <summary>The pieces the part holds in its own folder, each a part of the tree with no id of its own; empty for most parts.</summary>
     public IReadOnlyList<PartPiece> Pieces => PieceList ?? [];
