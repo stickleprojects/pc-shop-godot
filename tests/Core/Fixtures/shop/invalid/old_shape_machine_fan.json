@@ -3,7 +3,7 @@
   "machine": {
     "name": "386 AT",
     "year": 1989,
-    "startUpSeconds": 1,
+    "startUpSeconds": 1, "mainsPluggedIn": true,
     "fan": "psu-fan",
     "build": { "part": "base/case/at-desktop" }
   },

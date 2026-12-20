@@ -18,16 +18,17 @@ namespace PcShop.Core.Jobs;
 /// <param name="Year">The year the machine is from.</param>
 /// <param name="StartUpSeconds">How long the machine takes from switch-on to its power-on checks (0 or more).</param>
 /// <param name="CaseId">The id of the machine's case part (<c>base/case/at-desktop</c>), the root of <c>machine.build</c>.</param>
-public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId);
+/// <param name="MainsPluggedIn">True when the machine comes in with its mains cable plugged in.</param>
+public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, bool MainsPluggedIn);
 
 /// <summary>The parts the machine is built from: the tree the job names, and what the game takes from it.</summary>
-/// <param name="PowerSupply">The power supply, which names its fan.</param>
+/// <param name="FanId">The id of the fan part in the power supply.</param>
 /// <param name="Drives">The hard disks, in the order the start-up text lists them (the order of the job's tree).</param>
 /// <param name="Card">The card fitted when the job starts, with its faults.</param>
 /// <param name="Build">The case, the root of the tree: each part the job names, in the slot it is fitted in, with the parts in its own slots (the card on the motherboard, the fan in the power supply).</param>
 /// <param name="CardPart">The graphics card's part, whose model the card is drawn from.</param>
 /// <param name="CardConnector">The name of the connector (the motherboard's slot point) the card is fitted in.</param>
-public sealed record MachineParts(PowerSupply PowerSupply, IReadOnlyList<HardDisk> Drives, Card Card, FittedPart Build, Part CardPart, string CardConnector);
+public sealed record MachineParts(string FanId, IReadOnlyList<HardDisk> Drives, Card Card, FittedPart Build, Part CardPart, string CardConnector);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -178,7 +179,7 @@ public sealed class ShopData
         RefuseOldKeys(machineJson);
         var config = MachineConfigReader.Read(machineJson.Element);
         var (parts, caseModel, fan) = ReadBuild(config.Build, "machine.build", catalogue);
-        var machine = new MachineInfo(config.Name, config.Year, config.StartUpSeconds, parts.Build.Part.Id);
+        var machine = new MachineInfo(config.Name, config.Year, config.StartUpSeconds, parts.Build.Part.Id, config.MainsPluggedIn);
         var complaint = root.Text("complaint");
         var moneyJson = root.Object("money");
         var start = moneyJson.NonNegativeWholeNumber("start");
@@ -260,7 +261,7 @@ public sealed class ShopData
         var cardEntry = One(all, CardKinds.GraphicsCardKindId, "graphics card", path, casePart.Id);
         var card = CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults)!;
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
-        return (new MachineParts(new PowerSupply(fanPart.Id), drives, card, root, cardEntry.Part, cardEntry.Slot), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
+        return (new MachineParts(fanPart.Id, drives, card, root, cardEntry.Part, cardEntry.Slot), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
     }
 
     private static Dictionary<string, string> SlotTakes(Part part) => part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);

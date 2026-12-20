@@ -1,8 +1,10 @@
+using PcShop.Domain.Boot;
+
 namespace PcShop.Domain.Chassis;
 
 /// <summary>
-/// The chassis as the rules see it (change 0032): it owns the cover and its screws, the card bracket screws among them, and answers what they
-/// allow.
+/// The chassis as the rules see it (change 0032): it owns the cover and its screws, the card bracket screws among them, the on-switch and the
+/// power supply, and answers what they allow.
 /// </summary>
 public interface IChassis
 {
@@ -20,6 +22,21 @@ public interface IChassis
 
     /// <summary>True while every screw of the chassis is in, the bracket screws included.</summary>
     bool AllScrewsIn { get; }
+
+    /// <summary>The power supply in the chassis, which has the mains inlet.</summary>
+    IPowerSupply PowerSupply { get; }
+
+    /// <summary>True while the on-switch is on. It goes off by itself when the mains is pulled.</summary>
+    bool IsSwitchedOn { get; }
+
+    /// <summary>True while the machine has power: switched on, with mains. Worked out when asked.</summary>
+    bool HasPower { get; }
+
+    /// <summary>Switches on. Without mains, or already on, nothing changes.</summary>
+    void SwitchOn();
+
+    /// <summary>Switches off. Already off, nothing changes.</summary>
+    void SwitchOff();
 
     /// <summary>Whether the inside can be reached: only with the cover off. Null when it can, else why not.</summary>
     Refusal? Reach();

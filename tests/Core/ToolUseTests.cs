@@ -16,6 +16,7 @@ public class ToolUseTests
         [ThingKind.Cover] = new[] { Tool.Hand },
         [ThingKind.Card] = new[] { Tool.Hand },
         [ThingKind.PowerSwitch] = new[] { Tool.Hand, Tool.Screwdriver },
+        [ThingKind.MainsCable] = new[] { Tool.Hand },
         [ThingKind.Bin] = new[] { Tool.Hand },
         [ThingKind.PartsBox] = new[] { Tool.Hand },
         [ThingKind.Dressing] = new[] { Tool.Hand },

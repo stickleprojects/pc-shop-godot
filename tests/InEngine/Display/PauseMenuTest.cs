@@ -179,14 +179,14 @@ public class PauseMenuTest
         try
         {
             // the time is held, so that only what the test passes in counts: part of the delay, then Esc
-            bench.Power.SetProcess(false);
+            bench.Clock.SetProcess(false);
             await ClickPowerSwitch(runner);
             AssertThat(machine.IsStartingUp).IsTrue();
             var counted = machine.StartUpSeconds * DelayShareBeforeEsc;
             machine.Advance(counted);
             AssertThat(machine.IsStartingUp).OverrideFailureMessage("part of the delay is not all of it").IsTrue();
             await PressEsc(runner);
-            bench.Power.SetProcess(true);
+            bench.Clock.SetProcess(true);
             AssertThat(tree.Paused).IsTrue();
             await PassTime(runner, machine.StartUpSeconds, "longer than the start-up delay, with the game paused");
             AssertThat(machine.IsPoweredOn).OverrideFailureMessage("still switched on").IsTrue();
@@ -195,7 +195,7 @@ public class PauseMenuTest
             AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("no beep while paused").IsEqual(0);
 
             // resumed with the time held again: the part already counted still counts, so the rest alone finishes the delay
-            bench.Power.SetProcess(false);
+            bench.Clock.SetProcess(false);
             await PressEsc(runner);
             AssertThat(tree.Paused).IsFalse();
             AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan carries on").IsTrue();

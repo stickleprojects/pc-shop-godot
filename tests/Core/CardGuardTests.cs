@@ -1,3 +1,4 @@
+using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using Xunit;
@@ -13,7 +14,7 @@ public class CardGuardTests
 
     private static Chassis.Chassis ChassisWithCover(bool coverOff)
     {
-        var chassis = new Chassis.Chassis(Travel, 0, ScrewState.DefaultHoldSeconds);
+        var chassis = new Chassis.Chassis(Travel, 0, ScrewState.DefaultHoldSeconds, new PowerSupply(TestMachines.ShippedFanId));
         if (coverOff)
         {
             chassis.DragCover(Travel);

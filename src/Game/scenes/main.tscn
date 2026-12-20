@@ -14,6 +14,9 @@
 [ext_resource type="Script" path="res://Peripherals/MonitorView.cs" id="13"]
 [ext_resource type="Script" path="res://Chassis/PowerSwitch.cs" id="14"]
 [ext_resource type="Script" path="res://Parts/CardView.cs" id="15"]
+[ext_resource type="Script" path="res://Bios/PostBeep.cs" id="post_beep"]
+[ext_resource type="Script" path="res://Boot/MachineClock.cs" id="machine_clock"]
+[ext_resource type="Script" path="res://Chassis/MainsCable.cs" id="mains_cable"]
 [ext_resource type="Script" path="res://Chassis/PowerLights.cs" id="power_lights"]
 [ext_resource type="Script" path="res://Display/GameWindow.cs" id="game_window"]
 
@@ -65,8 +68,17 @@ script = ExtResource("12")
 [node name="MonitorView" type="Node" parent="."]
 script = ExtResource("13")
 
+[node name="PostBeep" type="Node" parent="."]
+script = ExtResource("post_beep")
+
+[node name="MachineClock" type="Node" parent="."]
+script = ExtResource("machine_clock")
+
 [node name="PowerSwitch" type="Node" parent="."]
 script = ExtResource("14")
+
+[node name="MainsCable" type="Node" parent="."]
+script = ExtResource("mains_cable")
 
 [node name="PowerLights" type="Node" parent="."]
 script = ExtResource("power_lights")

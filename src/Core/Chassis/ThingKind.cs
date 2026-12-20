@@ -25,6 +25,9 @@ public sealed class ThingKind
     /// <summary>The power switch: every tool works on it.</summary>
     public static readonly ThingKind PowerSwitch = new(nameof(PowerSwitch), Enum.GetValues<Tool>());
 
+    /// <summary>The mains cable, coiled on the bench or plugged in at the back, pulled and plugged by hand.</summary>
+    public static readonly ThingKind MainsCable = new(nameof(MainsCable), Tool.Hand);
+
     /// <summary>The bin, a card is dropped on by hand.</summary>
     public static readonly ThingKind Bin = new(nameof(Bin), Tool.Hand);
 
@@ -41,7 +44,7 @@ public sealed class ThingKind
     }
 
     /// <summary>Every kind there is.</summary>
-    public static IReadOnlyList<ThingKind> All { get; } = new[] { Screw, ScrewHole, Cover, Card, PowerSwitch, Bin, PartsBox, Dressing };
+    public static IReadOnlyList<ThingKind> All { get; } = new[] { Screw, ScrewHole, Cover, Card, PowerSwitch, MainsCable, Bin, PartsBox, Dressing };
 
     /// <summary>The kind's name, for messages.</summary>
     public string Name { get; }

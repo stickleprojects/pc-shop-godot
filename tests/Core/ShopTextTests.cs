@@ -17,7 +17,7 @@ public class ShopTextTests
     [Fact]
     public void The_machine_line_is_the_name_and_the_year()
     {
-        Assert.Equal($"{Name} ({Year})", ShopText.MachineLine(new MachineInfo(Name, Year, StartUpSeconds, CaseId)));
+        Assert.Equal($"{Name} ({Year})", ShopText.MachineLine(new MachineInfo(Name, Year, StartUpSeconds, CaseId, MainsPluggedIn: true)));
     }
 
     [Fact]

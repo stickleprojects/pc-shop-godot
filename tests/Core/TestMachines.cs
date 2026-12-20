@@ -42,17 +42,17 @@ internal static class TestMachines
     /// <summary>The shipped machine's drives: one hard disk.</summary>
     public static IReadOnlyList<HardDisk> OneDisk { get; } = [new HardDisk(ShippedDiskMegabytes)];
 
-    /// <summary>A closed chassis with every screw in, the card's bracket screw among them.</summary>
-    public static Chassis.Chassis ClosedChassis()
+    /// <summary>A closed chassis with every screw in, the card's bracket screw among them, switched off, with a supply that has its cable in or not.</summary>
+    public static Chassis.Chassis ClosedChassis(bool fanWorks = true, bool pluggedIn = true)
     {
-        var chassis = new Chassis.Chassis(CoverTravel, ShippedCoverScrews, Hold);
+        var chassis = new Chassis.Chassis(CoverTravel, ShippedCoverScrews, Hold, new PowerSupply(ShippedFanId, fanWorks, pluggedIn));
         chassis.AddBracketScrew(CardConnector);
         return chassis;
     }
 
-    /// <summary>A machine with <paramref name="fitted"/> screwed in, one hard disk, a power supply whose fan works or not, and <paramref name="startUpSeconds"/> to start up.</summary>
-    public static Machine Of(Card fitted, bool fanWorks = true, double startUpSeconds = 0) =>
-        new(ClosedChassis(), new PowerSupply(ShippedFanId, fanWorks), fitted, CardConnector, OneDisk, startUpSeconds);
+    /// <summary>A machine with <paramref name="fitted"/> screwed in, one hard disk, a power supply whose fan works or not, plugged in or not, and <paramref name="startUpSeconds"/> to start up.</summary>
+    public static Machine Of(Card fitted, bool fanWorks = true, double startUpSeconds = 0, bool pluggedIn = true) =>
+        new(ClosedChassis(fanWorks, pluggedIn), fitted, CardConnector, OneDisk, startUpSeconds);
 
     /// <summary>A shop whose chassis is the shipped one.</summary>
     public static Shop Open(ShopData data) => Shop.Open(data, CoverTravel, ShippedCoverScrews, Hold);

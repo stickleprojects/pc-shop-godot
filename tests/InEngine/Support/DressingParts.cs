@@ -52,7 +52,6 @@ public static class DressingParts
         new Part("hard_disk", "Hard disk"),
         new Part("floppy_drive", "Floppy drive"),
         new Part("drive_controller_card", "Drive controller card"),
-        new Part("power_cable", "Power cable"),
         new Part("monitor", "Monitor"),
         new Part("screen", "Screen"),
         new Part("monitor_light", "Monitor light"),

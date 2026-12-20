@@ -25,6 +25,7 @@ public static class Things
         (Bench.CoverGroup, ThingKind.Cover),
         (CardGroup, ThingKind.Card),
         (PartsBoxGroup, ThingKind.PartsBox),
+        (MainsCable.Group, ThingKind.MainsCable),
     };
 
     /// <summary>

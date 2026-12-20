@@ -84,9 +84,9 @@ public class PowerTest
     }
 
     // Holds the time the switch passes to the machine, so that what a test looks at straight after a click cannot be overtaken by a slow frame.
-    private static void HoldTime(Bench bench) => bench.Power.SetProcess(false);
+    private static void HoldTime(Bench bench) => bench.Clock.SetProcess(false);
 
-    private static void ReleaseTime(Bench bench) => bench.Power.SetProcess(true);
+    private static void ReleaseTime(Bench bench) => bench.Clock.SetProcess(true);
 
     // Chosen, not derived: the least share of the start-up delay that must really pass between letting the time go and the checks; generous, and no upper limit, so a slow runner cannot fail it.
     private const double LeastShareOfDelay = 0.5;
@@ -125,7 +125,7 @@ public class PowerTest
         await ClickPowerSwitch(runner);
         AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan at once").IsTrue();
         AssertThat(PowerLights.ColourOf(bench.Lights.PowerLed)).OverrideFailureMessage("the LED at once").IsEqual(PowerLights.Green);
-        AssertThat(PowerLights.ColourOf(bench.Lights.MonitorLamp)).OverrideFailureMessage("amber in the delay").IsEqual(PowerLights.Amber);
+        AssertThat(PowerLights.ColourOf(bench.MonitorDisplay.Lamp)).OverrideFailureMessage("amber in the delay").IsEqual(PowerLights.Amber);
         AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("no beep during the delay").IsEqual(0);
         AssertThat(bench.MonitorDisplay.Text).OverrideFailureMessage("no text during the delay").IsEqual(string.Empty);
         var released = System.Diagnostics.Stopwatch.StartNew();
@@ -135,6 +135,6 @@ public class PowerTest
         AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);
         AssertThat(bench.Sound.Log.Entries[0].Cue).IsEqual(bench.Shop.Data.CueFor(BeepKind.GoodBoot));
         AssertThat(bench.MonitorDisplay.Text.Length).OverrideFailureMessage("the memory count has started").IsGreater(0);
-        AssertThat(PowerLights.ColourOf(bench.Lights.MonitorLamp)).OverrideFailureMessage("green with the picture").IsEqual(PowerLights.Green);
+        AssertThat(PowerLights.ColourOf(bench.MonitorDisplay.Lamp)).OverrideFailureMessage("green with the picture").IsEqual(PowerLights.Green);
     }
 }

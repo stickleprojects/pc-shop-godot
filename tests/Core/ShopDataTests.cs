@@ -44,7 +44,7 @@ public class ShopDataTests
         Assert.Equal(StartMoney, data.StartMoney);
         Assert.Equal(Pay, data.Pay);
         Assert.Equal(CardPrice, data.Card.Price);
-        Assert.Equal(new MachineInfo("386 AT", Year, ShippedStartUpSeconds, "base/case/at-desktop"), data.Machine);
+        Assert.Equal(new MachineInfo("386 AT", Year, ShippedStartUpSeconds, "base/case/at-desktop", MainsPluggedIn: true), data.Machine);
         Assert.Equal("won't show a picture", data.Complaint);
         Assert.Equal("-..", data.Beeps.PatternFor(BeepKind.VideoFault));
         Assert.Equal(".", data.Beeps.PatternFor(BeepKind.GoodBoot));
@@ -56,7 +56,7 @@ public class ShopDataTests
     {
         const int DiskMegabytes = 40;
         var parts = Shipped().Parts;
-        Assert.Equal(new PowerSupply(TestMachines.ShippedFanId), parts.PowerSupply);
+        Assert.Equal(TestMachines.ShippedFanId, parts.FanId);
         Assert.Equal([new HardDisk(DiskMegabytes)], parts.Drives);
         Assert.Equal(CardKind.Vga, parts.Card.Kind);
         Assert.Equal(StageAnswer.Dead, parts.Card.Answer());
@@ -105,7 +105,7 @@ public class ShopDataTests
     {
         var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
         var machine = TestMachines.Open(alt).Machine;
-        Assert.Equal(new PowerSupply("test/fan/quiet"), machine.PowerSupply);
+        Assert.Equal("test/fan/quiet", machine.PowerSupply.FanId);
         Assert.Equal(alt.Parts.Drives, machine.Drives);
         Assert.True(machine.SlotCard()!.IsWorking);
     }
@@ -414,6 +414,8 @@ public class ShopDataTests
     [InlineData("machine_not_object", "'machine' must be an object")]
     [InlineData("sound_caption_blank", "'sounds.click.caption' must not be empty")]
     [InlineData("start_up_missing", "'machine'", "'startUpSeconds'")]
+    [InlineData("mains_missing", "'machine'", "'mainsPluggedIn'")]
+    [InlineData("mains_text", "'machine.mainsPluggedIn'")]
     [InlineData("start_up_negative", "'machine.startUpSeconds' must be a number, 0 or more")]
     [InlineData("fan_volume_missing", "test/fan/vol-missing: missing 'volumeDb' (named by 'machine.build.slots.slot.power_supply.slots.slot.fan.part')")]
     [InlineData("fan_volume_negative", "test/fan/vol-negative: 'volumeDb' must be a number, 0 or more (named by 'machine.build.slots.slot.power_supply.slots.slot.fan.part')")]
@@ -571,7 +573,7 @@ public class ShopDataTests
         Assert.Equal("base/fan/f80", fan.Part.Id);
         Assert.Equal("slot.fan", fan.Slot);
         Assert.Empty(fan.Parts);
-        Assert.Equal(new PowerSupply(fan.Part.Id), parts.PowerSupply);
+        Assert.Equal(fan.Part.Id, parts.FanId);
         Assert.Equal(FanDecibels, Shipped().FanModel.VolumeDecibels);
     }
 

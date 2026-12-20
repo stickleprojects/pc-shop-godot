@@ -7,6 +7,8 @@ using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Audio;
+using PcShop.Game.Bios;
+using PcShop.Game.Boot;
 using PcShop.Game.Peripherals;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
@@ -76,13 +78,19 @@ public partial class Bench : Node3D
     /// <summary>The monitor on the bench, hidden until the job is accepted.</summary>
     public Node3D Monitor => _monitor!;
 
-    /// <summary>The loose mains cable lying on the bench (0017), hidden until the job is accepted. It is on the stage, not the turntable, so it stays put when the case turns.</summary>
+    /// <summary>The coiled mains cable lying on the bench (0017), shown once the job is accepted while it is out of the machine. It is on the stage, not the turntable, so it stays put when the case turns.</summary>
     public Node3D PowerCable => _powerCable!;
+
+    /// <summary>The mains cable: the coil, the plug at the back and the clicks on them.</summary>
+    public MainsCable Mains => GetNode<MainsCable>("MainsCable");
+
+    /// <summary>Passes the game's time to the machine.</summary>
+    public MachineClock Clock => GetNode<MachineClock>("MachineClock");
 
     /// <summary>What the monitor's screen shows.</summary>
     public MonitorView MonitorDisplay => GetNode<MonitorView>("MonitorView");
 
-    /// <summary>The case LEDs and the monitor light, which follow the machine's power state.</summary>
+    /// <summary>The case LEDs, which follow the machine's power state.</summary>
     public PowerLights Lights => GetNode<PowerLights>("PowerLights");
 
     /// <summary>The node that plays, logs and captions every sound.</summary>
@@ -161,7 +169,8 @@ public partial class Bench : Node3D
         screwdriver.Setup(picker, hud);
         SetUpCover(cover, benchModel, picker, hud);
         SetUpFanLevel();
-        Power.Setup(picker, hud, Shop.Machine, Sound, MonitorDisplay);
+        Power.Setup(picker, hud, Shop.Machine.Chassis);
+        Mains.Setup(picker, hud);
         SetUpCards(picker, hud, screwdriver);
         // The release smoke test (tools/release/smoke.sh) starts the exported game and passes only when it sees this line.
         GD.Print(ReadyLine);
@@ -209,12 +218,15 @@ public partial class Bench : Node3D
         NewScrewView(_bracketScrew, hud, chassis.BracketScrew(Shop.Machine.CardConnector));
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _powerCable = BenchProps.PlacePowerCable(benchModel, _stage!);
+        Mains.Watch(chassis, _powerCable, BenchProps.PlacePluggedCable(CaseBody, _turntable!));
         _restCard = BenchProps.PlaceRestCard(benchModel, _stage!, _cardPart!);
         _partsBox = BenchProps.PlacePartsBox(benchModel, _stage!);
         Sound.Setup(Shop.Data, hud.Captions);
         GetNode<PauseMenu>("PauseMenu").Setup(Sound.Captions);
-        MonitorDisplay.Setup(_monitor, Shop.Data.Post);
-        Lights.Setup(CaseBody, _monitor, Shop.Machine, Sound, MonitorDisplay);
+        MonitorDisplay.Setup(_monitor, Shop.Data.Post, Shop.Machine);
+        Lights.Setup(CaseBody, Shop.Machine, Sound, Shop.Data.Post);
+        Clock.Setup(Shop.Machine);
+        GetNode<PostBeep>("PostBeep").Setup(Shop.Machine, Sound);
         Shop.Job.Changed += ShowMachine;
         ShowMachine();
         if (AcceptOnReady)
@@ -230,7 +242,7 @@ public partial class Bench : Node3D
         var accepted = Shop.Job.State != JobState.Offered;
         _turntable!.Visible = accepted;
         _monitor!.Visible = accepted;
-        _powerCable!.Visible = accepted;
+        Mains.ShowJob(accepted);
         if (accepted)
         {
             _picker?.Reprime();

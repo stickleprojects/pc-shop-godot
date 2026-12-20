@@ -14,6 +14,9 @@ public sealed record MachineConfig
     /// <summary>How long the machine takes from switch-on to its power-on checks, in seconds.</summary>
     public required double StartUpSeconds { get; init; }
 
+    /// <summary>True when the machine comes in with its mains cable plugged in.</summary>
+    public required bool MainsPluggedIn { get; init; }
+
     /// <summary>The case and every part in it.</summary>
     public required FittedPartConfig Build { get; init; }
 }
