@@ -14,8 +14,8 @@ spec names. Each owner has an interface in `src/Domain` and one class in `src/Co
 | `IMotherboard` | `Motherboard` | `Parts` | CPU and memory sockets, ISA connectors, POST and its start-up delay (3) |
 | `IIsaCard` | `Card`, `DriveControllerCard` | `Parts` | a card's POST answer and whether it looks burnt (3) |
 
-The class is `Chassis` because `Case` is a C# keyword (CA1716). `Chassis`, `Case` and `CaseModel` are
-separate things; nothing existing is renamed (R17).
+The class is `Chassis` because `Case` is a C# keyword (CA1716). The `Chassis` class is the chassis itself, `CaseModel` is the existing data about it, and the cover is a
+separate thing the chassis holds; nothing existing is renamed (R17).
 
 - **A screw is recorded once:** the `ScrewState` itself, held by the case. `ScrewView` wraps the case's
   object, so the view and the rule cannot differ. `SlotState`, `Machine.TryScrew`/`TryUnscrew` and

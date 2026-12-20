@@ -345,15 +345,15 @@ public static class BenchHelpers
     }
 
     /// <summary>
-    /// Puts the working card in the machine's slot, through the case and Core (a card can be fitted by hand only from M5): the screw out, the dead card
+    /// Puts the working card in the machine's slot, through the chassis and Core (a card can be fitted by hand only from M5): the screw out, the dead card
     /// pulled, the working one seated and screwed. Nothing is left drawn differently.
     /// </summary>
     /// <param name="runner">The scene runner of the accepted bench, with its power off.</param>
     /// <returns>The task that ends once the card is in.</returns>
     public static async Task FitWorkingCard(ISceneRunner runner)
     {
-        await CaseStates.PullSlotCard(runner);
-        CaseStates.SeatWorkingCard(BenchOf(runner).Shop.Machine);
+        await ChassisStates.PullSlotCard(runner);
+        ChassisStates.SeatWorkingCard(BenchOf(runner).Shop.Machine);
         await StartAt.BracketScrewIn(runner);
     }
 

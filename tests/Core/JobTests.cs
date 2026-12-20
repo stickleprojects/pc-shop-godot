@@ -53,7 +53,7 @@ public class JobTests
         return machine;
     }
 
-    // The machine's own facts, with the case as the test says it stands.
+    // The machine's own facts, with the chassis as the test says it stands.
     private static HandBackFacts FactsOf(Machine machine, Closure closure) =>
         HandBackFacts.From(machine) with { CoverClosed = closure.CoverClosed, ScrewsIn = closure.ScrewsIn };
 

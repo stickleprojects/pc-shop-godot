@@ -176,7 +176,7 @@ public partial class Bench : Node3D
         Apply();
     }
 
-    // The cards. The bracket screw is the case's own, so turning it is all there is to it.
+    // The cards. The bracket screw is the chassis's own, so turning it is all there is to it.
     private void SetUpCards(PartPicker picker, Hud hud, Screwdriver screwdriver)
     {
         var boxView = new PartsBoxView { Name = "PartsBoxView" };
@@ -191,7 +191,7 @@ public partial class Bench : Node3D
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
     private void SetUpShop(Node3D benchModel, Hud hud, ShopData data, Node3D cover, List<Node3D> screws)
     {
-        // the cover's travel is the model's data (cover.travel); without it there is no cover to put on the case
+        // the cover's travel is the model's data (cover.travel); without it there is no cover to put on the chassis
         var travel = ReadTravel(cover);
         if (!travel.IsValid)
         {
@@ -313,7 +313,7 @@ public partial class Bench : Node3D
         return cover;
     }
 
-    // One screw at every named screw point on the case (screw.M3.01, ...); returns their nodes, which get their views once the case exists.
+    // One screw at every named screw point on the case (screw.M3.01, ...); returns their nodes, which get their views once the chassis exists.
     private List<Node3D> AttachScrews()
     {
         var screw = GD.Load<PackedScene>(ScrewPath);
@@ -337,7 +337,7 @@ public partial class Bench : Node3D
         return attached;
     }
 
-    // A screw's view on the case's own screw: undoing it drops it into the tray, doing it up takes one from the tray. The cover's screws and the card's bracket screw are alike in this.
+    // A screw's view on the chassis's own screw: undoing it drops it into the tray, doing it up takes one from the tray. The cover's screws and the card's bracket screw are alike in this.
     private ScrewView NewScrewView(Node3D instance, Hud hud, ScrewState state)
     {
         var view = new ScrewView();

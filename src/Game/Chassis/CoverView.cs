@@ -37,7 +37,7 @@ public partial class CoverView : Node
 
     private Core.Chassis.Chassis? _chassis;
 
-    /// <summary>Where the cover is on its rails (and whether it is off them): the case's cover.</summary>
+    /// <summary>Where the cover is on its rails (and whether it is off them): the chassis's cover.</summary>
     public CoverState State => _chassis!.Cover;
 
     /// <summary>The trip to and from the background.</summary>

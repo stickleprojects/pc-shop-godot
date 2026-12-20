@@ -101,11 +101,11 @@ Play moves through the eras, and stock and customer demands change with them. **
 
 | Owner | Holds | Step | Built |
 |---|---|---|---|
-| The case | The cover, its screws and the card's bracket screw | 1 | Yes |
-| Power supply | The mains inlet, switched from the case | 2 | Not yet |
+| The chassis | The cover, its screws and the card's bracket screw | 1 | Yes |
+| Power supply | The mains inlet, switched from the chassis | 2 | Not yet |
 | Motherboard | The CPU and memory sockets, the ISA connectors and POST | 3 | Not yet |
 
-The three steps are: the case owns the cover and its screws (built); the power supply supplies power, switched from the case (still to come); the motherboard owns the ISA connectors and POST (still to come). The case's rules are: the cover is locked while any cover screw is in (the bracket screw does not lock it); the inside is reached only with the cover off; and a card whose bracket screw is out is reported as "that's not screwed in" (it still boots, and counts as left undone at a hand back). The screwdriver turns the case's own screws, so what you see and what the rules judge cannot differ.
+The three steps are: the chassis owns the cover and its screws (built); the power supply supplies power, switched from the chassis (still to come); the motherboard owns the ISA connectors and POST (still to come). The chassis's rules are: the cover is locked while any cover screw is in (the bracket screw does not lock it); the inside is reached only with the cover off; and a card whose bracket screw is out is reported as "that's not screwed in" (it still boots, and counts as left undone at a hand back). The screwdriver turns the chassis's own screws, so what you see and what the rules judge cannot differ.
 
 ### Controls on the bench
 

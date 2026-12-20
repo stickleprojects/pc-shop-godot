@@ -8,8 +8,8 @@ using Xunit;
 
 namespace PcShop.Core.Tests;
 
-// Change 0032, step 1: the machine asks the case, and the card's guards cannot be passed by (R2 to R5).
-public class CaseOwnershipTests
+// Change 0032, step 1: the machine asks the chassis, and the card's guards cannot be passed by (R2 to R5).
+public class ChassisOwnershipTests
 {
     private const BindingFlags Public = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
@@ -36,9 +36,9 @@ public class CaseOwnershipTests
         Assert.Same(Card.DeadVga, machine.SlotCard());
     }
 
-    // AC4: the screw is the case's, so seating a card and driving that screw is all there is to it.
+    // AC4: the screw is the chassis's, so seating a card and driving that screw is all there is to it.
     [Fact]
-    public void A_seated_card_is_screwed_in_by_the_cases_screw_and_reported_loose_without_it()
+    public void A_seated_card_is_screwed_in_by_the_chassis_screw_and_reported_loose_without_it()
     {
         var machine = TestMachines.Of(Card.DeadVga);
         machine.Unscrew();

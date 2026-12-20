@@ -196,14 +196,14 @@ public class HandBackTest
     }
 
     [TestCase]
-    public async Task The_cover_is_locked_as_the_case_says_after_the_screw_views_turn_its_own_screws()
+    public async Task The_cover_is_locked_as_the_chassis_says_after_the_screw_views_turn_its_own_screws()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var chassis = BenchOf(runner).Shop.Machine.Chassis;
         var views = Screws(runner).Select(Nodes.ScrewViewOf).ToList();
         AssertThat(views.Count).IsEqual(BenchPoints.ScrewsOnCase);
         AssertThat(chassis.CoverScrewCount).IsEqual(views.Count);
-        AssertThat(views.All(view => chassis.CoverScrews.Contains(view.State))).OverrideFailureMessage("a screw view turns a screw that is not the case's").IsTrue();
+        AssertThat(views.All(view => chassis.CoverScrews.Contains(view.State))).OverrideFailureMessage("a screw view turns a screw that is not the chassis's").IsTrue();
         AssertThat(chassis.CoverLocked).IsTrue();
         await TakeScrewsOut(runner);
         AssertThat(chassis.CoverLocked).IsFalse();

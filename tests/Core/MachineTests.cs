@@ -145,9 +145,9 @@ public class MachineTests
     [Fact]
     public void A_machine_needs_at_least_one_drive_and_a_power_supply()
     {
-        Assert.Throws<ArgumentException>(() => new Machine(TestMachines.Case(), new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, TestMachines.CardConnector, []));
-        Assert.Throws<ArgumentNullException>(() => new Machine(TestMachines.Case(), null!, Card.WorkingVga, TestMachines.CardConnector, TestMachines.OneDisk));
-        Assert.Throws<ArgumentNullException>(() => new Machine(TestMachines.Case(), new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, TestMachines.CardConnector, null!));
+        Assert.Throws<ArgumentException>(() => new Machine(TestMachines.ClosedChassis(), new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, TestMachines.CardConnector, []));
+        Assert.Throws<ArgumentNullException>(() => new Machine(TestMachines.ClosedChassis(), null!, Card.WorkingVga, TestMachines.CardConnector, TestMachines.OneDisk));
+        Assert.Throws<ArgumentNullException>(() => new Machine(TestMachines.ClosedChassis(), new PowerSupply(TestMachines.ShippedFanId), Card.WorkingVga, TestMachines.CardConnector, null!));
     }
 
     [Fact]
@@ -311,7 +311,7 @@ public class MachineTests
     public void Pulling_with_the_screw_in_is_refused_by_the_slot()
     {
         var machine = WithDeadCard();
-        machine.OpenCase();
+        machine.OpenChassis();
         Assert.Equal(Refusal.BracketScrewIn, machine.TryPull(out _));
     }
 
@@ -319,7 +319,7 @@ public class MachineTests
     public void Fitting_into_a_taken_slot_is_refused_by_the_slot()
     {
         var machine = WithDeadCard();
-        machine.OpenCase();
+        machine.OpenChassis();
         Assert.Equal(Refusal.SlotTaken, machine.TryFit(Card.WorkingVga));
     }
 

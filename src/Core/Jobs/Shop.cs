@@ -54,7 +54,7 @@ public sealed class Shop
     public Machine Machine { get; }
 
     /// <summary>
-    /// A shop in its starting state: the job on offer, the money at its start, the machine as it comes in. What the models and the project setting say about the case
+    /// A shop in its starting state: the job on offer, the money at its start, the machine as it comes in. What the models and the project setting say about the chassis
     /// comes in from the game: the cover's travel (<paramref name="coverTravel"/>, metres), how many screw points hold it (<paramref name="coverScrews"/>)
     /// and how long a screw is held to undo it (<paramref name="holdSeconds"/>).
     /// </summary>

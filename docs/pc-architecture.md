@@ -30,23 +30,23 @@ Change 0032 gives each piece of the machine's state one owner, in three steps. `
 
 | Owner | Holds | Step | Built |
 |---|---|---|---|
-| The case (`Chassis`, `IChassis`) | The cover, the cover screws and the card's bracket screw | 1 | Yes |
-| The case | The on-switch, the power supply and, from step 3, the drives and the motherboard | 2, 3 | Not yet |
+| The chassis (`Chassis`, `IChassis`) | The cover, the cover screws and the card's bracket screw | 1 | Yes |
+| The chassis | The on-switch, the power supply and, from step 3, the drives and the motherboard | 2, 3 | Not yet |
 | Power supply | The mains inlet, plugged in or not | 2 | Not yet |
 | Motherboard | CPU and memory sockets, ISA connectors, POST and its start-up delay | 3 | Not yet |
 | ISA card (`IIsaCard`) | Its answer to POST, and whether it looks burnt | 3 | Not yet |
 
-1. **The case owns the cover and its screws** (built).
-2. **The power supply supplies power, switched from the case** (still to come).
+1. **The chassis owns the cover and its screws** (built).
+2. **The power supply supplies power, switched from the chassis** (still to come).
 3. **The motherboard owns the ISA connectors and POST** (still to come).
 
-Step 1's rules, answered by the case:
+Step 1's rules, answered by the chassis:
 
 - **The cover lock:** the cover is locked while at least one cover screw is in. A bracket screw does not lock it.
-- **Inside the case only with the cover off:** a card is pulled or fitted, and its bracket screw reached, only then.
-- **"That's not screwed in":** the case's answer for a card whose bracket screw is out. The card still boots, and counts as left undone at a hand back.
+- **Inside the chassis only with the cover off:** a card is pulled or fitted, and its bracket screw reached, only then.
+- **"That's not screwed in":** the chassis's answer for a card whose bracket screw is out. The card still boots, and counts as left undone at a hand back.
 
-The class is `Chassis` because `case` is a C# keyword.
+
 
 ## Parts
 

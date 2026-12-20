@@ -13,7 +13,7 @@ namespace PcShop.Core.Jobs;
 /// <param name="ScrewCount">How many cover screws the case has.</param>
 public sealed record HandBackFacts(bool PictureSeen, bool ChecksPassed, bool CardSecure, bool CoverClosed, int ScrewsIn, int ScrewCount)
 {
-    /// <summary>The facts of <paramref name="machine"/>, its case included, as it is now.</summary>
+    /// <summary>The facts of <paramref name="machine"/>, its chassis included, as it is now.</summary>
     public static HandBackFacts From(Machine machine)
     {
         ArgumentNullException.ThrowIfNull(machine);

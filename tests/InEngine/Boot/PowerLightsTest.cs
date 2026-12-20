@@ -115,7 +115,7 @@ public class PowerLightsTest
         await ClickPowerSwitch(runner);
         AssertThat((await WatchDiskLed(runner, watch)).All(c => c == PowerLights.Dark)).OverrideFailureMessage("lit with the dead card").IsTrue();
         await ClickPowerSwitch(runner);
-        await CaseStates.PullSlotCard(runner);
+        await ChassisStates.PullSlotCard(runner);
         await ClickPowerSwitch(runner);
         AssertThat((await WatchDiskLed(runner, watch)).All(c => c == PowerLights.Dark)).OverrideFailureMessage("lit with no card").IsTrue();
     }
@@ -145,11 +145,11 @@ public class PowerLightsTest
         bench.Power.Toggle();
         AssertThat(PowerLights.ColourOf(disk)).OverrideFailureMessage("lit with the dead card").IsEqual(PowerLights.Dark);
         bench.Power.Toggle();
-        await CaseStates.PullSlotCard(runner);
+        await ChassisStates.PullSlotCard(runner);
         bench.Power.Toggle();
         AssertThat(PowerLights.ColourOf(disk)).OverrideFailureMessage("lit with no card").IsEqual(PowerLights.Dark);
         bench.Power.Toggle();
-        CaseStates.SeatWorkingCard(bench.Shop.Machine);
+        ChassisStates.SeatWorkingCard(bench.Shop.Machine);
         await StartAt.BracketScrewIn(runner);
         bench.Power.Toggle();
         AssertThat(PowerLights.ColourOf(disk)).OverrideFailureMessage("lit with the working card").IsEqual(PowerLights.Dark);
@@ -242,8 +242,8 @@ public class PowerLightsTest
         bench.Power.Toggle();
 
         // a working card seated but not screwed: it still boots, so green and the POST screen
-        await CaseStates.PullSlotCard(runner);
-        CaseStates.SeatWorkingCard(machine);
+        await ChassisStates.PullSlotCard(runner);
+        ChassisStates.SeatWorkingCard(machine);
         bench.Power.Toggle();
         FinishStartUp(runner);
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0, TestTimings.Slack, "the POST screen to start with the card seated and not screwed");
@@ -256,7 +256,7 @@ public class PowerLightsTest
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0, TestTimings.Slack, "the POST screen to start");
         Check("on, working card");
         // undone while the machine runs: the picture stays
-        await CaseStates.UndoBracket(runner);
+        await ChassisStates.UndoBracket(runner);
         Check("on, working card, screw undone while running");
         bench.Power.Toggle();
         Check("off, working card");

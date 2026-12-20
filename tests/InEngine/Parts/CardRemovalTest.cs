@@ -18,7 +18,7 @@ namespace PcShop.Tests.Parts;
 public class CardRemovalTest
 {
     [TestCase]
-    public async Task The_screwdriver_turns_the_cases_own_bracket_screw_out_into_the_tray_and_back_in()
+    public async Task The_screwdriver_turns_the_chassis_own_bracket_screw_out_into_the_tray_and_back_in()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);

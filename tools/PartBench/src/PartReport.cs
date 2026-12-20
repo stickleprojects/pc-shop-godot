@@ -181,7 +181,7 @@ public sealed record PartReport(
 
     private static PartMark ToMark(MachineProblem problem) => problem.Severity == Severity.Error ? PartMark.Fail : PartMark.Note;
 
-    // A case needs a travel for its cover, which the pretend machine never moves.
+    // A chassis needs a travel for its cover, which the pretend machine never moves.
     private const double UnusedCoverTravel = 1;
 
     // The pretend machine with the part in it: the machine of the job, with a card that has no fault unless the part is the card, so that the answers are the part's and not the job's dead card's; a graphics card replaces the job's card, with the faults the job gives it.

@@ -56,7 +56,7 @@ public sealed class CoverState
 
     /// <summary>
     /// Drags the cover <paramref name="metres"/> along its rails (positive is back, off the case). <paramref name="locked"/> is true while any screw is in:
-    /// only the case knows that, so it is dragged through <see cref="Chassis.DragCover"/>.
+    /// only the chassis knows that, so it is dragged through <see cref="Chassis.DragCover"/>.
     /// </summary>
     internal CoverDragOutcome Drag(double metres, bool locked)
     {

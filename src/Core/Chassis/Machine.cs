@@ -37,7 +37,7 @@ public enum MachinePart
 /// only on the parts as they are now, never on the order of play. Switching on starts the machine up: the power LED and the fan come on at once,
 /// and after the start-up delay the power-on checks run once (<see cref="Advance"/>, <see cref="Checked"/>). Every action that touches the card
 /// goes through a guard here that returns a <see cref="Refusal"/> and changes nothing when it refuses (R11). The cover and every screw belong to the
-/// case (<see cref="Chassis"/>, change 0032); the slot is the machine's own, reached only through those guards.
+/// chassis (<see cref="Chassis"/>, change 0032); the slot is the machine's own, reached only through those guards.
 /// </summary>
 public sealed class Machine
 {
@@ -50,7 +50,7 @@ public sealed class Machine
 
     /// <summary>
     /// A machine in <paramref name="chassis"/> with <paramref name="powerSupply"/>, <paramref name="drives"/> (at least one) and a slot at <paramref name="cardConnector"/>
-    /// that holds <paramref name="fitted"/>, with the power off. The case must already have that connector's bracket screw.
+    /// that holds <paramref name="fitted"/>, with the power off. The chassis must already have that connector's bracket screw.
     /// <paramref name="startUpSeconds"/> (0 or more, finite) is the time from switch-on to the power-on checks.
     /// </summary>
     public Machine(Chassis chassis, PowerSupply powerSupply, Card fitted, string cardConnector, IReadOnlyList<HardDisk> drives, double startUpSeconds = 0)
@@ -58,7 +58,7 @@ public sealed class Machine
         ArgumentNullException.ThrowIfNull(chassis);
         ArgumentNullException.ThrowIfNull(powerSupply);
         ArgumentNullException.ThrowIfNull(drives);
-        chassis.BracketScrew(cardConnector); // throws when the case has none
+        chassis.BracketScrew(cardConnector); // throws when the chassis has none
         if (drives.Count == 0)
         {
             throw new ArgumentException("the machine needs at least one drive", nameof(drives));
@@ -87,7 +87,7 @@ public sealed class Machine
     /// <summary>The parts of the machine, exactly the ones this change names.</summary>
     public static IReadOnlyList<MachinePart> Parts { get; } = Enum.GetValues<MachinePart>();
 
-    /// <summary>The case, with the cover and every screw.</summary>
+    /// <summary>The chassis, with the cover and every screw.</summary>
     public Chassis Chassis { get; }
 
     /// <summary>The name of the ISA connector the machine's card goes on.</summary>

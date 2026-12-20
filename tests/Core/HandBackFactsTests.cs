@@ -66,13 +66,13 @@ public class HandBackFactsTests
     }
 
     [Fact]
-    public void Facts_from_a_machine_carry_what_its_case_says_of_the_cover_and_the_screws()
+    public void Facts_from_a_machine_carry_what_its_chassis_says_of_the_cover_and_the_screws()
     {
         var machine = Booted();
         Assert.Equal(new HandBackFacts(true, true, true, true, CoverScrews, CoverScrews), HandBackFacts.From(machine));
-        machine.OpenCase();
+        machine.OpenChassis();
         Assert.Equal(new HandBackFacts(true, true, true, false, 0, CoverScrews), HandBackFacts.From(machine));
-        machine.CloseCase();
+        machine.CloseChassis();
         machine.Chassis.CoverScrews[0].Hold(ScrewState.MaxHoldSeconds);
         Assert.Equal(new HandBackFacts(true, true, true, true, OneScrewOut, CoverScrews), HandBackFacts.From(machine));
     }
@@ -82,7 +82,7 @@ public class HandBackFactsTests
     {
         var machine = Booted();
         AssertBothMet(machine);
-        machine.OpenCase();
+        machine.OpenChassis();
         AssertBothMet(machine);
     }
 

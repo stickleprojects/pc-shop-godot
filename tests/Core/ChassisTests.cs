@@ -6,7 +6,7 @@ using Xunit;
 
 namespace PcShop.Core.Tests;
 
-// Change 0032, step 1: the case owns the cover and its screws (R1, R2, R3).
+// Change 0032, step 1: the chassis owns the cover and its screws (R1, R2, R3).
 public class ChassisTests
 {
     private const double Travel = 0.4;
@@ -56,7 +56,7 @@ public class ChassisTests
     }
 
     [Fact]
-    public void A_case_with_no_cover_screws_in_is_unlocked_and_the_cover_slides()
+    public void A_chassis_with_no_cover_screws_in_is_unlocked_and_the_cover_slides()
     {
         var chassis = new Chassis.Chassis(Travel, 0, Hold);
         Assert.False(chassis.CoverLocked);

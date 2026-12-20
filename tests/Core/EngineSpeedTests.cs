@@ -50,7 +50,7 @@ public class EngineSpeedTests
         Assert.Null(machine.TryPull(out _));
         Assert.Null(machine.TryFit(shop.RestPlace.TryTake()!));
         machine.Screw();
-        machine.CloseCase();
+        machine.CloseChassis();
         machine.PowerOn();
         machine.Advance(machine.StartUpSeconds);
         Assert.Equal(HandBackResult.Paid, shop.Job.TryHandBack(HandBackFacts.From(machine), shop.Wallet));

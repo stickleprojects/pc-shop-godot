@@ -5,7 +5,7 @@ using PcShop.Domain.Chassis;
 namespace PcShop.Core.Parts;
 
 /// <summary>
-/// The machine's one ISA slot: empty, or holding a card. Whether the card is screwed in is the case's to say (change 0032). A card in the slot answers the checks either way.
+/// The machine's one ISA slot: empty, or holding a card. Whether the card is screwed in is the chassis's to say (change 0032). A card in the slot answers the checks either way.
 /// The slot knows nothing of power, the cover or screws: <see cref="Machine"/> adds those guards, so only the core can seat or remove.
 /// </summary>
 public sealed class IsaSlot
