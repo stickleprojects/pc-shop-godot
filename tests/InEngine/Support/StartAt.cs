@@ -1,0 +1,152 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using GdUnit4;
+using PcShop.Core.Chassis;
+using PcShop.Core.Parts;
+using PcShop.Presentation;
+using static PcShop.Tests.Support.BenchHelpers;
+
+namespace PcShop.Tests.Support;
+
+/// <summary>
+/// Starts a test close to the state it checks (0021 R4, R13): each helper sets the core state, lets the views catch up and returns, with no mouse and
+/// no hold in between. A test that checks the way to a state (the screw hold, the drag of the cover, the card swap by the mouse) does not use one:
+/// the four mouse tests and the first-job test play there. The list of helpers, and of the suites that still play there, is
+/// <c>changes/0021-test-speed/start-states.md</c>; <c>tools/tests/start_states_test.sh</c> keeps the second list honest.
+/// </summary>
+public static class StartAt
+{
+    /// <summary>
+    /// The case open: every cover screw out and in the tray, the cover set aside in the background. The bench is as it is after
+    /// the screws and the cover have been done by hand.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench.</param>
+    /// <returns>The task that ends once the cover has reached the background and the views have settled.</returns>
+    public static Task CoverOff(ISceneRunner runner) => CardHelpers.TakeCoverOff(runner);
+
+    /// <summary>
+    /// The case open and the card's bracket screw out and in the tray, the dead card still seated in its slot. Starts from <see cref="CoverOff"/>, which this calls.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench, with the cover on.</param>
+    /// <returns>The task that ends once the screw has landed in the tray.</returns>
+    public static async Task BracketScrewOut(ISceneRunner runner)
+    {
+        var bench = BenchOf(runner);
+        await CoverOff(runner);
+        var before = HudOf(runner).Tray.Tray.Count;
+        bench.BracketScrew.State.Hold(ScrewState.MaxHoldSeconds);
+        bench.BracketScrew.Apply();
+        await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == before + 1, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "the bracket screw to land in the tray");
+    }
+
+    /// <summary>
+    /// The dead card taken out of its slot and dropped on the bin, the slot empty. Starts from <see cref="BracketScrewOut"/>, which this calls.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench, with the cover on.</param>
+    /// <returns>The task that ends once the views have settled.</returns>
+    public static async Task DeadCardBinned(ISceneRunner runner)
+    {
+        await BracketScrewOut(runner);
+        var carry = BenchOf(runner).Cards.Carry;
+        Check(carry.TryLift(CardOrigin.Slot, CoverIsOff), "the dead card could not be lifted");
+        carry.Drop(CardDropTarget.Bin, CoverIsOff);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>
+    /// The dead card in the parts box, the slot empty. Starts from <see cref="BracketScrewOut"/>, which this calls.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench, with the cover on.</param>
+    /// <returns>The task that ends once the views have settled.</returns>
+    public static async Task DeadCardInBox(ISceneRunner runner)
+    {
+        await BracketScrewOut(runner);
+        await SlotCardToBox(runner);
+    }
+
+    /// <summary>The card in the slot (its bracket screw out, the cover off, the power off) taken out and put in the parts box.</summary>
+    /// <param name="runner">The scene runner of the accepted bench.</param>
+    /// <returns>The task that ends once the views have settled.</returns>
+    public static async Task SlotCardToBox(ISceneRunner runner)
+    {
+        var carry = BenchOf(runner).Cards.Carry;
+        Check(carry.TryLift(CardOrigin.Slot, CoverIsOff), "the card could not be lifted");
+        Check(carry.Drop(CardDropTarget.Box, CoverIsOff).Refusal, "the card could not be put in the box");
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>
+    /// The dead card binned, then a bought working card (the money paid) seated in the slot, its bracket screw still out. Starts from
+    /// <see cref="DeadCardBinned"/>, which this calls.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench, with the cover on.</param>
+    /// <returns>The task that ends once the views have settled.</returns>
+    public static async Task BoughtCardFitted(ISceneRunner runner)
+    {
+        await DeadCardBinned(runner);
+        await FitBought(runner);
+    }
+
+    /// <summary>
+    /// A working card bought (the money paid) and seated in the empty slot, its bracket screw still out; whatever lies in the parts box stays there.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench, with the slot empty and the cover off.</param>
+    /// <returns>The task that ends once the views have settled.</returns>
+    public static async Task FitBought(ISceneRunner runner)
+    {
+        var bench = BenchOf(runner);
+        var carry = bench.Cards.Carry;
+        Check(bench.Shop.Stock.TryTake(), "the card could not be bought");
+        Check(carry.TryLift(CardOrigin.Rest, CoverIsOff), "the bought card could not be lifted");
+        Check(carry.Drop(CardDropTarget.Slot, CoverIsOff).Refusal, "the bought card could not be fitted");
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>The bracket screw done up again, after <see cref="BoughtCardFitted"/> or <see cref="FitBought"/>.</summary>
+    /// <param name="runner">The scene runner of the accepted bench, with a card seated and its bracket screw out.</param>
+    /// <returns>The task that ends once the views have settled.</returns>
+    public static async Task BracketScrewIn(ISceneRunner runner)
+    {
+        var bracket = BenchOf(runner).BracketScrew;
+        bracket.State.Refit(ScrewState.MaxHoldSeconds);
+        bracket.Apply();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>
+    /// The dead card swapped for a bought working one, with the cover off: the bracket screw out and back in, the dead card in the bin, the card bought
+    /// (the money paid), fitted and screwed. The machine is still off. Starts from <see cref="CoverOff"/>, which this calls.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench, with the cover on.</param>
+    /// <returns>The task that ends once the swap is done and the views have settled.</returns>
+    public static async Task CardSwapped(ISceneRunner runner)
+    {
+        await BoughtCardFitted(runner);
+        await BracketScrewIn(runner);
+    }
+
+    /// <summary>
+    /// The machine switched on and its start-up delay passed, so the power-on checks have run: the lights, the fan, the beep and the screen are
+    /// as they are once it has started. Works with whatever card is fitted.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench, with the machine off.</param>
+    /// <returns>The task that ends once the views have settled.</returns>
+    public static async Task PoweredOn(ISceneRunner runner)
+    {
+        var machine = BenchOf(runner).Shop.Machine;
+        machine.PowerOn();
+        FinishStartUp(machine);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    private const bool CoverIsOff = true;
+
+    private static void Check(Refusal? refusal, string what)
+    {
+        if (refusal is not null)
+        {
+            throw new InvalidOperationException($"{what}: {refusal}");
+        }
+    }
+}

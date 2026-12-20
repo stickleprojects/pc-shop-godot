@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The audio check's judge (make audio, AC22): decides whether a recording holds the fixture's tones and click over the whirr. The
+       audio suite (tests/InEngine/Audio) asks it. A library (ADR 0006: nothing ran it as a command). The game does not reference it. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PcShop.Tools</RootNamespace>
+    <AssemblyName>AudioJudge</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Core/PcShop.Core.csproj" />
+  </ItemGroup>
+</Project>

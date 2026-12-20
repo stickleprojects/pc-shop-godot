@@ -1,7 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using PcShop.Core.Audio;
+using PcShop.Core.Chassis;
+using PcShop.Core.Jobs;
+using PcShop.Core.Parts;
 using Xunit;
+using PcShop.Tools;
 
 namespace PcShop.Core.Tests;
 
@@ -19,18 +24,18 @@ public class FanLevelTests
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+        return dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
     }
 
-    private static ShopData Shipped() => ShopData.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "data", "first_job.json")), TestParts.Catalogue).Value;
+    private static ShopData Shipped() => ShopData.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Game", "data", "first_job.json")), TestParts.Catalogue).Value;
 
     private static double RmsOf(string soundFile) =>
-        Loudness.Rms(WavFile.Parse(File.ReadAllBytes(Path.Combine(RepoRoot(), "assets", "sounds", soundFile))).Value.Samples);
+        Loudness.Rms(WavFile.Parse(File.ReadAllBytes(Path.Combine(RepoRoot(), "src", "Game", "assets", "sounds", soundFile))).Value.Samples);
 
     [Theory]
     [InlineData(2.5, 4.5)]

@@ -36,6 +36,14 @@ public partial class NamespaceTests
         Assert.Empty(Problems(root, Listed(File.ReadAllText(Path.Combine(root, Document)))));
     }
 
+    // AC29: the areas hold every type of these three, so the document must not allow their roots again.
+    [Fact]
+    public void The_document_lists_no_root_namespace_of_the_core_the_game_or_their_tests()
+    {
+        var listed = Listed(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), Document)));
+        Assert.Empty(listed.Keys.Intersect(["PcShop.Core", "PcShop.Game", "PcShop.Tests"]));
+    }
+
     [Fact]
     public void The_project_instructions_link_the_document()
     {
@@ -45,7 +53,10 @@ public partial class NamespaceTests
     [Theory]
     [InlineData("src/Domain/Parts/A.cs", "PcShop.Domain.Gadgets", "not listed")]
     [InlineData("src/Core/Gadgets/A.cs", "PcShop.Core.Gadgets", "not listed")]
-    [InlineData("src/Core/Parts/A.cs", "PcShop.Core", "does not match its folder")]
+    [InlineData("src/Core/Parts/A.cs", "PcShop.Domain.Parts", "does not match its folder")]
+    [InlineData("src/Core/A.cs", "PcShop.Core", "not listed")]
+    [InlineData("src/Game/A.cs", "PcShop.Game", "not listed")]
+    [InlineData("tests/InEngine/A.cs", "PcShop.Tests", "not listed")]
     [InlineData("src/Controller/A.cs", "PcShop.Presentation", "does not match its folder")]
     [InlineData("src/Presentation/A.cs", "PcShop.Core.Parts", "does not match its folder")]
     [InlineData("src/Game/Parts/A.cs", "PcShop.Core.Parts", "does not match its folder")]
@@ -148,9 +159,6 @@ public partial class NamespaceTests
                 Directory.CreateDirectory(Path.Combine(Root, listedFolder));
                 Listed[area.Length == 0 ? space : space + "." + area] = listedFolder;
             }
-
-            // A root namespace that old files still have.
-            Listed["PcShop.Core"] = "src/Core";
         }
 
         public string Root { get; } = Directory.CreateTempSubdirectory("namespaces").FullName;

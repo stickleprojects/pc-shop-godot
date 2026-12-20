@@ -13,12 +13,12 @@ public class DocumentedPartsTests
     private static string Read(string file)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        var root = dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+        var root = dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
         return File.ReadAllText(Path.Combine(root, file));
     }
 

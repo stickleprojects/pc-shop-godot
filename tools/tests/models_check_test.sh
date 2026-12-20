@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Tests tools/models_check.sh and tools/make_blend.sh. Against the real assets/parts and assets/props the check passes; against a copy
+# Tests tools/models_check.sh and tools/make_blend.sh. Against the real src/Game/assets/parts and src/Game/assets/props the check passes; against a copy
 # with one .glb changed it must fail and name that file; against a copy with a .glb missing it must fail and name it: for a part
-# (assets/parts/*/*/*/model.glb) and for a prop (assets/props/*/model.glb) alike. `make blend` writes one file in which every part and prop is a
+# (src/Game/assets/parts/*/*/*/model.glb) and for a prop (src/Game/assets/props/*/model.glb) alike. `make blend` writes one file in which every part and prop is a
 # collection (AC12).
 # Needs Blender (several builds), so run it through heavy: `heavy tools/tests/models_check_test.sh`.
 set -uo pipefail
@@ -32,8 +32,8 @@ report passes_on_the_committed_models "$rc" "exit $rc: $out"
 
 # the parts: one byte appended to a model.glb, and one missing, in copies of the folder (the check takes the folders to look at)
 mkdir -p "$tmp/parts_tampered" "$tmp/parts_missing"
-cp -r "$root/assets/parts/." "$tmp/parts_tampered/"
-cp -r "$root/assets/parts/." "$tmp/parts_missing/"
+cp -r "$root/src/Game/assets/parts/." "$tmp/parts_tampered/"
+cp -r "$root/src/Game/assets/parts/." "$tmp/parts_missing/"
 printf 'x' >>"$tmp/parts_tampered/base/hard-disk/hd40/model.glb"
 out="$("$check" "$tmp/parts_tampered" 2>&1)"
 expects fails_on_a_changed_part_model 1 'base/hard-disk/hd40: model.glb differs' $? "$out"
@@ -43,8 +43,8 @@ expects fails_on_a_missing_part_model 1 'base/hard-disk/hd40 has a build.py but 
 
 # the props: the same, in copies that are called props, as the folder is
 mkdir -p "$tmp/t/props" "$tmp/m/props"
-cp -r "$root/assets/props/." "$tmp/t/props/"
-cp -r "$root/assets/props/." "$tmp/m/props/"
+cp -r "$root/src/Game/assets/props/." "$tmp/t/props/"
+cp -r "$root/src/Game/assets/props/." "$tmp/m/props/"
 printf 'x' >>"$tmp/t/props/parts-box/model.glb"
 out="$("$check" "$tmp/t/props" 2>&1)"
 expects fails_on_a_changed_prop_model 1 'props/parts-box: model.glb differs' $? "$out"
@@ -57,7 +57,7 @@ if ! out="$("$root/tools/make_blend.sh" "$tmp/models.blend" 2>&1)"; then
   report writes_one_blend_with_every_part_and_prop 1 "make_blend failed: $out"
 else
   names="$(blender -b "$tmp/models.blend" --python-expr 'import bpy; print("COLLECTIONS:" + ",".join(sorted(c.name for c in bpy.data.collections)))' 2>&1 | sed -n 's/^COLLECTIONS://p')"
-  want="$(cd "$root/assets" && { find parts -name build.py -printf '%h\n' | sed 's#^parts/##'; find props -name build.py -printf '%h\n'; } | LC_ALL=C sort | paste -sd,)"
+  want="$(cd "$root/src/Game/assets" && { find parts -name build.py -printf '%h\n' | sed 's#^parts/##'; find props -name build.py -printf '%h\n'; } | LC_ALL=C sort | paste -sd,)"
   if [ -z "$names" ]; then
     report writes_one_blend_with_every_part_and_prop 1 "the file did not open"
   elif [ "$(tr ',' '\n' <<<"$names" | LC_ALL=C sort | paste -sd,)" != "$want" ]; then

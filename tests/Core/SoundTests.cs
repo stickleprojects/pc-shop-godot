@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using PcShop.Core.Audio;
+using PcShop.Core.Bios;
 using Xunit;
 
 namespace PcShop.Core.Tests;

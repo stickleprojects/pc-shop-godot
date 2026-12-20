@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks that the Godot version is the same everywhere it appears (AC28): GODOT_VERSION in tools/godot/version.env
 # (the one pinned version, such as 4.7.2-stable), the GodotSharp package in src/Core/PcShop.Core.csproj, and the
-# Godot.NET.Sdk in PcShop.csproj and tests/InEngine/PcShop.Game.Tests.csproj. Also that the core references no other Godot package (GodotSharpEditor, Godot.NET.Sdk).
+# Godot.NET.Sdk in src/Game/PcShop.csproj and tests/InEngine/PcShop.Game.Tests.csproj. Also that the core references no other Godot package (GodotSharpEditor, Godot.NET.Sdk).
 # It checks itself too, against copies of the files with a wrong version and with an extra package.
 # Usage: tools/tests/godot_version_test.sh
 set -uo pipefail
@@ -21,11 +21,11 @@ check_tree() {
   want="$(sed -n 's/^GODOT_VERSION=\([0-9][0-9.]*\).*/\1/p' "$dir/tools/godot/version.env")"
   [ -n "$want" ] || { echo "no GODOT_VERSION in version.env"; return 1; }
   core_pkg="$(sed -n 's/.*<PackageReference Include="GodotSharp" Version="\([^"]*\)".*/\1/p' "$dir/src/Core/PcShop.Core.csproj")"
-  game_sdk="$(sed -n 's/.*Sdk="Godot\.NET\.Sdk\/\([^"]*\)".*/\1/p' "$dir/PcShop.csproj")"
+  game_sdk="$(sed -n 's/.*Sdk="Godot\.NET\.Sdk\/\([^"]*\)".*/\1/p' "$dir/src/Game/PcShop.csproj")"
   tests_sdk="$(sed -n 's/.*Sdk="Godot\.NET\.Sdk\/\([^"]*\)".*/\1/p' "$dir/tests/InEngine/PcShop.Game.Tests.csproj")"
   [ "$tests_sdk" = "$want" ] || { echo "tests/InEngine/PcShop.Game.Tests.csproj has Godot.NET.Sdk '$tests_sdk', version.env has '$want'"; bad=1; }
   [ "$core_pkg" = "$want" ] || { echo "src/Core/PcShop.Core.csproj has GodotSharp '$core_pkg', version.env has '$want'"; bad=1; }
-  [ "$game_sdk" = "$want" ] || { echo "PcShop.csproj has Godot.NET.Sdk '$game_sdk', version.env has '$want'"; bad=1; }
+  [ "$game_sdk" = "$want" ] || { echo "src/Game/PcShop.csproj has Godot.NET.Sdk '$game_sdk', version.env has '$want'"; bad=1; }
   if grep -q 'GodotSharpEditor\|Godot\.NET\.Sdk' "$dir/src/Core/PcShop.Core.csproj"; then
     echo "src/Core/PcShop.Core.csproj references a Godot package besides GodotSharp"
     bad=1
@@ -36,10 +36,10 @@ check_tree() {
 # A copy of the version files, to break on purpose.
 copy_tree() {
   local d="$1"
-  mkdir -p "$d/tools/godot" "$d/src/Core" "$d/tests/InEngine"
+  mkdir -p "$d/tools/godot" "$d/src/Core" "$d/src/Game" "$d/tests/InEngine"
   cp "$root/tests/InEngine/PcShop.Game.Tests.csproj" "$d/tests/InEngine/"
   cp "$root/tools/godot/version.env" "$d/tools/godot/"
-  cp "$root/PcShop.csproj" "$d/"
+  cp "$root/src/Game/PcShop.csproj" "$d/src/Game/"
   cp "$root/src/Core/PcShop.Core.csproj" "$d/src/Core/"
 }
 
@@ -56,7 +56,7 @@ detects_core_version_drift() {
 detects_game_sdk_drift() {
   local d="$tmp/sdk-drift" out
   copy_tree "$d"
-  sed -i 's|Godot.NET.Sdk/[0-9.]*|Godot.NET.Sdk/9.9.9|' "$d/PcShop.csproj"
+  sed -i 's|Godot.NET.Sdk/[0-9.]*|Godot.NET.Sdk/9.9.9|' "$d/src/Game/PcShop.csproj"
   out="$(check_tree "$d")" && { echo "a wrong Godot.NET.Sdk version passed"; return 1; }
   grep -q "Godot.NET.Sdk '9.9.9'" <<<"$out" || { echo "message does not name the wrong version: $out"; return 1; }
 }

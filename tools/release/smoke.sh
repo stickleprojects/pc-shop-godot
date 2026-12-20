@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Starts an exported game and passes only if it reaches its main scene cleanly: exit code 0, the ready line
-# (Bench.ReadyLine in src/Game/Bench.cs) in the log or output, and none of the error markers. The game runs without .NET
+# (Bench.ReadyLine in src/Game/Workbench/Bench.cs) in the log or output, and none of the error markers. The game runs without .NET
 # in sight: no DOTNET_ROOT, no dotnet directory on PATH, no multilevel lookup.
 # Usage: tools/release/smoke.sh <exe> [frames]   (frames defaults to 600, about 10 s)
 # Run it under xvfb-run on Linux (a real renderer, never --headless). Engine ERROR: lines the game does not cause are
 # allowed only by name, in ALLOWED_ENGINE_ERRORS below. A Windows build (a .exe) must also have drawn through Direct3D 11,
-# as project.godot sets it: some Windows OpenGL drivers lose the scene's lights (change 0013).
+# as src/Game/project.godot sets it: some Windows OpenGL drivers lose the scene's lights (change 0013).
 set -uo pipefail
 
 exe="${1:?usage: smoke.sh <exe> [frames]}"

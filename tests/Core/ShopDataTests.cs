@@ -2,6 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using PcShop.Core.Audio;
+using PcShop.Core.Bios;
+using PcShop.Core.Boot;
+using PcShop.Core.Chassis;
+using PcShop.Core.Jobs;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -11,17 +17,17 @@ public class ShopDataTests
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+        return dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
     }
 
     private static string Read(params string[] path) => File.ReadAllText(Path.Combine([RepoRoot(), .. path]));
 
-    private static ShopData Shipped() => ShopData.Parse(Read("data", "first_job.json"), TestParts.Catalogue).Value;
+    private static ShopData Shipped() => ShopData.Parse(Read("src", "Game", "data", "first_job.json"), TestParts.Catalogue).Value;
 
     private static ModelDataResult<ShopData> Invalid(string name) =>
         ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "invalid", name + ".json"), TestParts.Catalogue);
@@ -63,7 +69,7 @@ public class ShopDataTests
         const int ModuleKb = 1024;
         const int Modules = 4;
         const int SmallModuleKb = 512;
-        var shipped = Read("data", "first_job.json");
+        var shipped = Read("src", "Game", "data", "first_job.json");
         Assert.Equal(ModuleKb * Modules, Shipped().Post.MemoryKb);
         var smaller = shipped.Replace("\"slot.memory.4\": { \"part\": \"base/memory/simm1m\" }", "\"slot.memory.4\": { \"part\": \"test/memory/simm512\" }", StringComparison.Ordinal);
         Assert.NotEqual(shipped, smaller);
@@ -87,7 +93,7 @@ public class ShopDataTests
     [Fact]
     public void The_shipped_job_has_no_memory_count_of_its_own_and_fills_the_cpu_four_memory_sockets_and_the_first_isa_socket()
     {
-        Assert.DoesNotContain("memoryKb", Read("data", "first_job.json"), StringComparison.Ordinal);
+        Assert.DoesNotContain("memoryKb", Read("src", "Game", "data", "first_job.json"), StringComparison.Ordinal);
         var board = Shipped().Parts.Build.Parts.Single(f => f.Slot == "slot.motherboard");
         Assert.Equal(["slot.cpu", "slot.memory.1", "slot.memory.2", "slot.memory.3", "slot.memory.4", "slot.isa.1", "slot.isa.3"], board.Parts.Select(f => f.Slot));
         Assert.Equal(["cpu-socket", "memory-30pin", "memory-30pin", "memory-30pin", "memory-30pin", "isa", "isa", "isa", "isa", "isa", "isa"], board.Part.Slots.Select(s => s.Takes));
@@ -124,7 +130,7 @@ public class ShopDataTests
         const int FloppyKilobytes = 1440;
         const string Floppy = "\"slot.bay_35\": { \"part\": \"base/floppy-drive/fd35\" }";
         const string FloppyLine = "\"Floppy drive {floppy} ... {floppyKb} KB\",";
-        var shipped = Read("data", "first_job.json");
+        var shipped = Read("src", "Game", "data", "first_job.json");
         Assert.Equal(["Floppy drive 0 ... 1440 KB"], Shipped().Post.Lines.Where(line => line.StartsWith("Floppy", StringComparison.Ordinal)));
         Assert.Equal([new FloppyDrive(FloppyKilobytes)], Floppies(shipped));
 
@@ -556,13 +562,13 @@ public class ShopDataTests
     public void The_shipped_job_holds_no_fact_of_any_part_at_any_depth()
     {
         // 0019 R3, AC4: the job names the parts and their slots, and the faults of this customer's card; every fact is in the parts' own files
-        var job = Read("data", "first_job.json");
+        var job = Read("src", "Game", "data", "first_job.json");
         foreach (var fact in new[] { "volumeDb", "megabytes", "noiseReductionDb", "cardKind", "price", "fits", "\"name\": \"VGA", "caseModels", "fanModels", "psu-fan" })
         {
             Assert.DoesNotContain(fact, job, StringComparison.Ordinal);
         }
 
-        using var document = System.Text.Json.JsonDocument.Parse(Read("data", "first_job.json"));
+        using var document = System.Text.Json.JsonDocument.Parse(Read("src", "Game", "data", "first_job.json"));
         var entry = document.RootElement.GetProperty("machine").GetProperty("build");
         Assert.Equal(["part", "slots"], entry.EnumerateObject().Select(p => p.Name));
         Assert.All(Entries(entry), e => Assert.All(e.EnumerateObject().Select(p => p.Name), key => Assert.Contains(key, new[] { "part", "slots", "faults" })));
@@ -583,7 +589,7 @@ public class ShopDataTests
     [Fact]
     public void A_second_job_with_the_same_parts_loads_with_other_values_and_no_part_fact_of_its_own()
     {
-        var other = Read("data", "first_job.json").Replace("Mrs Edna Fairweather", "Mr Test", StringComparison.Ordinal).Replace("[\"dead-card\"]", "[]", StringComparison.Ordinal);
+        var other = Read("src", "Game", "data", "first_job.json").Replace("Mrs Edna Fairweather", "Mr Test", StringComparison.Ordinal).Replace("[\"dead-card\"]", "[]", StringComparison.Ordinal);
         var parsed = ShopData.Parse(other, TestParts.Catalogue);
         Assert.True(parsed.IsValid, parsed.IsValid ? string.Empty : parsed.Error);
         Assert.Equal("Mr Test", parsed.Value.Customer);

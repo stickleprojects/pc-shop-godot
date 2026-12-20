@@ -21,4 +21,4 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 This licence covers the code: everything in this repository except the assets
-listed in assets/LICENSE.md, which have their own licences.
+listed in src/Game/assets/LICENSE.md, which have their own licences.

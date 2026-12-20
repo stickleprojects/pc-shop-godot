@@ -1,6 +1,7 @@
 ; Engine configuration file.
 ; The in-engine test project (change 0031). GdUnit4Net mounts the game's files into this project's res:// through
-; the ProjectReference in PcShop.Game.Tests.csproj. Settings Godot reads only at engine start come from here.
+; the ProjectReference in PcShop.Game.Tests.csproj. Settings Godot reads only at engine start come from here, so
+; [display] and [rendering] repeat the game's (tests/Core/GameProjectTests.cs checks that they match).
 
 config_version=5
 
@@ -8,6 +9,7 @@ config_version=5
 
 config/name="PC Shop tests"
 config/features=PackedStringArray("4.7", "C#")
+run/main_scene="res://scenes/main.tscn"
 
 [dotnet]
 
@@ -17,8 +19,27 @@ project/assembly_name="PcShop.Game.Tests"
 
 import/blender/enabled=false
 
+[display]
+
+window/size/viewport_width=640
+window/size/viewport_height=480
+window/size/window_width_override=1280
+window/size/window_height_override=960
+window/stretch/mode="viewport"
+window/stretch/aspect="keep"
+window/stretch/scale_mode="fractional"
+window/dpi/allow_hidpi=true
+
+[pc_shop]
+
+look/colour_mode="palette"
+look/posterise_levels=12
+tools/hold_seconds=1.0
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+gl_compatibility/driver.windows="opengl3_angle"
 textures/canvas_textures/default_texture_filter=0
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=0

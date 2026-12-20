@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the screwdriver's mouse cursor and the empty hand's button icon, with the Python standard library only.
 
-    tools/make_cursors.py            # writes assets/ui/cursor_screwdriver.png and assets/ui/icon_hand.png
+    tools/make_cursors.py            # writes src/Game/assets/ui/cursor_screwdriver.png and src/Game/assets/ui/icon_hand.png
 
 Both are pixel art drawn here from a few lines and boxes (nothing sampled from, or modelled on, another
 game's art): a 16 by 16 picture, every pixel doubled for the cursor (32 by 32, so it is as crisp on the
@@ -19,7 +19,7 @@ import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "assets" / "ui"
+OUT = ROOT / "src" / "Game" / "assets" / "ui"
 SIZE = 16
 DOUBLE = 2
 

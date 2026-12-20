@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PcShop.Core.Bios;
+using PcShop.Core.Boot;
+using PcShop.Core.Chassis;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;

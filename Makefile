@@ -16,20 +16,28 @@ export GODOT_BIN := $(GODOT)
 export MSBUILDDISABLENODEREUSE := 1
 
 # The GdUnit4Net runner writes its scene here; it is generated, never ours.
-FMT_EXCLUDE := gdunit4_testadapter_v5 tests/InEngine/gdunit4_testadapter_v5 .artifacts .tools
+FMT_EXCLUDE := tests/InEngine/gdunit4_testadapter_v5 .artifacts .tools
 CORE_TESTS := tests/Core/PcShop.Core.Tests.csproj
-# The in-engine tests' own project (change 0031): new suites go there; the older ones still compile into PcShop.csproj.
-GAME_TESTS := tests/InEngine/PcShop.Game.Tests.csproj
+# The game, a Godot project of its own, and the in-engine tests' project, which references it (change 0031).
+GAME_DIR := src/Game
+GAME_PROJECT := $(GAME_DIR)/PcShop.csproj
+GAME_TESTS_DIR := tests/InEngine
+GAME_TESTS := $(GAME_TESTS_DIR)/PcShop.Game.Tests.csproj
+RUNSETTINGS := $(GAME_TESTS_DIR)/.runsettings
+RUNSETTINGS_FRAMES := $(GAME_TESTS_DIR)/.runsettings.frames
 ANALYZER_TESTS := tests/Analyzers/PcShop.Analyzers.Tests.csproj
+# The tools with tests of their own: the audio check's judge and the part bench.
+JUDGE_TESTS := tools/AudioJudge/tests/PcShop.AudioJudge.Tests.csproj
+BENCH_TESTS := tools/PartBench/tests/PcShop.PartBench.Tests.csproj
 
 setup:
 	@dotnet --version >/dev/null || { echo "setup: the .NET SDK is missing (global.json names the version)"; exit 1; }
 	@if [ "$(GODOT)" = "$(abspath .tools/godot/Godot_v$(GODOT_VERSION)_mono_linux_x86_64/Godot_v$(GODOT_VERSION)_mono_linux.x86_64)" ]; then tools/fetch_godot.sh >/dev/null; fi
 	@test -x "$(GODOT)" || { echo "setup: GODOT=$(GODOT) is not executable"; exit 1; }
 	dotnet restore PcShop.sln
-	dotnet build PcShop.csproj -c Debug --no-restore
 	dotnet build $(GAME_TESTS) -c Debug --no-restore
-	$(GODOT) --headless --path . --import
+	$(GODOT) --headless --path $(GAME_DIR) --import
+	$(GODOT) --headless --path $(GAME_TESTS_DIR) --import
 
 # dotnet format, on our C#; `make fmt FILES=...` (the edit hook) formats only the C# files named.
 CS_FMT := $(filter %.cs,$(FILES))
@@ -48,7 +56,7 @@ lint:
 	dotnet format whitespace . --folder --verify-no-changes --exclude $(FMT_EXCLUDE) .claude .idea
 	dotnet build PcShop.sln --no-restore
 	shellcheck tools/*.sh tools/tests/*.sh tools/release/*.sh
-	ruff check tools/tests tools/watch_pr.py tools/board.py tools/test_times.py tools/time_limits.py tools/coverage_table.py tools/models assets/parts assets/props
+	ruff check tools/tests tools/watch_pr.py tools/board.py tools/test_times.py tools/time_limits.py tools/coverage_table.py tools/models $(GAME_DIR)/assets/parts $(GAME_DIR)/assets/props
 
 # One command that sets the board up and brings it up to date: token, Stage field, old issue titles, the sync.
 # Checks each step, fixes what it can, says what it did, asks once before writing. Run it again: "board is up to date".
@@ -72,11 +80,11 @@ test-tools:
 	tools/tests/run.sh
 
 # The committed .glb files match what each part's and prop's build.py makes, byte for byte, in the shipped library and in the test library
-# (tests/Game/Fixtures/parts, which only tests use). Needs Blender, which CI has not, so run it through heavy (`heavy make models-check`);
+# (tests/InEngine/Fixtures/parts, which only tests use). Needs Blender, which CI has not, so run it through heavy (`heavy make models-check`);
 # tools/tests/models_check_test.sh tests the check.
 models-check:
 	tools/models_check.sh
-	tools/models_check.sh tests/Game/Fixtures/parts
+	tools/models_check.sh tests/InEngine/Fixtures/parts
 
 # Every part and prop drawn into one file, build/models.blend, to look at them together (`heavy make blend`). Never committed.
 blend:
@@ -86,51 +94,46 @@ blend:
 test-core:
 	dotnet test $(CORE_TESTS)
 	dotnet test $(ANALYZER_TESTS)
+	dotnet test $(JUDGE_TESTS)
+	dotnet test $(BENCH_TESTS)
 
-# The analyzer's own suite (tests/Analyzers) has the same floor.
+# The analyzer's own suite (tests/Analyzers) and the tools' (tools/*/tests) have the same floor.
 coverage:
 	dotnet test $(CORE_TESTS) -p:Coverage=true
 	dotnet test $(ANALYZER_TESTS) -p:Coverage=true
+	dotnet test $(JUDGE_TESTS) -p:Coverage=true
+	dotnet test $(BENCH_TESTS) -p:Coverage=true
 
-# In-engine GdUnit4Net suites (tests/Game, and the tests/InEngine project) in headless Godot. The runner builds Debug itself, without
-# its project references, so build those first.
-# The frame suites (tests/Game/Frames) draw for real, so they are left out here and run by `make frames`.
+# In-engine GdUnit4Net suites (tests/InEngine) in headless Godot. The runner builds Debug itself, without
+# its project references, so build first.
+# The frame suites (tests/InEngine/Frames) draw for real, so they are left out here and run by `make frames`, and the
+# audio suite (category Audio) plays sound, so `make audio` runs it.
 # GdUnit4 only warns when a test leaves orphan nodes: tools/orphan_check.py reads the run's results (a TRX in
 # reports/) and fails the run, naming each such test. It runs even when the tests failed, so a leak is still named.
 GAME_TRX := reports/game.trx
-GAME_TESTS_TRX := reports/game-tests.trx
 JOB_TRX := reports/job.trx
 FRAMES_TRX := reports/frames.trx
 # The time limits live in tests/time_limits.json and nowhere else (tools/time_limits.py reads them; 0021-test-speed).
 # tools/test_times.py lists the slowest tests and fails a run over its limit. A filtered run (FILTER=...) is a
 # part of the suite, so it only lists the slowest and checks no limit.
 # The groups: 2 and 3 (Godot; Godot with the engine) are test-game; group 4, the first job played from start to
-# finish (tests/Game/FirstJob), is test-job, outside make test and its 2 minutes; make check runs both.
-GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob
+# finish (tests/InEngine/FirstJob), is test-job, outside make test and its 2 minutes; make check runs both.
+GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob&TestCategory!=Audio
 JOB_FILTER := FullyQualifiedName~PcShop.Tests.FirstJob
-# Both test projects run, tests/InEngine first, and the orphan check and the make_test limit cover the two results together. A
-# filtered run may match tests in only one of them, so there the checks need results from one (--filtered).
-# The root gdunit4_testadapter_v5/ (the runner scene generated for the older suites, git-ignored) is removed first: while
-# PcShop.dll holds it, tests/InEngine can't register the game's scripts, because both runner scripts have the same res:// path.
-# Gone once the older suites leave the game project (change 0031, PR 2).
 test-game:
-	rm -rf gdunit4_testadapter_v5
-	rm -f $(GAME_TRX) $(GAME_TESTS_TRX)
-	status=0; for run in "$(GAME_TESTS) $(abspath $(GAME_TESTS_TRX))" "PcShop.csproj $(abspath $(GAME_TRX))"; do \
-	  set -- $$run; \
-	  dotnet build "$$1" -c Debug && \
-	  dotnet test "$$1" -c Debug --no-build --settings .runsettings --logger "trx;LogFileName=$$2" --filter "$(if $(FILTER),$(FILTER),$(GAME_FILTER))" || status=$$?; \
-	done; \
-	python3 -I tools/orphan_check.py $(if $(FILTER),--filtered) $(GAME_TRX) $(GAME_TESTS_TRX) || status=1; \
-	python3 -I tools/test_times.py $(if $(FILTER),--filtered) $(GAME_TRX) $(GAME_TESTS_TRX) $(if $(FILTER),,make_test) || status=1; exit $$status
+	rm -f $(GAME_TRX)
+	dotnet build $(GAME_TESTS) -c Debug
+	status=0; dotnet test $(GAME_TESTS) -c Debug --no-build --settings $(RUNSETTINGS) --logger "trx;LogFileName=$(abspath $(GAME_TRX))" --filter "$(if $(FILTER),$(FILTER),$(GAME_FILTER))" || status=$$?; \
+	python3 -I tools/orphan_check.py $(if $(FILTER),--filtered) $(GAME_TRX) || status=1; \
+	python3 -I tools/test_times.py $(if $(FILTER),--filtered) $(GAME_TRX) $(if $(FILTER),,make_test) || status=1; exit $$status
 
 # Group 4: the first job, played with the mouse at the game's normal speed, within the make_test_job limit.
 # LIMITS=<file> reads the limits from another file (to see the run fail with the limit lowered).
 LIMITS ?= tests/time_limits.json
 test-job:
-	dotnet build PcShop.csproj -c Debug
+	dotnet build $(GAME_TESTS) -c Debug
 	rm -f $(JOB_TRX)
-	status=0; dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings --logger "trx;LogFileName=$(abspath $(JOB_TRX))" --filter "$(JOB_FILTER)" || status=$$?; \
+	status=0; dotnet test $(GAME_TESTS) -c Debug --no-build --settings $(RUNSETTINGS) --logger "trx;LogFileName=$(abspath $(JOB_TRX))" --filter "$(JOB_FILTER)" || status=$$?; \
 	python3 -I tools/orphan_check.py $(JOB_TRX) || status=1; \
 	python3 -I tools/test_times.py $(JOB_TRX) make_test_job --file $(LIMITS) || status=1; exit $$status
 
@@ -139,14 +142,14 @@ test-job:
 # reports/frames/. Heavy: run it through ~/.local/bin/heavy on the laptop.
 FRAMES_DISPLAY := -screen 0 2048x1536x24
 frames:
-	dotnet build PcShop.csproj -c Debug
+	dotnet build $(GAME_TESTS) -c Debug
 	rm -f $(FRAMES_TRX)
-	status=0; xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings.frames --logger "trx;LogFileName=$(abspath $(FRAMES_TRX))" --filter "FullyQualifiedName~PcShop.Tests.Frames" || status=$$?; \
+	status=0; xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test $(GAME_TESTS) -c Debug --no-build --settings $(RUNSETTINGS_FRAMES) --logger "trx;LogFileName=$(abspath $(FRAMES_TRX))" --filter "FullyQualifiedName~PcShop.Tests.Frames" || status=$$?; \
 	python3 -I tools/orphan_check.py $(FRAMES_TRX) || status=1; exit $$status
 
-# The real audio path (AC22): the audio driver scene plays a fixed sequence through a private PulseAudio daemon's null sink,
-# the sink is recorded and tools/tone_check judges the recording (tools/tests/audio_test.sh). Needs pulseaudio and pulseaudio-utils:
-# a missing tool fails the run. Heavy: run it through ~/.local/bin/heavy on the laptop.
+# The real audio path (AC22): the in-engine tests of the Audio category play through a private PulseAudio daemon's null sink,
+# record it and judge the recording (tools/tests/audio_test.sh, which holds only the daemon). make test leaves them out.
+# Needs pulseaudio and pulseaudio-utils: a missing tool fails the run. Heavy: run it through ~/.local/bin/heavy on the laptop.
 audio:
 	GODOT=$(GODOT) tools/tests/audio_test.sh
 
@@ -159,19 +162,19 @@ audio-repeat:
 # The frame-rate benchmark (AC22): a scripted orbit and zoom at 1280x960 and 1920x1440 in a real window
 # on the laptop's GPU. Exclusive: tools/fps.sh takes the CPU lock and the quiet marker. Never in CI.
 fps:
-	dotnet build PcShop.csproj -c Debug
+	dotnet build $(GAME_PROJECT) -c Debug
 	tools/fps.sh
 
 # The game in a real window for a playtest, with no faults in the job so that it can be handed back at once;
-# `make play JOB=<file>` plays that job file instead. Exclusive, like fps: tools/play.sh takes the CPU lock and the quiet marker.
+# `make play JOB=<file>` plays that job file (a path from the repository root) instead. Exclusive, like fps: tools/play.sh takes the CPU lock and the quiet marker.
 play:
-	dotnet build PcShop.csproj -c Debug
+	dotnet build $(GAME_PROJECT) -c Debug
 	JOB="$(JOB)" tools/play.sh
 
 # The part test bench's window (change 0028) for one part: `make bench PART=base/hard-disk/hd40`. Exclusive, like play: tools/bench.sh takes the CPU lock and the quiet marker.
 # Not part of `make check`, and no workflow calls it.
 bench:
-	dotnet build PcShop.csproj -c Debug
+	dotnet build $(GAME_PROJECT) -c Debug
 	PART="$(PART)" tools/bench.sh
 
 # make test is groups 1 to 3 (the 2 minutes); each prints a banner and its time (tools/group.sh).
@@ -183,10 +186,10 @@ validate:
 	@$(SDLC) check
 
 # The machine check (0027): each shipped job's machine, asked for its problems (parts that cannot go in their slots) and notes (parts larger than standard).
-# Any problem fails it; a note is printed and never does. tools/MachineCheck is a thin console project over src/Core.
-# Jobs are data/*_job.json; the rules are data/machine_rules.json; the parts are assets/parts.
+# Any problem fails it; a note is printed and never does. tools/MachineCheck/src is a thin console project over src/Core.
+# Jobs are src/Game/data/*_job.json; the rules are src/Game/data/machine_rules.json; the parts are src/Game/assets/parts.
 check-machines:
-	dotnet run --project tools/MachineCheck/PcShop.MachineCheck.csproj -c Debug -- --rules data/machine_rules.json --parts assets/parts $(foreach job,$(wildcard data/*_job.json),--job $(job))
+	dotnet run --project tools/MachineCheck/src/PcShop.MachineCheck.csproj -c Debug -- --rules $(GAME_DIR)/data/machine_rules.json --parts $(GAME_DIR)/assets/parts $(foreach job,$(wildcard $(GAME_DIR)/data/*_job.json),--job $(job))
 
 # Every part prints a banner and its time (tools/group.sh), so a long log shows which group is running.
 check:

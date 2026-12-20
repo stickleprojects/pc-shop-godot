@@ -17,7 +17,7 @@ internal static class SourcePaths
             || normalized.IndexOf("/" + wanted, StringComparison.Ordinal) >= 0;
     }
 
-    /// <summary>True when the file's path ends with the given path, for example <c>tests/Game/Support/Wait.cs</c>.</summary>
+    /// <summary>True when the file's path ends with the given path, for example <c>tests/InEngine/Support/Wait.cs</c>.</summary>
     public static bool IsFile(string path, string file)
     {
         var normalized = Normalize(path);

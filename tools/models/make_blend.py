@@ -3,7 +3,7 @@ file is a view of them, never committed (`make blend` writes build/models.blend;
 
 Usage: blender -b --factory-startup --python tools/models/make_blend.py -- OUT.blend DIR [DIR...]
 
-Each DIR is a folder of parts (assets/parts) or props (assets/props); every build.py found under it is run, into one scene. The objects of each
+Each DIR is a folder of parts (src/Game/assets/parts) or props (src/Game/assets/props); every build.py found under it is run, into one scene. The objects of each
 come into a collection named by the part's id (`base/hard-disk/hd40`) or the prop (`props/bench`), and the models are laid out in a row along x,
 a little apart, so none hides another.
 

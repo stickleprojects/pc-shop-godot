@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using PcShop.Core.Checks;
 using Xunit;
 using static PcShop.Core.Tests.MachineTestData;
 

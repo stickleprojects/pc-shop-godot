@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using PcShop.Presentation;
 using Xunit;
 
 namespace PcShop.Core.Tests;

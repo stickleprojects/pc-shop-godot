@@ -2,6 +2,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
+using PcShop.Core.Chassis;
+using PcShop.Core.Jobs;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -28,7 +30,7 @@ public class EngineSpeedTests
     // The time sources the case's work is timed with: a real one, and a fake one that the delay moves without sleeping.
     private static readonly double SecondsPerTick = 1.0 / Stopwatch.Frequency;
 
-    private static string TestJobText() => File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "tests", "Game", "Fixtures", "test_job.json"));
+    private static string TestJobText() => File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "tests", "InEngine", "Fixtures", "test_job.json"));
 
     private static double LimitSeconds()
     {

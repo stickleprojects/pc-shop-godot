@@ -8,7 +8,7 @@ accepted (Kieron Wray, 2026-12-20, by approving #193). Change 0035 adds the revi
 
 - Kieron, 20 Dec 2026, the reason: "for every line of code we write, we have to test it and we have to train someone else to find and udnersatnd it, and that goes against the value of writing it ourselves".
 - Kieron, 20 Dec 2026: "write production quality code and only write it where its value add' - noone would write their own serializer - csvhelper and system.text.json or even newtonsoft are inherent"; and "if we dont need it, dont write it, if the production code uses a different mechanism to get the same info, use it and ensure its tested dont re-invent it".
-- ADR 0001 expected this: it lists "mature libraries for anything the core needs (serialisation, collections, testing)" among what C# makes easier. In practice the choice was made case by case, or not at all. `src/Core/ShopJson.cs` walks `JsonDocument` key by key; typed deserialisation was not weighed against it (plan 0006 says only "System.Text.Json"; plan 0019 compared it with a schema library).
+- ADR 0001 expected this: it lists "mature libraries for anything the core needs (serialisation, collections, testing)" among what C# makes easier. In practice the choice was made case by case, or not at all. `src/Core/Jobs/ShopJson.cs` walks `JsonDocument` key by key; typed deserialisation was not weighed against it (plan 0006 says only "System.Text.Json"; plan 0019 compared it with a schema library).
 
 ## Decision
 
@@ -32,7 +32,7 @@ For 4 and 5 the plan's **Build or adopt** line names the candidates and says why
 
 Kieron, 20 Dec 2026: "if we load a machine from config file (and i think we do) there should be a machineconfig to hold that part of the savegame - its difficult to see since everything is in one ns etc".
 
-Today the job file is read key by key straight into runtime types (`ShopData.Parse`, `src/Core/ShopData.cs:147`; the machine from `:169`, into `MachineInfo`, `MachineParts` and the `FittedPart` tree), and no type says what a machine looks like when stored. From now:
+Today the job file is read key by key straight into runtime types (`ShopData.Parse`, `src/Core/Jobs/ShopData.cs:147`; the machine from `:169`, into `MachineInfo`, `MachineParts` and the `FittedPart` tree), and no type says what a machine looks like when stored. From now:
 
 - What is read from or written to a file has a typed config record of its own (`MachineConfig`, `JobConfig`, `PartConfig`, ...), which the serializer fills. It holds what the file holds and no behaviour.
 - One step checks it and maps it to the runtime model. The runtime model has no serialisation attributes, and config records are not used as the model.

@@ -1,0 +1,66 @@
+--- a/.github/workflows/audio.yml	2026-12-20 21:27:51.308408691 +1100
++++ b/.github/workflows/audio.yml	2026-12-20 21:27:51.325490035 +1100
+@@ -1,34 +1,56 @@
+ name: Audio
+ 
+-# The real audio path (AC22, `make audio`): a private PulseAudio daemon with a null sink, the game's sound player through the real
+-# PulseAudio driver, and tools/tone_check on the recording. `make check` runs it too; this job names it on its own, so a failure
+-# says "audio" at a glance. Not part of the synced sdlc-*.yml workflows.
+-# A change to documents alone skips it: the same split as .sdlc/scripts/main-docs-only.sh, which make check uses. Safe because
+-# `audio` is not a required check: a required one that is skipped by a path filter would leave the PR waiting for ever.
++# The real audio path (AC22, `make audio`): the in-engine tests of the Audio category (tests/InEngine/Audio) play the game's
++# sound player through the real PulseAudio driver into a private daemon's null sink, record it and judge the recording
++# (tools/AudioJudge). `make check` runs it too; this job names it on its own, so a failure says "audio" at a glance. Not part of
++# the synced sdlc-*.yml workflows.
++# It runs only when something the check depends on changes. The patterns are those of tools/AudioJudge/audio_paths.txt, and a
++# test fails if they differ. Safe because `audio` is not a required check: a required one that is skipped by a path filter would
++# leave the PR waiting for ever.
+ on:
+   pull_request:
+-    paths-ignore: ["docs/**", "changes/**", "*.md"]
++    paths:
++      - "src/Core/Audio/**"
++      - "src/Game/Audio/**"
++      - "src/Game/assets/sounds/**"
++      - "tests/InEngine/Audio/**"
++      - "tests/InEngine/PcShop.Game.Tests.csproj"
++      - "tests/InEngine/.runsettings"
++      - "tools/AudioJudge/**"
++      - "tools/tests/audio_*.sh"
++      - "tools/godot/version.env"
++      - ".github/workflows/audio.yml"
+   push:
+     branches: [main]
+-    paths-ignore: ["docs/**", "changes/**", "*.md"]
++    paths:
++      - "src/Core/Audio/**"
++      - "src/Game/Audio/**"
++      - "src/Game/assets/sounds/**"
++      - "tests/InEngine/Audio/**"
++      - "tests/InEngine/PcShop.Game.Tests.csproj"
++      - "tests/InEngine/.runsettings"
++      - "tools/AudioJudge/**"
++      - "tools/tests/audio_*.sh"
++      - "tools/godot/version.env"
++      - ".github/workflows/audio.yml"
+ 
+ concurrency:
+   group: audio-${{ github.event.pull_request.number || github.sha }}
+   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ 
+ jobs:
+   audio:
+     runs-on: ${{ vars.SDLC_RUNNER_HEAVY || vars.SDLC_RUNNER || 'ubuntu-latest' }}
+     steps:
+       - uses: actions/checkout@v7
+       - uses: ./.github/actions/setup-stack
+         env:
+           SDLC_STACK_NEEDS: full
+       - name: make audio
+         run: make audio
+       - uses: actions/upload-artifact@v7
+         if: always()
+         with:
+           name: audio-reports
+           path: reports/audio/
+           if-no-files-found: ignore

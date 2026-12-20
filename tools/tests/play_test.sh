@@ -4,12 +4,12 @@ set -uo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/game/tools" "$tmp/game/data" "$tmp/run"
+mkdir -p "$tmp/game/tools" "$tmp/game/src/Game/data" "$tmp/run"
 cp "$root/tools/play.sh" "$tmp/game/tools/"
-cp "$root/data/first_job.json" "$tmp/game/data/"
+cp "$root/src/Game/data/first_job.json" "$tmp/game/src/Game/data/"
 cat > "$tmp/godot" <<'FAKE'
 #!/bin/sh
-cp override.cfg "$SEEN/override.cfg" 2>/dev/null
+cp src/Game/override.cfg "$SEEN/override.cfg" 2>/dev/null
 cp build/playtest_job.json "$SEEN/job.json" 2>/dev/null
 cp "$XDG_RUNTIME_DIR/cpu-quiet" "$SEEN/marker"
 exit "${FAKE_EXIT:-0}"
@@ -21,10 +21,10 @@ play() { # name, then NAME=value settings
   seen="$tmp/$1"; mkdir -p "$seen"; shift
   env -u JOB SEEN="$seen" GODOT_BIN="$tmp/godot" XDG_RUNTIME_DIR="$tmp/run" "$@" "$tmp/game/tools/play.sh" >"$seen/out" 2>&1
 }
-left() { find "$tmp/game/override.cfg" "$tmp/run/cpu-quiet" 2>/dev/null | wc -l; }
+left() { find "$tmp/game/src/Game/override.cfg" "$tmp/run/cpu-quiet" 2>/dev/null | wc -l; }
 
 play easy; check "a fault-free game starts" "$?" 0
-check "only the faults differ from the real job" "$(python3 -I - "$tmp/game/data/first_job.json" "$seen/job.json" <<'PY'
+check "only the faults differ from the real job" "$(python3 -I - "$tmp/game/src/Game/data/first_job.json" "$seen/job.json" <<'PY'
 import json
 import sys
 
@@ -43,12 +43,12 @@ PY
 check "the game is pointed at that job" "$(grep -cF "shop/data_path=\"$(realpath "$tmp/game")/build/playtest_job.json\"" "$seen/override.cfg")" 1
 check "the quiet marker is up while it runs" "$(grep -c 'make play' "$seen/marker")" 1
 check "nothing is left behind" "$(left)" 0
-check "the real job is untouched" "$(cmp "$root/data/first_job.json" "$tmp/game/data/first_job.json" && echo same)" same
+check "the real job is untouched" "$(cmp "$root/src/Game/data/first_job.json" "$tmp/game/src/Game/data/first_job.json" && echo same)" same
 play crash FAKE_EXIT=3; check "a crash is passed on" "$?" 3
 check "nothing is left behind after a crash" "$(left)" 0
-play real JOB=data/first_job.json; check "a named job starts" "$?" 0
-check "the game is pointed at the named job" "$(grep -cF "shop/data_path=\"$(realpath "$tmp/game")/data/first_job.json\"" "$seen/override.cfg")" 1
-play missing JOB=data/none.json; check "a job file that isn't there stops it" "$?" 1
+play real JOB=src/Game/data/first_job.json; check "a named job starts" "$?" 0
+check "the game is pointed at the named job" "$(grep -cF "shop/data_path=\"$(realpath "$tmp/game")/src/Game/data/first_job.json\"" "$seen/override.cfg")" 1
+play missing JOB=src/Game/data/none.json; check "a job file that isn't there stops it" "$?" 1
 check "nothing is left behind after that" "$(left)" 0
 echo "someone else" > "$tmp/run/cpu-quiet"
 play busy; check "another marker stops it" "$?" 75

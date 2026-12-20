@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using PcShop.Core.Checks;
 using Xunit;
 
 namespace PcShop.Core.Tests;

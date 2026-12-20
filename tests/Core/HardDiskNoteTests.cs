@@ -1,5 +1,7 @@
 using System.IO;
 using System.Linq;
+using PcShop.Core.Checks;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -14,7 +16,7 @@ public class HardDiskNoteTests
 
     internal static MachineConditions Shipped() =>
         MachineConditions.Standard(
-            MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "data", "machine_rules.json"))).Value,
+            MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", "machine_rules.json"))).Value,
             id => GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);
 
     private static FittedPart WithSecondCage()

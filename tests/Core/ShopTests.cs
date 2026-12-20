@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using PcShop.Core.Jobs;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -9,15 +11,15 @@ public class ShopTests
     internal static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+        return dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
     }
 
-    internal static string ShippedText() => File.ReadAllText(Path.Combine(RepoRoot(), "data", "first_job.json"));
+    internal static string ShippedText() => File.ReadAllText(Path.Combine(RepoRoot(), "src", "Game", "data", "first_job.json"));
 
     internal static ShopData Shipped() => ShopData.Parse(ShippedText(), TestParts.Catalogue).Value;
 

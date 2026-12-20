@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using PcShop.Controller;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;

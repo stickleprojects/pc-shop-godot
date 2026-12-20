@@ -22,4 +22,4 @@ if ! flock -w 540 9; then
 fi
 trap 'rm -f "$marker"' EXIT
 echo "$(date -Is) pc-shop make bench: the part test bench window" > "$marker"
-"$godot" --path . res://scenes/part_bench_window.tscn -- --part "$PART"
+"$godot" --path src/Game res://scenes/part_bench_window.tscn -- --part "$PART"

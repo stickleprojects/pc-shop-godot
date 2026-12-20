@@ -4,6 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using PcShop.Core.Audio;
+using PcShop.Core.Bios;
+using PcShop.Core.Jobs;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -14,12 +17,12 @@ public class CaptionsCoverageTests
     private static string ShippedText()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        return File.ReadAllText(Path.Combine(dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test"), "data", "first_job.json"));
+        return File.ReadAllText(Path.Combine(dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test"), "src", "Game", "data", "first_job.json"));
     }
 
     private static ShopData Shipped() => ShopData.Parse(ShippedText(), TestParts.Catalogue).Value;

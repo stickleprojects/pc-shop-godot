@@ -6,7 +6,7 @@ Decided in ADR 0003 (`docs/adr/0003-project-layout.md`, change 0031). The C# mod
 
 Kieron, 20 Dec 2026: "expected is src contains all game code, tests contain all tests code (Regardless of ingame or outside of game), where its a tool it would have tool/mytoolname/src and tool/mytoolname/tests unless there is shared code which would be in /tests if shared with the game or /tool/tests if only shared with other tools". So: game code in `src/`, test code in `tests/`, a tool with a project of its own in `tools/<name>/src/` with its tests in `tools/<name>/tests/`. Test code shared with the game's tests goes in `tests/`, code shared only between tools in `tools/tests/`.
 
-**New code goes in the new structure. A change moves the old files it edits into it, when that is a plain move.**
+**New code goes in this structure. A change that edits a file in the wrong place moves it, when that is a plain move.**
 
 A plain move is: the file (with its `.uid`) goes to its area folder, its namespace follows the folder, and only `using` lines and the paths that name the file change with it. Make it a commit of its own. If a file needs splitting or rewriting to fit, leave it where it is and say so in the PR.
 
@@ -23,9 +23,9 @@ A plain move is: the file (with its `.uid`) goes to its area folder, its namespa
 | A test of `Domain`, `Core`, `Controller` or `Presentation` | `tests/Core/` (xUnit, no Godot) |
 | A test of an analyzer rule | `tests/Analyzers/` |
 | A new in-engine suite | `tests/InEngine/<area>/` |
-| A new frame suite, or a change to the first-job test | `tests/Game/Frames/`, `tests/Game/FirstJob/` until PR 2 |
-| A shared test helper or test data for in-engine suites | `tests/Game/Support/`, `tests/Game/Fixtures/` until PR 2 |
-| A scene, shader, asset or data file | `scenes/`, `shaders/`, `assets/`, `data/` (under `src/Game/` after PR 2) |
+| A new frame suite, or a change to the first-job test | `tests/InEngine/Frames/`, `tests/InEngine/FirstJob/` |
+| A shared test helper or test data for in-engine suites | `tests/InEngine/Support/`, `tests/InEngine/Fixtures/` |
+| A scene, shader, asset or data file | `src/Game/scenes/`, `src/Game/shaders/`, `src/Game/assets/`, `src/Game/data/` |
 | A console tool with a project of its own | `tools/<name>/src/`, its tests in `tools/<name>/tests/` |
 | A script | `tools/`, its test in `tools/tests/` |
 
@@ -49,7 +49,7 @@ Dependencies point towards the domain, and never back.
 | `src/Core` | `Domain` |
 | `src/Controller` | `Domain`, `Core` |
 | `src/Presentation` | `Domain`, `Core` |
-| the game (`PcShop.csproj`) | `Core`, `Controller`, `Presentation` |
+| the game (`src/Game/PcShop.csproj`) | `Core`, `Controller`, `Presentation` |
 
 `tests/Core/ReferenceDirectionTests.cs` fails a reference against the direction. A host only wires Godot input and scenes to the controller and presentation. `Domain` and `Core` run without the engine and use only Godot's value types (ADR 0001; PCS0005); they are tested with xUnit.
 
@@ -58,17 +58,17 @@ Dependencies point towards the domain, and never back.
 Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj structure we need (for example, middleware cs projects for various components that both the game and the tests reference, etc)". The layers are not the only libraries: add one for a component whenever the game and tests, or two hosts, share it.
 
 1. Put it in `src/<Name>/PcShop.<Name>.csproj` (`Microsoft.NET.Sdk`, net8.0), then `dotnet sln PcShop.sln add` it. The analyzers and build settings come from `Directory.Build.props` by themselves.
-2. Reference it from the projects that use it (`PcShop.csproj`, `tests/Core`), and add `src/<Name>/**` to `PcShop.csproj`'s `Compile Remove`, so the game does not compile the sources twice.
+2. Reference it from the projects that use it (`src/Game/PcShop.csproj`, `tests/Core`).
 3. Test it with xUnit in `tests/Core/` and add `[PcShop.<Name>]*` to that project's coverage `Include`. `make coverage`, `make lint` and CI then cover it with no Makefile change.
 4. Add it to the layer table above and to `tests/Core/ReferenceDirectionTests.cs`, and its folder to the namespace table and `tests/Core/NamespaceTests.cs`.
 
 **`src/Game/` stays a thin host.** The structure follows the design, not Godot's convenience. Kieron, 20 Dec 2026: "just higlhighting dont dump everything into 1 folder if its not a good design", and "only the csproj and godot needs-needs to go into /src/game, we _can_ put other things but those 2 need to be in the same folder".
 
-- `project.godot` and `PcShop.csproj` sit together in `src/Game/` (from PR 2; at the repository root until then).
+- `project.godot` and `PcShop.csproj` sit together in `src/Game/`; the solution, `PcShop.sln`, stays at the repository root.
 - Beside them goes only what Godot has to reach by `res://`: scenes, shaders, assets, the data the export ships, `export_presets.cfg`, and the scripts Godot loads by path (those attached to scenes, and autoloads). Keep it in area subfolders, not one flat pile.
 - Anything that can live in a library goes in one.
 
-**Scene scripts stay in the game.** A script attached to a scene node goes in the game's own project (`src/Game/`): Godot loads it by its file under `res://`, and its class name must match that file ([C# basics](https://docs.godotengine.org/en/4.7/tutorials/scripting/c_sharp/c_sharp_basics.html)). A library can hold the logic those scripts call. That a library's `Node` subclass cannot be attached to a scene, and what it needs to be used from code, is our understanding and not stated in Godot's docs: change 0031's spike confirms it.
+**Scene scripts stay in the game.** A script attached to a scene node goes in the game's own project (`src/Game/`): Godot loads it by its file under `res://`, and its class name must match that file ([C# basics](https://docs.godotengine.org/en/4.7/tutorials/scripting/c_sharp/c_sharp_basics.html)). A library can hold the logic those scripts call. A library's script cannot be attached to a scene. A `Node` subclass in a library works when added from code only if the library uses `Godot.NET.Sdk`; to attach one to a scene, the game holds a thin `partial class X : LibraryNode` (change 0031, `changes/0031-project-layout/findings.md`).
 
 ## Rules for parts
 
@@ -85,26 +85,28 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 | `src/Controller/` | `PcShop.Controller`: the player's actions into changes |
 | `src/Presentation/` | `PcShop.Presentation`: shows the domain (views, look) |
 | `src/Analyzers/` | the coding-standards analyzer, loaded into every project |
-| the repository root | the game, `PcShop.csproj` and `project.godot` (moves to `src/Game/` in PR 2) |
-| `src/Game/`, `scenes/`, `shaders/`, `assets/`, `data/` | the game's code and files (the files move under `src/Game/` in PR 2) |
+| `src/Game/` | the game: `project.godot`, `PcShop.csproj`, `export_presets.cfg`, its code, `scenes/`, `shaders/`, `assets/`, `data/` |
 | `tests/Core/` | xUnit tests of the plain libraries (`tests/Core/Fixtures/`: projects and files they load) |
 | `tests/Analyzers/` | xUnit tests of the analyzer |
-| `tests/Game/` | the older in-engine suites, helpers and fixtures, compiled into the game project; move to `tests/InEngine/` in PR 2 |
-| `tests/InEngine/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot` |
-| `src/Bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench` |
-| `tools/` | console tools (`MachineCheck`, `PartBench`, `tone_check`) and scripts, `tools/tests/` their script tests. A new tool is `tools/<name>/src/` and `tools/<name>/tests/`; the older tools, and their tests now in `tests/Core/`, move as they are touched and in PR 4; PR 3 makes `tools/AudioJudge` that way |
+| `tests/InEngine/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot`; the game project holds no test code |
+| `src/Bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/Workbench/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench/src` |
+| `tools/` | console tools, each in `tools/<name>/src/` with its xUnit tests in `tools/<name>/tests/` (`MachineCheck` and `PartBench`, and the `AudioJudge` library; the machine check's test is a script), scripts, and `tools/tests/` their script tests |
 | `docs/`, `changes/` | documents; one folder for each change |
 
-## Where existing code is until PR 2
+## The in-engine test project
 
-- Most game and core code is still directly in `src/Game/` and `src/Core/`, in the root namespaces. It moves as it is touched, and change 0031's PR 4 moves what is left.
-- The existing tests are in `tests/Core/` (xUnit), `tests/Analyzers/` (xUnit) and `tests/Game/` (every in-engine suite written before this change).
-- A suite in `tests/InEngine/` loads the game's scenes by their `res://` paths and uses the helpers in `tests/Game/Support/`. A file in `tests/InEngine/` hides a game file with the same `res://` path, so don't reuse one.
-- A file in `tests/InEngine/` that names a game type or a helper starts with `extern alias game;` and then `using game::PcShop.Game;` or `using game::PcShop.Tests;` (the alias goes in PR 2).
-- Run its suites through `make test-game` (`FILTER=` for one): a plain `dotnet test` after a run of the older suites finds the game's scripts missing.
-- `make test-game` runs both test projects. `make frames` and `make test-job` run only `tests/Game/`, so frame suites and the first-job test stay there until PR 2.
-- A suite in `tests/InEngine/` that measures a real duration is listed in `tests/Game/kept_at_normal_clock.txt`, like the others.
-- Audio code is still in `src/Core` and `src/Game`, and moves in PR 3; new playback code goes in `src/Game/Audio/`.
+`tests/InEngine/` references the game. GdUnit4Net mounts the game's folder at `res://` while its suites run and applies the game's project settings.
+
+- A file in `tests/InEngine/` hides a game file with the same `res://` path, so don't reuse one.
+- The game's files are mounted from a resource pack, so they have no path on disk: read them through Godot (`FileAccess`), and repository files through `Support/RepoFiles.cs`.
+- Settings Godot reads at engine start come from the test project's `project.godot`, which repeats the game's `display`, `rendering` and `pc_shop` sections (`tests/Core/GameProjectTests.cs`).
+- Run its suites through `make test-game` (`FILTER=` for one), `make test-job`, `make frames` or `make audio`.
+- A suite that plays sound carries `[TestCategory("Audio")]`, sits in `tests/InEngine/Audio/` and runs only through `make audio`, on a private sound server.
+- A suite that measures a real duration is listed in `tests/InEngine/kept_at_normal_clock.txt`.
+
+## The audio folders
+
+`tools/AudioJudge/audio_paths.txt` names what the audio check depends on. Code that uses Godot's audio classes or the core's sample types (`Pcm16`, `WavFile`, `BeepCode.Render`) goes inside those paths, or `tests/Core/AudioPathsTests.cs` fails. Naming a cue, a caption or the sound log elsewhere is fine: they are data.
 
 ## Namespaces
 
@@ -117,14 +119,14 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Domain.Audio` | `src/Domain/Audio` | base classes and interfaces for sound cues, ids, log, loudness, WAV data |
 | `PcShop.Domain.Parts` | `src/Domain/Parts` | base classes and interfaces for a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Domain.Checks` | `src/Domain/Checks` | base classes and interfaces for the machine check: rules, fit, collisions, sizes, problems and notes |
-| `PcShop.Domain.Case` | `src/Domain/Case` | base classes and interfaces for the case, cover, screws, tray and the assembled `Machine` |
+| `PcShop.Domain.Chassis` | `src/Domain/Chassis` | base classes and interfaces for the case, cover, screws, tray and the assembled `Machine` |
 | `PcShop.Domain.Boot` | `src/Domain/Boot` | base classes and interfaces for the hardware level of power on: power, fans, lights, and invoking the BIOS |
 | `PcShop.Domain.Bios` | `src/Domain/Bios` | base classes and interfaces for what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen |
 | `PcShop.Domain.Jobs` | `src/Domain/Jobs` | base classes and interfaces for tickets, criteria, hand back, shop, stock, money |
 | `PcShop.Core.Audio` | `src/Core/Audio` | sound cues, ids, log, loudness, WAV data |
 | `PcShop.Core.Parts` | `src/Core/Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Core.Checks` | `src/Core/Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
-| `PcShop.Core.Case` | `src/Core/Case` | the case, cover, screws, tray and the assembled `Machine` |
+| `PcShop.Core.Chassis` | `src/Core/Chassis` | the case, cover, screws, tray and the assembled `Machine` |
 | `PcShop.Core.Boot` | `src/Core/Boot` | the hardware level of power on: power, fans, lights, and invoking the BIOS |
 | `PcShop.Core.Bios` | `src/Core/Bios` | what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen |
 | `PcShop.Core.Jobs` | `src/Core/Jobs` | tickets, criteria, hand back, shop, stock, money |
@@ -132,7 +134,7 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Game.Audio` | `src/Game/Audio` | Godot wiring only: sound playback |
 | `PcShop.Game.Parts` | `src/Game/Parts` | Godot wiring only: the nodes that show and hold parts |
 | `PcShop.Game.Checks` | `src/Game/Checks` | Godot wiring only: showing the machine check's results |
-| `PcShop.Game.Case` | `src/Game/Case` | Godot wiring only: the case, cover, screw and tray nodes |
+| `PcShop.Game.Chassis` | `src/Game/Chassis` | Godot wiring only: the case, cover, screw and tray nodes |
 | `PcShop.Game.Boot` | `src/Game/Boot` | Godot wiring only: lights, fans and the power on in the scene |
 | `PcShop.Game.Bios` | `src/Game/Bios` | Godot wiring only: the machine's screen in the scene |
 | `PcShop.Game.Jobs` | `src/Game/Jobs` | Godot wiring only: the ticket, shop, stock and money panels |
@@ -141,15 +143,15 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Tests.Audio` | `tests/InEngine/Audio` | in-engine suites for sound playback |
 | `PcShop.Tests.Parts` | `tests/InEngine/Parts` | in-engine suites for the nodes that show and hold parts |
 | `PcShop.Tests.Checks` | `tests/InEngine/Checks` | in-engine suites for showing the machine check's results |
-| `PcShop.Tests.Case` | `tests/InEngine/Case` | in-engine suites for the case, cover, screw and tray nodes |
+| `PcShop.Tests.Chassis` | `tests/InEngine/Chassis` | in-engine suites for the case, cover, screw and tray nodes |
 | `PcShop.Tests.Boot` | `tests/InEngine/Boot` | in-engine suites for lights, fans and the power on in the scene |
 | `PcShop.Tests.Bios` | `tests/InEngine/Bios` | in-engine suites for the machine's screen in the scene |
 | `PcShop.Tests.Jobs` | `tests/InEngine/Jobs` | in-engine suites for the ticket, shop, stock and money panels |
 | `PcShop.Tests.Workbench` | `tests/InEngine/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
 | `PcShop.Tests.Display` | `tests/InEngine/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |
-| `PcShop.Core` | `src/Core` | old files only, until change 0031 PR 4 |
-| `PcShop.Game` | `src/Game` | old files only, until change 0031 PR 4 |
-| `PcShop.Tests` | `tests/InEngine` | nothing new; allowed until change 0031 PR 4 |
+| `PcShop.Tests.Support` | `tests/InEngine/Support` | the in-engine suites' shared helpers, scenes and drivers |
+| `PcShop.Tests.Frames` | `tests/InEngine/Frames` | frame suites |
+| `PcShop.Tests.FirstJob` | `tests/InEngine/FirstJob` | the first job, played start to finish |
 
 The other namespaces, which `NamespaceTests` does not check:
 
@@ -158,8 +160,6 @@ The other namespaces, which `NamespaceTests` does not check:
 | `tests/Core` | `PcShop.Core.Tests` | xUnit suites for the plain libraries |
 | `tests/Core/Fixtures` | `PcShop.Core.Fixtures` | small projects those suites load |
 | `tests/Analyzers` | `PcShop.Analyzers.Tests` | xUnit suites for the analyzer |
-| `tests/Game` | `PcShop.Tests` | the older in-engine suites and their helpers (`Support/`) |
-| `tests/Game/Frames` | `PcShop.Tests.Frames` | frame suites |
-| `tests/Game/FirstJob` | `PcShop.Tests.FirstJob` | the first job, played start to finish |
 | `src/Analyzers` | `PcShop.Analyzers` | the coding-standards analyzer |
-| `tools/MachineCheck`, `tools/PartBench`, `tools/tone_check` | `PcShop.Tools` | console tools |
+| `tools/MachineCheck/src`, `tools/PartBench/src`, `tools/AudioJudge/src` | `PcShop.Tools` | console tools, and the audio judge's library |
+| `tools/AudioJudge/tests`, `tools/PartBench/tests` | `PcShop.Tools.Tests` | the tools' xUnit suites |

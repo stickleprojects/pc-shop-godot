@@ -2,6 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using PcShop.Controller;
+using PcShop.Core.Jobs;
+using PcShop.Core.Parts;
+using PcShop.Domain.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -19,7 +23,7 @@ public class HandHoldTests
     private const string CardModel = "vga_card"; // the card model's own root node
     private const string BurntPatchMesh = "scorch";
     private const string SootMesh = "scorch_soot";
-    private const string CardScene = "scenes/main.tscn";
+    private const string CardScene = "src/Game/scenes/main.tscn";
     private const int FrameHeight = 480;
 
     // The picture spans the view's field from its top edge to its bottom edge: twice the distance times the tangent of half the angle.

@@ -7,7 +7,7 @@ namespace PcShop.Analyzers.Tests;
 /// <summary>PCS0004 (AC7).</summary>
 public class UndocumentedHelperTests
 {
-    private const string Support = "tests/Game/Support/Helper.cs";
+    private const string Support = "tests/InEngine/Support/Helper.cs";
 
     [Fact]
     public void Severity_is_error_by_default()
@@ -69,11 +69,11 @@ public class UndocumentedHelperTests
 
     [Fact]
     public Task Files_outside_the_support_folder_are_not_checked() =>
-        Check.Run<UndocumentedHelperAnalyzer>("tests/Game/CameraTest.cs", "public class T { public void M() { } }\n");
+        Check.Run<UndocumentedHelperAnalyzer>("tests/InEngine/CameraTest.cs", "public class T { public void M() { } }\n");
 
     [Fact]
     public Task Nested_support_folders_are_checked() =>
-        Check.Run<UndocumentedHelperAnalyzer>("/repo/tests/Game/Support/Deep/X.cs", "public class {|PCS0004:T|} { }\n");
+        Check.Run<UndocumentedHelperAnalyzer>("/repo/tests/InEngine/Support/Deep/X.cs", "public class {|PCS0004:T|} { }\n");
 
     [Fact]
     public Task The_game_tests_projects_support_folder_is_checked() =>
