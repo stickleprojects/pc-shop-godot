@@ -134,20 +134,20 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Game.Audio` | `src/Game/Audio` | Godot wiring only: sound playback |
 | `PcShop.Game.Parts` | `src/Game/Parts` | Godot wiring only: the nodes that show and hold parts |
 | `PcShop.Game.Checks` | `src/Game/Checks` | Godot wiring only: showing the machine check's results |
-| `PcShop.Game.Chassis` | `src/Game/Chassis` | Godot wiring only: the case, cover, screw, tray, power switch and case LED nodes |
+| `PcShop.Game.Chassis` | `src/Game/Chassis` | Godot wiring only: the case, cover, screw, power switch and case LED nodes |
 | `PcShop.Game.Boot` | `src/Game/Boot` | Godot wiring only: only what drives start-up over time |
 | `PcShop.Game.Bios` | `src/Game/Bios` | Godot wiring only: whatever of the BIOS's side is left once the monitor moves out |
 | `PcShop.Game.Jobs` | `src/Game/Jobs` | Godot wiring only: the ticket, shop, stock and money panels |
-| `PcShop.Game.Workbench` | `src/Game/Workbench` | Godot wiring only: the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
+| `PcShop.Game.Workbench` | `src/Game/Workbench` | Godot wiring only: the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera, and the screw tray |
 | `PcShop.Game.Display` | `src/Game/Display` | Godot wiring only: views, look, window, labels and frame rate, wired to the presentation |
 | `PcShop.Tests.Audio` | `tests/InEngine/Audio` | in-engine suites for sound playback |
 | `PcShop.Tests.Parts` | `tests/InEngine/Parts` | in-engine suites for the nodes that show and hold parts |
 | `PcShop.Tests.Checks` | `tests/InEngine/Checks` | in-engine suites for showing the machine check's results |
-| `PcShop.Tests.Chassis` | `tests/InEngine/Chassis` | in-engine suites for the case, cover, screw, tray, power switch and case LED nodes |
+| `PcShop.Tests.Chassis` | `tests/InEngine/Chassis` | in-engine suites for the case, cover, screw, power switch and case LED nodes |
 | `PcShop.Tests.Boot` | `tests/InEngine/Boot` | in-engine suites for only what drives start-up over time |
 | `PcShop.Tests.Bios` | `tests/InEngine/Bios` | in-engine suites for whatever of the BIOS's side is left once the monitor moves out |
 | `PcShop.Tests.Jobs` | `tests/InEngine/Jobs` | in-engine suites for the ticket, shop, stock and money panels |
-| `PcShop.Tests.Workbench` | `tests/InEngine/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
+| `PcShop.Tests.Workbench` | `tests/InEngine/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera, and the screw tray |
 | `PcShop.Tests.Display` | `tests/InEngine/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |
 | `PcShop.Tests.Support` | `tests/InEngine/Support` | the in-engine suites' shared helpers, scenes and drivers |
 | `PcShop.Tests.Frames` | `tests/InEngine/Frames` | frame suites |
@@ -159,6 +159,7 @@ Still to move, each with 0032 or the change that next touches the file:
 
 - `PowerSwitch` moves to `Game.Chassis` and only flips the case switch; the beep and monitor wiring come out of it.
 - `MonitorView` and the monitor light (now in `PowerLights`) move to a new `Game.Peripherals`. The change that first moves them adds the `Peripherals` rows and folders (a listed namespace with no folder fails `NamespaceTests`).
+- `TrayView` (the screw count panel, a bench thing) moves to `Game.Workbench`.
 - The disk LED's clock comes out of `MonitorView`: the LED follows the disk and controller (`docs/pc-architecture.md`, *Power and start-up*).
 
 The other namespaces, which `NamespaceTests` does not check:
