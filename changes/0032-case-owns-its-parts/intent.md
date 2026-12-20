@@ -29,18 +29,19 @@ Kieron's model (20 Dec 2026): a machine is the case plus what is outside it (mon
 Delivered in three steps, each playable:
 
 1. **The case owns the cover, its screws and the card's bracket screw.** The cover lock, "cover off to reach inside" and "that's not screwed in" are core rules the case answers for. The game plays as before.
-2. **The power supply supplies the power, switched from the case.** The mains cable starts unplugged, as it lies today, and the player plugs it into the back of the machine. With no mains nothing works: the on-switch does nothing, and there are no fans, lights, POST or picture.
+2. **The power supply supplies the power, switched from the case.** Whether the mains cable starts plugged in depends on how hard the game is: on easy it is plugged in for the player (or the power supply simply has power), on harder levels the player has to remember to plug it into the back of the machine. With no mains nothing works: the on-switch does nothing, and there are no fans, lights, POST or picture.
 3. **A motherboard owns the ISA connector and POST,** and the drives belong to the case. The game plays as after step 2.
 
 ## Affected users and systems
 
-- **The player:** must plug the mains cable in before the machine will start (step 2).
+- **The player:** on harder levels, must plug the mains cable in before the machine will start (step 2).
 - **Core:** `Machine`, `IsaSlot`, the cover, screw, power and card-carrying logic, and the hand-back facts.
 - **Game:** the bench's wiring, the cover, screw, power-switch and cable views.
 - **Documents:** README, and `docs/pc-architecture.md`, which gives the POST order to the machine.
 
 ## Constraints
 
+- **The game has no difficulty levels yet,** and this change does not add a way to choose one. It only makes "starts plugged in" something set in data, which a level can set later.
 - **No renames** for their own sake: the concept matters, not the names.
 - Only what a step needs is built. Fans, bays, the front panel, USB ports, thumbscrews, the support arm and soft-on join when a feature needs them.
 - A card boots unscrewed, as now; the hand back reports it.
@@ -48,6 +49,7 @@ Delivered in three steps, each playable:
 
 ## Open questions
 
+- Until difficulty levels exist, does the first job start with the cable plugged in or not?
 - **Order against 0031-project-layout,** which moves most files: before this change or after it?
 - **0028-part-test-bench is paused** and reads the same parts. Does it wait for this change?
 - Can the mains cable be unplugged again, and must the player unplug it before working inside, or is switching off still enough (assumed: it can be unplugged, and switching off is enough)?
