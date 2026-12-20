@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using PcShop.Core.Jobs;
 
 namespace PcShop.Core.Config;
@@ -11,7 +12,7 @@ namespace PcShop.Core.Config;
 /// Fills a <see cref="MachineConfig"/> from a job file's <c>machine</c> object with <see cref="JsonSerializer"/> and checks what the types cannot say. Every refusal names
 /// the key. What the parts allow (which part goes in which slot) is checked where the tree is mapped to the machine (<see cref="ShopData"/>).
 /// </summary>
-internal static class MachineConfigReader
+internal static partial class MachineConfigReader
 {
     private const string Root = "machine";
 
@@ -52,8 +53,10 @@ internal static class MachineConfigReader
     }
 
     // The serialiser writes a key that holds a dot as ['slot.fan']; the other errors write it plain, as here.
-    private static string PathOf(string? jsonPath) =>
-        Root + (jsonPath ?? "$")[1..].Replace("['", ".", StringComparison.Ordinal).Replace("']", string.Empty, StringComparison.Ordinal);
+    private static string PathOf(string? jsonPath) => Root + BracketedKey().Replace((jsonPath ?? "$")[1..], ".$1");
+
+    [GeneratedRegex(@"\['([^']*)'\]")]
+    private static partial Regex BracketedKey();
 
     private static void NotBlank(string? text, string path)
     {
