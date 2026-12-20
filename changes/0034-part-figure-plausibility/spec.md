@@ -34,7 +34,7 @@ Order: 0028 (PR #184) has merged, so the bench parts exist (the shared loader, t
 - AC5 (R3): An xUnit test shows an out-of-range figure is a note and never an error for a part of a third-party library (a fixture library outside `parts/`), in the machine check's result.
 - AC6 (R4): An xUnit test with a part whose kind, another whose rail, and another whose direction (a supply where only a draw is recorded, or the reverse) has no recorded range gets a note that says which of kind, rail or direction has none; none is an error.
 - AC7 (R5): With a shipped part whose figure is outside its range (a fixture), the `make check` step for the shipped library exits non-zero and prints the note; with a part of another library outside its range, the same step exits 0.
-- AC8 (R5): With a shipped part for which no range is recorded (a fixture), the `make check` step exits non-zero (R4's note); `make check` exits 0 on the real shipped library.
+- AC8 (R5): With a shipped part for which no range is recorded (a fixture), the `make check` step exits non-zero (R4's note); `make check` exits 0 on the real shipped library; with a part of another library for which no range is recorded, the same step exits 0.
 - AC9 (R6): Running `MachineCheck --rules ... --parts FOLDER` with no `--job` (or with a job whose machine does not use a given part) prints the per-part notes and errors for every part under FOLDER, including a part no job uses; the existing `--job` mode still prints what it printed before.
 - AC10 (R6): An xUnit test of the command's argument handling shows `--parts` with no `--job` is accepted, a missing `--rules` is refused with exit 2, and the usage text states the mode.
 - AC11 (R7): A core test shows the bench report for a part with an out-of-range figure carries the note, marked as a note and not a fail, and for a part without one carries none; and for a part with no recorded range for its kind, direction or rail the report carries R4's note, marked as a note and not a fail; the report's marks still equal the problems of 0027's rules for the same part and machine (0028 AC9).
@@ -60,6 +60,7 @@ Kieron, 20 Dec 2026, in the PO terminal's review of this PR (`/sdlc-pr 192`), ea
 - **R4 direction:** AC6 also covers a missing range for the direction (draws or supplies).
 - **R7:** AC11 also covers R4's note in the bench report.
 - **ADR 0006 and order:** R2 and AC3 read the ranges through a typed config record in `src/Core/Config/`; the change is built on 0031's layout after 0031's moves.
+- **R5 for other libraries:** AC8 also shows `make check` passes for another library's part with no recorded range (the review's finding on R5).
 - **R2's serializer clause:** checked in code review against ADR 0006, not by a test (the review's finding on R2).
 
 ## Policy concerns
