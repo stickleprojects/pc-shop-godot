@@ -16,7 +16,7 @@ The project's own rules for the automated review (`.sdlc/REVIEW.md`, pass 6 read
 - Example. This is a decision in a node, so it moves to Core:
 
   ```csharp
-  // src/Game/Hud.cs
+  // src/Game/Display/Hud.cs
   var x = target.X > Width / 2 ? target.X - labelWidth : target.X; // which side the label goes on
   ```
 
@@ -26,7 +26,7 @@ The project's own rules for the automated review (`.sdlc/REVIEW.md`, pass 6 read
 
 Only `0`, `1` and `-1` appear unnamed. Every other number is a named constant whose name or a comment says why it is that value. PCS0001 flags the rest in every project (an error, so `make lint` and the build fail). Test-case arguments (`[TestCase(3, 4)]`, `[InlineData]`, `[DataRow]`) are test data, and pass.
 
-- A value used in one file is a `const` there. A value used by more than one test file is one shared constant in `tests/Game/Support/` (see Shared test constants). It moves to config only when a change needs it tunable.
+- A value used in one file is a `const` there. A value used by more than one test file is one shared constant in `tests/InEngine/Support/` (see Shared test constants). It moves to config only when a change needs it tunable.
 - Each new constant gives its reason, in its name or a comment. `const int Frames = 2;` with no reason is Important: say why 2. A reason given but a vague name is a Nit.
 - A constant's name and comment say what the value means, never the number itself, so a change of value never makes them wrong. `Tenths = 10`, `FourTenths = 4`, `EightMs = 0.008`, `TwoFrames = 2` and a comment such as "one 60 fps frame" or "0.6 s is half of 1.2 s" restate the number: Important. Name the role (`EarlyShare`, `MidTrip`, `SecondsPerFrame`), and compute an expected value from the constants it follows from, not as a second literal. Where the number is the meaning (the middle of a symmetric ease), name the meaning, not the fraction. Decided by Kieron, 14 Dec 2026, on PR #34.
 - No formulae disguised as constants. A constant holds an input that the code or test chooses; a value that follows from other values is computed from them where it is used. `FramesInWindow = 40`, `FullWindowFps = 80` and `FrameMsInWindow = 12.5`, each worked out by hand from the frame time and the window, are Important: keep the inputs, compute the rest (`var expectedFps = framesInWindow / FpsCounter.Interval;`), and use the production code's own constant rather than a copy of its value. Decided by Kieron, 14 Dec 2026, on PR #34.
@@ -52,8 +52,8 @@ Raise one when you see it in the diff. Each is Important.
 
 A failure names itself. Nothing carries on after something went wrong.
 
-- **Waits.** A wait ends in an exception that names what was waited for. Tests wait only through `Wait.Until(runner, done, timeout, what)` (`tests/Game/Support/Wait.cs`): never `AwaitMillis` in a polling loop, never a `for` doing a `while`'s job, never a timeout that just falls through. PCS0002 bans `AwaitMillis` outside `Wait.cs`. A wait waits for the event itself (the screw is counted, the shake has ended), not for a fixed time. Its timeout comes from the game's own duration through `TestTimings.Beyond(seconds)`, which adds the one shared `TestTimings.Slack`. A fixed wait stays only where there is nothing to observe, and is computed the same way.
-- **Lookups.** A test finds a node through `Nodes.Find<T>`, `Nodes.FindAll<T>` or `Nodes.InGroup<T>` (`tests/Game/Support/Nodes.cs`), which throw naming the node, the type and where they looked. `FindChild`, `GetNode` and `GetNodesInGroup` in a test are banned (PCS0003). The null-forgiving `!` on a lookup's result, and a cast of an unchecked lookup, are breaches too. PCS0003 also catches the `!` after any call in a test whose declared return type is a nullable `Godot.Node` type (`ScrewView.Of(x)!`, `GetNodeOrNull<T>(p)!`); the screw views have `Nodes.ScrewViewOf` and `Nodes.ScrewViewOfHole`. A cast of an unchecked lookup is left to the review.
+- **Waits.** A wait ends in an exception that names what was waited for. Tests wait only through `Wait.Until(runner, done, timeout, what)` (`tests/InEngine/Support/Wait.cs`): never `AwaitMillis` in a polling loop, never a `for` doing a `while`'s job, never a timeout that just falls through. PCS0002 bans `AwaitMillis` outside `Wait.cs`. A wait waits for the event itself (the screw is counted, the shake has ended), not for a fixed time. Its timeout comes from the game's own duration through `TestTimings.Beyond(seconds)`, which adds the one shared `TestTimings.Slack`. A fixed wait stays only where there is nothing to observe, and is computed the same way.
+- **Lookups.** A test finds a node through `Nodes.Find<T>`, `Nodes.FindAll<T>` or `Nodes.InGroup<T>` (`tests/InEngine/Support/Nodes.cs`), which throw naming the node, the type and where they looked. `FindChild`, `GetNode` and `GetNodesInGroup` in a test are banned (PCS0003). The null-forgiving `!` on a lookup's result, and a cast of an unchecked lookup, are breaches too. PCS0003 also catches the `!` after any call in a test whose declared return type is a nullable `Godot.Node` type (`ScrewView.Of(x)!`, `GetNodeOrNull<T>(p)!`); the screw views have `Nodes.ScrewViewOf` and `Nodes.ScrewViewOfHole`. A cast of an unchecked lookup is left to the review.
 - **Silent defaults.** A `catch` that swallows, a `?? default` that hides a missing required value, a result nobody checks. Report it where the failure would otherwise be invisible.
 
 ## 5. Guarded division
@@ -64,7 +64,7 @@ Every division whose divisor could be zero either handles the zero case, asserts
 
 ## 6. Shared test constants
 
-A value that more than one test file uses (the camera drag distance, the frame-settle count, a comparison epsilon, a wait) is one named constant in `tests/Game/Support/`, in the class for its theme:
+A value that more than one test file uses (the camera drag distance, the frame-settle count, a comparison epsilon, a wait) is one named constant in `tests/InEngine/Support/`, in the class for its theme:
 
 - `TestFrames`: the frame size the tests capture at, the settle and capture frame counts.
 - `BenchPoints`: the empty-bench start point, the clamp-reaching drag, the zoom-limit presses.
@@ -85,9 +85,9 @@ When a review finds a pattern, its fix comes with a lint or analyzer rule where 
 
 Decided in change 0021-test-speed (issue #86); `make test` has to stay inside the limit in `tests/time_limits.json` (about 2 minutes in CI).
 
-- **An in-engine test (`tests/Game`, `tests/InEngine`) does not repeat a rule the core tests already prove.** A rule (a refusal, a state change, a count, a message) is tested once, in `tests/Core`, with no engine. The in-engine test shows only what the engine adds: that the node shows it, that the mouse or key reaches it, that the scene is wired. A second assertion of the same rule in engine is Important; the fix is to delete it and name the core test (`changes/0021-test-speed/repeats.md` shows how a repeat is recorded).
-- **A test starts at the state it checks.** It uses a `StartAt.*` helper (`tests/Game/Support/`), not the mouse playthrough that leads there. Only the suites listed in `changes/0021-test-speed/start-states.md`, the four mouse tests (screw hold, cover shake, card drag, power switch delay) and `tests/Game/FirstJob` play to a state; `tools/tests/start_states_test.sh` fails when another suite does.
-- **A test runs at the fast clock** (`TestClock.Fast`) unless it measures a real duration; those are on `tests/Game/kept_at_normal_clock.txt` and call `TestClock.AssertNormal()`. A wait on the game's seconds is `Wait.ForGameSeconds`, which the clock scales; a wait on a real `Stopwatch` for game time is Important.
+- **An in-engine test (`tests/InEngine`) does not repeat a rule the core tests already prove.** A rule (a refusal, a state change, a count, a message) is tested once, in `tests/Core`, with no engine. The in-engine test shows only what the engine adds: that the node shows it, that the mouse or key reaches it, that the scene is wired. A second assertion of the same rule in engine is Important; the fix is to delete it and name the core test (`changes/0021-test-speed/repeats.md` shows how a repeat is recorded).
+- **A test starts at the state it checks.** It uses a `StartAt.*` helper (`tests/InEngine/Support/`), not the mouse playthrough that leads there. Only the suites listed in `changes/0021-test-speed/start-states.md`, the four mouse tests (screw hold, cover shake, card drag, power switch delay) and `tests/InEngine/FirstJob` play to a state; `tools/tests/start_states_test.sh` fails when another suite does.
+- **A test runs at the fast clock** (`TestClock.Fast`) unless it measures a real duration; those are on `tests/InEngine/kept_at_normal_clock.txt` and call `TestClock.AssertNormal()`. A wait on the game's seconds is `Wait.ForGameSeconds`, which the clock scales; a wait on a real `Stopwatch` for game time is Important.
 - **A time limit is written once**, in `tests/time_limits.json`, with its date, the measured time it came from and the reason; a new limit is a new entry, and the old ones stay. A limit written anywhere else is Important (`tools/tests/time_limits_test.sh` fails on it).
 
 ## 10. Tests come from the spec; assumptions are listed

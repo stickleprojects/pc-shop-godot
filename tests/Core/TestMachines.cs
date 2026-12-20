@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using PcShop.Core.Boot;
+using PcShop.Core.Chassis;
+using PcShop.Core.Parts;
 
 namespace PcShop.Core.Tests;
 

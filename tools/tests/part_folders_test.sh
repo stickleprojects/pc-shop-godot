@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests the way the models are kept (0019 AC11 and AC13), with git only (no Blender):
 # - no .blend file is tracked, .gitignore covers them, and the old script (tools/make_models_blend.py) and exporter (tools/export_gltf.py) are gone;
-# - every folder with a build.py under assets/parts, assets/props and the test library (tests/Game/Fixtures/parts) has each .glb it makes (model.glb, and the case's cover.glb), each with its
+# - every folder with a build.py under src/Game/assets/parts, src/Game/assets/props and the test library (tests/InEngine/Fixtures/parts) has each .glb it makes (model.glb, and the case's cover.glb), each with its
 #   .import file, tracked; and every tracked .glb stands in a folder with a build.py;
 # - two branches that change the Python, data and model of two different parts merge without a conflict.
 # The faults are planted in a copy of the tracked files, in a temporary git repository, and each must be caught and named.
@@ -36,7 +36,7 @@ check_tree() {
         grep -qxF "$file" <<<"$tracked" || { echo "$file is not tracked, and $script makes it"; problems=1; }
       done
     done
-  done < <(grep -E '^(assets/parts|tests/Game/Fixtures/parts)/[^/]+/[^/]+/[^/]+/build\.py$|^assets/props/[^/]+/build\.py$' <<<"$tracked")
+  done < <(grep -E '^(src/Game/assets/parts|tests/InEngine/Fixtures/parts)/[^/]+/[^/]+/[^/]+/build\.py$|^src/Game/assets/props/[^/]+/build\.py$' <<<"$tracked")
   while IFS= read -r glb; do
     grep -qxF "$(dirname "$glb")/build.py" <<<"$tracked" || { echo "$glb is a model outside any part's or prop's folder"; problems=1; }
   done < <(grep -E '\.glb$' <<<"$tracked")
@@ -70,12 +70,12 @@ planted() { # name, text the output must hold: the copy has the fault, check_tre
   git -C "$copy" clean -q -fd
 }
 
-git -C "$copy" rm -q --cached assets/props/bench/model.glb
-planted catches_an_untracked_prop_model assets/props/bench/model.glb
-git -C "$copy" rm -q --cached assets/parts/base/case/at-desktop/cover.glb.import
-planted catches_an_untracked_import_file assets/parts/base/case/at-desktop/cover.glb.import
-git -C "$copy" rm -q --cached assets/parts/base/fan/f80/model.glb
-planted catches_an_untracked_part_model assets/parts/base/fan/f80/model.glb
+git -C "$copy" rm -q --cached src/Game/assets/props/bench/model.glb
+planted catches_an_untracked_prop_model src/Game/assets/props/bench/model.glb
+git -C "$copy" rm -q --cached src/Game/assets/parts/base/case/at-desktop/cover.glb.import
+planted catches_an_untracked_import_file src/Game/assets/parts/base/case/at-desktop/cover.glb.import
+git -C "$copy" rm -q --cached src/Game/assets/parts/base/fan/f80/model.glb
+planted catches_an_untracked_part_model src/Game/assets/parts/base/fan/f80/model.glb
 echo x >"$copy/models.blend"
 git -C "$copy" add -f models.blend
 planted catches_a_tracked_blend models.blend
@@ -85,21 +85,21 @@ planted catches_the_old_script tools/make_models_blend.py
 sed -i '/\.blend/d' "$copy/.gitignore"
 git -C "$copy" add .gitignore
 planted catches_a_gitignore_without_blend '.gitignore does not cover'
-mkdir -p "$copy/assets/stray"
-echo x >"$copy/assets/stray/model.glb"
-git -C "$copy" add assets/stray
-planted catches_a_model_outside_a_folder assets/stray/model.glb
+mkdir -p "$copy/src/Game/assets/stray"
+echo x >"$copy/src/Game/assets/stray/model.glb"
+git -C "$copy" add src/Game/assets/stray
+planted catches_a_model_outside_a_folder src/Game/assets/stray/model.glb
 
 # AC13: two branches change two parts, each its own Python, data and model, and merge
 git -C "$copy" checkout -q -b change-disk
-disk=assets/parts/base/hard-disk/hd40
+disk=src/Game/assets/parts/base/hard-disk/hd40
 printf '# a change\n' >>"$copy/$disk/build.py"
 printf '\n' >>"$copy/$disk/part.json"
 printf 'x' >>"$copy/$disk/model.glb"
 git -C "$copy" commit -q -am "change the disk"
 git -C "$copy" checkout -q main
 git -C "$copy" checkout -q -b change-fan
-fan=assets/parts/base/fan/f80
+fan=src/Game/assets/parts/base/fan/f80
 printf '# a change\n' >>"$copy/$fan/build.py"
 printf '\n' >>"$copy/$fan/part.json"
 printf 'x' >>"$copy/$fan/model.glb"

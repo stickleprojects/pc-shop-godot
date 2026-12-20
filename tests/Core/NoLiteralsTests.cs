@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -45,12 +46,12 @@ public class NoLiteralsTests
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "project.godot")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "PcShop.sln")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new InvalidOperationException("project.godot not found above the test");
+        return dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
     }
 
     // The JSON chunk of a .glb.
@@ -63,7 +64,7 @@ public class NoLiteralsTests
 
     private static List<double> ViewNumbers()
     {
-        using var json = GlbJson(Path.Combine(RepoRoot(), "assets/parts/base/case/at-desktop/model.glb"));
+        using var json = GlbJson(Path.Combine(RepoRoot(), "src/Game/assets/parts/base/case/at-desktop/model.glb"));
         foreach (var node in json.RootElement.GetProperty("nodes").EnumerateArray())
         {
             if (node.TryGetProperty("extras", out var extras) && extras.TryGetProperty(ModelData.ViewClosedKey, out var view))
@@ -78,7 +79,7 @@ public class NoLiteralsTests
     // The five screw points' translations in the case model (case-local, glTF axes): every number of each.
     private static List<double> ScrewPointNumbers()
     {
-        using var json = GlbJson(Path.Combine(RepoRoot(), "assets/parts/base/case/at-desktop/model.glb"));
+        using var json = GlbJson(Path.Combine(RepoRoot(), "src/Game/assets/parts/base/case/at-desktop/model.glb"));
         var numbers = new List<double>();
         foreach (var node in json.RootElement.GetProperty("nodes").EnumerateArray())
         {

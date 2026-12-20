@@ -17,4 +17,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="PartBenchTool" />
   </ItemGroup>
+  <!-- The audio check's sequence file is read the way the shop data is. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="AudioJudge" />
+  </ItemGroup>
 </Project>

@@ -19,4 +19,4 @@ if ! flock -w 540 9; then
 fi
 echo "$(date -Is) pc-shop make fps: frame-rate benchmark (needs the real GPU)" > "$marker"
 trap 'rm -f "$marker"' EXIT
-"$godot" --rendering-driver opengl3 --path . res://scenes/fps_bench.tscn 2>&1 | grep -v '^\s*$'
+"$godot" --rendering-driver opengl3 --path src/Game res://scenes/fps_bench.tscn 2>&1 | grep -v '^\s*$'

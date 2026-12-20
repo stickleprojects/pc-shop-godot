@@ -1,4 +1,5 @@
 using System;
+using PcShop.Core.Config;
 using Xunit;
 
 namespace PcShop.Core.Tests;

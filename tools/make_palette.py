@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes assets/palette/palette.gpl: our own 256-colour palette (a GIMP palette file).
+"""Writes src/Game/assets/palette/palette.gpl: our own 256-colour palette (a GIMP palette file).
 
 Three parts:
 - 16 pure greys from black to white;

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Synthesise the POST beep's tone as assets/sounds/beep_tone.wav, with the Python standard library only.
+"""Synthesise the POST beep's tone as src/Game/assets/sounds/beep_tone.wav, with the Python standard library only.
 
-    tools/make_beep.py            # write assets/sounds/beep_tone.wav
+    tools/make_beep.py            # write src/Game/assets/sounds/beep_tone.wav
     tools/make_beep.py OUT.wav    # write it somewhere else
 
 The tone is one short, square-ish beep: the first, third and fifth harmonics of a base frequency
@@ -26,7 +26,7 @@ CYCLES = 90  # 90 cycles at 900 Hz: 100 ms
 HARMONICS = ((1, 1.0), (3, 1 / 3), (5, 1 / 5))  # (multiple of the base, relative level)
 PEAK = 0.5  # of full scale: a beep is loud enough without being harsh
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_OUT = ROOT / "assets" / "sounds" / "beep_tone.wav"
+DEFAULT_OUT = ROOT / "src" / "Game" / "assets" / "sounds" / "beep_tone.wav"
 
 
 def tone() -> list[int]:

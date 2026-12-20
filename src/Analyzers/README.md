@@ -5,18 +5,18 @@ The coding-standards analyzer (change 0005): one in-repo Roslyn analyzer, loaded
 | Rule | Flags | Exempt |
 |---|---|---|
 | PCS0001 magic number | a numeric literal other than 0, 1 and -1 | the arguments of `TestCase`, `InlineData`, `DataRow` and `TestCaseSource`; `const` fields and locals; `static readonly` field initialisers; enum members |
-| PCS0002 raw wait | `ISceneRunner.AwaitMillis` | the call in `tests/Game/Support/Wait.cs`; the message names `Wait.Until` |
-| PCS0003 direct lookup | `FindChild`, `FindChildren`, `GetNode`, `GetNodeOrNull` and `GetNodesInGroup` of the `Godot` namespace, and GdUnit4's `ISceneRunner.FindChild` (its only node lookup), called in a file under `tests/`; and the null-forgiving `!` applied to a call (parentheses ignored) whose declared return type is a nullable reference type deriving from `Godot.Node` (`ScrewView.Of(x)!`, `GetNodeOrNull<T>(p)!`), whatever the method's name | `tests/Game/Support/Nodes.cs`; a `!` after one of the lookups above is reported once, as the lookup; the message names `Nodes.Find` |
-| PCS0004 undocumented helper | a non-private member without an XML doc comment in `tests/Game/Support/` or `tests/InEngine/Support/` | nothing |
+| PCS0002 raw wait | `ISceneRunner.AwaitMillis` | the call in `tests/InEngine/Support/Wait.cs`; the message names `Wait.Until` |
+| PCS0003 direct lookup | `FindChild`, `FindChildren`, `GetNode`, `GetNodeOrNull` and `GetNodesInGroup` of the `Godot` namespace, and GdUnit4's `ISceneRunner.FindChild` (its only node lookup), called in a file under `tests/`; and the null-forgiving `!` applied to a call (parentheses ignored) whose declared return type is a nullable reference type deriving from `Godot.Node` (`ScrewView.Of(x)!`, `GetNodeOrNull<T>(p)!`), whatever the method's name | `tests/InEngine/Support/Nodes.cs`; a `!` after one of the lookups above is reported once, as the lookup; the message names `Nodes.Find` |
+| PCS0004 undocumented helper | a non-private member without an XML doc comment in `tests/InEngine/Support/` | nothing |
 | PCS0005 Godot outside the allowlist | any `Godot` symbol in `src/Domain` or `src/Core` other than the 16 value types of ADR 0001, Amendment 1 | nothing |
 
-Rules find their folders by file path (`src/Domain/`, `src/Core/`, `tests/`, `tests/Game/Support/`, `tests/InEngine/Support/`), so a checkout must not itself live in a folder named `tests`.
+Rules find their folders by file path (`src/Domain/`, `src/Core/`, `tests/`, `tests/InEngine/Support/`), so a checkout must not itself live in a folder named `tests`.
 
 Every rule is on in every folder it applies to: `.editorconfig` lowers no PCS rule. The only lowered severities are the three test relaxations under `[tests/**.cs]` (CA1707, CA1861 and CA1822), approved in change 0005's plan.
 
 ## Why not an existing analyzer
 
-SonarAnalyzer's S109 (magic numbers) never runs on `tests/Core`, flags `[TestCase(3, 4)]`, exempts constructor arguments and cannot be configured; its licence is now source-available. BannedApiAnalyzers bans per project, and `src/Game` and `tests/Game` build as one project, so a test-only ban would need a lowered severity on `src/Game`. Decided by Kieron, 14 Dec 2026 (plan.md of change 0005).
+SonarAnalyzer's S109 (magic numbers) never runs on `tests/Core`, flags `[TestCase(3, 4)]`, exempts constructor arguments and cannot be configured; its licence is now source-available. BannedApiAnalyzers bans per project, and `src/Game` and the in-engine tests then built as one project, so a test-only ban would have needed a lowered severity on `src/Game`. Decided by Kieron, 14 Dec 2026 (plan.md of change 0005).
 
 ## Packages
 

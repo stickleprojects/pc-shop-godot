@@ -18,5 +18,5 @@ fi
 # the Godot build: GODOT_BIN as `make` sets it, else the one in .tools/ for the version in tools/godot/version.env (the one place the version lives)
 godot_version="$(sed -n 's/^GODOT_VERSION=//p' tools/godot/version.env)"
 export GODOT_BIN="${GODOT_BIN:-$PWD/.tools/godot/Godot_v${godot_version}_mono_linux_x86_64/Godot_v${godot_version}_mono_linux.x86_64}"
-dotnet build PcShop.csproj -c Debug -m:2 -nodeReuse:false
-xvfb-run -a -s "-screen 0 2048x1536x24" dotnet test PcShop.csproj -c Debug --no-build --settings .runsettings.frames --filter "FullyQualifiedName~PartPicturesTest"
+dotnet build tests/InEngine/PcShop.Game.Tests.csproj -c Debug -m:2 -nodeReuse:false
+xvfb-run -a -s "-screen 0 2048x1536x24" dotnet test tests/InEngine/PcShop.Game.Tests.csproj -c Debug --no-build --settings tests/InEngine/.runsettings.frames --filter "FullyQualifiedName~PartPicturesTest"

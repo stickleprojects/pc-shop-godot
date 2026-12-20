@@ -6,7 +6,7 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 status=0
 shopt -s nullglob
-files=("$root"/.runsettings*)
+files=("$root"/tests/InEngine/.runsettings*)
 [ "${#files[@]}" -gt 0 ] || { echo "no .runsettings files found"; exit 1; }
 for f in "${files[@]}"; do
   if ! grep -q '<Parameters>.*--audio-driver Dummy' "$f"; then

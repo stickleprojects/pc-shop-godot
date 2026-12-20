@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Proves the coding-standards rules (src/Analyzers, PCS0001 to PCS0005) in the real projects, as a developer meets
-# them: it writes probe files into a ProbeScratch folder in each of src/Core, src/Game, tests/Core and tests/Game
-# (and tests/Game/Support), runs `dotnet build` and `make lint`, checks the exit code and the rule id on exactly the
+# them: it writes probe files into a ProbeScratch folder in each of src/Core, src/Game, tests/Core and tests/InEngine
+# (and tests/InEngine/Support), runs `dotnet build` and `make lint`, checks the exit code and the rule id on exactly the
 # lines that must fail, and removes the folders again (also when it is interrupted).
 #
 # Each ProbeScratch folder has its own .editorconfig that sets the PCS rules to error. The repository's .editorconfig
@@ -17,7 +17,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 1
 export MSBUILDDISABLENODEREUSE=1
 failures=0
-scratch_dirs=(src/Core/ProbeScratch src/Game/ProbeScratch tests/Core/ProbeScratch tests/Game/ProbeScratch tests/Game/Support/ProbeScratch)
+scratch_dirs=(src/Core/ProbeScratch src/Game/ProbeScratch tests/Core/ProbeScratch tests/InEngine/ProbeScratch tests/InEngine/Support/ProbeScratch)
 
 report() { # name, status (0 = pass), detail
   if [ "$2" -eq 0 ]; then echo "PASS $1"; else echo "FAIL $1: $3"; failures=$((failures + 1)); fi
@@ -135,7 +135,7 @@ public class ProbeData
 EOF
 }
 
-gdunit_attribute_file() { # tests/Game: TestCase arguments are data
+gdunit_attribute_file() { # tests/InEngine: TestCase arguments are data
   cat >"$1/Data.cs" <<'EOF'
 using GdUnit4;
 
@@ -155,7 +155,7 @@ public class ProbeData
 EOF
 }
 
-game_calls_file() { # tests/Game: a raw wait and direct lookups (Godot's and the scene runner's)
+game_calls_file() { # tests/InEngine: a raw wait and direct lookups (Godot's and the scene runner's)
   cat >"$1/Calls.cs" <<'EOF'
 using System.Threading.Tasks;
 using GdUnit4;
@@ -193,7 +193,7 @@ internal static class ProbeCalls
 EOF
 }
 
-undocumented_file() { # tests/Game/Support: a public member with no doc comment
+undocumented_file() { # tests/InEngine/Support: a public member with no doc comment
   mkdir -p "$1"
   cat >"$1/Undocumented.cs" <<'EOF'
 namespace PcShop.Tests;
@@ -315,31 +315,39 @@ tests_core_lint() {
 }
 
 game_build() {
-  new_scratch src/Game/ProbeScratch tests/Game/ProbeScratch
-  undocumented_file tests/Game/Support/ProbeScratch
+  new_scratch src/Game/ProbeScratch tests/InEngine/ProbeScratch
+  undocumented_file tests/InEngine/Support/ProbeScratch
   literals_file src/Game/ProbeScratch PcShop.Probe
-  literals_file tests/Game/ProbeScratch PcShop.ProbeTests
-  timeout_attribute_file tests/Game/ProbeScratch PcShop.ProbeTests
-  gdunit_attribute_file tests/Game/ProbeScratch
-  game_calls_file tests/Game/ProbeScratch
+  literals_file tests/InEngine/ProbeScratch PcShop.ProbeTests
+  timeout_attribute_file tests/InEngine/ProbeScratch PcShop.ProbeTests
+  gdunit_attribute_file tests/InEngine/ProbeScratch
+  game_calls_file tests/InEngine/ProbeScratch
   # The Calls.cs lines are checked per rule below: PCS0002 on the raw wait, PCS0003 on the four lookups and the ! after a call that returns a nullable node.
   local out other
-  if out="$(dotnet build PcShop.csproj --no-restore -nodeReuse:false -m:2 -v:minimal 2>&1)"; then
-    echo "dotnet build PcShop.csproj exited 0"
+  # The game and its tests are two projects: the tests' build is run on its own, or the game's errors would stop it before it compiled.
+  local tests
+  if out="$(dotnet build src/Game/PcShop.csproj --no-restore -nodeReuse:false -m:2 -v:minimal 2>&1)"; then
+    echo "dotnet build src/Game/PcShop.csproj exited 0"
     return 1
   fi
+  if tests="$(dotnet build tests/InEngine/PcShop.Game.Tests.csproj --no-restore -p:BuildProjectReferences=false -nodeReuse:false -m:2 -v:minimal 2>&1)"; then
+    echo "dotnet build of the in-engine tests exited 0"
+    return 1
+  fi
+  out="$out
+$tests"
   other="$(other_errors "$out")"
   [ -z "$other" ] || { echo "errors that are not PCS rules: $other"; return 1; }
   check_file "$out" src/Game/ProbeScratch Literals.cs PCS0001 || return 1
-  check_file "$out" tests/Game/ProbeScratch Literals.cs PCS0001 || return 1
-  check_file "$out" tests/Game/ProbeScratch Timeout.cs PCS0001 || return 1
-  check_file "$out" tests/Game/ProbeScratch Data.cs PCS0001 || return 1
-  check_file "$out" tests/Game/Support/ProbeScratch Undocumented.cs PCS0004 || return 1
+  check_file "$out" tests/InEngine/ProbeScratch Literals.cs PCS0001 || return 1
+  check_file "$out" tests/InEngine/ProbeScratch Timeout.cs PCS0001 || return 1
+  check_file "$out" tests/InEngine/ProbeScratch Data.cs PCS0001 || return 1
+  check_file "$out" tests/InEngine/Support/ProbeScratch Undocumented.cs PCS0004 || return 1
   local raw lookups
   raw="$(errors_at "$out" Calls.cs PCS0002)"
   lookups="$(errors_at "$out" Calls.cs PCS0003)"
-  [ "$raw" = "$(sed -n '/AwaitMillis/=' tests/Game/ProbeScratch/Calls.cs)" ] || { echo "PCS0002 on lines '$raw'"; return 1; }
-  [ "$lookups" = "$(grep -n 'FindChild\|GetNode\|NullableLookup(root)!' tests/Game/ProbeScratch/Calls.cs | cut -d: -f1 | tr '\n' ' ' | sed 's/ $//')" ] || { echo "PCS0003 on lines '$lookups'"; return 1; }
+  [ "$raw" = "$(sed -n '/AwaitMillis/=' tests/InEngine/ProbeScratch/Calls.cs)" ] || { echo "PCS0002 on lines '$raw'"; return 1; }
+  [ "$lookups" = "$(grep -n 'FindChild\|GetNode\|NullableLookup(root)!' tests/InEngine/ProbeScratch/Calls.cs | cut -d: -f1 | tr '\n' ' ' | sed 's/ $//')" ] || { echo "PCS0003 on lines '$lookups'"; return 1; }
   grep -q 'Wait.Until' <<<"$(grep 'PCS0002' <<<"$out" | head -1)" || { echo "the PCS0002 message does not name Wait.Until"; return 1; }
   grep -q 'Nodes' <<<"$(grep 'PCS0003' <<<"$out" | head -1)" || { echo "the PCS0003 message does not name Nodes"; return 1; }
 }
@@ -350,9 +358,9 @@ src_game_lint() {
   lint_case PCS0001
 }
 
-tests_game_lint() {
-  new_scratch tests/Game/ProbeScratch
-  simple_literal_file tests/Game/ProbeScratch PcShop.ProbeTests
+tests_in_engine_lint() {
+  new_scratch tests/InEngine/ProbeScratch
+  simple_literal_file tests/InEngine/ProbeScratch PcShop.ProbeTests
   lint_case PCS0001
 }
 
@@ -365,10 +373,10 @@ allowed_types() { # AC26a: all 16 allowed types build in src/Core, and the allow
 }
 
 passing_lint() { # the // ok lines, in all four projects: make lint exits 0
-  new_scratch src/Core/ProbeScratch src/Game/ProbeScratch tests/Core/ProbeScratch tests/Game/ProbeScratch
+  new_scratch src/Core/ProbeScratch src/Game/ProbeScratch tests/Core/ProbeScratch tests/InEngine/ProbeScratch
   local d
-  for d in src/Core src/Game tests/Core tests/Game; do
-    # src/Game and tests/Game compile into one assembly, so each folder's class has its own name.
+  for d in src/Core src/Game tests/Core tests/InEngine; do
+    # each folder's class has its own name, as the test project sees the game's
     n="$(tr -d '/' <<<"$d")"
     printf 'namespace PcShop.Probe;\n\ninternal static class ProbePasses%s\n{\n    private const int Named = 42;\n\n    internal static int Value() => Named + 0 + 1 + -1;\n}\n' "$n" >"$d/ProbeScratch/Passes.cs"
   done
@@ -384,7 +392,7 @@ public class ProbeData
     public void Adds(int a, int b) => Assert.True(a < b);
 }
 EOF
-  cat >tests/Game/ProbeScratch/Data.cs <<'EOF'
+  cat >tests/InEngine/ProbeScratch/Data.cs <<'EOF'
 using GdUnit4;
 
 namespace PcShop.Probe;
@@ -405,7 +413,7 @@ run_case() {
   report "$1" $? "$out"
 }
 
-for c in core_build core_lint tests_core_build tests_core_lint game_build src_game_lint tests_game_lint allowed_types passing_lint; do
+for c in core_build core_lint tests_core_build tests_core_lint game_build src_game_lint tests_in_engine_lint allowed_types passing_lint; do
   run_case "$c"
 done
 

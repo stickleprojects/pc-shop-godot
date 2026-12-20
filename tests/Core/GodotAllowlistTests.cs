@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;

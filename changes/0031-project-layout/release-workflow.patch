@@ -1,0 +1,13 @@
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -125,8 +125,8 @@
+           set -euo pipefail
+           godot="$(tools/fetch_godot.sh)"
+           mkdir -p build/windows build/linux
+-          "$godot" --headless --path . --export-release "Windows Desktop"
+-          "$godot" --headless --path . --export-release "Linux"
++          "$godot" --headless --path src/Game --export-release "Windows Desktop"
++          "$godot" --headless --path src/Game --export-release "Linux"
+       - name: Package and check both zips
+         env:
+           VERSION: ${{ needs.version.outputs.version }}

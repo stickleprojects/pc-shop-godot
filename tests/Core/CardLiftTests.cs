@@ -1,3 +1,4 @@
+using PcShop.Controller;
 using Xunit;
 
 namespace PcShop.Core.Tests;

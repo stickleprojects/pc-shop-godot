@@ -38,12 +38,15 @@ tools/tests/   test code shared between tools, and the script tests
 | `Audio` | sound cues, ids, log, loudness, WAV data; playback |
 | `Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
-| `Case` | the case, cover, screws, tray and the assembled `Machine` |
+| `Chassis` | the case, cover, screws, tray and the assembled `Machine` |
 | `Boot` | the hardware level of power on: power, fans, lights, and invoking the BIOS |
 | `Bios` | what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen (Kieron, 20 Dec: "lets add a bios folder, the boot is the hardware level that invokes bios") |
 | `Jobs` | tickets, criteria, hand back, shop, stock, money |
 
+The case's area is `Chassis`, not `Case`, because `Case` is a Visual Basic keyword and CA1716 stays on (Kieron's decision); the player-facing word stays "case".
+
 - **Several PRs**, each building green with every command working. Moves are commits of their own.
+- **Three PRs in all** (Kieron, 20 Dec, typed, after PR 1 merged): "put everything not a workflow change into 1 pr, then the workflow in 1 pr on its own (or minimal additinoal changes) since that wont have any ai review". So the steps below called PR 2, PR 3 and PR 4 ship together as PR 2, the final PR from `build/0031-project-layout`, each kind of move in commits of its own; the workflow edits alone are PR 3, which Kieron pushes. The spike's results go in `findings.md` in PR 2, not in a PR of their own.
 
 ## Steps
 

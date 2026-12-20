@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using PcShop.Core.Checks;
+using PcShop.Core.Parts;
 using Xunit;
 using static PcShop.Core.Tests.MachineTestData;
 
@@ -273,7 +275,7 @@ public class CollisionRuleTests
     public void The_shipped_first_job_has_no_collision_and_its_board_does_not_run_into_the_supply_or_the_disk()
     {
         var shipped = MachineConditions.Standard(
-            MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "data", "machine_rules.json"))).Value,
+            MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", "machine_rules.json"))).Value,
             id => GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);
         var problems = ShopTests.Shipped().Parts.Build.Problems(shipped);
         Assert.DoesNotContain(problems, problem => problem.Severity == Severity.Error);

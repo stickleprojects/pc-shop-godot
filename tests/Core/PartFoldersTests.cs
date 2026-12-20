@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using PcShop.Core.Jobs;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -12,7 +14,7 @@ public class PartFoldersTests
 {
     private const string Id = "test/fan/f1";
     private const string Shipped = "res://assets/parts";
-    private const string Extra = "res://tests/Fixtures/parts";
+    private const string Extra = "res://Fixtures/parts";
 
     private static ModelDataResult<string?> Find(IEnumerable<string> roots, params string[] holding) => PartFolders.Find(Id, roots, folder => holding.Contains(folder));
 
@@ -193,7 +195,7 @@ public class PartFoldersTests
     [Fact]
     public void No_prop_name_or_label_is_a_real_brand_or_model()
     {
-        var props = Path.Combine(ShopTests.RepoRoot(), "assets", "props");
+        var props = Path.Combine(ShopTests.RepoRoot(), "src", "Game", "assets", "props");
         var seen = new List<string>();
         foreach (var folder in Directory.GetDirectories(props))
         {

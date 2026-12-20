@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The machine check (make check-machines): reads src/Game/data/machine_rules.json, the parts' folders and each job, asks the job's machine for its problems and prints
+       them. Arguments, file reading, printing and the exit code only; every decision is Core's (MachineConditions, the rules, MachineReport). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>PcShop.Tools</RootNamespace>
+    <AssemblyName>MachineCheckTool</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Core/PcShop.Core.csproj" />
+  </ItemGroup>
+</Project>

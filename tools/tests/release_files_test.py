@@ -1,6 +1,6 @@
 """Structure tests for the release workflow and its config (change 0007, M4).
 
-Reads .github/workflows/*.yml, export_presets.cfg and project.godot as files: no network, no Actions. The scripts' own
+Reads .github/workflows/*.yml, src/Game/export_presets.cfg and src/Game/project.godot as files: no network, no Actions. The scripts' own
 behaviour is tested by the bash cases in tools/tests/run.sh. Stdlib unittest and PyYAML.
 Usage: python3 tools/tests/release_files_test.py
 """
@@ -216,7 +216,7 @@ class OtherWorkflowsTest(unittest.TestCase):
 class PresetsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.cfg = (ROOT / "export_presets.cfg").read_text(encoding="utf-8")
+        cls.cfg = (ROOT / "src" / "Game" / "export_presets.cfg").read_text(encoding="utf-8")
         cls.presets = re.split(r"(?m)^\[preset\.\d+\]\s*$", cls.cfg)[1:]
 
     def presets_named(self):
@@ -246,9 +246,9 @@ class PresetsTest(unittest.TestCase):
     # except what exclude_filter names (and the data file the game reads, data/first_job.json, goes in by the same rule, so a part.json does too).
     def test_neither_preset_leaves_out_a_part_or_the_data_file(self):
         shipped = sorted(
-            path.relative_to(ROOT).as_posix()
+            path.relative_to(ROOT / "src" / "Game").as_posix()
             for pattern in ("part.json", "model.glb")
-            for path in (ROOT / "assets" / "parts").rglob(pattern)
+            for path in (ROOT / "src" / "Game" / "assets" / "parts").rglob(pattern)
         ) + ["data/first_job.json"]
         self.assertTrue(any(name.endswith("/hard-disk/hd40/part.json") for name in shipped))
         self.assertTrue(any(name.endswith("/hard-disk/hd40/model.glb") for name in shipped))
@@ -260,11 +260,11 @@ class PresetsTest(unittest.TestCase):
                 left_out = [pattern for pattern in excluded if fnmatch.fnmatchcase(path, pattern)]
                 self.assertEqual(left_out, [], f"{name} leaves out {path}")
             # the same match does leave out what is meant to stay out of the game
-            for path in ("tests/Game/Fixtures/alt_shop.json", "docs/model-data.md", "tools/build_parts.sh", "assets/parts/base/hard-disk/hd40/README.md"):
+            for path in ("Workbench/PartBenchWindow.cs", "scenes/part_bench.tscn", "assets/parts/base/hard-disk/hd40/README.md"):
                 self.assertTrue(any(fnmatch.fnmatchcase(path, pattern) for pattern in excluded), f"{name} does not leave out {path}")
 
     def test_compatibility_renderer_is_unchanged(self):
-        project = (ROOT / "project.godot").read_text(encoding="utf-8")
+        project = (ROOT / "src" / "Game" / "project.godot").read_text(encoding="utf-8")
         self.assertRegex(project, r'(?m)^renderer/rendering_method="gl_compatibility"$')
 
 

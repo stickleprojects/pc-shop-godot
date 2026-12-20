@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using PcShop.Core.Parts;
 
 namespace PcShop.Core.Tests;
 
@@ -10,7 +11,7 @@ internal static class TestParts
     public static PartCatalogue Catalogue => new(Read);
 
     /// <summary>The shipped parts' folder.</summary>
-    public static string Shipped => Path.Combine(ShopTests.RepoRoot(), "assets", "parts");
+    public static string Shipped => Path.Combine(ShopTests.RepoRoot(), "src", "Game", "assets", "parts");
 
     /// <summary>The fixture parts' folder.</summary>
     public static string Fixtures => Path.Combine(ShopTests.RepoRoot(), "tests", "Core", "Fixtures", "parts");

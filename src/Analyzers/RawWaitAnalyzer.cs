@@ -17,7 +17,7 @@ public sealed class RawWaitAnalyzer : DiagnosticAnalyzer
     public const string Id = "PCS0002";
 
     /// <summary>The one file allowed to call <c>AwaitMillis</c>.</summary>
-    public const string HelperFile = "tests/Game/Support/Wait.cs";
+    public const string HelperFile = "tests/InEngine/Support/Wait.cs";
 
     private const string MethodName = "AwaitMillis";
     private const string RunnerType = "ISceneRunner";
@@ -29,7 +29,7 @@ public sealed class RawWaitAnalyzer : DiagnosticAnalyzer
         "Standards",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Waits, in tests/Game and tests/InEngine alike, go through tests/Game/Support/Wait.cs, the only caller of ISceneRunner.AwaitMillis.");
+        description: "Waits, in tests/InEngine, go through tests/InEngine/Support/Wait.cs, the only caller of ISceneRunner.AwaitMillis.");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);

@@ -1,7 +1,8 @@
 using System;
 using System.Globalization;
 using System.Linq;
-using PcShop.Core;
+using PcShop.Core.Audio;
+using PcShop.Presentation;
 using Xunit;
 
 namespace PcShop.Core.Tests;
