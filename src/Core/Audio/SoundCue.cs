@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>One sound the game is about to play: its id and the caption to show, free text from the data, as written (R16).</summary>
 public sealed record SoundCue

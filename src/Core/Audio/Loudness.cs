@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>How loud a sound is: the RMS of its samples, and the difference of two levels in decibels. The audio check judges the whirr and the beep with it.</summary>
 public static class Loudness

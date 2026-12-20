@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>Signed 16-bit little-endian PCM, the sample format of every sound the game plays: bytes to samples and back.</summary>
 public static class Pcm16

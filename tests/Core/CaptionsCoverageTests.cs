@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using PcShop.Core.Audio;
 using Xunit;
 
 namespace PcShop.Core.Tests;

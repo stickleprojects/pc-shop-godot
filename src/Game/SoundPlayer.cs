@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using PcShop.Core;
+using PcShop.Core.Audio;
 
 namespace PcShop.Game;
 
@@ -31,7 +32,7 @@ public partial class SoundPlayer : Node
     /// <summary>Every sound asked for so far.</summary>
     public SoundLog Log { get; } = new();
 
-    /// <summary>The captions option; on in a fresh game, or as the project setting <see cref="Core.Captions.Setting"/> has it.</summary>
+    /// <summary>The captions option; on in a fresh game, or as the project setting <see cref="Core.Audio.Captions.Setting"/> has it.</summary>
     public Captions Captions { get; } = new();
 
     /// <summary>The player the streams go to; a test lowers its volume to check the log does not depend on it.</summary>
@@ -65,9 +66,9 @@ public partial class SoundPlayer : Node
         ArgumentNullException.ThrowIfNull(data);
         _data = data;
         _strip = strip;
-        if (ProjectSettings.HasSetting(Core.Captions.Setting))
+        if (ProjectSettings.HasSetting(Core.Audio.Captions.Setting))
         {
-            Captions.Set((bool)ProjectSettings.GetSetting(Core.Captions.Setting));
+            Captions.Set((bool)ProjectSettings.GetSetting(Core.Audio.Captions.Setting));
         }
 
         _click = GD.Load<AudioStream>(ClickPath);

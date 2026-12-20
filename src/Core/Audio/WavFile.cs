@@ -2,7 +2,7 @@ using System;
 using System.Buffers.Binary;
 using System.Text;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>The first channel of a PCM WAV file.</summary>
 /// <param name="SampleRate">Samples per second.</param>

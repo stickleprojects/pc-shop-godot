@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>
 /// Every sound the game can ask for, by id (R16). The ids are the keys of <c>sounds</c> in data/first_job.json, whose captions

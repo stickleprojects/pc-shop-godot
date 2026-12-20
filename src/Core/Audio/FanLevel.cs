@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>
 /// How loud the fan plays, in decibels relative to its sound file as it is: the fan model's volume with the cover off, and that volume less the case

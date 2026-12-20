@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>How long the tones and the gaps between them last, in milliseconds (from the data, so the codes can be retuned without code).</summary>
 /// <param name="LongMs">A long tone.</param>

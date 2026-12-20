@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>One logged sound and when it would have played.</summary>
 /// <param name="Cue">The sound.</param>

@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>The captions option (R16): whether the caption of a sound is shown. On in a fresh game, so R5 and R9 hold as written.</summary>
 public sealed class Captions
