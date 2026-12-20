@@ -180,13 +180,12 @@ public sealed record PartReport(
     // The pretend machine with the part in it: the machine of the job, with a card that has no fault unless the part is the card, so that the answers are the part's and not the job's dead card's; a graphics card replaces the job's card, with the faults the job gives it.
     private static List<StageFact> AnswersOf(FittedPart node, MachineParts pretend)
     {
-        var isCard = node.Part.Kind == CardKinds.GraphicsCardKindId;
-        var card = isCard && node.Part.TextFacts.TryGetValue(PartKinds.CardKindFact, out var cardKind) && CardKinds.FromId(cardKind) is { } kind ? new Card(kind, node.Faults) : new Card(pretend.Card.Kind, []);
-        var machine = new Machine(pretend.PowerSupply, card, pretend.Drives);
+        var own = CardKinds.CardFrom(node.Part, node.Faults);
+        var machine = new Machine(pretend.PowerSupply, own ?? new Card(pretend.Card.Kind, []), pretend.Drives);
         return PowerOnChecks.Stages.Select(stage =>
         {
             var answer = machine.AnswerAt(stage);
-            return new StageFact(stage, answer.Passes, answer.ShowsPicture, isCard && stage == PostStage.Video);
+            return new StageFact(stage, answer.Passes, answer.ShowsPicture, own is not null && stage == PostStage.Video);
         }).ToList();
     }
 }
