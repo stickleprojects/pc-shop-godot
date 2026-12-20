@@ -65,6 +65,7 @@ Every session and subagent that waits on a PR runs `tools/watch_pr.py <number> <
 
 ## Owning a PR
 
+- After opening a PR, and after it merges, run `make board WRITE=1` (it sets the milestone and Stage; a change with no issue is only reported, and `CREATE=1` opens it).
 - Every PR you open is yours until it merges; before you end, the PO has handled the Claude review of your last head, or you hand the PR to a running session.
 - Call a fresh `po` agent (Agent tool, `subagent_type` po, `model` opus) when the PR opens, when the Claude review posts findings, and when it is green. That run posts the opinion and requests Kieron's review.
 - Never request stickleprojects' review yourself, and never before checks are green and a PO has commented.

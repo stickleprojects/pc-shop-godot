@@ -11,7 +11,9 @@ Usage: tools/board.py doctor [--yes] | check | setup | sync [--write] [--create]
   check   is the token stored, does it reach the board, is the Stage field there with its seven options.
   setup   creates the Stage field (Idea, Intent, Spec, Plan, Building, PR, Done) if it is missing; nothing else.
   sync    works out each change's Stage and prints it. --write updates the board (one update per changed card,
-          adds cards that are missing). --create also opens the issue of a change that has none.
+          adds cards that are missing). --create also opens the issue of a change that has none. It also gives each
+          change's issue the GitHub milestone of its intent's `Milestone:` line ("M3" is the one titled "M3: ...") and
+          closes the issue of a Done change.
 
 How a Stage is worked out (changes/0029-progress-board/plan.md):
   1. A change's folder on origin/main: intent, spec, plan, or build (build.md and plan.md) is its stage;
@@ -216,8 +218,24 @@ def open_prs():
 def issues():
     found = rest_list(f"repos/{REPO}/issues?state=all&per_page=100", "issues")
     return [{"id": i["node_id"], "number": i["number"], "title": i["title"], "state": i["state"],
+             "milestone": (i.get("milestone") or {}).get("title"),
              "labels": [{"name": label["name"]} for label in i.get("labels") or []]}
             for i in found if "pull_request" not in i]
+
+
+def resolve_milestones(changes):
+    """Turns each change's short milestone ("M3") into the GitHub title that starts "M3:". Returns lines about unknown ones."""
+    found = rest_list(f"repos/{REPO}/milestones?state=all&per_page=100", "milestones")
+    titles = [m["title"] for m in found]
+    notes = []
+    for slug, info in changes.items():
+        short = info["milestone"]
+        if not short:
+            continue
+        info["milestone"] = next((t for t in titles if t == short or t.startswith(f"{short}:")), None)
+        if info["milestone"] is None:
+            notes.append(f"{slug}: no GitHub milestone for {short}, left alone")
+    return notes
 
 
 def work_out_stages(changes, prs):
@@ -289,15 +307,45 @@ def create_issue(slug, info):
     body = f"The change `{slug}`: https://github.com/{REPO}/tree/main/changes/{slug}\n\nThis issue mirrors it on the progress board."
     cmd = [plain_gh(), "issue", "create", "--repo", REPO, "--title", f"{slug}: {info['title']}", "--body", body]
     done = _run(cmd + (["--milestone", info["milestone"]] if info["milestone"] else []))
-    if done.returncode != 0 and info["milestone"]:
-        print(f"{slug}: milestone {info['milestone']} not accepted, opening the issue without one")
-        done = _run(cmd)
     if done.returncode != 0:
         raise Problem(f"could not open the issue of {slug}: {done.stderr.strip()}")
     number = int(done.stdout.strip().splitlines()[-1].rsplit("/", 1)[1])
     if info["stage"] == "Done":
-        _run([plain_gh(), "issue", "close", str(number), "--repo", REPO])
+        close_issue(number)
     return number
+
+
+def close_issue(number):
+    done = _run([plain_gh(), "issue", "close", str(number), "--repo", REPO])
+    if done.returncode != 0:
+        raise Problem(f"could not close #{number}: {done.stderr.strip()}")
+
+
+def set_milestone(number, title):
+    done = _run([plain_gh(), "issue", "edit", str(number), "--repo", REPO, "--milestone", title])
+    if done.returncode != 0:
+        raise Problem(f"could not set the milestone of #{number}: {done.stderr.strip()}")
+
+
+def tidy_issue(slug, info, issue, write):
+    """The issue of a change gets the change's milestone, and is closed once the change is Done.
+    Returns how many of the two are still to do."""
+    number, pending = issue["number"], 0
+    if info["milestone"] and issue.get("milestone") != info["milestone"]:
+        if write:
+            set_milestone(number, info["milestone"])
+            print(f"{slug}: #{number} milestone set to {info['milestone']} (was {issue.get('milestone') or 'none'})")
+        else:
+            pending += 1
+            print(f"{slug}: #{number} has milestone {issue.get('milestone') or 'none'}; --write sets {info['milestone']}")
+    if info["stage"] == "Done" and issue.get("state", "").upper() == "OPEN":
+        if write:
+            close_issue(number)
+            print(f"{slug}: #{number} closed (Done)")
+        else:
+            pending += 1
+            print(f"{slug}: #{number} is open but the change is Done; --write closes it")
+    return pending
 
 
 def add_card(project, content_id):
@@ -319,6 +367,7 @@ def cmd_sync(write, create):
 def run_sync(write, create, no_issue_for=()):
     """Prints the report (and writes with `write`). Returns how many cards or issues differ from the board (0 once written)."""
     changes = read_changes()
+    milestone_notes = resolve_milestones(changes)
     prs = open_prs()
     stages, notes = work_out_stages(changes, prs)
     all_issues = issues()
@@ -349,6 +398,12 @@ def run_sync(write, create, no_issue_for=()):
         set_stage(project, field, options, item, stage)
         updates += 1
         print(f"{name}: {stage} (#{number}, was {current or 'no card'}, updated)")
+
+    notes += milestone_notes
+    for slug, info in changes.items():
+        issue = issue_for(slug, all_issues)
+        if issue is not None:
+            pending += tidy_issue(slug, info, issue, write)
 
     for slug, stage in stages.items():
         issue = issue_for(slug, all_issues)
