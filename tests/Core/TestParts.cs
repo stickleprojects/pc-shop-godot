@@ -18,6 +18,9 @@ internal static class TestParts
     /// <summary>The shipped parts' folder.</summary>
     public static string Shipped => Path.Combine(ShopTests.RepoRoot(), "src", "Game", "assets", "parts");
 
+    /// <summary>The model of the shipped part <paramref name="id"/>, loaded as the tools load it, or null when it has none.</summary>
+    public static GlbBounds? ShippedModel(string id) => PartLibrary.FromFolders([Shipped]).Model(id);
+
     /// <summary>The shipped typical power ranges, as the machine check reads them.</summary>
     public static TypicalPower Ranges => PowerRangesConfig.Parse(File.ReadAllText(RangesFile)).Value;
 
