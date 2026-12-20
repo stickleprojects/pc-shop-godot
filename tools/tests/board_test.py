@@ -69,16 +69,22 @@ elif args[:2] == ["api", "--paginate"] and "/issues?" in args[2]:
                        "labels": i.get("labels", [])} for i in state["issues"]]))
 elif args[:2] == ["api", "--paginate"] and "/milestones?" in args[2]:
     note("milestone-list")
-    print(json.dumps([{"title": t} for t in state["milestones"]]))
+    print(json.dumps([{"title": t, "number": n} for n, t in enumerate(state["milestones"], start=1)]))
+elif args[:3] == ["api", "-X", "PATCH"]:
+    issue = [i for i in state["issues"] if i["number"] == int(args[3].rsplit("/", 1)[1])][0]
+    issue["milestone"] = state["milestones"][int(args[args.index("-F") + 1].split("=")[1]) - 1]
+    save(); note("set-milestone", number=issue["number"], milestone=issue["milestone"])
+    print("{}")
+elif "--milestone" in args:  # the real gh finds only open milestones by title
+    sys.exit("could not add to milestone: not found")
 elif args[:2] == ["api", "--paginate"] and "/labels?" in args[2]:
     print("".join(json.dumps([{"name": n}]) for n in state.get("labels", [])) or "[]")
 elif args[:2] == ["issue", "create"]:
     number = max([i["number"] for i in state["issues"]] + [100]) + 1
     title = args[args.index("--title") + 1]
     labels = [{"name": args[args.index("--label") + 1]}] if "--label" in args else []
-    state["issues"].append({"id": "I_%d" % number, "number": number, "title": title, "state": "OPEN", "labels": labels,
-                            "milestone": args[args.index("--milestone") + 1] if "--milestone" in args else None})
-    save(); note("issue-create", title=title, labels=[l["name"] for l in labels], milestone=args[args.index("--milestone") + 1] if "--milestone" in args else None)
+    state["issues"].append({"id": "I_%d" % number, "number": number, "title": title, "state": "OPEN", "labels": labels})
+    save(); note("issue-create", title=title, labels=[l["name"] for l in labels])
     print("https://github.com/o/r/issues/%d" % number)
 elif args[:2] == ["label", "create"]:
     state.setdefault("labels", []).append(args[2]); save(); note("label-create", name=args[2]); print("ok")
@@ -86,10 +92,6 @@ elif args[:2] == ["issue", "view"]:
     print(json.dumps([i for i in state["issues"] if i["number"] == int(args[2])][0]))
 elif args[:2] == ["issue", "edit"]:
     issue = [i for i in state["issues"] if i["number"] == int(args[2])][0]
-    if "--milestone" in args:
-        issue["milestone"] = args[args.index("--milestone") + 1]
-        save(); note("set-milestone", number=issue["number"], milestone=issue["milestone"])
-        sys.exit(0)
     issue["title"] = args[args.index("--title") + 1]
     if "--remove-label" in args:
         issue["labels"] = [l for l in issue.get("labels", []) if l["name"] != args[args.index("--remove-label") + 1]]
@@ -261,7 +263,8 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         created = self.log("issue-create")
         self.assertEqual([e["title"] for e in created], ["0002-a: Title of 0002", "0003-a: Title of 0003"])
-        self.assertEqual({e["milestone"] for e in created}, {"M3: Three"})
+        self.assertEqual([(e["number"], e["milestone"]) for e in self.log("set-milestone")],
+                         [(101, "M3: Three"), (102, "M3: Three")])
         self.assertTrue(all(e["token"] == "plain" for e in created))
         self.assertEqual([e["number"] for e in self.log("issue-close")], [102])
         self.assertEqual(self.stages(), {1: "Intent", 101: "Spec", 102: "Done"})
@@ -399,7 +402,7 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("0001-a: no GitHub milestone for M3", done.stdout)
         self.assertEqual(self.log("set-milestone"), [])
-        self.assertEqual([e["milestone"] for e in self.log("issue-create")], [None])
+        self.assertEqual(len(self.log("issue-create")), 1)
 
     def test_the_open_issue_of_a_done_change_is_closed_once(self):
         self.change("0001-a", ["intent.md"], "done")
