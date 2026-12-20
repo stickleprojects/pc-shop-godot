@@ -48,8 +48,8 @@ Timings of `make check` stop living only in the raw job log. Each run (CI or loc
 For the product owner, not decided here:
 
 - Where the history lives (a file on a branch, workflow artifacts, or the job summary alone) and how long it is kept. The intent leaves this to the plan; AC10 requires only that a history exists and is bounded, not where it is kept.
-- The number of runs the history keeps, and the size of a slow-down that is marked (AC9, AC10): the intent gives no figure. Recommendation: mark a group at least 20% and 2 s slower, a test at least 20% and 0.5 s slower; keep 50 runs.
-- N in AC15, the most the recording may add to one `make check`. Recommendation: 5 s, from the intent's "recording must cost seconds".
+- The number of runs the history keeps, and the size of a slow-down that is marked (AC9, AC10): the intent gives no figure. Settled (Kieron, 21 Dec 2026): mark a group at least 20% and 2 s slower, a test at least 20% and 0.5 s slower; keep 50 runs.
+- N in AC15, the most the recording may add to one `make check`. Settled (Kieron, 21 Dec 2026): 5 s, from the intent's "recording must cost seconds".
 - AC5 to AC7 assume the "slowest tests" count is a fixed number per suite (today 15 in `tools/test_times.py`); say if another number is wanted.
 
 ## Out of scope
