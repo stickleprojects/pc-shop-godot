@@ -26,7 +26,7 @@ public enum SlotState
 /// <summary>Asks and sets how the machine's card and its bracket screw stand, through the chassis and the machine's own guards.</summary>
 public static class ChassisStates
 {
-    /// <summary>The connector the shipped job's graphics card is on (<c>data/first_job.json</c>): what the extensions below ask the machine about.</summary>
+    /// <summary>The connector the shipped job's graphics card is on: what the extensions below ask the machine about.</summary>
     public const string CardConnector = "slot.isa.1";
 
     /// <summary>The card in the slot, or null.</summary>
