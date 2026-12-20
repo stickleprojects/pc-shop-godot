@@ -2,6 +2,7 @@ using System;
 using Godot;
 using PcShop.Controller;
 using PcShop.Core.Chassis;
+using PcShop.Game.Chassis;
 
 namespace PcShop.Game;
 

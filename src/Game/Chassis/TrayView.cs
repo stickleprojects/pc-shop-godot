@@ -1,7 +1,7 @@
 using Godot;
 using PcShop.Core.Chassis;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Chassis;
 
 /// <summary>The tray at the bottom right of the screen: it shows how many screws are in it.</summary>
 public partial class TrayView : PanelContainer

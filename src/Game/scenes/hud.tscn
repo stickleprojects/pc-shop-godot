@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Hud.cs" id="1"]
 [ext_resource type="Script" path="res://Toolbar.cs" id="2"]
-[ext_resource type="Script" path="res://TrayView.cs" id="4"]
+[ext_resource type="Script" path="res://Chassis/TrayView.cs" id="4"]
 [ext_resource type="FontFile" path="res://assets/fonts/label.fnt" id="3"]
 [ext_resource type="Script" path="res://FpsView.cs" id="5"]
 [ext_resource type="Script" path="res://TicketPanel.cs" id="6"]

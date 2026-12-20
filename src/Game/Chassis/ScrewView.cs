@@ -5,7 +5,7 @@ using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Chassis;
 
 /// <summary>
 /// One screw on the case: its <see cref="ScrewState"/>, and the turn and withdrawal that show it. It is a

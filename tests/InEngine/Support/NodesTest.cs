@@ -1,7 +1,7 @@
 using System;
 using GdUnit4;
 using Godot;
-using PcShop.Game;
+using PcShop.Game.Chassis;
 using static GdUnit4.Assertions;
 
 namespace PcShop.Tests.Support;

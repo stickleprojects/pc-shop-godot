@@ -4,7 +4,7 @@ using PcShop.Core.Chassis;
 using PcShop.Game.Audio;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Chassis;
 
 /// <summary>
 /// The cover on the case (R13 to R15): drag it along its rails and it follows the pointer; with a screw

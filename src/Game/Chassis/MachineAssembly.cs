@@ -6,7 +6,7 @@ using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Chassis;
 
 /// <summary>
 /// The machine as the job builds it: the case on the turntable, its cover on it, and every part the job names in the slot it is fitted to, each model loaded from its own

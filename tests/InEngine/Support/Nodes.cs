@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
 using Godot;
-using PcShop.Game;
+using PcShop.Game.Chassis;
 
 namespace PcShop.Tests.Support;
 

@@ -8,6 +8,7 @@ using PcShop.Core.Checks;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game;
+using PcShop.Game.Chassis;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;

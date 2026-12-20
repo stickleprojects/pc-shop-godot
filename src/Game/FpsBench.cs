@@ -4,6 +4,7 @@ using Godot;
 using PcShop.Controller;
 using PcShop.Core.Audio;
 using PcShop.Core.Parts;
+using PcShop.Game.Chassis;
 using PcShop.Presentation;
 
 namespace PcShop.Game;

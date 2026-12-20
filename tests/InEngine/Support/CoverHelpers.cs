@@ -4,6 +4,7 @@ using GdUnit4;
 using Godot;
 using PcShop.Controller;
 using PcShop.Game;
+using PcShop.Game.Chassis;
 using PcShop.Presentation;
 using static PcShop.Tests.Support.BenchHelpers;
 

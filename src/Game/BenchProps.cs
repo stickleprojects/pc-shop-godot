@@ -1,5 +1,6 @@
 using Godot;
 using PcShop.Core.Parts;
+using PcShop.Game.Chassis;
 
 namespace PcShop.Game;
 
