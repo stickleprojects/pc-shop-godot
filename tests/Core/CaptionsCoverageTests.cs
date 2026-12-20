@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using PcShop.Core.Audio;
+using PcShop.Core.Bios;
 using Xunit;
 
 namespace PcShop.Core.Tests;

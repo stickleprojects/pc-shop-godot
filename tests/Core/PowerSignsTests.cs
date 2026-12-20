@@ -1,3 +1,4 @@
+using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using Xunit;

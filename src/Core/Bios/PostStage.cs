@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Core.Bios;
 
 /// <summary>The stages of the power-on checks, in the order they run (docs/pc-architecture.md): a fatal fault stops the checks at its stage.</summary>
 public enum PostStage

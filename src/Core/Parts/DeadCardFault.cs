@@ -1,3 +1,5 @@
+using PcShop.Core.Bios;
+
 namespace PcShop.Core.Parts;
 
 /// <summary>A dead card: it gives no answer at all and shows a scorch mark. The one card fault of the first job.</summary>

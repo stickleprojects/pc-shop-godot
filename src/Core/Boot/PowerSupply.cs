@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Core.Boot;
 
 /// <summary>The machine's power supply: it gives power, and its fan turns or does not.</summary>
 /// <param name="FanId">Which fan the power supply has: the id of the fan part fitted in it (<c>base/fan/f80</c>).</param>

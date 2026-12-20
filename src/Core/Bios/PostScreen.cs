@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Bios;
 
 /// <summary>The POST screen's text and timing (R9), all from the data.</summary>
 /// <param name="MemoryKb">The memory count the screen counts up to, in kilobytes.</param>

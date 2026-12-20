@@ -1,4 +1,5 @@
 using System;
+using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
 
 namespace PcShop.Core.Parts;

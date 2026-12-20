@@ -1,7 +1,7 @@
 using System;
 using PcShop.Core.Chassis;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Boot;
 
 /// <summary>The colour of the monitor's light. There is no dark value: the light is never off (R2).</summary>
 public enum MonitorLight

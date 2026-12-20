@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Bios;
 
 /// <summary>The power-on checks: the stages run in order, each asking its part, and a stage that does not pass stops the rest.</summary>
 public static class PowerOnChecks

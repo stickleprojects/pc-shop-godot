@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using PcShop.Core.Bios;
+using PcShop.Core.Boot;
 using PcShop.Core.Parts;
 
 namespace PcShop.Core.Chassis;

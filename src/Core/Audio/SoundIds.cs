@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PcShop.Core.Bios;
 
 namespace PcShop.Core.Audio;
 

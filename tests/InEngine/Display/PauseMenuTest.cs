@@ -213,7 +213,7 @@ public class PauseMenuTest
     private static int CountedKb(Bench bench)
     {
         var line = bench.MonitorDisplay.Text.Split('\n')[0];
-        var pattern = bench.Shop.Data.Post.MemoryLine.Split(PcShop.Core.PostScreen.KbPlaceholder);
+        var pattern = bench.Shop.Data.Post.MemoryLine.Split(PcShop.Core.Bios.PostScreen.KbPlaceholder);
         return int.Parse(line[pattern[0].Length..^pattern[1].Length], System.Globalization.CultureInfo.InvariantCulture);
     }
 
