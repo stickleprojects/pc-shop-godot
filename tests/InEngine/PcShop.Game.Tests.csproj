@@ -14,10 +14,7 @@
     <PackageReference Include="gdUnit4.api" Version="5.1.0-rc7" />
     <PackageReference Include="gdUnit4.test.adapter" Version="3.2.0" />
   </ItemGroup>
-  <!-- The alias: until the older suites leave the game project (change 0031, PR 2), the game's Debug assembly holds its
-       own copy of the GdUnit4Net runner scene, which would clash with this project's (CS0436). A file that names a game
-       type starts with "extern alias game;". -->
   <ItemGroup>
-    <ProjectReference Include="../../PcShop.csproj" Aliases="game" />
+    <ProjectReference Include="../../PcShop.csproj" />
   </ItemGroup>
 </Project>

@@ -19,7 +19,7 @@ public partial class GameWindow : Node
     private static bool _opened;
 
     /// <summary>For the tests: the next scene loaded opens the window, as the first one of a run does.</summary>
-    internal static void OpenOnNextLoad() => _opened = false;
+    public static void OpenOnNextLoad() => _opened = false;
 
     public override void _Ready()
     {

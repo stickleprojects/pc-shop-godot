@@ -22,7 +22,7 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
     public const string Id = "PCS0003";
 
     /// <summary>The one file allowed to call the lookups.</summary>
-    public const string HelperFile = "tests/Game/Support/Nodes.cs";
+    public const string HelperFile = "tests/InEngine/Support/Nodes.cs";
 
     private const string TestsFolder = "tests";
 
@@ -40,7 +40,7 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
         "Standards",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Tests, in tests/Game and tests/InEngine alike, find nodes through tests/Game/Support/Nodes.cs, which fails loudly.");
+        description: "Tests, in tests/InEngine, find nodes through tests/InEngine/Support/Nodes.cs, which fails loudly.");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);

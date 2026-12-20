@@ -149,6 +149,9 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Tests.Display` | `tests/InEngine/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |
 | `PcShop.Core` | `src/Core` | old files only, until change 0031 PR 4 |
 | `PcShop.Game` | `src/Game` | old files only, until change 0031 PR 4 |
+| `PcShop.Tests.Support` | `tests/InEngine/Support` | the in-engine suites' shared helpers, scenes and drivers |
+| `PcShop.Tests.Frames` | `tests/InEngine/Frames` | frame suites |
+| `PcShop.Tests.FirstJob` | `tests/InEngine/FirstJob` | the first job, played start to finish |
 | `PcShop.Tests` | `tests/InEngine` | nothing new; allowed until change 0031 PR 4 |
 
 The other namespaces, which `NamespaceTests` does not check:
@@ -158,8 +161,5 @@ The other namespaces, which `NamespaceTests` does not check:
 | `tests/Core` | `PcShop.Core.Tests` | xUnit suites for the plain libraries |
 | `tests/Core/Fixtures` | `PcShop.Core.Fixtures` | small projects those suites load |
 | `tests/Analyzers` | `PcShop.Analyzers.Tests` | xUnit suites for the analyzer |
-| `tests/Game` | `PcShop.Tests` | the older in-engine suites and their helpers (`Support/`) |
-| `tests/Game/Frames` | `PcShop.Tests.Frames` | frame suites |
-| `tests/Game/FirstJob` | `PcShop.Tests.FirstJob` | the first job, played start to finish |
 | `src/Analyzers` | `PcShop.Analyzers` | the coding-standards analyzer |
 | `tools/MachineCheck`, `tools/PartBench`, `tools/tone_check` | `PcShop.Tools` | console tools |

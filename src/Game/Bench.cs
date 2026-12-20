@@ -191,7 +191,7 @@ public partial class Bench : Node3D
     }
 
     // How the case is closed up at this moment, for a hand back: asked at the press, because the cover is set up after the ticket.
-    internal CaseClosure CaseClosureNow() =>
+    public CaseClosure CaseClosureNow() =>
         new(CoverControl.State is { IsClosed: true }, CoverControl.ScrewsIn(), _screws.Count);
 
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
@@ -359,8 +359,8 @@ public partial class Bench : Node3D
     private Vector3 TrayPoint(Hud hud) =>
         _camera!.ProjectPosition(hud.Tray.GetGlobalRect().GetCenter(), _camera.GlobalPosition.DistanceTo(_camera.Target) * TrayDepthFraction);
 
-    // How long a full hold takes: the project setting, or the default when it is missing or out of range. Internal so a test reads the same value.
-    internal static double HoldSeconds()
+    // How long a full hold takes: the project setting, or the default when it is missing or out of range. Public so a test reads the same value.
+    public static double HoldSeconds()
     {
         double? setting = ProjectSettings.HasSetting(ScrewState.HoldSetting) ? (double)ProjectSettings.GetSetting(ScrewState.HoldSetting) : null;
         var (seconds, error) = ScrewState.HoldOrDefault(setting);

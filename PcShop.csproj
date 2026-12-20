@@ -1,7 +1,7 @@
 <Project Sdk="Godot.NET.Sdk/4.7.2">
-  <!-- The Godot layer (src/Game). The core (src/Core) and its xUnit tests (tests/Core) are separate
-       projects; the in-engine suites (tests/Game) compile in everywhere except the export
-       configurations, so an export never contains them. The GdUnit4Net runner always builds Debug. -->
+  <!-- The Godot layer (src/Game). The plain libraries, their xUnit tests and the in-engine test project (tests/InEngine) are
+       separate projects, so the game holds no test code. The part test bench (change 0028, make bench) is a tool: an export
+       holds neither its window nor its rules. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
@@ -9,25 +9,16 @@
     <AssemblyName>PcShop</AssemblyName>
   </PropertyGroup>
   <PropertyGroup>
-    <WithTests Condition="'$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">true</WithTests>
+    <WithBench Condition="'$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">true</WithBench>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="src/Core/**;src/Domain/**;src/Controller/**;src/Presentation/**;src/Analyzers/**;tests/**;tools/**;.artifacts/**;.tools/**" />
-    <Compile Include="tests/Game/**/*.cs" Condition="'$(WithTests)' == 'true'" />
-    <!-- The runner's generated scene script needs the test packages, so an export leaves it out too. -->
-    <Compile Remove="gdunit4_testadapter_v5/**" Condition="'$(WithTests)' != 'true'" />
-    <!-- The part test bench's window (change 0028, make bench) is a tool: an export holds neither it nor the bench's rules. -->
-    <Compile Remove="src/Game/PartBenchWindow.cs" Condition="'$(WithTests)' != 'true'" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(WithTests)' == 'true'">
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
-    <PackageReference Include="gdUnit4.api" Version="5.1.0-rc7" />
-    <PackageReference Include="gdUnit4.test.adapter" Version="3.2.0" />
+    <Compile Remove="src/Game/PartBenchWindow.cs" Condition="'$(WithBench)' != 'true'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="src/Core/PcShop.Core.csproj" />
     <ProjectReference Include="src/Controller/PcShop.Controller.csproj" />
     <ProjectReference Include="src/Presentation/PcShop.Presentation.csproj" />
-    <ProjectReference Include="tools/PartBench/PcShop.PartBench.csproj" Condition="'$(WithTests)' == 'true'" />
+    <ProjectReference Include="tools/PartBench/PcShop.PartBench.csproj" Condition="'$(WithBench)' == 'true'" />
   </ItemGroup>
 </Project>

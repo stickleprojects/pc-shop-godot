@@ -37,7 +37,7 @@ public class DirectLookupTests
     [Fact]
     public Task Every_lookup_in_a_test_file_is_flagged() =>
         Run(
-            "tests/Game/CameraTest.cs",
+            "tests/InEngine/CameraTest.cs",
             "{|PCS0003:n.FindChild(\"a\")|}; {|PCS0003:n.FindChildren(\"a\")|}; {|PCS0003:n.GetNode(\"a\")|}; {|PCS0003:n.GetNode<Godot.Node>(\"a\")|}; "
             + "{|PCS0003:n.GetNodeOrNull(\"a\")|}; {|PCS0003:n.GetNodeOrNull<Godot.Node>(\"a\")|}; {|PCS0003:t.GetNodesInGroup(\"g\")|};");
 
@@ -47,15 +47,15 @@ public class DirectLookupTests
 
     [Fact]
     public Task The_scene_runners_FindChild_is_flagged() =>
-        Run("tests/Game/CameraTest.cs", "{|PCS0003:runner.FindChild(\"a\")|}; {|PCS0003:runner.FindChild(\"a\", false, true)|};");
+        Run("tests/InEngine/CameraTest.cs", "{|PCS0003:runner.FindChild(\"a\")|}; {|PCS0003:runner.FindChild(\"a\", false, true)|};");
 
     [Fact]
     public Task Other_scene_runner_methods_are_not_flagged() =>
-        Run("tests/Game/X.cs", "runner.Scene();");
+        Run("tests/InEngine/X.cs", "runner.Scene();");
 
     [Fact]
     public Task The_scene_runners_FindChild_is_allowed_in_the_lookup_helper() =>
-        Run("/repo/tests/Game/Support/Nodes.cs", "runner.FindChild(\"a\");");
+        Run("/repo/tests/InEngine/Support/Nodes.cs", "runner.FindChild(\"a\");");
 
     [Fact]
     public Task The_scene_runners_FindChild_is_allowed_in_game_code() =>
@@ -63,7 +63,7 @@ public class DirectLookupTests
 
     [Fact]
     public Task A_lookalike_scene_runner_in_another_namespace_is_not_flagged() =>
-        Run("tests/Game/X.cs", "other.FindChild(\"a\");");
+        Run("tests/InEngine/X.cs", "other.FindChild(\"a\");");
 
     [Fact]
     public Task A_lookup_in_a_nested_tests_folder_is_flagged() =>
@@ -71,11 +71,11 @@ public class DirectLookupTests
 
     [Fact]
     public Task Other_node_methods_are_not_flagged() =>
-        Run("tests/Game/X.cs", "n.GetParent();");
+        Run("tests/InEngine/X.cs", "n.GetParent();");
 
     [Fact]
     public Task A_lookup_by_a_type_outside_godot_is_not_flagged() =>
-        Run("tests/Game/X.cs", "m.FindChild(\"a\");");
+        Run("tests/InEngine/X.cs", "m.FindChild(\"a\");");
 
     [Fact]
     public Task Game_code_may_look_nodes_up() =>
@@ -83,28 +83,28 @@ public class DirectLookupTests
 
     [Fact]
     public Task The_lookup_helper_itself_is_allowed() =>
-        Run("/repo/tests/Game/Support/Nodes.cs", "n.FindChild(\"a\"); n.GetNode<Godot.Node>(\"b\");");
+        Run("/repo/tests/InEngine/Support/Nodes.cs", "n.FindChild(\"a\"); n.GetNode<Godot.Node>(\"b\");");
 
     // The null-forgiving operator after a call that may return a node hides which lookup failed.
     [Fact]
     public Task A_bang_after_a_call_returning_a_nullable_node_is_flagged() =>
-        Run("tests/Game/X.cs", "var a = {|PCS0003:Mine.View.Of(n)!|}; var b = {|PCS0003:Mine.View.Found(n)!|}.Name; var c = {|PCS0003:(Mine.View.Of(n))!|};");
+        Run("tests/InEngine/X.cs", "var a = {|PCS0003:Mine.View.Of(n)!|}; var b = {|PCS0003:Mine.View.Found(n)!|}.Name; var c = {|PCS0003:(Mine.View.Of(n))!|};");
 
     [Fact]
     public Task A_bang_after_a_godot_lookup_is_reported_once_as_the_lookup() =>
-        Run("tests/Game/X.cs", "var a = {|PCS0003:n.FindChild(\"a\")|}!;");
+        Run("tests/InEngine/X.cs", "var a = {|PCS0003:n.FindChild(\"a\")|}!;");
 
     [Fact]
     public Task A_call_returning_a_nullable_node_without_a_bang_is_not_flagged() =>
-        Run("tests/Game/X.cs", "var a = Mine.View.Of(n); var b = Mine.View.Sure(n)!;");
+        Run("tests/InEngine/X.cs", "var a = Mine.View.Of(n); var b = Mine.View.Sure(n)!;");
 
     [Fact]
     public Task A_bang_after_a_call_returning_something_other_than_a_node_is_not_flagged() =>
-        Run("tests/Game/X.cs", "var a = Mine.View.Res()!; var b = Mine.View.Text()!; var c = Mine.View.Number()!;");
+        Run("tests/InEngine/X.cs", "var a = Mine.View.Res()!; var b = Mine.View.Text()!; var c = Mine.View.Number()!;");
 
     [Fact]
     public Task A_bang_after_a_nullable_node_call_is_allowed_in_the_lookup_helper() =>
-        Run("/repo/tests/Game/Support/Nodes.cs", "var a = Mine.View.Of(n)!;");
+        Run("/repo/tests/InEngine/Support/Nodes.cs", "var a = Mine.View.Of(n)!;");
 
     [Fact]
     public Task A_bang_after_a_nullable_node_call_is_allowed_in_game_code() =>
