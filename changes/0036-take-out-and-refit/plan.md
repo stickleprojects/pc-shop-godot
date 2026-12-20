@@ -67,7 +67,7 @@ Local runs are small filtered suites approved by a `po` agent, through `~/.local
 | AC4, AC5, AC7, AC10 (cards) | 1 | engine: mouse takes the controller card and the graphics card out with the screwdriver, refusal shown with the power on, appears in the bin, goes back |
 | AC13 (card), AC14 | 1 | core hand back with the card missing, then loose; core test that the places are read from chassis and board only; diff review |
 | AC6, AC9, AC12 (drives), AC13 (drives) | 2 | core: screws from shipped data, cage with or without disk first, start-up line missing, hand back |
-| AC5, AC7 (drives, cage) | 2 | core: each refused while its screws are in or the part in the way (a loose-screwed disk in the cage; the cage itself is never blocked by its disk) is there, and with the power on; allowed once off, each with a reason; fitting with the power on refused; doing the screws up holds the part again (AC6) |
+| AC5, AC7 (drives, cage) | 2 | core: each refused while its screws are in (a disk in a cage travels with it, so the cage is never blocked by its disk), and with the power on; allowed once off, each with a reason; fitting with the power on refused; doing the screws up holds the part again (AC6) |
 | AC4, AC8, AC10 (drives, cage) | 2 | engine: mouse out and back, turn kept on drop |
 | AC6, AC11, AC12, AC13 (all) | 3 | core: held until screws out, dead with no supply or board, CPU/memory/fan refused, each part missing or loose refused |
 | AC5, AC7 (supply, board, case) | 3 | core: each refused while screws in or a part in the way, and with the power on, with a reason; allowed once clear; fitting with the power on refused; doing the screws up holds the part again |
