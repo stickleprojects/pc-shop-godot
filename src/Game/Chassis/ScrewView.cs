@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Game.Parts;
 using PcShop.Presentation;
 
 namespace PcShop.Game.Chassis;

@@ -4,8 +4,8 @@ using GdUnit4;
 using Godot;
 using PcShop.Core.Audio;
 using PcShop.Core.Parts;
-using PcShop.Game;
 using PcShop.Game.Chassis;
+using PcShop.Game.Parts;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 

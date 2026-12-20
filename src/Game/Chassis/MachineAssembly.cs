@@ -5,6 +5,7 @@ using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
+using PcShop.Game.Parts;
 
 namespace PcShop.Game.Chassis;
 

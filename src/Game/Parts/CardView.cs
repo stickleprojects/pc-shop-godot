@@ -6,7 +6,7 @@ using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Parts;
 
 /// <summary>
 /// The cards on the bench (R6, R8): the one in the slot, the one resting on the bench, those lying in the parts box, and the one the player has lifted. A left-drag

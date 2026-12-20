@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Godot;
 using PcShop.Core.Parts;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Parts;
 
 /// <summary>Reads a node's glTF extras (Godot's "extras" metadata) as plain C# values for PcShop.Core.Parts.ModelData.</summary>
 public static class ModelExtras

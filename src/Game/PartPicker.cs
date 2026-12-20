@@ -5,6 +5,7 @@ using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
+using PcShop.Game.Parts;
 using PcShop.Presentation;
 
 namespace PcShop.Game;

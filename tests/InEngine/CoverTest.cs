@@ -10,6 +10,7 @@ using PcShop.Core.Parts;
 using PcShop.Game;
 using PcShop.Game.Audio;
 using PcShop.Game.Chassis;
+using PcShop.Game.Parts;
 using PcShop.Presentation;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;

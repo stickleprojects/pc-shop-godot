@@ -7,6 +7,7 @@ using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Audio;
 using PcShop.Game.Chassis;
+using PcShop.Game.Parts;
 
 namespace PcShop.Game;
 

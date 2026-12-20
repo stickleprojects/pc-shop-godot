@@ -6,7 +6,7 @@ using PcShop.Controller;
 using PcShop.Core.Parts;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Parts;
 
 /// <summary>
 /// The parts box on the bench (R6 to R9): shows one card model for each part the box holds, lying in it at the place
