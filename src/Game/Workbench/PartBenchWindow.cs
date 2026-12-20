@@ -1,9 +1,6 @@
 using System;
 using Godot;
 using PcShop.Controller;
-using PcShop.Core.Checks;
-using PcShop.Core.Config;
-using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Display;
 using PcShop.Game.Jobs;
@@ -25,7 +22,6 @@ public partial class PartBenchWindow : Node
     private const string RulesPath = "res://data/machine_rules.json";
     private const string RangesPath = "res://data/typical_power.json";
     private const string PretendJobPath = "res://data/first_job.json";
-    private const string ModelFile = "model.glb";
 
     // The middle of a range: half a size is from the middle to a side.
     private const float Half = 0.5f;
@@ -66,17 +62,13 @@ public partial class PartBenchWindow : Node
     /// <param name="id">The part's id.</param>
     public void Open(string id)
     {
-        var rules = MachineRules.Parse(Godot.FileAccess.GetFileAsString(RulesPath));
-        var catalogue = ShopLoader.Catalogue();
-        var conditions = MachineConditions.Standard(rules.Value, ModelBounds, PowerRangesConfig.Parse(Godot.FileAccess.GetFileAsString(RangesPath)).Value);
-        var job = ShopData.Parse(Godot.FileAccess.GetFileAsString(PretendJobPath), catalogue);
-        var report = PartReport.Of(id, catalogue, conditions, job.Value.Parts, job.Value.Machine.Name);
+        var report = Data().Report(id);
         if (!report.IsValid)
         {
             throw new InvalidOperationException($"{id}: {report.Error}");
         }
 
-        var scene = GD.Load<PackedScene>($"{ShopLoader.FolderOf(id)}/{ModelFile}") ?? throw new InvalidOperationException($"{id}: there is no model");
+        var scene = GD.Load<PackedScene>($"{ShopLoader.FolderOf(id)}/{PartLibrary.ModelFile}") ?? throw new InvalidOperationException($"{id}: there is no model");
         var model = scene.Instantiate<Node3D>();
         _pivot = new Node3D { Name = "Pivot" };
         GetNode<Node3D>("Bench/Stage").AddChild(_pivot);
@@ -89,6 +81,10 @@ public partial class PartBenchWindow : Node
         PartName.Text = $"{report.Value.Name} ({id})";
         ShowStage();
     }
+
+    /// <summary>What the window makes its report from: the game's own files, the parts read from the folders the game reads them from.</summary>
+    public static PartBenchData Data() =>
+        PartBenchData.Read(new PartLibrary(PartText, PartBytes), RulesPath, RangesPath, PretendJobPath, Godot.FileAccess.GetFileAsString);
 
     public override void _Input(InputEvent @event)
     {
@@ -173,11 +169,17 @@ public partial class PartBenchWindow : Node
         }
     }
 
-    private static GlbBounds? ModelBounds(string id)
+    // A part's files, from the folder the game reads the part from; null when there is no such file.
+    private static string? PartText(string id, string file)
     {
-        var path = $"{ShopLoader.FolderOf(id)}/{ModelFile}";
-        var bytes = Godot.FileAccess.GetFileAsBytes(path);
-        return bytes.Length == 0 ? null : GlbBounds.Read(bytes, id).Value;
+        var path = $"{ShopLoader.FolderOf(id)}/{file}";
+        return Godot.FileAccess.FileExists(path) ? Godot.FileAccess.GetFileAsString(path) : null;
+    }
+
+    private static byte[]? PartBytes(string id, string file)
+    {
+        var path = $"{ShopLoader.FolderOf(id)}/{file}";
+        return Godot.FileAccess.FileExists(path) ? Godot.FileAccess.GetFileAsBytes(path) : null;
     }
 
     // Puts the part's middle on the pivot and the eye in front of it, as the game's close view does (no floor: the part turns all the way round).

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using PcShop.Core.Bios;
 using PcShop.Core.Boot;
@@ -207,6 +208,89 @@ public class PartReportTests
         var result = Report("test/drive/missing", GoodModels());
         Assert.False(result.IsValid);
         Assert.StartsWith("test/drive/missing", result.Error, StringComparison.Ordinal);
+    }
+
+    private const string ReportsFolder = "changes";
+    private const string TitleStart = "# Part report: ";
+    private const double RangeMax = DrawAmps / 2;
+
+    // The range for the kind of the part with the id, which is the drive fitted in the bay or the lonely part.
+    private static TypicalPower Ranges(string id, double max) =>
+        new(new Dictionary<PowerRangeKey, PowerRange> { [new PowerRangeKey(PartId.KindOf(id), PowerDirection.Draws, Rail)] = new(0, max, "Test book") });
+
+    private static Part Drawing(string id, string? fits) =>
+        Plain(id, fits) with { Power = new PartPower(new Dictionary<string, PowerFigure> { [Rail] = new(DrawAmps, "Test book") }, new Dictionary<string, PowerFigure>()) };
+
+    // The report of a part that draws DrawAmps, in the pretend PC's bay or, with no slot taking it, in no slot.
+    private static PartReport DrawingReport(bool fitted, double? max)
+    {
+        const string Unfitted = "{ \"name\": \"Lonely\", \"fits\": \"no-such-slot\", \"power\": { \"draws\": { \"+12V\": { \"amps\": 0.7, \"source\": \"Test book\" } } } }";
+        var id = fitted ? DriveId : LonelyId;
+        var ranges = max is { } most ? Ranges(id, most) : new TypicalPower(new Dictionary<PowerRangeKey, PowerRange>());
+        var catalogue = new PartCatalogue(asked => asked == LonelyId ? Unfitted : null);
+        var machine = Machine(Drawing(DriveId, DriveSlotType));
+        return PartReport.Of(id, catalogue, Conditions(GoodModels(), ranges: ranges), Pretend(machine), PretendName).Value;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_figure_outside_its_typical_range_is_a_note_fitted_or_not(bool fitted)
+    {
+        var report = DrawingReport(fitted, RangeMax);
+        var mark = Assert.Single(report.Marks, found => found.Problem is not null);
+        Assert.Equal(PartMark.Note, mark.Mark);
+        Assert.Equal(TypicalPowerRule.Kind, mark.Problem!.Kind);
+        Assert.Contains($"**{PartReportText.NoteWord}** Power figures against the typical range", PartReportText.Of(report), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_figure_with_no_typical_range_is_a_note_fitted_or_not(bool fitted)
+    {
+        var report = DrawingReport(fitted, null);
+        var mark = Assert.Single(report.Marks, found => found.Problem is not null);
+        Assert.Equal(PartMark.Note, mark.Mark);
+        Assert.Contains("no typical range", mark.Problem!.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_figure_in_its_typical_range_gets_no_note(bool fitted)
+    {
+        var report = DrawingReport(fitted, DrawAmps);
+        Assert.DoesNotContain(report.Marks, mark => mark.Problem is not null);
+    }
+
+    [Fact]
+    public void A_part_no_slot_takes_says_only_its_own_figures_are_checked_when_it_has_a_note()
+    {
+        var text = PartReportText.Of(DrawingReport(false, RangeMax));
+        Assert.Contains("Only the part's own power figures are checked", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Only the part's own", PartReportText.Of(DrawingReport(true, RangeMax)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Each_committed_report_says_what_the_bench_says_now()
+    {
+        var root = PartBenchRepo.Root();
+        var reports = Directory.GetDirectories(Path.Combine(root, ReportsFolder))
+            .Select(change => Path.Combine(change, "reports"))
+            .Where(Directory.Exists)
+            .SelectMany(Directory.GetDirectories)
+            .Where(folder => File.Exists(Path.Combine(folder, "report.md")))
+            .ToList();
+        Assert.NotEmpty(reports);
+        var views = InPlacePictures.ViewNames(File.ReadAllText(Path.Combine(root, PartBenchRepo.ViewsFile)));
+        var data = PartBenchRepo.Data();
+        foreach (var folder in reports)
+        {
+            var committed = File.ReadAllText(Path.Combine(folder, "report.md")).ReplaceLineEndings();
+            var id = committed.Split(Environment.NewLine)[0][TitleStart.Length..];
+            Assert.Equal(data.Text(id, folder, views).Value, committed);
+        }
     }
 
     [Fact]
