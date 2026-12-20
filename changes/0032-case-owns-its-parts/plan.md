@@ -98,6 +98,16 @@ screws at least, R19). A file 0031 has already moved stays where it is.
 4. `src/Game` passes the graphics card's connector point to the card operations. Tests follow; docs give
    POST to the motherboard.
 
+## Plan amendment (21 Dec 2026): the model asks nothing of the chassis
+
+Reason: Kieron's ruling, "a chassis can have zero mobo and zero anything", and later "loader needs to be adjusted to match these rules too". No constraint such as "exactly one hard disk" may be built into the game; a job file or the shipped job may be required to have parts, the model may not. What changes from the plan above:
+
+- `Chassis` takes a null or empty power supply, motherboard, hard disks and floppy drives (`IChassis.PowerSupply` and `.Motherboard` are nullable). No supply: no power. No board: no connectors, no POST, no picture; `Machine` answers false or null and refuses a card with the new `Refusal.NoMotherboard`. No disk: POST starts from nothing (as before). The ownership table and AC17 to AC20 stand.
+- The loader (`ShopData`) loads a job with any of these parts left out: its "has none" and "no drive" errors, the no-memory error and the disk line's "exactly one" are gone (the disk line is optional without a disk). At most one power supply, motherboard and graphics card is still the rule, as a loader error naming the part (the game builds one of each); a power supply with no fan has a fan that never turns, and a machine with no fan is silent (`FanModel.None`).
+- `src/Game`: the bench scene is drawn around one card, so `MachineAssembly.Place` refuses a job with no graphics card, naming the case. Drawing a bare machine is a later change.
+- Tests: the six invalid fixtures that asserted the old refusals are now loading fixtures (`tests/Core/Fixtures/shop/bare`); `BareChassisTests` builds chassis with none and with some of the parts.
+- The machine check (0027) is unchanged: it asks no part to be present, and the shipped job stays complete.
+
 ## Verification
 
 - **Definition of done:** Any code, UI, Data or schema

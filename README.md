@@ -101,11 +101,14 @@ Play moves through the eras, and stock and customer demands change with them. **
 
 | Owner | Holds | Step | Built |
 |---|---|---|---|
-| The chassis | The cover, its screws and the card's bracket screw | 1 | Yes |
-| Power supply | The mains inlet, switched from the chassis | 2 | Yes |
-| Motherboard | The CPU and memory sockets, the ISA connectors and POST | 3 | Not yet |
+| The chassis | The cover, the cover screws and the card's bracket screw | 1 | Yes |
+| The chassis | The on-switch and the power supply | 2 | Yes |
+| The chassis | The hard disks, the floppy drives and the motherboard | 3 | Yes |
+| Power supply | The mains inlet, plugged in or not (`machine.mainsPluggedIn` in the job file) | 2 | Yes |
+| Motherboard | The CPU and memory sockets, the ISA connectors with the card on each, POST and its start-up delay | 3 | Yes |
+| ISA card | Its answer to POST (a drive controller card answers no stage), and whether it looks burnt | 3 | Yes |
 
-The three steps are: the chassis owns the cover and its screws (built); the power supply supplies power, switched from the chassis (built); the motherboard owns the ISA connectors and POST (still to come). The chassis's rules are: the cover is locked while any cover screw is in (the bracket screw does not lock it); the inside is reached only with the cover off; and a card whose bracket screw is out is reported as "that's not screwed in" (it still boots, and counts as left undone at a hand back). The screwdriver turns the chassis's own screws, so what you see and what the rules judge cannot differ.
+The three steps are: the chassis owns the cover and its screws (built); the power supply supplies power, switched from the chassis (built); the motherboard owns the ISA connectors and POST (built). The machine is the facade the game calls and keeps no state of its own that an owner holds: it forwards the board's results and its `Checked` event. The chassis's rules are: the cover is locked while any cover screw is in (the bracket screw does not lock it); the inside is reached only with the cover off; a card whose bracket screw is out is reported as "that's not screwed in" (it still boots, and counts as left undone at a hand back); and there is no power without mains. The screwdriver turns the chassis's own screws, so what you see and what the rules judge cannot differ. The motherboard runs POST once the chassis gives it power, in a fixed order (power, processor, memory, video, drives), asking each card what it makes of each stage. The model asks nothing of the chassis: it may hold no power supply, motherboard, hard disk or fan, and a job whose machine leaves them out loads (a machine with no supply has no power, one with no board has no POST and no picture, one with no hard disk starts from nothing); only the shipped job has them all.
 
 ### Controls on the bench
 

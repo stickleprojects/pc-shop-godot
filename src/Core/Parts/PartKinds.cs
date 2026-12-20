@@ -16,6 +16,9 @@ public static class PartKinds
     /// <summary>A memory module's or a floppy drive's fact: how much it holds, in kilobytes. The machine's memory is the sum over its modules.</summary>
     public const string Kilobytes = "kilobytes";
 
+    /// <summary>The kind of part that is a motherboard (<c>base/motherboard/mb386</c>); it has the machine's sockets and ISA connectors as slots.</summary>
+    public const string MotherboardKindId = "motherboard";
+
     /// <summary>The kind of part that is a processor (<c>base/cpu/c386</c>); it needs no fact of its own.</summary>
     public const string CpuKindId = "cpu";
 

@@ -9,7 +9,7 @@ namespace PcShop.Core.Jobs;
 
 /// <summary>
 /// The first job's whole state in one place (R1, R7, R10): the data it came from, the player's money, the one stock item,
-/// the rest place, the parts box, the job and the machine, built from the data's power supply, drives and fitted card. The game layer builds one
+/// the rest place, the parts box, the job and the machine, built from the data's power supply, drives and board with its cards. The game layer builds one
 /// from <see cref="ShopData"/> and hands the parts to the views that show them.
 /// </summary>
 public sealed class Shop
@@ -25,10 +25,14 @@ public sealed class Shop
         Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
         Job = new Job(data.Pay, data.Criteria);
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
-        var supply = new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn);
-        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply);
-        chassis.AddBracketScrew(data.Parts.CardConnector);
-        Machine = new Machine(chassis, data.Parts.Card, data.Parts.CardConnector, data.Parts.Drives, data.Machine.StartUpSeconds);
+        var supply = data.Parts.HasPowerSupply ? new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn) : null;
+        var board = data.Parts.Board is null ? null : new Motherboard(data.Parts.Board, data.Machine.StartUpSeconds);
+        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, data.Parts.Drives, data.Parts.Floppies);
+        if (board is not null && data.Parts.CardConnector is { } connector)
+        {
+            chassis.AddBracketScrew(connector);
+        }
+        Machine = new Machine(chassis);
     }
 
     /// <summary>What the shop was built from.</summary>

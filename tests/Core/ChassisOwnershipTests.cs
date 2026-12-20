@@ -30,9 +30,9 @@ public class ChassisOwnershipTests
     public void The_machine_refuses_to_move_the_card_with_the_cover_on()
     {
         var machine = TestMachines.Of(Card.DeadVga);
-        Assert.Equal(Refusal.CoverMustBeOff, machine.TryPull(out var card));
+        Assert.Equal(Refusal.CoverMustBeOff, machine.TryPull(TestMachines.CardConnector, out var card));
         Assert.Null(card);
-        Assert.Equal(Refusal.CoverMustBeOff, machine.TryFit(Card.WorkingVga));
+        Assert.Equal(Refusal.CoverMustBeOff, machine.TryFit(TestMachines.CardConnector, Card.WorkingVga));
         Assert.Same(Card.DeadVga, machine.SlotCard());
     }
 
@@ -42,12 +42,12 @@ public class ChassisOwnershipTests
     {
         var machine = TestMachines.Of(Card.DeadVga);
         machine.Unscrew();
-        Assert.Null(machine.TryPull(out _));
-        Assert.Null(machine.TryFit(Card.WorkingVga));
-        Assert.Equal(Refusal.NotScrewedIn, machine.Chassis.Secure(machine.CardConnector));
+        Assert.Null(machine.TryPull(TestMachines.CardConnector, out _));
+        Assert.Null(machine.TryFit(TestMachines.CardConnector, Card.WorkingVga));
+        Assert.Equal(Refusal.NotScrewedIn, machine.Chassis.Secure(TestMachines.CardConnector));
         machine.Screw();
-        Assert.Null(machine.Chassis.Secure(machine.CardConnector));
-        Assert.Equal(Refusal.BracketScrewIn, machine.TryPull(out _));
+        Assert.Null(machine.Chassis.Secure(TestMachines.CardConnector));
+        Assert.Equal(Refusal.BracketScrewIn, machine.TryPull(TestMachines.CardConnector, out _));
     }
 
     [Fact]

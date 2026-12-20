@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using PcShop.Controller;
 using PcShop.Core.Parts;
+using PcShop.Domain.Parts;
 using PcShop.Game.Workbench;
 using PcShop.Presentation;
 
@@ -105,7 +106,7 @@ public partial class PartsBoxView : Node
             model.Transform = new Transform3D(_cardBasis, PartsBoxLayout.Place(i, count, _inside, cardBox));
             if (CardView.ScorchOf(model) is { } scorch)
             {
-                scorch.Visible = _contents.At(i) is Card { LooksBurnt: true };
+                scorch.Visible = _contents.At(i) is IIsaCard { LooksBurnt: true };
             }
         }
     }

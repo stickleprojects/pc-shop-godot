@@ -7,6 +7,7 @@ using System.Linq;
 
 using PcShop.Core.Bios;
 using PcShop.Core.Checks;
+using PcShop.Domain.Bios;
 
 namespace PcShop.Tools;
 

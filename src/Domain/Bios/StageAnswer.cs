@@ -1,4 +1,4 @@
-namespace PcShop.Core.Bios;
+namespace PcShop.Domain.Bios;
 
 /// <summary>All that the power-on checks see of a part at one stage: the part answers, and the machine only orders the stages.</summary>
 /// <param name="Passes">True when the checks may go on to the next stage.</param>

@@ -26,7 +26,7 @@ public class PowerSupplyTests
     private static void SwitchOnAndWait(Machine machine)
     {
         machine.Chassis.SwitchOn();
-        machine.Advance(machine.StartUpSeconds);
+        machine.Advance(machine.Board().StartUpSeconds);
     }
 
     // AC9
@@ -74,7 +74,7 @@ public class PowerSupplyTests
         var data = Job(pluggedIn);
         Assert.Equal(pluggedIn, data.Machine.MainsPluggedIn);
         var machine = TestMachines.Open(data).Machine;
-        Assert.Equal(pluggedIn, machine.PowerSupply.IsPluggedIn);
+        Assert.Equal(pluggedIn, machine.Supply().IsPluggedIn);
         machine.PowerOn();
         Assert.Equal(pluggedIn, machine.IsPoweredOn);
     }
@@ -89,7 +89,7 @@ public class PowerSupplyTests
         machine.Checked += checks.Add;
         machine.Changed += () => changes++;
         machine.Chassis.PressSwitch(Tool.Hand);
-        machine.Advance(machine.StartUpSeconds);
+        machine.Advance(machine.Board().StartUpSeconds);
         Assert.False(machine.Chassis.IsSwitchedOn);
         Assert.False(machine.IsPoweredOn);
         Assert.False(machine.IsStartingUp);
@@ -105,17 +105,17 @@ public class PowerSupplyTests
     {
         var machine = TestMachines.Of(Card.WorkingVga);
         machine.Unscrew();
-        machine.PowerSupply.Unplug();
+        machine.Supply().Unplug();
         var screws = machine.Chassis.CoverScrews;
         machine.Chassis.DragCover(-machine.Chassis.Cover.Travel);
         foreach (var screw in screws)
         {
             screw.Refit(Hold);
-            Assert.False(machine.PowerSupply.IsPluggedIn);
+            Assert.False(machine.Supply().IsPluggedIn);
         }
 
         machine.Screw();
-        Assert.True(machine.PowerSupply.IsPluggedIn);
+        Assert.True(machine.Supply().IsPluggedIn);
     }
 
     [Fact]
@@ -123,9 +123,9 @@ public class PowerSupplyTests
     {
         var machine = TestMachines.Of(Card.WorkingVga);
         machine.Unscrew();
-        machine.PowerSupply.Unplug();
+        machine.Supply().Unplug();
         machine.CloseChassis();
-        Assert.False(machine.PowerSupply.IsPluggedIn);
+        Assert.False(machine.Supply().IsPluggedIn);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public class PowerSupplyTests
         machine.CloseChassis();
         machine.Screw();
         Assert.True(machine.Chassis.AllScrewsIn);
-        Assert.False(machine.PowerSupply.IsPluggedIn);
+        Assert.False(machine.Supply().IsPluggedIn);
     }
 
     // AC14, AC15
@@ -147,8 +147,8 @@ public class PowerSupplyTests
         var checks = new List<PostResult>();
         machine.Checked += checks.Add;
         machine.Chassis.PressCable(Tool.Hand);
-        Assert.True(machine.PowerSupply.IsPluggedIn);
-        machine.Advance(machine.StartUpSeconds);
+        Assert.True(machine.Supply().IsPluggedIn);
+        machine.Advance(machine.Board().StartUpSeconds);
         Assert.False(machine.IsPoweredOn);
         Assert.Empty(checks);
         SwitchOnAndWait(machine);
@@ -169,7 +169,7 @@ public class PowerSupplyTests
         machine.Changed += () => changes++;
         if (fromTheSupply)
         {
-            machine.PowerSupply.Unplug();
+            machine.Supply().Unplug();
         }
         else
         {
@@ -180,8 +180,8 @@ public class PowerSupplyTests
         Assert.False(machine.IsPoweredOn);
         Assert.False(machine.HasPicture);
         Assert.Equal(1, changes);
-        machine.PowerSupply.PlugIn();
-        machine.Advance(machine.StartUpSeconds);
+        machine.Supply().PlugIn();
+        machine.Advance(machine.Board().StartUpSeconds);
         Assert.False(machine.IsPoweredOn);
         Assert.Empty(checks);
         SwitchOnAndWait(machine);
@@ -194,10 +194,10 @@ public class PowerSupplyTests
         var machine = TestMachines.Of(Card.DeadVga);
         machine.Unscrew();
         machine.PowerOn();
-        Assert.Equal(Refusal.PowerMustBeOff, machine.TryPull(out _));
+        Assert.Equal(Refusal.PowerMustBeOff, machine.TryPull(TestMachines.CardConnector, out _));
         machine.PowerOff();
-        Assert.True(machine.PowerSupply.IsPluggedIn);
-        Assert.Null(machine.TryPull(out _));
+        Assert.True(machine.Supply().IsPluggedIn);
+        Assert.Null(machine.TryPull(TestMachines.CardConnector, out _));
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class PowerSupplyTests
     {
         var chassis = TestMachines.ClosedChassis();
         chassis.PressCable(Tool.Screwdriver);
-        Assert.True(chassis.PowerSupply.IsPluggedIn);
+        Assert.True(chassis.PowerSupply!.IsPluggedIn);
     }
 
     // AC16
@@ -226,10 +226,10 @@ public class PowerSupplyTests
 
             if (unplugged)
             {
-                shop.Machine.PowerSupply.Unplug();
+                shop.Machine.Supply().Unplug();
             }
 
-            return shop.Job.TryHandBack(HandBackFacts.From(shop.Machine), shop.Wallet);
+            return shop.Job.TryHandBack(HandBackFacts.From(shop.Machine, TestMachines.CardConnector), shop.Wallet);
         }
 
         Assert.Equal(Result(unplugged: false), Result(unplugged: true));

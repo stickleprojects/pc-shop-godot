@@ -31,7 +31,7 @@ public class CardRemovalTest
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Machine.SlotCard()).IsNotNull();
         var chassis = bench.Shop.Machine.Chassis;
-        var connector = bench.Shop.Machine.CardConnector;
+        var connector = bench.Shop.Data.Parts.CardConnector!;
         AssertThat(bench.BracketScrew.State).IsSame(chassis.BracketScrew(connector));
         AssertThat(chassis.Secure(connector)).IsEqual(Refusal.NotScrewedIn);
         await DoUpBracketScrew(runner);

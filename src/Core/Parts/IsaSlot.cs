@@ -1,6 +1,7 @@
 using System;
-using PcShop.Core.Bios;
+using PcShop.Domain.Bios;
 using PcShop.Domain.Chassis;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Parts;
 
@@ -14,20 +15,20 @@ public sealed class IsaSlot
     public event Action? Changed;
 
     /// <summary>The card in the slot, or null when empty.</summary>
-    public Card? Card { get; private set; }
+    public IIsaCard? Card { get; private set; }
 
     /// <summary>A slot that already holds <paramref name="card"/> (the machine as the job brings it).</summary>
-    public static IsaSlot WithFitted(Card card)
+    public static IsaSlot WithFitted(IIsaCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
         return new IsaSlot { Card = card };
     }
 
-    /// <summary>How the slot answers the checks: its card's answer; an empty slot does not pass.</summary>
-    public StageAnswer Answer() => Card?.Answer() ?? StageAnswer.Dead;
+    /// <summary>How the slot answers the video stage: its card's answer; an empty slot, or a card that takes no part in the stage, does not pass.</summary>
+    public StageAnswer Answer() => Card?.AnswerAt(PostStage.Video) ?? StageAnswer.Dead;
 
     /// <summary>Seats a card; refuses with <see cref="Refusal.SlotTaken"/> when the slot is not empty.</summary>
-    internal Refusal? TrySeat(Card card)
+    internal Refusal? TrySeat(IIsaCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
         if (Card is not null)
@@ -41,7 +42,7 @@ public sealed class IsaSlot
     }
 
     /// <summary>Lifts the card out. Refuses with <see cref="Refusal.SlotEmpty"/> on an empty slot; <paramref name="card"/> is the card on success, else null.</summary>
-    internal Refusal? TryRemove(out Card? card)
+    internal Refusal? TryRemove(out IIsaCard? card)
     {
         card = Card;
         if (card is null)

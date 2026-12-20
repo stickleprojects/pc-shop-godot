@@ -25,7 +25,7 @@ public sealed record PowerSigns(bool CaseLedLit, bool FanWhirrs, MonitorLight Mo
         ArgumentNullException.ThrowIfNull(machine);
         return new PowerSigns(
             machine.IsPoweredOn,
-            machine.IsPoweredOn && machine.PowerSupply.FanWorks,
+            machine.IsPoweredOn && machine.PowerSupply is { FanWorks: true },
             machine.HasPicture ? MonitorLight.Green : MonitorLight.Amber);
     }
 }

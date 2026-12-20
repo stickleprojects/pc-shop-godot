@@ -1,10 +1,11 @@
 using PcShop.Domain.Boot;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Domain.Chassis;
 
 /// <summary>
-/// The chassis as the rules see it (change 0032): it owns the cover and its screws, the card bracket screws among them, the on-switch and the
-/// power supply, and answers what they allow.
+/// The chassis as the rules see it (change 0032): it owns the cover and its screws, the card bracket screws among them, the on-switch, the
+/// power supply, the motherboard and the drives, and answers what they allow.
 /// </summary>
 public interface IChassis
 {
@@ -23,8 +24,11 @@ public interface IChassis
     /// <summary>True while every screw of the chassis is in, the bracket screws included.</summary>
     bool AllScrewsIn { get; }
 
-    /// <summary>The power supply in the chassis, which has the mains inlet.</summary>
-    IPowerSupply PowerSupply { get; }
+    /// <summary>The power supply in the chassis, which has the mains inlet; null when the chassis has none (then it never has power).</summary>
+    IPowerSupply? PowerSupply { get; }
+
+    /// <summary>The motherboard in the chassis, which has the sockets, the ISA connectors and POST; null when the chassis has none.</summary>
+    IMotherboard? Motherboard { get; }
 
     /// <summary>True while the on-switch is on. It goes off by itself when the mains is pulled.</summary>
     bool IsSwitchedOn { get; }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Parts;
 
@@ -17,6 +18,18 @@ public static class CardKinds
     {
         ArgumentNullException.ThrowIfNull(id);
         return id == VgaId ? CardKind.Vga : null;
+    }
+
+    /// <summary>The card in <paramref name="fitted"/>, with its faults, or null when it is not a card the game knows. The one place a card is made from a part (ADR 0004): the kind of part decides which class.</summary>
+    public static IIsaCard? IsaCardFrom(FittedPart fitted)
+    {
+        ArgumentNullException.ThrowIfNull(fitted);
+        return fitted.Part.Kind switch
+        {
+            GraphicsCardKindId => CardFrom(fitted.Part, fitted.Faults),
+            DriveControllerCard.KindId => new DriveControllerCard(),
+            _ => null,
+        };
     }
 
     /// <summary>The card <paramref name="part"/> is, with <paramref name="faults"/>, or null when it is not a card the game knows. The one place a card is made from a part (ADR 0004).</summary>

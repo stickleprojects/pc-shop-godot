@@ -47,15 +47,15 @@ public class JobTests
     {
         var machine = TestMachines.Of(Card.DeadVga, startUpSeconds: StartUp);
         machine.Unscrew();
-        machine.TryPull(out _);
-        machine.TryFit(Card.WorkingVga);
+        machine.TryPull(TestMachines.CardConnector, out _);
+        machine.TryFit(TestMachines.CardConnector, Card.WorkingVga);
         machine.Screw();
         return machine;
     }
 
     // The machine's own facts, with the chassis as the test says it stands.
     private static HandBackFacts FactsOf(Machine machine, Closure closure) =>
-        HandBackFacts.From(machine) with { CoverClosed = closure.CoverClosed, ScrewsIn = closure.ScrewsIn };
+        HandBackFacts.From(machine, TestMachines.CardConnector) with { CoverClosed = closure.CoverClosed, ScrewsIn = closure.ScrewsIn };
 
     private static Job Accepted(IReadOnlyList<SuccessCriterion>? criteria = null)
     {
@@ -241,7 +241,7 @@ public class JobTests
         var machine = BootedWithWorkingCard();
         machine.PowerOff();
         machine.Unscrew();
-        machine.TryPull(out _);
+        machine.TryPull(TestMachines.CardConnector, out _);
         Assert.Equal(SlotState.Empty, machine.SlotState());
         var job = Accepted();
         job.TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
@@ -324,8 +324,8 @@ public class JobTests
         var machine = BootedWithWorkingCard();
         machine.PowerOff();
         machine.Unscrew();
-        machine.TryPull(out _);
-        machine.TryFit(Card.WorkingVga);
+        machine.TryPull(TestMachines.CardConnector, out _);
+        machine.TryFit(TestMachines.CardConnector, Card.WorkingVga);
         machine.Screw();
         var result = Accepted().TryHandBack(FactsOf(machine, Closed), new Wallet(Start));
         Assert.Equal(HandBackProblem.NotWorking, result.Problem);

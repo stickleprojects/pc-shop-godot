@@ -20,8 +20,9 @@ public class StockTests
         var stock = new Stock(Name, Price, wallet, restPlace);
         Assert.Null(stock.TryTake());
         Assert.Equal(Start - Price, wallet.Money);
-        Assert.True(restPlace.Card!.IsWorking);
-        Assert.Equal(CardKind.Vga, restPlace.Card!.Kind);
+        var card = Assert.IsType<Card>(restPlace.Card);
+        Assert.True(card.IsWorking);
+        Assert.Equal(CardKind.Vga, card.Kind);
     }
 
     [Fact]

@@ -86,7 +86,7 @@ public class InsidePartsTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var bench = BenchOf(runner);
-        bench.Shop.Machine.PowerSupply.Unplug();
+        bench.Shop.Machine.PowerSupply!.Unplug();
         var cable = bench.PowerCable;
         AssertThat(bench.CaseBody.IsAncestorOf(cable) || bench.Turntable.IsAncestorOf(cable)).OverrideFailureMessage("the cable is a child of the case").IsFalse();
         var before = cable.GlobalTransform;

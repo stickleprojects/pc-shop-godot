@@ -6,6 +6,7 @@ using Godot;
 using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Domain.Parts;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Parts;
@@ -902,15 +903,15 @@ public class HandViewTest
     }
 
     // Everything of the shop a held part must leave alone, read from the real shop: the money, both cards, the box's cards in order, the slot, the machine and the cover.
-    private static (int Money, Card? Resting, Card?[] Box, SlotState Slot, Card? Fitted, bool PoweredOn, bool Picture, int Screws, double Cover) ShopState(ISceneRunner runner)
+    private static (int Money, IIsaCard? Resting, IIsaCard?[] Box, SlotState Slot, IIsaCard? Fitted, bool PoweredOn, bool Picture, int Screws, double Cover) ShopState(ISceneRunner runner)
     {
         var bench = BenchOf(runner);
         var shop = bench.Shop;
-        return (shop.Wallet.Money, shop.RestPlace.Card, Enumerable.Range(0, shop.Box.Count).Select(index => shop.Box.At(index) as Card).ToArray(), shop.Machine.SlotState(), shop.Machine.SlotCard(),
+        return (shop.Wallet.Money, shop.RestPlace.Card, Enumerable.Range(0, shop.Box.Count).Select(index => shop.Box.At(index) as IIsaCard).ToArray(), shop.Machine.SlotState(), shop.Machine.SlotCard(),
             shop.Machine.IsPoweredOn, shop.Machine.HasPicture, HudOf(runner).Tray.Tray.Count, bench.CoverControl.State.Position);
     }
 
-    private static void AssertSameShop(ISceneRunner runner, (int Money, Card? Resting, Card?[] Box, SlotState Slot, Card? Fitted, bool PoweredOn, bool Picture, int Screws, double Cover) before, string when)
+    private static void AssertSameShop(ISceneRunner runner, (int Money, IIsaCard? Resting, IIsaCard?[] Box, SlotState Slot, IIsaCard? Fitted, bool PoweredOn, bool Picture, int Screws, double Cover) before, string when)
     {
         var after = ShopState(runner);
         AssertThat(after.Money).OverrideFailureMessage($"the money changed {when}").IsEqual(before.Money);

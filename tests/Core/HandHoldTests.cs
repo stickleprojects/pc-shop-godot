@@ -403,7 +403,7 @@ public class HandHoldTests
     }
 
     // Everything the player can see of the shop that a held part must leave alone: the cards by identity, the box in order, the slot, the machine and the money.
-    private sealed record ShopState(int Money, Card? Resting, IReadOnlyList<IPart> Box, SlotState Slot, Card? Fitted, bool PoweredOn, bool Picture, bool Booted, bool Showed);
+    private sealed record ShopState(int Money, IIsaCard? Resting, IReadOnlyList<IPart> Box, SlotState Slot, IIsaCard? Fitted, bool PoweredOn, bool Picture, bool Booted, bool Showed);
 
     private static ShopState StateOf(Shop shop) => new(
         shop.Wallet.Money,

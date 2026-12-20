@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using PcShop.Core.Parts;
+using PcShop.Domain.Bios;
 
 namespace PcShop.Core.Bios;
 
@@ -11,9 +12,9 @@ public static class PowerOnChecks
     public static IReadOnlyList<PostStage> Stages { get; } = Enum.GetValues<PostStage>();
 
     /// <summary>
-    /// Runs the stages in order. <paramref name="ask"/> gives each stage's answer (<see cref="Machine.AnswerAt"/> is the real one; a test gives
+    /// Runs the stages in order. <paramref name="ask"/> gives each stage's answer (<see cref="Motherboard.AnswerAt"/> is the real one; a test gives
     /// its own to record the stages or fail one). The first stage that does not pass stops the run, and later stages are not asked.
-    /// <paramref name="drives"/> are the machine's drives: after a full run it starts from the first.
+    /// <paramref name="drives"/> are the chassis's hard disks: after a full run it starts from the first.
     /// </summary>
     public static PostResult Run(Func<PostStage, StageAnswer> ask, IReadOnlyList<HardDisk> drives)
     {

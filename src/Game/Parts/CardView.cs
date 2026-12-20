@@ -8,6 +8,7 @@ using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Workbench;
 using PcShop.Domain.Chassis;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Game.Parts;
 
@@ -79,13 +80,13 @@ public partial class CardView : Node
     public void Refresh()
     {
         var machine = _shop!.Machine;
-        Show(_slotCard!, machine.CardIn(machine.CardConnector));
+        Show(_slotCard!, machine.CardIn(_shop.Data.Parts.CardConnector!));
         Show(_restCard!, _shop.RestPlace.Card);
 
         Show(_carriedCard!, Carry.Carried);
     }
 
-    private static void Show(Node3D node, Card? card)
+    private static void Show(Node3D node, IIsaCard? card)
     {
         node.Visible = card is not null;
         if (ScorchOf(node) is { } scorch)
@@ -177,7 +178,7 @@ public partial class CardView : Node
     {
         if (_state == PressState.Pressed && CardLift.Lifts(_pressY - at.Y))
         {
-            if (Carry.TryLift(_origin, _fromIndex) is { } refusal)
+            if (Carry.TryLift(_origin, _shop!.Data.Parts.CardConnector!, _fromIndex) is { } refusal)
             {
                 _hud!.Message.ShowRefusal(refusal);
                 _state = PressState.Refused;
@@ -221,7 +222,7 @@ public partial class CardView : Node
         var overBox = _box!.HitsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
         var target = CardDrop.Choose(_hud!.Bin.Contains(at), overBox, flat.Length());
         var origin = Carry.Origin;
-        var result = Carry.Drop(target);
+        var result = Carry.Drop(target, _shop!.Data.Parts.CardConnector!);
         if (result.Refusal is { } refusal)
         {
             _hud.Message.ShowRefusal(refusal);
