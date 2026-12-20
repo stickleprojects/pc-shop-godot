@@ -272,7 +272,7 @@ The setting is in the [App's permissions](https://github.com/settings/apps/pc-sh
 
 ## The PO agent's GitHub App
 
-The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the ADRs and Kieron's recorded decisions, then comments with an opinion and may request changes. It has a GitHub App of its own, `pc-shop-godot-po-claude`, identity `po`, so that its comments and reviews appear under its own name and a PR is never reviewed by the identity that wrote it. It never approves or merges: Kieron approves every PR himself ([change 0024](changes/0024-po-app-identity/)).
+The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the ADRs and Kieron's recorded decisions, then comments with an opinion and may request changes. It has a GitHub App of its own, `pc-shop-godot-po-claude`, identity `po`, so that its comments and reviews appear under its own name and a PR is never reviewed by the identity that wrote it. It never approves or merges: Kieron approves every PR himself ([change 0024](changes/0024-po-app-identity/)). The team's roles, when the PO runs and how their value is measured are decided in [ADR 0005](docs/adr/0005-team-roles-and-po-events.md) (not yet built).
 
 **How the PO calls it.** A session's `gh` is a shim that pins the `agent` App, so the PO runs `tools/as_po.sh gh <arguments>`. That fetches the `po` token (`.sdlc/scripts/agent-identity.sh token`, config `~/.config/sdlc/stickleprojects_pc-shop-godot/po.env`) and runs the real `gh` with it for that one call. If `po` isn't set up it stops with a message; it never falls back to the `agent` App or to Kieron's login. The command stays written as `gh pr review …`, so the production-gate hook still sees it.
 
