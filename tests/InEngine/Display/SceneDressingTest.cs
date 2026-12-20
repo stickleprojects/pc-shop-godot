@@ -26,8 +26,9 @@ public class SceneDressingTest
         var slot = PointIn(bench.CaseBody, "slot.isa.1");
         AssertThat(bench.SlotCard.GetParent()).IsEqual(slot);
         AssertThat(bench.SlotCard.GlobalPosition.DistanceTo(slot.GlobalPosition)).IsLess(Tolerances.Placed);
-        var screw = Nodes.InGroup<Node3D>(runner.Scene(), BenchProps.BracketScrewGroup).Single();
-        AssertThat(screw.GetParent()).IsEqual(PointIn(bench.SlotCard, "screw.bracket"));
+        var screws = Nodes.InGroup<Node3D>(runner.Scene(), BenchProps.BracketScrewGroup);
+        AssertThat(screws.Count).OverrideFailureMessage("one bracket screw for each card").IsEqual(bench.BracketScrewCount);
+        AssertThat(screws.Single(screw => screw.GetParent() == PointIn(bench.SlotCard, "screw.bracket"))).IsNotNull();
         AssertThat(bench.SlotCard.IsVisibleInTree()).IsTrue();
     }
 
@@ -35,8 +36,8 @@ public class SceneDressingTest
     public void The_bracket_screw_is_not_one_of_the_cases_screws()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
-        var bracket = Nodes.InGroup<Node3D>(runner.Scene(), BenchProps.BracketScrewGroup).Single();
-        AssertThat(Screws(runner).Contains(bracket)).IsFalse();
+        var brackets = Nodes.InGroup<Node3D>(runner.Scene(), BenchProps.BracketScrewGroup);
+        AssertThat(brackets.Any(bracket => Screws(runner).Contains(bracket))).IsFalse();
     }
 
     [TestCase]

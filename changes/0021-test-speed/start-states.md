@@ -13,6 +13,8 @@ with the mouse helpers; the four mouse tests (AC5) and the first-job test do, an
 | `StartAt.BracketScrewOut(runner)` | `CoverOff`, and the card's bracket screw out and in the tray | `UndoBracketScrew` |
 | `StartAt.DeadCardBinned(runner)` | `BracketScrewOut`, and the dead card dropped on the bin, the slot empty | `BinTheSlotCard` |
 | `StartAt.DeadCardInBox(runner)`, `StartAt.SlotCardToBox(runner)` | `BracketScrewOut`, and the slot's card put in the parts box | `DragSlotCardToBoxAndPutDown` |
+| `StartAt.CardScrewOut(runner, connector)` | `CoverOff` (if the cover is still on), and the bracket screw of the card on that connector out and in the tray (0036) | `UndoBracketScrew` for any card |
+| `StartAt.ControllerInBox(runner)` | `CardScrewOut` for the drive controller card, and the card put in the parts box (0036) | dragging it out and into the box |
 | `StartAt.BoughtCardFitted(runner)`, `StartAt.FitBought(runner)` | the dead card binned, a bought working card (money paid) seated in the slot, its bracket screw still out | `FitBoughtCard` |
 | `StartAt.BracketScrewIn(runner)` | the bracket screw done up again | `DoUpBracketScrew` |
 | `StartAt.PoweredOn(runner)` | machine switched on and its start-up delay passed, the checks run, with whichever card is fitted | a click on the power switch and the wait for the checks |

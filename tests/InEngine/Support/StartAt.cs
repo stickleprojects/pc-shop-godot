@@ -40,6 +40,23 @@ public static class StartAt
     }
 
     /// <summary>
+    /// The case open and the bracket screw of the card on <paramref name="connector"/> out and in the tray, the card still seated; a second card's screw can be undone
+    /// the same way once the case is open. Starts from <see cref="CoverOff"/> when the cover is still on.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench.</param>
+    /// <param name="connector">The connector the card is on.</param>
+    /// <returns>The task that ends once the screw has landed in the tray.</returns>
+    public static async Task CardScrewOut(ISceneRunner runner, string connector)
+    {
+        if (!BenchOf(runner).CoverControl.State.IsAside)
+        {
+            await CoverOff(runner);
+        }
+
+        await ChassisStates.UndoBracket(runner, connector);
+    }
+
+    /// <summary>
     /// The dead card taken out of its slot and dropped on the bin, the slot empty. Starts from <see cref="BracketScrewOut"/>, which this calls.
     /// </summary>
     /// <param name="runner">The scene runner of the accepted bench, with the cover on.</param>
@@ -66,13 +83,27 @@ public static class StartAt
 
     /// <summary>The card in the slot (its bracket screw out, the cover off, the power off) taken out and put in the parts box.</summary>
     /// <param name="runner">The scene runner of the accepted bench.</param>
+    /// <param name="connector">The connector the card is on; the graphics card's by default.</param>
     /// <returns>The task that ends once the views have settled.</returns>
-    public static async Task SlotCardToBox(ISceneRunner runner)
+    public static async Task SlotCardToBox(ISceneRunner runner, string connector = ChassisStates.CardConnector)
     {
         var carry = BenchOf(runner).Cards.Carry;
-        Check(carry.TryLiftFromMachine(CardSlot), "the card could not be lifted");
-        Check(carry.Drop(CarryTarget.Box, CardSlot).Refusal, "the card could not be put in the box");
+        var place = PcShop.Core.Chassis.Chassis.IsaPlace(connector);
+        Check(carry.TryLiftFromMachine(place), "the card could not be lifted");
+        Check(carry.Drop(CarryTarget.Box, place).Refusal, "the card could not be put in the box");
         await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>
+    /// The drive controller card in the parts box, the cover off and its bracket screw out and in the tray, the graphics card still screwed in its slot. Starts from
+    /// <see cref="CardScrewOut"/>, which this calls.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench, with the cover on.</param>
+    /// <returns>The task that ends once the views have settled.</returns>
+    public static async Task ControllerInBox(ISceneRunner runner)
+    {
+        await CardScrewOut(runner, ChassisStates.ControllerConnector);
+        await SlotCardToBox(runner, ChassisStates.ControllerConnector);
     }
 
     /// <summary>

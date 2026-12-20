@@ -17,6 +17,9 @@ namespace PcShop.Tests.Parts;
 [RequireGodotRuntime]
 public class CardFitTest
 {
+    // doing up the one card's screw takes one screw from the tray
+    private const int OneBracketScrew = 1;
+
     private static async Task EmptyTheSlot(ISceneRunner runner)
     {
         await TakeCoverOff(runner);
@@ -83,7 +86,7 @@ public class CardFitTest
         var inTray = tray.Count;
         await DoUpBracketScrew(runner);
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
-        AssertThat(tray.Count).IsEqual(inTray - BenchProps.BracketScrewViews);
+        AssertThat(tray.Count).IsEqual(inTray - OneBracketScrew);
         AssertThat(bench.Shop.Machine.Chassis.Motherboard!.Post().Boots).IsTrue();
     }
 }

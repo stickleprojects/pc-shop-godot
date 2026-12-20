@@ -20,6 +20,9 @@ public static class CardHelpers
     // The name of the card model's body mesh, which carries its label.
     private const string BodyName = "vga_card";
 
+    /// <summary>The name of the drive controller card model's body mesh.</summary>
+    public const string ControllerBodyName = "drive_controller_card";
+
     /// <summary>The name of the empty hole a removed screw leaves on a card; the card model names it so, and tests find the hole by it.</summary>
     public const string HoleName = "ScrewHole";
 
@@ -110,11 +113,25 @@ public static class CardHelpers
     /// <summary>A frame position where the eye sees the card model <paramref name="card"/> (its body), turning the case to show it, or null.</summary>
     public static Task<Vector2?> ShowCard(ISceneRunner runner, Node3D card) => ShowPart(runner, Nodes.Find<Node3D>(card, BodyName));
 
-    /// <summary>The frame position of the case's slot point now.</summary>
-    public static Vector2 SlotPoint(ISceneRunner runner)
+    /// <summary>A frame position where the eye sees the drive controller card model <paramref name="card"/> (its body), turning the case to show it, or null.</summary>
+    public static Task<Vector2?> ShowController(ISceneRunner runner, Node3D card) => ShowPart(runner, Nodes.Find<Node3D>(card, ControllerBodyName));
+
+    /// <summary>The frame position of the case's slot point <paramref name="connector"/> now (the graphics card's by default).</summary>
+    public static Vector2 SlotPoint(ISceneRunner runner, string connector = ChassisStates.CardConnector)
     {
-        var slot = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, ModelNames.ToGodotName("slot.isa.1"));
+        var slot = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, ModelNames.ToGodotName(connector));
         return CameraOf(runner).UnprojectPosition(slot.GlobalPosition);
+    }
+
+    /// <summary>
+    /// The frame position where a card let go lands on the slots' plane right over the point <paramref name="point"/> of the case (a drive bay's, say): the card follows the
+    /// pointer along the plane level with the card slots, so the point is taken at that level.
+    /// </summary>
+    public static Vector2 OnSlotPlaneOver(ISceneRunner runner, string point)
+    {
+        var level = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, ModelNames.ToGodotName(ChassisStates.CardConnector)).GlobalPosition.Y;
+        var at = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, ModelNames.ToGodotName(point)).GlobalPosition;
+        return CameraOf(runner).UnprojectPosition(new Vector3(at.X, level, at.Z));
     }
 
     /// <summary>The frame position of the middle of the bin panel.</summary>
