@@ -3,7 +3,7 @@ using Godot;
 using PcShop.Core.Bios;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Bios;
 
 /// <summary>
 /// What the monitor shows (R5, R9): a <see cref="SubViewport"/> with a label in the game's font, drawn on the model's <c>screen</c> mesh.

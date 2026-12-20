@@ -2,6 +2,7 @@ using Godot;
 using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
 using PcShop.Game.Audio;
+using PcShop.Game.Bios;
 
 namespace PcShop.Game.Boot;
 
