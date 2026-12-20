@@ -95,53 +95,20 @@ public sealed class Machine
     /// <summary>Switches off at the chassis, dropping a start-up delay that was under way. Whether it booted since the last change is kept.</summary>
     public void PowerOff() => Chassis.SwitchOff();
 
-    /// <summary>How many bracket screws the machine has: one, for its one ISA slot.</summary>
-    public const int BracketScrews = 1;
-
     /// <summary>
-    /// Pulls the card off <paramref name="connector"/>. Refuses, nothing changing, with the cover on, with the power on, with the connector empty, or with the screw still in,
-    /// checked in that order; <paramref name="card"/> is the card on success, else null.
+    /// Pulls the card off <paramref name="connector"/>: <see cref="Chassis.TakeOut"/> at that connector's place, with its refusals; <paramref name="card"/> is the card on success, else null.
     /// </summary>
     public Refusal? TryPull(string connector, out IIsaCard? card)
     {
-        card = null;
-        if (Chassis.Reach() is { } outOfReach)
-        {
-            return outOfReach;
-        }
-
-        if (IsPoweredOn)
-        {
-            return Refusal.PowerMustBeOff;
-        }
-
-        if (Chassis.Motherboard is not { } board)
-        {
-            return Refusal.NoMotherboard;
-        }
-
-        if (board.CardIn(connector) is not null && Chassis.Secure(connector) is null)
-        {
-            return Refusal.BracketScrewIn;
-        }
-
-        return board.TryRemove(connector, out card);
+        var refusal = Chassis.TakeOut(Chassis.IsaPlace(connector), out var part);
+        card = part as IIsaCard;
+        return refusal;
     }
 
-    /// <summary>Seats a card on <paramref name="connector"/> (still to be screwed). Refuses with the cover on, with the power on, or with the connector taken, checked in that order.</summary>
+    /// <summary>Seats a card on <paramref name="connector"/> (still to be screwed): <see cref="Chassis.Fit"/> at that connector's place, with its refusals.</summary>
     public Refusal? TryFit(string connector, IIsaCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        if (Chassis.Reach() is { } outOfReach)
-        {
-            return outOfReach;
-        }
-
-        if (IsPoweredOn)
-        {
-            return Refusal.PowerMustBeOff;
-        }
-
-        return Chassis.Motherboard is { } board ? board.TrySeat(connector, card) : Refusal.NoMotherboard;
+        return Chassis.Fit(Chassis.IsaPlace(connector), card);
     }
 }

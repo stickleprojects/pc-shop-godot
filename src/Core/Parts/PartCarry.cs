@@ -87,107 +87,116 @@ public static class CarryDrop
 }
 
 /// <summary>
-/// The card the player has lifted (R6, R8): taken out of the slot or off the rest spot, it is carried until it is let go.
-/// Every action goes through the machine's guards first; a refusal changes nothing, and a card whose drop is refused goes back
-/// where it came from, so a card is never lost and never in two places.
+/// The part the player has lifted (R4, R10, R17): taken out of a place in the machine, off the rest spot or out of the parts box, it is carried until it is let go.
+/// It is any part (<see cref="IPart"/>), found in the box by its hidden id. Every action goes through the chassis's guards first; a refusal changes nothing, and a
+/// part whose drop is refused goes back where it came from, so a part is never lost and never in two places.
 /// </summary>
 public sealed class PartCarry
 {
     private readonly Shop _shop;
 
-    /// <summary>A carry on <paramref name="shop"/>'s machine and rest spot.</summary>
+    /// <summary>A carry on <paramref name="shop"/>'s machine, rest spot and box.</summary>
     public PartCarry(Shop shop)
     {
         _shop = shop ?? throw new ArgumentNullException(nameof(shop));
     }
 
-    /// <summary>Raised after a card is lifted or let go.</summary>
+    /// <summary>Raised after a part is lifted or let go.</summary>
     public event Action? Changed;
 
-    /// <summary>The card being carried, or null.</summary>
-    public IIsaCard? Carried { get; private set; }
+    /// <summary>The part being carried, or null.</summary>
+    public IPart? Carried { get; private set; }
 
-    /// <summary>Where the carried card came from.</summary>
+    /// <summary>Where the carried part came from.</summary>
     public CarryOrigin Origin { get; private set; }
 
-    /// <summary>The ISA connector the carried card was lifted for: where a card from the slot goes back to when its drop is refused.</summary>
-    public string FromConnector { get; private set; } = string.Empty;
-
-    /// <summary>Which place in the parts box the carried card came from, when it came out of the box.</summary>
-    public int FromIndex { get; private set; }
+    /// <summary>The place the carried part was lifted from, when it came out of the machine: where it goes back to when its drop is refused.</summary>
+    public Place? FromPlace { get; private set; }
 
     /// <summary>
-    /// Lifts the card from the connector, the rest place or the parts box. From the connector this is the machine's pull guard: refused with the cover on, the power
-    /// on, the connector empty or the screw in. Refused with <see cref="Refusal.PutOtherCardDown"/> when a card is already carried.
+    /// Lifts the part out of <paramref name="place"/> of the machine: the chassis's take-out, refused with the cover on, the power on, the place empty or the part held.
+    /// Refused with <see cref="Refusal.PutOtherCardDown"/> when a part is already carried.
     /// </summary>
-    /// <param name="from">Where to lift from.</param>
-    /// <param name="connector">The ISA connector to lift from, when lifting from the slot; the game passes the graphics card's connector point.</param>
-    /// <param name="index">Which part of the box to lift, when lifting from the box (found by position, never by equality).</param>
-    /// <returns>Why the lift was refused, or null when the card is now carried.</returns>
-    /// <exception cref="InvalidOperationException">The place holds no card, or the box part is not a card (the game only lifts a card it shows).</exception>
-    public Refusal? TryLift(CarryOrigin from, string connector, int index = 0)
+    /// <returns>Why the lift was refused, or null when the part is now carried.</returns>
+    public Refusal? TryLiftFromMachine(Place place)
     {
         if (Carried is not null)
         {
             return Refusal.PutOtherCardDown;
         }
 
-        IIsaCard? card;
-        switch (from)
+        var refusal = _shop.Machine.Chassis.TakeOut(place, out var part);
+        if (refusal is not null)
         {
-            case CarryOrigin.Slot:
-                var refusal = _shop.Machine.TryPull(connector, out card);
-                if (refusal is not null)
-                {
-                    return refusal;
-                }
-
-                break;
-            case CarryOrigin.Rest:
-                card = _shop.RestPlace.TryTake() ?? throw new InvalidOperationException("no card rests on the bench to lift");
-                break;
-            default:
-                card = _shop.Box.At(index) as IIsaCard ?? throw new InvalidOperationException("that part of the box is not a card to lift");
-                _shop.Box.TakeAt(index);
-                break;
+            return refusal;
         }
 
-        Carried = card;
-        Origin = from;
-        FromConnector = connector;
-        FromIndex = index;
-        Changed?.Invoke();
+        Lift(part!, CarryOrigin.Slot, place);
         return null;
     }
 
-    /// <summary>
-    /// Lets the carried card go over <paramref name="target"/>. Over the slot it is fitted on <paramref name="connector"/> (refused with the cover on, the power on or the slot
-    /// taken); over the bin it is gone; over the box it goes into the box; elsewhere a card from the slot or the box goes to the box, and a card from the
-    /// rest place goes back to it. A refused card goes back to where it came from.
-    /// </summary>
-    /// <param name="target">What the card was let go over.</param>
-    /// <param name="connector">The ISA connector the slot is: the graphics card's connector point.</param>
-    /// <returns>Where the card is now, and the refusal if the drop was refused.</returns>
-    /// <exception cref="InvalidOperationException">No card is carried.</exception>
-    public CarryResult Drop(CarryTarget target, string connector)
+    /// <summary>Lifts the card resting on the bench. Refused with <see cref="Refusal.PutOtherCardDown"/> when a part is already carried.</summary>
+    /// <exception cref="InvalidOperationException">No card rests on the bench.</exception>
+    public Refusal? TryLiftFromRest()
     {
-        var card = Carried ?? throw new InvalidOperationException("no card is being carried");
+        if (Carried is not null)
+        {
+            return Refusal.PutOtherCardDown;
+        }
+
+        Lift(_shop.RestPlace.TryTake() ?? throw new InvalidOperationException("no card rests on the bench to lift"), CarryOrigin.Rest, null);
+        return null;
+    }
+
+    /// <summary>Lifts the part with the id <paramref name="unit"/> out of the parts box. Refused with <see cref="Refusal.PutOtherCardDown"/> when a part is already carried.</summary>
+    /// <exception cref="ArgumentException">The box does not hold that part.</exception>
+    public Refusal? TryLiftFromBox(UnitId unit)
+    {
+        if (Carried is not null)
+        {
+            return Refusal.PutOtherCardDown;
+        }
+
+        Lift(_shop.Box.TakeById(unit), CarryOrigin.Box, null);
+        return null;
+    }
+
+    private void Lift(IPart part, CarryOrigin origin, Place? place)
+    {
+        Carried = part;
+        Origin = origin;
+        FromPlace = place;
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Lets the carried part go over <paramref name="target"/>. Over the slot it is fitted in <paramref name="place"/> (refused with the cover on, the power on, a slot of another kind or the
+    /// slot taken); over the bin it is gone; over the box it goes into the box; elsewhere a part from the slot or the box goes to the box, and a card from the
+    /// rest place goes back to it. A refused part goes back to where it came from.
+    /// </summary>
+    /// <param name="target">What the part was let go over.</param>
+    /// <param name="place">The place the slot is, when <paramref name="target"/> is the slot; ignored otherwise.</param>
+    /// <returns>Where the part is now, and the refusal if the drop was refused.</returns>
+    /// <exception cref="InvalidOperationException">No part is carried.</exception>
+    public CarryResult Drop(CarryTarget target, Place place)
+    {
+        var part = Carried ?? throw new InvalidOperationException("no part is being carried");
         Carried = null;
         CarryResult result;
         switch (target)
         {
             case CarryTarget.Slot:
-                var fit = _shop.Machine.TryFit(connector, card);
-                result = fit is null ? new CarryResult(CarryPlace.Slot, null) : GoBack(card, fit.Value);
+                var fit = _shop.Machine.Chassis.Fit(place, part);
+                result = fit is null ? new CarryResult(CarryPlace.Slot, null) : GoBack(part, fit.Value);
                 break;
             case CarryTarget.Bin:
                 result = new CarryResult(CarryPlace.Bin, null);
                 break;
             case CarryTarget.Box:
-                result = PutInBox(card);
+                result = PutInBox(part);
                 break;
             default:
-                result = Origin == CarryOrigin.Rest ? BackOnRestPlace(card) : PutInBox(card);
+                result = Origin == CarryOrigin.Rest && part is IIsaCard card ? BackOnRestPlace(card) : PutInBox(part);
                 break;
         }
 
@@ -195,30 +204,30 @@ public sealed class PartCarry
         return result;
     }
 
-    private CarryResult PutInBox(IIsaCard card)
+    private CarryResult PutInBox(IPart part)
     {
-        _shop.Box.Put(card);
+        _shop.Box.Put(part);
         return new CarryResult(CarryPlace.Box, null);
     }
 
     private CarryResult BackOnRestPlace(IIsaCard card) =>
         _shop.RestPlace.TryPlace(card) is null ? new CarryResult(CarryPlace.Rest, null) : PutInBox(card);
 
-    // A card whose drop was refused returns to where it was lifted from, which is free (the lift emptied it); if it cannot (the machine's guards
-    // refuse the slot again), the box takes it, as it takes anything.
-    private CarryResult GoBack(IIsaCard card, Refusal refusal)
+    // A part whose drop was refused returns to where it was lifted from, which is free (the lift emptied it); if it cannot (the chassis's guards
+    // refuse the place again), the box takes it, as it takes anything.
+    private CarryResult GoBack(IPart part, Refusal refusal)
     {
-        if (Origin == CarryOrigin.Slot && _shop.Machine.TryFit(FromConnector, card) is null)
+        if (Origin == CarryOrigin.Slot && FromPlace is { } from && _shop.Machine.Chassis.Fit(from, part) is null)
         {
             return new CarryResult(CarryPlace.Slot, refusal);
         }
 
-        if (Origin == CarryOrigin.Rest && _shop.RestPlace.TryPlace(card) is null)
+        if (Origin == CarryOrigin.Rest && part is IIsaCard card && _shop.RestPlace.TryPlace(card) is null)
         {
             return new CarryResult(CarryPlace.Rest, refusal);
         }
 
-        _shop.Box.Put(card);
+        _shop.Box.Put(part);
         return new CarryResult(CarryPlace.Box, refusal);
     }
 }

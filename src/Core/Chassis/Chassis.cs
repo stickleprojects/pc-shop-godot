@@ -104,6 +104,15 @@ public sealed class Chassis : IChassis
         return _bracketScrews.TryAdd(connector, screw) ? screw : throw new ArgumentException($"'{connector}' already has a bracket screw", nameof(connector));
     }
 
+    /// <summary>How many bracket screws the chassis has: one for each card the machine came with.</summary>
+    public int BracketScrewCount => _bracketScrews.Count;
+
+    /// <summary>
+    /// True while every card the machine came with is in its connector and held by its bracket screw (R13): a connector with a bracket screw is a card's place, so an empty one
+    /// is a card missing and a screw out is a card loose. Read from the board's connectors and the screws, no second record.
+    /// </summary>
+    public bool CardsHeld => _bracketScrews.All(entry => Motherboard?.CardIn(entry.Key) is not null && !entry.Value.IsOut);
+
     /// <summary>The bracket screw of the card at <paramref name="connector"/>.</summary>
     public ScrewState BracketScrew(string connector)
     {
@@ -113,6 +122,83 @@ public sealed class Chassis : IChassis
 
     /// <inheritdoc/>
     public Refusal? Reach() => Cover.IsOff ? null : Refusal.CoverMustBeOff;
+
+    /// <summary>The place of the ISA connector <paramref name="connector"/> of the motherboard: where a card goes.</summary>
+    public static Place IsaPlace(string connector)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(connector);
+        return new Place(Motherboard.IsaTakes, connector);
+    }
+
+    /// <summary>Where <paramref name="part"/> is fitted now, read from the board's connectors (no second record is kept, R14); null when it is fitted nowhere.</summary>
+    public Place? PlaceOf(IPart part)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        if (Motherboard is not { } board)
+        {
+            return null;
+        }
+
+        var connector = board.IsaConnectors.FirstOrDefault(point => board.CardIn(point)?.Unit == part.Unit);
+        return connector is null ? null : IsaPlace(connector);
+    }
+
+    /// <summary>
+    /// Takes the part out of <paramref name="place"/> (R4 to R7). Refuses, nothing changing, with the cover on, with the power on, with no motherboard, with the place empty,
+    /// or with what holds the part still in (a card's bracket screw), checked in that order; <paramref name="part"/> is the part on success, else null.
+    /// </summary>
+    public Refusal? TakeOut(Place place, out IPart? part)
+    {
+        part = null;
+        if (Reach() is { } outOfReach)
+        {
+            return outOfReach;
+        }
+
+        if (HasPower)
+        {
+            return Refusal.PowerMustBeOff;
+        }
+
+        if (Motherboard is not { } board)
+        {
+            return Refusal.NoMotherboard;
+        }
+
+        if (board.CardIn(place.Point) is not null && Secure(place.Point) is null)
+        {
+            return Refusal.BracketScrewIn;
+        }
+
+        var refusal = board.TryRemove(place.Point, out var card);
+        part = card;
+        return refusal;
+    }
+
+    /// <summary>
+    /// Fits <paramref name="part"/> in <paramref name="place"/> (still to be screwed). Refuses, nothing changing, with the cover on, with the power on, with a slot of another kind
+    /// than the part fits (the rule is <see cref="SlotFit"/>), with no motherboard, or with the place taken, checked in that order.
+    /// </summary>
+    public Refusal? Fit(Place place, IPart part)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        if (Reach() is { } outOfReach)
+        {
+            return outOfReach;
+        }
+
+        if (HasPower)
+        {
+            return Refusal.PowerMustBeOff;
+        }
+
+        if (SlotFit.Refusal(place.Takes, part.ModelId, part.Fits) is not null || part is not IIsaCard card)
+        {
+            return Refusal.WrongKind;
+        }
+
+        return Motherboard is { } board ? board.TrySeat(place.Point, card) : Refusal.NoMotherboard;
+    }
 
     /// <inheritdoc/>
     public Refusal? Secure(string connector) => BracketScrew(connector).IsOut ? Refusal.NotScrewedIn : null;

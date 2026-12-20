@@ -18,6 +18,8 @@ namespace PcShop.Tests.Support;
 /// </summary>
 public static class StartAt
 {
+    private static readonly PcShop.Core.Chassis.Place CardSlot = PcShop.Core.Chassis.Chassis.IsaPlace(ChassisStates.CardConnector);
+
     /// <summary>
     /// The case open: every cover screw out and in the tray, the cover set aside in the background. The bench is as it is after
     /// the screws and the cover have been done by hand.
@@ -46,8 +48,8 @@ public static class StartAt
     {
         await BracketScrewOut(runner);
         var carry = BenchOf(runner).Cards.Carry;
-        Check(carry.TryLift(CarryOrigin.Slot, ChassisStates.CardConnector), "the dead card could not be lifted");
-        carry.Drop(CarryTarget.Bin, ChassisStates.CardConnector);
+        Check(carry.TryLiftFromMachine(CardSlot), "the dead card could not be lifted");
+        carry.Drop(CarryTarget.Bin, CardSlot);
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
@@ -68,8 +70,8 @@ public static class StartAt
     public static async Task SlotCardToBox(ISceneRunner runner)
     {
         var carry = BenchOf(runner).Cards.Carry;
-        Check(carry.TryLift(CarryOrigin.Slot, ChassisStates.CardConnector), "the card could not be lifted");
-        Check(carry.Drop(CarryTarget.Box, ChassisStates.CardConnector).Refusal, "the card could not be put in the box");
+        Check(carry.TryLiftFromMachine(CardSlot), "the card could not be lifted");
+        Check(carry.Drop(CarryTarget.Box, CardSlot).Refusal, "the card could not be put in the box");
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
@@ -95,8 +97,8 @@ public static class StartAt
         var bench = BenchOf(runner);
         var carry = bench.Cards.Carry;
         Check(bench.Shop.Stock.TryTake(), "the card could not be bought");
-        Check(carry.TryLift(CarryOrigin.Rest, ChassisStates.CardConnector), "the bought card could not be lifted");
-        Check(carry.Drop(CarryTarget.Slot, ChassisStates.CardConnector).Refusal, "the bought card could not be fitted");
+        Check(carry.TryLiftFromRest(), "the bought card could not be lifted");
+        Check(carry.Drop(CarryTarget.Slot, CardSlot).Refusal, "the bought card could not be fitted");
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 

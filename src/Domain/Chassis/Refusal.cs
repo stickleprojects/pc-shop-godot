@@ -46,6 +46,9 @@ public enum Refusal
 
     /// <summary>The chassis has no motherboard, so there is no connector to work on.</summary>
     NoMotherboard,
+
+    /// <summary>The slot is of another kind than the part fits (<c>SlotFit</c> says so).</summary>
+    WrongKind,
 }
 
 /// <summary>The words the message line shows for a <see cref="Refusal"/>.</summary>
@@ -68,6 +71,7 @@ public static class Refusals
         Refusal.MustComeOutFirst => "it has to come out first",
         Refusal.NotScrewedIn => "that's not screwed in",
         Refusal.NoMotherboard => "there is no motherboard",
+        Refusal.WrongKind => "that part does not fit that kind of slot",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),
     };
 }

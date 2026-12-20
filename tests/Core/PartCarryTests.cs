@@ -23,6 +23,16 @@ public class PartCarryTests
         return (shop, new PartCarry(shop));
     }
 
+    private static readonly Place SlotPlace = Chassis.Chassis.IsaPlace(TestMachines.CardConnector);
+
+    // Lifts from where the test says; a part of the box is found by its id, the one at the position the test names.
+    private static Refusal? Lift(Shop shop, PartCarry carry, CarryOrigin from, int index = 0) => from switch
+    {
+        CarryOrigin.Slot => carry.TryLiftFromMachine(SlotPlace),
+        CarryOrigin.Rest => carry.TryLiftFromRest(),
+        _ => carry.TryLiftFromBox(shop.Box.At(index).Unit),
+    };
+
     private static void UnscrewDead(Shop shop) => shop.Machine.Unscrew();
 
     [Fact]
@@ -55,7 +65,7 @@ public class PartCarryTests
     public void A_card_in_a_slot_with_its_screw_in_is_not_lifted_and_stays_fitted()
     {
         var (shop, carry) = Open();
-        Assert.Equal(Refusal.BracketScrewIn, carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector));
+        Assert.Equal(Refusal.BracketScrewIn, Lift(shop, carry, CarryOrigin.Slot));
         Assert.Null(carry.Carried);
         Assert.Equal(SlotState.Fitted, shop.Machine.SlotState());
     }
@@ -66,10 +76,10 @@ public class PartCarryTests
         var (shop, carry) = Open();
         UnscrewDead(shop);
         shop.Machine.CloseChassis();
-        Assert.Equal(Refusal.CoverMustBeOff, carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector));
+        Assert.Equal(Refusal.CoverMustBeOff, Lift(shop, carry, CarryOrigin.Slot));
         shop.Machine.OpenChassis();
         shop.Machine.PowerOn();
-        Assert.Equal(Refusal.PowerMustBeOff, carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector));
+        Assert.Equal(Refusal.PowerMustBeOff, Lift(shop, carry, CarryOrigin.Slot));
         Assert.Equal(SlotState.Seated, shop.Machine.SlotState());
         Assert.Null(carry.Carried);
     }
@@ -80,10 +90,10 @@ public class PartCarryTests
         var (shop, carry) = Open();
         var dead = shop.Machine.SlotCard();
         UnscrewDead(shop);
-        Assert.Null(carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector));
+        Assert.Null(Lift(shop, carry, CarryOrigin.Slot));
         Assert.Same(dead, carry.Carried);
         Assert.Equal(SlotState.Empty, shop.Machine.SlotState());
-        var result = carry.Drop(CarryTarget.Bin, TestMachines.CardConnector);
+        var result = carry.Drop(CarryTarget.Bin, SlotPlace);
         Assert.Equal(new CarryResult(CarryPlace.Bin, null), result);
         Assert.Null(carry.Carried);
         Assert.Null(shop.RestPlace.Card);
@@ -94,12 +104,12 @@ public class PartCarryTests
     {
         var (shop, carry) = Open();
         UnscrewDead(shop);
-        carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector);
-        carry.Drop(CarryTarget.Bin, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Slot);
+        carry.Drop(CarryTarget.Bin, SlotPlace);
         Assert.Null(shop.Stock.TryTake());
-        Assert.Null(carry.TryLift(CarryOrigin.Rest, TestMachines.CardConnector));
+        Assert.Null(Lift(shop, carry, CarryOrigin.Rest));
         Assert.Null(shop.RestPlace.Card);
-        Assert.Equal(new CarryResult(CarryPlace.Slot, null), carry.Drop(CarryTarget.Slot, TestMachines.CardConnector));
+        Assert.Equal(new CarryResult(CarryPlace.Slot, null), carry.Drop(CarryTarget.Slot, SlotPlace));
         Assert.Equal(SlotState.Seated, shop.Machine.SlotState());
         shop.Machine.PowerOn();
         shop.Machine.Advance(shop.Machine.Board().StartUpSeconds);
@@ -111,15 +121,16 @@ public class PartCarryTests
     {
         var (shop, carry) = Open();
         UnscrewDead(shop);
-        carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector);
-        carry.Drop(CarryTarget.Bin, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Slot);
+        carry.Drop(CarryTarget.Bin, SlotPlace);
         shop.Stock.TryTake();
+        var bought = shop.RestPlace.Card;
         shop.Machine.PowerOn();
-        carry.TryLift(CarryOrigin.Rest, TestMachines.CardConnector);
-        var result = carry.Drop(CarryTarget.Slot, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Rest);
+        var result = carry.Drop(CarryTarget.Slot, SlotPlace);
         Assert.Equal(new CarryResult(CarryPlace.Rest, Refusal.PowerMustBeOff), result);
         Assert.Equal(SlotState.Empty, shop.Machine.SlotState());
-        Assert.Same(Card.WorkingVga, shop.RestPlace.Card);
+        Assert.Same(bought, shop.RestPlace.Card);
     }
 
     [Fact]
@@ -127,13 +138,14 @@ public class PartCarryTests
     {
         var (shop, carry) = Open();
         UnscrewDead(shop);
-        carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector);
-        carry.Drop(CarryTarget.Bin, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Slot);
+        carry.Drop(CarryTarget.Bin, SlotPlace);
         shop.Stock.TryTake();
+        var bought = shop.RestPlace.Card;
         shop.Machine.CloseChassis();
-        carry.TryLift(CarryOrigin.Rest, TestMachines.CardConnector);
-        Assert.Equal(Refusal.CoverMustBeOff, carry.Drop(CarryTarget.Slot, TestMachines.CardConnector).Refusal);
-        Assert.Same(Card.WorkingVga, shop.RestPlace.Card);
+        Lift(shop, carry, CarryOrigin.Rest);
+        Assert.Equal(Refusal.CoverMustBeOff, carry.Drop(CarryTarget.Slot, SlotPlace).Refusal);
+        Assert.Same(bought, shop.RestPlace.Card);
     }
 
     [Fact]
@@ -142,8 +154,8 @@ public class PartCarryTests
         var (shop, carry) = Open();
         var dead = shop.Machine.SlotCard();
         shop.Stock.TryTake();
-        carry.TryLift(CarryOrigin.Rest, TestMachines.CardConnector);
-        var result = carry.Drop(CarryTarget.Slot, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Rest);
+        var result = carry.Drop(CarryTarget.Slot, SlotPlace);
         Assert.Equal(new CarryResult(CarryPlace.Rest, Refusal.SlotTaken), result);
         Assert.Same(dead, shop.Machine.SlotCard());
     }
@@ -154,8 +166,8 @@ public class PartCarryTests
         var (shop, carry) = Open();
         var dead = shop.Machine.SlotCard();
         UnscrewDead(shop);
-        carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector);
-        Assert.Equal(new CarryResult(CarryPlace.Box, null), carry.Drop(CarryTarget.Elsewhere, TestMachines.CardConnector));
+        Lift(shop, carry, CarryOrigin.Slot);
+        Assert.Equal(new CarryResult(CarryPlace.Box, null), carry.Drop(CarryTarget.Elsewhere, SlotPlace));
         Assert.Same(dead, shop.Box.At(0));
         Assert.Null(shop.RestPlace.Card);
     }
@@ -165,9 +177,10 @@ public class PartCarryTests
     {
         var (shop, carry) = Open();
         shop.Stock.TryTake();
-        carry.TryLift(CarryOrigin.Rest, TestMachines.CardConnector);
-        Assert.Equal(new CarryResult(CarryPlace.Box, null), carry.Drop(CarryTarget.Box, TestMachines.CardConnector));
-        Assert.Same(Card.WorkingVga, shop.Box.At(0));
+        var bought = shop.RestPlace.Card;
+        Lift(shop, carry, CarryOrigin.Rest);
+        Assert.Equal(new CarryResult(CarryPlace.Box, null), carry.Drop(CarryTarget.Box, SlotPlace));
+        Assert.Same(bought, shop.Box.At(0));
         Assert.Null(shop.RestPlace.Card);
     }
 
@@ -176,25 +189,31 @@ public class PartCarryTests
     {
         var (shop, carry) = Open();
         shop.Stock.TryTake();
-        carry.TryLift(CarryOrigin.Rest, TestMachines.CardConnector);
-        Assert.Equal(new CarryResult(CarryPlace.Rest, null), carry.Drop(CarryTarget.Elsewhere, TestMachines.CardConnector));
-        Assert.Same(Card.WorkingVga, shop.RestPlace.Card);
+        var bought = shop.RestPlace.Card;
+        Lift(shop, carry, CarryOrigin.Rest);
+        Assert.Equal(new CarryResult(CarryPlace.Rest, null), carry.Drop(CarryTarget.Elsewhere, SlotPlace));
+        Assert.Same(bought, shop.RestPlace.Card);
         Assert.Equal(0, shop.Box.Count);
     }
 
     [Fact]
-    public void A_card_lifted_from_the_box_leaves_it_and_is_found_by_position_not_by_equality()
+    public void A_part_lifted_from_the_box_leaves_it_and_is_found_by_its_id_not_by_equality_or_position()
     {
         var (shop, carry) = Open();
-        shop.Box.Put(Card.WorkingVga);
-        shop.Box.Put(Card.DeadVga);
-        shop.Box.Put(Card.WorkingVga);
-        Assert.Null(carry.TryLift(CarryOrigin.Box, TestMachines.CardConnector, index: 1));
-        Assert.Same(Card.DeadVga, carry.Carried);
-        Assert.Equal(1, carry.FromIndex);
+        var first = Card.Working(TestMachines.NewUnit());
+        var second = Card.Working(TestMachines.NewUnit());
+        var third = Card.Working(TestMachines.NewUnit());
+        shop.Box.Put(first);
+        shop.Box.Put(second);
+        shop.Box.Put(third);
+        Assert.Null(carry.TryLiftFromBox(second.Unit));
+        Assert.Same(second, carry.Carried);
+        Assert.Equal(Refusal.PutOtherCardDown, carry.TryLiftFromBox(third.Unit));
+        carry.Drop(CarryTarget.Bin, SlotPlace);
         Assert.Equal(BoxedAround, shop.Box.Count);
-        Assert.Same(Card.WorkingVga, shop.Box.At(0));
-        Assert.Same(Card.WorkingVga, shop.Box.At(1));
+        Assert.Same(first, shop.Box.At(0));
+        Assert.Same(third, shop.Box.At(1));
+        Assert.Throws<ArgumentException>(() => carry.TryLiftFromBox(TestMachines.NewUnit()));
     }
 
     [Fact]
@@ -202,8 +221,8 @@ public class PartCarryTests
     {
         var (shop, carry) = Open();
         shop.Box.Put(Card.DeadVga);
-        carry.TryLift(CarryOrigin.Box, TestMachines.CardConnector);
-        Assert.Equal(new CarryResult(CarryPlace.Box, null), carry.Drop(CarryTarget.Elsewhere, TestMachines.CardConnector));
+        Lift(shop, carry, CarryOrigin.Box);
+        Assert.Equal(new CarryResult(CarryPlace.Box, null), carry.Drop(CarryTarget.Elsewhere, SlotPlace));
         Assert.Equal(1, shop.Box.Count);
     }
 
@@ -212,11 +231,11 @@ public class PartCarryTests
     {
         var (shop, carry) = Open();
         UnscrewDead(shop);
-        carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector);
-        carry.Drop(CarryTarget.Box, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Slot);
+        carry.Drop(CarryTarget.Box, SlotPlace);
         shop.Box.Put(Card.WorkingVga);
-        carry.TryLift(CarryOrigin.Box, TestMachines.CardConnector, index: 1);
-        Assert.Equal(new CarryResult(CarryPlace.Slot, null), carry.Drop(CarryTarget.Slot, TestMachines.CardConnector));
+        Lift(shop, carry, CarryOrigin.Box, 1);
+        Assert.Equal(new CarryResult(CarryPlace.Slot, null), carry.Drop(CarryTarget.Slot, SlotPlace));
         Assert.Same(Card.WorkingVga, shop.Machine.SlotCard());
         Assert.Equal(1, shop.Box.Count);
     }
@@ -226,8 +245,8 @@ public class PartCarryTests
     {
         var (shop, carry) = Open();
         shop.Box.Put(Card.WorkingVga);
-        carry.TryLift(CarryOrigin.Box, TestMachines.CardConnector);
-        var result = carry.Drop(CarryTarget.Slot, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Box);
+        var result = carry.Drop(CarryTarget.Slot, SlotPlace);
         Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.SlotTaken), result);
         Assert.Same(Card.WorkingVga, shop.Box.At(0));
     }
@@ -237,22 +256,30 @@ public class PartCarryTests
     {
         var (shop, carry) = Open();
         shop.Box.Put(Card.DeadVga);
-        carry.TryLift(CarryOrigin.Box, TestMachines.CardConnector);
-        Assert.Equal(new CarryResult(CarryPlace.Bin, null), carry.Drop(CarryTarget.Bin, TestMachines.CardConnector));
+        Lift(shop, carry, CarryOrigin.Box);
+        Assert.Equal(new CarryResult(CarryPlace.Bin, null), carry.Drop(CarryTarget.Bin, SlotPlace));
         Assert.Equal(0, shop.Box.Count);
     }
 
     [Fact]
-    public void A_part_of_the_box_that_is_not_a_card_cannot_be_lifted()
+    public void A_part_that_is_not_a_card_is_carried_like_any_other_but_the_slot_refuses_it_and_the_box_takes_it_back()
     {
         var (shop, carry) = Open();
-        shop.Box.Put(new NotACard());
-        Assert.Throws<InvalidOperationException>(() => carry.TryLift(CarryOrigin.Box, TestMachines.CardConnector));
-        Assert.Equal(1, shop.Box.Count);
+        var disk = new LooseDisk();
+        shop.Box.Put(disk);
+        Assert.Null(carry.TryLiftFromBox(disk.Unit));
+        Assert.Same(disk, carry.Carried);
+        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.WrongKind), carry.Drop(CarryTarget.Slot, SlotPlace));
+        Assert.Same(disk, shop.Box.At(0));
     }
 
-    private sealed class NotACard : IPart
+    private sealed class LooseDisk : IPart
     {
+        public UnitId Unit { get; } = TestMachines.NewUnit();
+
+        public string ModelId => "base/hard-disk/hd40";
+
+        public string? Fits => "drive-3.5";
     }
 
     [Fact]
@@ -261,17 +288,17 @@ public class PartCarryTests
         var (shop, carry) = Open();
         shop.Stock.TryTake();
         UnscrewDead(shop);
-        carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector);
-        Assert.Equal(Refusal.PutOtherCardDown, carry.TryLift(CarryOrigin.Rest, TestMachines.CardConnector));
+        Lift(shop, carry, CarryOrigin.Slot);
+        Assert.Equal(Refusal.PutOtherCardDown, Lift(shop, carry, CarryOrigin.Rest));
     }
 
     [Fact]
     public void Lifting_from_an_empty_rest_spot_or_dropping_with_nothing_carried_is_a_programming_error()
     {
-        var (_, carry) = Open();
-        Assert.Throws<InvalidOperationException>(() => carry.TryLift(CarryOrigin.Rest, TestMachines.CardConnector));
-        Assert.Throws<ArgumentOutOfRangeException>(() => carry.TryLift(CarryOrigin.Box, TestMachines.CardConnector));
-        Assert.Throws<InvalidOperationException>(() => carry.Drop(CarryTarget.Bin, TestMachines.CardConnector));
+        var (shop, carry) = Open();
+        Assert.Throws<InvalidOperationException>(() => carry.TryLiftFromRest());
+        Assert.Throws<ArgumentOutOfRangeException>(() => Lift(shop, carry, CarryOrigin.Box));
+        Assert.Throws<InvalidOperationException>(() => carry.Drop(CarryTarget.Bin, SlotPlace));
         Assert.Throws<ArgumentNullException>(() => new PartCarry(null!));
     }
 
@@ -282,9 +309,9 @@ public class PartCarryTests
         var (shop, carry) = Open();
         UnscrewDead(shop);
         var dead = shop.Machine.SlotCard();
-        carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Slot);
         shop.Machine.CloseChassis();
-        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.CoverMustBeOff), carry.Drop(CarryTarget.Slot, TestMachines.CardConnector));
+        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.CoverMustBeOff), carry.Drop(CarryTarget.Slot, SlotPlace));
         Assert.Null(shop.Machine.SlotCard());
         Assert.Same(dead, shop.Box.At(0));
     }
@@ -296,9 +323,9 @@ public class PartCarryTests
         var (shop, carry) = Open();
         UnscrewDead(shop);
         var dead = shop.Machine.SlotCard();
-        carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Slot);
         Assert.Null(shop.Machine.TryFit(TestMachines.CardConnector, Card.WorkingVga));
-        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.SlotTaken), carry.Drop(CarryTarget.Slot, TestMachines.CardConnector));
+        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.SlotTaken), carry.Drop(CarryTarget.Slot, SlotPlace));
         Assert.Same(dead, shop.Box.At(0));
     }
 
@@ -309,8 +336,8 @@ public class PartCarryTests
         var changes = 0;
         carry.Changed += () => changes++;
         UnscrewDead(shop);
-        carry.TryLift(CarryOrigin.Slot, TestMachines.CardConnector);
-        carry.Drop(CarryTarget.Bin, TestMachines.CardConnector);
+        Lift(shop, carry, CarryOrigin.Slot);
+        carry.Drop(CarryTarget.Bin, SlotPlace);
         Assert.Equal(LiftAndDrop, changes);
     }
 }

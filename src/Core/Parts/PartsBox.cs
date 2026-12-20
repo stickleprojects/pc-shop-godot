@@ -5,8 +5,8 @@ using PcShop.Domain.Parts;
 namespace PcShop.Core.Parts;
 
 /// <summary>
-/// The parts box (R7, R8): the removed parts, in the order they were put in, any number of them. Parts are found by position, never by
-/// equality, because <see cref="Card.WorkingVga"/> is one shared record, so two equal cards must still be told apart.
+/// The parts box (R7, R8, R10): the removed parts, in the order they were put in, any number of them. A part is found by its hidden id
+/// (<see cref="UnitId"/>), never by equality, so two parts of one model are still told apart; the position says only where it lies.
 /// </summary>
 public sealed class PartsBox
 {
@@ -24,6 +24,17 @@ public sealed class PartsBox
     {
         CheckIndex(index);
         return _parts[index];
+    }
+
+    /// <summary>The part with the id <paramref name="unit"/>, or null when the box does not hold it.</summary>
+    public IPart? Find(UnitId unit) => _parts.Find(part => part.Unit == unit);
+
+    /// <summary>Takes the part with the id <paramref name="unit"/> out and returns it; the others keep their order.</summary>
+    /// <exception cref="ArgumentException">The box does not hold that part.</exception>
+    public IPart TakeById(UnitId unit)
+    {
+        var index = _parts.FindIndex(part => part.Unit == unit);
+        return index < 0 ? throw new ArgumentException("the box does not hold that part", nameof(unit)) : TakeAt(index);
     }
 
     /// <summary>Puts <paramref name="part"/> in, after the others. The box never refuses.</summary>
