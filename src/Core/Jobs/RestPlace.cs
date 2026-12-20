@@ -1,6 +1,7 @@
 using System;
 using PcShop.Core.Parts;
 using PcShop.Domain.Chassis;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Jobs;
 
@@ -14,12 +15,12 @@ public sealed class RestPlace
     public event Action? Changed;
 
     /// <summary>The card resting here, or null.</summary>
-    public Card? Card { get; private set; }
+    public IIsaCard? Card { get; private set; }
 
     /// <summary>
     /// Puts a card down; refuses with <see cref="Refusal.BenchFull"/>, and nothing changes, when a card already rests here.
     /// </summary>
-    public Refusal? TryPlace(Card card)
+    public Refusal? TryPlace(IIsaCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
         if (Card is not null)
@@ -33,7 +34,7 @@ public sealed class RestPlace
     }
 
     /// <summary>Picks up the card, to drop it on the slot, the box or the bin; null (and nothing changes) when none rests here.</summary>
-    public Card? TryTake()
+    public IIsaCard? TryTake()
     {
         var card = Card;
         if (card is null)

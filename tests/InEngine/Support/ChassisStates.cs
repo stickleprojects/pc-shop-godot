@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Domain.Parts;
 using PcShop.Domain.Chassis;
 using PcShop.Presentation;
 using static PcShop.Tests.Support.BenchHelpers;
@@ -26,7 +27,7 @@ public enum SlotState
 public static class ChassisStates
 {
     /// <summary>The card in the slot, or null.</summary>
-    public static Card? SlotCard(this Machine machine) => machine.CardIn(machine.CardConnector);
+    public static IIsaCard? SlotCard(this Machine machine) => machine.CardIn(machine.CardConnector);
 
     /// <summary>Where the slot's card is.</summary>
     public static SlotState SlotState(this Machine machine) =>

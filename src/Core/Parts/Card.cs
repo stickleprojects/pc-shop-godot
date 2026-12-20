@@ -15,7 +15,7 @@ public enum CardKind
 /// <summary>An expansion card, healthy or with faults (the one fault of the first job is a dead video card). The card decides how it answers.</summary>
 /// <param name="Kind">What the card is.</param>
 /// <param name="Faults">What is wrong with it; empty for a working card.</param>
-public sealed record Card(CardKind Kind, IReadOnlyList<CardFault> Faults) : IPart
+public sealed record Card(CardKind Kind, IReadOnlyList<CardFault> Faults) : IIsaCard
 {
     /// <summary>A video card that works.</summary>
     public static Card WorkingVga { get; } = new(CardKind.Vga, []);
@@ -26,9 +26,12 @@ public sealed record Card(CardKind Kind, IReadOnlyList<CardFault> Faults) : IPar
     /// <summary>True when the card passes its stage: worked out from <see cref="Answer"/>, never stored.</summary>
     public bool IsWorking => Answer().Passes;
 
-    /// <summary>True when a fault shows on the card itself: it is drawn scorched.</summary>
+    /// <inheritdoc/>
     public bool LooksBurnt => Faults.Any(fault => fault.LooksBurnt);
 
     /// <summary>How the card answers the checks: a healthy answer with each of its faults applied in turn.</summary>
     public StageAnswer Answer() => Faults.Aggregate(StageAnswer.Healthy, (answer, fault) => fault.Apply(answer));
+
+    /// <inheritdoc/>
+    public StageAnswer? AnswerAt(PostStage stage) => stage == PostStage.Video ? Answer() : null;
 }

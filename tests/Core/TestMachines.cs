@@ -3,6 +3,7 @@ using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Tests;
 
@@ -89,7 +90,7 @@ internal static class TestMachines
     public static void Screw(this Machine machine) => machine.Chassis.BracketScrew(machine.CardConnector).Refit(Hold);
 
     /// <summary>The card in the slot, or null.</summary>
-    public static Card? SlotCard(this Machine machine) => machine.CardIn(machine.CardConnector);
+    public static IIsaCard? SlotCard(this Machine machine) => machine.CardIn(machine.CardConnector);
 
     /// <summary>Where the slot's card is.</summary>
     public static SlotState SlotState(this Machine machine) =>

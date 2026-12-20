@@ -108,7 +108,7 @@ public class ShopDataTests
         var machine = TestMachines.Open(alt).Machine;
         Assert.Equal("test/fan/quiet", machine.PowerSupply.FanId);
         Assert.Equal(alt.Parts.Drives, machine.Drives);
-        Assert.True(machine.SlotCard()!.IsWorking);
+        Assert.True(Assert.IsType<Card>(machine.SlotCard()).IsWorking);
     }
 
     [Fact]

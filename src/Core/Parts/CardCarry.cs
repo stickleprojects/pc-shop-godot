@@ -2,6 +2,7 @@ using System;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Domain.Chassis;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Parts;
 
@@ -104,7 +105,7 @@ public sealed class CardCarry
     public event Action? Changed;
 
     /// <summary>The card being carried, or null.</summary>
-    public Card? Carried { get; private set; }
+    public IIsaCard? Carried { get; private set; }
 
     /// <summary>Where the carried card came from.</summary>
     public CardOrigin Origin { get; private set; }
@@ -127,7 +128,7 @@ public sealed class CardCarry
             return Refusal.PutOtherCardDown;
         }
 
-        Card? card;
+        IIsaCard? card;
         switch (from)
         {
             case CardOrigin.Slot:
@@ -142,7 +143,7 @@ public sealed class CardCarry
                 card = _shop.RestPlace.TryTake() ?? throw new InvalidOperationException("no card rests on the bench to lift");
                 break;
             default:
-                card = _shop.Box.At(index) as Card ?? throw new InvalidOperationException("that part of the box is not a card to lift");
+                card = _shop.Box.At(index) as IIsaCard ?? throw new InvalidOperationException("that part of the box is not a card to lift");
                 _shop.Box.TakeAt(index);
                 break;
         }
@@ -188,18 +189,18 @@ public sealed class CardCarry
         return result;
     }
 
-    private CardDropResult PutInBox(Card card)
+    private CardDropResult PutInBox(IIsaCard card)
     {
         _shop.Box.Put(card);
         return new CardDropResult(CardPlace.Box, null);
     }
 
-    private CardDropResult BackOnRestPlace(Card card) =>
+    private CardDropResult BackOnRestPlace(IIsaCard card) =>
         _shop.RestPlace.TryPlace(card) is null ? new CardDropResult(CardPlace.Rest, null) : PutInBox(card);
 
     // A card whose drop was refused returns to where it was lifted from, which is free (the lift emptied it); if it cannot (the machine's guards
     // refuse the slot again), the box takes it, as it takes anything.
-    private CardDropResult GoBack(Card card, Refusal refusal)
+    private CardDropResult GoBack(IIsaCard card, Refusal refusal)
     {
         if (Origin == CardOrigin.Slot && _shop.Machine.TryFit(card) is null)
         {

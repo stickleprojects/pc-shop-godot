@@ -5,6 +5,7 @@ using PcShop.Core.Boot;
 using PcShop.Core.Parts;
 using PcShop.Domain.Bios;
 using PcShop.Domain.Chassis;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Chassis;
 
@@ -54,7 +55,7 @@ public sealed class Machine
     /// that holds <paramref name="fitted"/>, switched off. The chassis must already have that connector's bracket screw.
     /// <paramref name="startUpSeconds"/> (0 or more, finite) is the time from switch-on to the power-on checks.
     /// </summary>
-    public Machine(Chassis chassis, Card fitted, string cardConnector, IReadOnlyList<HardDisk> drives, double startUpSeconds = 0)
+    public Machine(Chassis chassis, IIsaCard fitted, string cardConnector, IReadOnlyList<HardDisk> drives, double startUpSeconds = 0)
     {
         ArgumentNullException.ThrowIfNull(chassis);
         ArgumentNullException.ThrowIfNull(drives);
@@ -94,7 +95,7 @@ public sealed class Machine
     public string CardConnector { get; }
 
     /// <summary>The card on <paramref name="connector"/>, or null when it is empty. A connector the machine does not have is a programming error.</summary>
-    public Card? CardIn(string connector) =>
+    public IIsaCard? CardIn(string connector) =>
         connector == CardConnector ? _slot.Card : throw new ArgumentException($"the machine has no connector '{connector}'", nameof(connector));
 
     /// <summary>True while the machine has power: the chassis says so.</summary>
@@ -183,7 +184,7 @@ public sealed class Machine
     /// Pulls the card out. Refuses, nothing changing, with the cover on, with the power on, with the slot empty, or with the screw still in,
     /// checked in that order; <paramref name="card"/> is the card on success, else null.
     /// </summary>
-    public Refusal? TryPull(out Card? card)
+    public Refusal? TryPull(out IIsaCard? card)
     {
         card = null;
         if (Chassis.Reach() is { } outOfReach)
@@ -205,7 +206,7 @@ public sealed class Machine
     }
 
     /// <summary>Seats a card in the slot (still to be screwed). Refuses with the cover on, with the power on, or with the slot taken, checked in that order.</summary>
-    public Refusal? TryFit(Card card)
+    public Refusal? TryFit(IIsaCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
         return Chassis.Reach() ?? (IsPoweredOn ? Refusal.PowerMustBeOff : _slot.TrySeat(card));

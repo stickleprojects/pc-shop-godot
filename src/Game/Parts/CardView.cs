@@ -8,6 +8,7 @@ using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Workbench;
 using PcShop.Domain.Chassis;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Game.Parts;
 
@@ -85,7 +86,7 @@ public partial class CardView : Node
         Show(_carriedCard!, Carry.Carried);
     }
 
-    private static void Show(Node3D node, Card? card)
+    private static void Show(Node3D node, IIsaCard? card)
     {
         node.Visible = card is not null;
         if (ScorchOf(node) is { } scorch)

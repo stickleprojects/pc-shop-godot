@@ -33,7 +33,7 @@ public class CardFitTest
         await FitBoughtCard(runner);
         var machine = bench.Shop.Machine;
         AssertThat(machine.SlotState()).IsEqual(SlotState.Seated);
-        AssertThat(machine.SlotCard()?.IsWorking).IsEqual(true);
+        AssertThat((machine.SlotCard() as Card)?.IsWorking).IsEqual(true);
         AssertThat(bench.Shop.RestPlace.Card).IsNull();
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(bench.RestCard.Visible).IsFalse();
