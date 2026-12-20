@@ -1,4 +1,4 @@
-# `PcShop.Tests.Case`
+# `PcShop.Tests.Chassis`
 
 In-engine suites. The case, cover, screws, tray and the assembled `Machine`.
 
