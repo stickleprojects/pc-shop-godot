@@ -5,6 +5,7 @@ using GdUnit4;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Presentation;
+using PcShop.Domain.Chassis;
 using static PcShop.Tests.Support.BenchHelpers;
 
 namespace PcShop.Tests.Support;
@@ -32,12 +33,8 @@ public static class StartAt
     /// <returns>The task that ends once the screw has landed in the tray.</returns>
     public static async Task BracketScrewOut(ISceneRunner runner)
     {
-        var bench = BenchOf(runner);
         await CoverOff(runner);
-        var before = HudOf(runner).Tray.Tray.Count;
-        bench.BracketScrew.State.Hold(ScrewState.MaxHoldSeconds);
-        bench.BracketScrew.Apply();
-        await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == before + 1, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "the bracket screw to land in the tray");
+        await ChassisStates.UndoBracket(runner);
     }
 
     /// <summary>
@@ -49,8 +46,8 @@ public static class StartAt
     {
         await BracketScrewOut(runner);
         var carry = BenchOf(runner).Cards.Carry;
-        Check(carry.TryLift(CardOrigin.Slot, CoverIsOff), "the dead card could not be lifted");
-        carry.Drop(CardDropTarget.Bin, CoverIsOff);
+        Check(carry.TryLift(CardOrigin.Slot), "the dead card could not be lifted");
+        carry.Drop(CardDropTarget.Bin);
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
@@ -71,8 +68,8 @@ public static class StartAt
     public static async Task SlotCardToBox(ISceneRunner runner)
     {
         var carry = BenchOf(runner).Cards.Carry;
-        Check(carry.TryLift(CardOrigin.Slot, CoverIsOff), "the card could not be lifted");
-        Check(carry.Drop(CardDropTarget.Box, CoverIsOff).Refusal, "the card could not be put in the box");
+        Check(carry.TryLift(CardOrigin.Slot), "the card could not be lifted");
+        Check(carry.Drop(CardDropTarget.Box).Refusal, "the card could not be put in the box");
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
@@ -98,8 +95,8 @@ public static class StartAt
         var bench = BenchOf(runner);
         var carry = bench.Cards.Carry;
         Check(bench.Shop.Stock.TryTake(), "the card could not be bought");
-        Check(carry.TryLift(CardOrigin.Rest, CoverIsOff), "the bought card could not be lifted");
-        Check(carry.Drop(CardDropTarget.Slot, CoverIsOff).Refusal, "the bought card could not be fitted");
+        Check(carry.TryLift(CardOrigin.Rest), "the bought card could not be lifted");
+        Check(carry.Drop(CardDropTarget.Slot).Refusal, "the bought card could not be fitted");
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
@@ -139,8 +136,6 @@ public static class StartAt
         FinishStartUp(machine);
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
-
-    private const bool CoverIsOff = true;
 
     private static void Check(Refusal? refusal, string what)
     {

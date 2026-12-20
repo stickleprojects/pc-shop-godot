@@ -35,7 +35,7 @@ public class RightClickTest
             camera.View!.Distance,
             bench.CoverControl.State.Position,
             bench.CoverControl.State.IsClosed,
-            bench.Shop.Machine.Slot.State,
+            bench.Shop.Machine.SlotState(),
             bench.Shop.RestPlace.Card is null,
             bench.Shop.Box.Count,
             bench.Shop.Machine.IsPoweredOn,

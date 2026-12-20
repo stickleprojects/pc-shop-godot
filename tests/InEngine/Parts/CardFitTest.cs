@@ -31,9 +31,9 @@ public class CardFitTest
         var bench = BenchOf(runner);
         await EmptyTheSlot(runner);
         await FitBoughtCard(runner);
-        var slot = bench.Shop.Machine.Slot;
-        AssertThat(slot.State).IsEqual(SlotState.Seated);
-        AssertThat(slot.Card?.IsWorking).IsEqual(true);
+        var machine = bench.Shop.Machine;
+        AssertThat(machine.SlotState()).IsEqual(SlotState.Seated);
+        AssertThat(machine.SlotCard()?.IsWorking).IsEqual(true);
         AssertThat(bench.Shop.RestPlace.Card).IsNull();
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(bench.RestCard.Visible).IsFalse();
@@ -53,7 +53,7 @@ public class CardFitTest
         var from = await ShowCard(runner, bench.RestCard) ?? throw new System.InvalidOperationException("the resting card cannot be seen");
         var bay = Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName("slot.bay_525_lower"));
         await DragCard(runner, from, CameraOf(runner).UnprojectPosition(bay.GlobalPosition));
-        AssertThat(bench.Shop.Machine.Slot.State).OverrideFailureMessage("a card dropped on a drive bay was fitted").IsEqual(SlotState.Empty);
+        AssertThat(bench.Shop.Machine.SlotState()).OverrideFailureMessage("a card dropped on a drive bay was fitted").IsEqual(SlotState.Empty);
         AssertThat(bench.SlotCard.Visible).IsFalse();
         AssertThat(bench.Shop.RestPlace.Card).OverrideFailureMessage("the card did not stay where a missed drop leaves it").IsNotNull();
         AssertThat(bench.RestCard.Visible).IsTrue();
@@ -81,7 +81,7 @@ public class CardFitTest
         await FitBoughtCard(runner);
         var inTray = tray.Count;
         await DoUpBracketScrew(runner);
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         AssertThat(tray.Count).IsEqual(inTray - Machine.BracketScrews);
         AssertThat(bench.Shop.Machine.Post().Boots).IsTrue();
     }

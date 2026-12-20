@@ -111,7 +111,7 @@ public class PowerLightsFramesTest
         FinishStartUp(bench.Shop.Machine);
         var amber = await Capture(runner);
         bench.Power.Toggle();
-        FitWorkingCard(bench.Shop.Machine);
+        await FitWorkingCard(runner);
         bench.Power.Toggle();
         FinishStartUp(bench.Shop.Machine);
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0, TestTimings.Slack, "the POST screen to start");

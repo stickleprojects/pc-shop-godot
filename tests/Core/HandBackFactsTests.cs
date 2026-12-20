@@ -8,13 +8,10 @@ namespace PcShop.Core.Tests;
 
 public class HandBackFactsTests
 {
-    private const bool CoverOff = true;
     private const double StartUp = 1; // the machine's start-up delay, in seconds
     private const double JustUnder = 0.999; // short of the delay
     private const int CoverScrews = 5;
     private const int OneScrewOut = CoverScrews - 1;
-
-    private static readonly CaseClosure Closed = new(true, CoverScrews, CoverScrews);
 
     private static Machine Booted()
     {
@@ -26,14 +23,14 @@ public class HandBackFactsTests
 
     private static void AssertBothMet(Machine machine)
     {
-        var facts = HandBackFacts.From(machine, Closed);
+        var facts = HandBackFacts.From(machine);
         Assert.True(facts.Meets(CriterionCheck.ShowsPicture));
         Assert.True(facts.Meets(CriterionCheck.BootsWithoutFault));
     }
 
     private static void AssertNeitherMet(Machine machine)
     {
-        var facts = HandBackFacts.From(machine, Closed);
+        var facts = HandBackFacts.From(machine);
         Assert.False(facts.Meets(CriterionCheck.ShowsPicture));
         Assert.False(facts.Meets(CriterionCheck.BootsWithoutFault));
     }
@@ -65,14 +62,19 @@ public class HandBackFactsTests
     {
         const int Undefined = -1;
         Assert.Throws<ArgumentOutOfRangeException>(() => new HandBackFacts(true, true, true, true, 0, 0).Meets((CriterionCheck)Undefined));
-        Assert.Throws<ArgumentNullException>(() => HandBackFacts.From(null!, Closed));
+        Assert.Throws<ArgumentNullException>(() => HandBackFacts.From(null!));
     }
 
     [Fact]
-    public void Facts_from_a_machine_and_its_case_carry_both_of_them()
+    public void Facts_from_a_machine_carry_what_its_chassis_says_of_the_cover_and_the_screws()
     {
-        var facts = HandBackFacts.From(Booted(), new CaseClosure(false, OneScrewOut, CoverScrews));
-        Assert.Equal(new HandBackFacts(true, true, true, false, OneScrewOut, CoverScrews), facts);
+        var machine = Booted();
+        Assert.Equal(new HandBackFacts(true, true, true, true, CoverScrews, CoverScrews), HandBackFacts.From(machine));
+        machine.OpenChassis();
+        Assert.Equal(new HandBackFacts(true, true, true, false, 0, CoverScrews), HandBackFacts.From(machine));
+        machine.CloseChassis();
+        machine.Chassis.CoverScrews[0].Hold(ScrewState.MaxHoldSeconds);
+        Assert.Equal(new HandBackFacts(true, true, true, true, OneScrewOut, CoverScrews), HandBackFacts.From(machine));
     }
 
     [Fact]
@@ -80,10 +82,7 @@ public class HandBackFactsTests
     {
         var machine = Booted();
         AssertBothMet(machine);
-        var coverOff = HandBackFacts.From(machine, new CaseClosure(false, 0, CoverScrews));
-        Assert.True(coverOff.Meets(CriterionCheck.ShowsPicture));
-        Assert.True(coverOff.Meets(CriterionCheck.BootsWithoutFault));
-        Assert.False(coverOff.Meets(CriterionCheck.CoverOn));
+        machine.OpenChassis();
         AssertBothMet(machine);
     }
 
@@ -103,16 +102,16 @@ public class HandBackFactsTests
     {
         var machine = Booted();
         machine.PowerOff();
-        machine.TryUnscrew(CoverOff);
+        machine.Unscrew();
         AssertBothMet(machine);
-        machine.TryScrew(CoverOff);
+        machine.Screw();
         AssertBothMet(machine);
-        machine.TryUnscrew(CoverOff);
-        machine.TryPull(CoverOff, out var card);
+        machine.Unscrew();
+        machine.TryPull(out var card);
         AssertNeitherMet(machine);
-        machine.TryFit(card!, CoverOff);
+        machine.TryFit(card!);
         AssertNeitherMet(machine);
-        machine.TryScrew(CoverOff);
+        machine.Screw();
         AssertNeitherMet(machine);
         machine.PowerOn();
         machine.Advance(JustUnder);
@@ -120,8 +119,8 @@ public class HandBackFactsTests
         machine.Advance(StartUp - JustUnder);
         AssertBothMet(machine);
         machine.PowerOff();
-        machine.TryUnscrew(CoverOff);
-        machine.TryPull(CoverOff, out _);
+        machine.Unscrew();
+        machine.TryPull(out _);
         AssertNeitherMet(machine);
     }
 

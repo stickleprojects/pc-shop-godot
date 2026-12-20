@@ -30,7 +30,7 @@ public class ShopTests
     public void A_new_shop_starts_from_the_data()
     {
         var data = Shipped();
-        var shop = Shop.Open(data);
+        var shop = TestMachines.Open(data);
         Assert.Same(data, shop.Data);
         Assert.Equal(data.StartMoney, shop.Wallet.Money);
         Assert.Equal(data.Pay, shop.Job.Pay);
@@ -44,9 +44,9 @@ public class ShopTests
     [Fact]
     public void The_machine_comes_in_with_the_dead_card_fitted_and_the_power_off()
     {
-        var machine = Shop.Open(Shipped()).Machine;
-        Assert.Equal(SlotState.Fitted, machine.Slot.State);
-        Assert.False(machine.Slot.Card!.IsWorking);
+        var machine = TestMachines.Open(Shipped()).Machine;
+        Assert.Equal(SlotState.Fitted, machine.SlotState());
+        Assert.False(machine.SlotCard()!.IsWorking);
         Assert.False(machine.IsPoweredOn);
     }
 
@@ -54,7 +54,7 @@ public class ShopTests
     public void Taking_the_card_from_the_shops_stock_pays_from_the_shops_wallet_and_fills_its_hand()
     {
         var data = Shipped();
-        var shop = Shop.Open(data);
+        var shop = TestMachines.Open(data);
         Assert.Null(shop.Stock.TryTake());
         Assert.Equal(data.StartMoney - data.Card.Price, shop.Wallet.Money);
         Assert.True(shop.RestPlace.Card!.IsWorking);
@@ -63,7 +63,7 @@ public class ShopTests
     [Fact]
     public void A_shop_needs_its_data()
     {
-        Assert.Throws<ArgumentNullException>(() => Shop.Open(null!));
+        Assert.Throws<ArgumentNullException>(() => TestMachines.Open(null!));
     }
 
     [Theory]
@@ -72,7 +72,7 @@ public class ShopTests
     public void The_customer_s_reply_to_a_problem_is_one_of_the_data_s_for_that_kind(HandBackProblem problem)
     {
         const int Replies = 50; // enough that a reply of the other kind would show up
-        var shop = Shop.Open(Shipped());
+        var shop = TestMachines.Open(Shipped());
         for (var reply = 0; reply < Replies; reply++)
         {
             Assert.Contains(shop.ReplyTo(problem), shop.Data.NotDoneReplies[problem]);

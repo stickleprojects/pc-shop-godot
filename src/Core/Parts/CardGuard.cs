@@ -1,4 +1,6 @@
+using System;
 using PcShop.Core.Chassis;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Parts;
 
@@ -9,19 +11,24 @@ public static class CardGuard
     /// What a press on a card says when a tool is in hand (a card is not moved with a tool), or null when it says nothing:
     /// with the hands empty there is nothing to refuse, and a slot card with the cover on is left to the screwdriver's own "cover must be off".
     /// </summary>
-    public static Refusal? GuardPress(CardOrigin origin, Tool tool, bool coverOff)
+    public static Refusal? GuardPress(CardOrigin origin, Tool tool, IChassis chassis)
     {
         if (ToolUse.Acts(tool, ThingKind.Card))
         {
             return null;
         }
 
-        return origin != CardOrigin.Slot || coverOff ? Refusal.ToolInHand : null;
+        ArgumentNullException.ThrowIfNull(chassis);
+        return origin != CardOrigin.Slot || chassis.Reach() is null ? Refusal.ToolInHand : null;
     }
 
     /// <summary>
     /// Whether the screwdriver can reach what it points at: only the slot card (<paramref name="onSlotCard"/>, a visible card in the slot)
     /// has to be reached through the cover; anything else is not a card matter, so null.
     /// </summary>
-    public static Refusal? Reach(bool onSlotCard, bool coverOff) => onSlotCard ? Machine.Reach(coverOff) : null;
+    public static Refusal? Reach(bool onSlotCard, IChassis chassis)
+    {
+        ArgumentNullException.ThrowIfNull(chassis);
+        return onSlotCard ? chassis.Reach() : null;
+    }
 }

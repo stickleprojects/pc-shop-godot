@@ -5,6 +5,7 @@ using PcShop.Game.Audio;
 using PcShop.Game.Display;
 using PcShop.Game.Workbench;
 using PcShop.Presentation;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Game.Chassis;
 
@@ -34,8 +35,10 @@ public partial class CoverView : Node
     private readonly CoverShake _shake = new();
     private SoundPlayer? _sound;
 
-    /// <summary>Where the cover is on its rails (and whether it is off them).</summary>
-    public CoverState State { get; private set; } = null!;
+    private Core.Chassis.Chassis? _chassis;
+
+    /// <summary>Where the cover is on its rails (and whether it is off them): the chassis's cover.</summary>
+    public CoverState State => _chassis!.Cover;
 
     /// <summary>The trip to and from the background.</summary>
     public CoverSequence Trip { get; } = new();
@@ -55,20 +58,17 @@ public partial class CoverView : Node
     /// <summary>True while the player holds the left button on the cover.</summary>
     public bool Dragging => _dragging;
 
-    /// <summary>How many screws are still in the case; set by the main scene.</summary>
-    public System.Func<int> ScrewsIn { get; set; } = () => 0;
-
     /// <summary>Gives the cover what it works with (the main scene does this when it is ready).</summary>
     /// <param name="background">The bench's named point where the cover's origin goes, and how it is turned, when it rests in the background.</param>
     /// <param name="stage">The fixed node the cover is put under while it is off the turntable.</param>
-    public void Setup(Node3D caseBody, Node3D cover, double travel, Node3D background, Node3D stage, PartPicker picker, CameraRig camera, Hud hud, SoundPlayer sound)
+    public void Setup(Node3D caseBody, Node3D cover, Core.Chassis.Chassis chassis, Node3D background, Node3D stage, PartPicker picker, CameraRig camera, Hud hud, SoundPlayer sound)
     {
         _case = caseBody;
         _cover = cover;
         _rest = cover.Transform;
         _background = background;
         _stage = stage;
-        State = new CoverState(travel);
+        _chassis = chassis;
         State.Changed += Place;
         Trip.LegChanged += OnLeg;
         _picker = picker;
@@ -161,7 +161,7 @@ public partial class CoverView : Node
 
     private void OnMotion(InputEventMouseMotion motion)
     {
-        var outcome = State.Drag(AlongRails(motion.Relative), ScrewsIn() > 0);
+        var outcome = _chassis!.DragCover(AlongRails(motion.Relative));
         if (outcome == CoverDragOutcome.SetAside)
         {
             _dragging = false;

@@ -6,6 +6,7 @@ using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Jobs;
 using PcShop.Game.Parts;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Game.Chassis;
 

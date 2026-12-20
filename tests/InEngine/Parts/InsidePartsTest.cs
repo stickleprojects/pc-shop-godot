@@ -233,7 +233,7 @@ public class InsidePartsTest
                 AssertThat(part.GetParent()).OverrideFailureMessage($"{what}: reparented").IsEqual(parent);
                 AssertThat(part.Visible).OverrideFailureMessage($"{what}: hidden").IsTrue();
                 AssertThat(bench.CarriedCard.Visible).OverrideFailureMessage($"{what}: something is carried").IsFalse();
-                AssertThat(bench.Shop.Machine.Slot.State).OverrideFailureMessage($"{what}: the card moved").IsEqual(SlotState.Fitted);
+                AssertThat(bench.Shop.Machine.SlotState()).OverrideFailureMessage($"{what}: the card moved").IsEqual(SlotState.Fitted);
                 AssertThat(HudOf(runner).Tray.Tray.Count).OverrideFailureMessage($"{what}: the tray changed").IsEqual(trayBefore);
             }
         }

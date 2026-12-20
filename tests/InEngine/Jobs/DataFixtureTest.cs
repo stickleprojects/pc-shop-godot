@@ -101,7 +101,7 @@ public class DataFixtureTest
         var data = bench.Shop.Data;
         var cue = data.CueFor(BeepKind.GoodBoot);
         AssertThat(cue.Caption).IsEqual("♪ weird music ♪");
-        FitWorkingCard(bench.Shop.Machine);
+        await FitWorkingCard(runner);
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
         AssertThat(bench.Sound.Log.Entries.Count).IsEqual(1);

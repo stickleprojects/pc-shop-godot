@@ -94,11 +94,11 @@ public class FullLoopTest
         AssertThat(hand.IsOpen).OverrideFailureMessage("pulling the card out did not open the close view").IsTrue();
         await PutDownHeldPart(runner);
         AssertThat(hand.IsOpen).OverrideFailureMessage("the close view stayed open").IsFalse();
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Empty);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Empty);
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         await FitBoughtCard(runner);
         await DoUpBracketScrew(runner);
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(shipped.StartMoney - shipped.Card.Price));
 
         await ClickPowerSwitch(runner);

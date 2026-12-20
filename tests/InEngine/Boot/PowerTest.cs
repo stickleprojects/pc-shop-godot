@@ -70,7 +70,7 @@ public class PowerTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        FitWorkingCard(bench.Shop.Machine);
+        await FitWorkingCard(runner);
         var post = bench.Shop.Data.Post;
         await ClickPowerSwitch(runner);
         FinishStartUp(runner);
@@ -120,7 +120,7 @@ public class PowerTest
         TestClock.AssertNormal();
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
-        FitWorkingCard(bench.Shop.Machine);
+        await FitWorkingCard(runner);
         HoldTime(bench);
         await ClickPowerSwitch(runner);
         AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan at once").IsTrue();

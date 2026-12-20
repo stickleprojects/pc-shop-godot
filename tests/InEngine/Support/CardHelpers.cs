@@ -30,7 +30,7 @@ public static class CardHelpers
         var view = BenchOf(runner).CoverControl;
         var travel = view.State.Travel;
         // a pull of more than the whole travel goes past the end of the rails and sets the cover aside
-        if (view.State.Drag(travel + travel, locked: false) == CoverDragOutcome.SetAside)
+        if (BenchOf(runner).Shop.Machine.Chassis.DragCover(travel + travel) == CoverDragOutcome.SetAside)
         {
             view.Trip.SendToBackground();
         }
@@ -52,7 +52,7 @@ public static class CardHelpers
             await CoverHelpers.AwaitTrip(runner);
         }
 
-        view.State.Drag(-view.State.Travel, locked: false);
+        BenchOf(runner).Shop.Machine.Chassis.DragCover(-view.State.Travel);
         foreach (var screw in Screws(runner))
         {
             var screwView = Nodes.ScrewViewOf(screw);

@@ -4,6 +4,7 @@ using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Game.Workbench;
 

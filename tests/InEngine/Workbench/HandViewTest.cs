@@ -11,6 +11,7 @@ using PcShop.Game.Display;
 using PcShop.Game.Parts;
 using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
+using PcShop.Domain.Chassis;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
 using static PcShop.Tests.Support.CardHelpers;
@@ -326,7 +327,7 @@ public class HandViewTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var machine = bench.Shop.Machine;
-        FitWorkingCard(machine);
+        await FitWorkingCard(runner);
         await ClickPowerSwitch(runner);
         AssertThat(machine.IsStartingUp).IsTrue();
         var logged = bench.Sound.Log.Entries.Count;
@@ -472,7 +473,7 @@ public class HandViewTest
 
         AssertThat(hand.IsOpen).IsFalse();
         AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.MustComeOutFirst.Reason());
-        AssertThat(bench.Shop.Machine.Slot.State).IsEqual(SlotState.Fitted);
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
     }
 
     [TestCase]
@@ -905,7 +906,7 @@ public class HandViewTest
     {
         var bench = BenchOf(runner);
         var shop = bench.Shop;
-        return (shop.Wallet.Money, shop.RestPlace.Card, Enumerable.Range(0, shop.Box.Count).Select(index => shop.Box.At(index) as Card).ToArray(), shop.Machine.Slot.State, shop.Machine.Slot.Card,
+        return (shop.Wallet.Money, shop.RestPlace.Card, Enumerable.Range(0, shop.Box.Count).Select(index => shop.Box.At(index) as Card).ToArray(), shop.Machine.SlotState(), shop.Machine.SlotCard(),
             shop.Machine.IsPoweredOn, shop.Machine.HasPicture, HudOf(runner).Tray.Tray.Count, bench.CoverControl.State.Position);
     }
 
@@ -1038,24 +1039,24 @@ public class HandViewTest
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
-        var slot = bench.Shop.Machine.Slot;
+        var machine = bench.Shop.Machine;
         await StartAt.BracketScrewOut(runner);
         switch (drag)
         {
             case "a card from the bench to the slot":
                 await BinTheSlotCard(runner);
                 await FitBoughtCard(runner);
-                AssertThat(slot.State).OverrideFailureMessage("the card did not reach the slot").IsEqual(SlotState.Seated);
+                AssertThat(machine.SlotState()).OverrideFailureMessage("the card did not reach the slot").IsEqual(SlotState.Seated);
                 break;
             case "the card in the slot to the bin":
                 await BinTheSlotCard(runner);
-                AssertThat(slot.Card).OverrideFailureMessage("the card was not binned").IsNull();
+                AssertThat(machine.SlotCard()).OverrideFailureMessage("the card was not binned").IsNull();
                 break;
             case "the card in the slot back to the slot":
                 var from = await ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("no view of the case shows the card in the slot");
                 await DragCard(runner, from, SlotPoint(runner));
-                AssertThat(slot.State).IsEqual(SlotState.Seated);
-                AssertThat(slot.Card).IsNotNull();
+                AssertThat(machine.SlotState()).IsEqual(SlotState.Seated);
+                AssertThat(machine.SlotCard()).IsNotNull();
                 break;
             default:
                 await DragSlotCardToBoxAndPutDown(runner);

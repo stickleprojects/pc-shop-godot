@@ -8,6 +8,7 @@ using PcShop.Core.Bios;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Jobs;
 
@@ -24,7 +25,8 @@ public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, s
 /// <param name="Card">The card fitted when the job starts, with its faults.</param>
 /// <param name="Build">The case, the root of the tree: each part the job names, in the slot it is fitted in, with the parts in its own slots (the card on the motherboard, the fan in the power supply).</param>
 /// <param name="CardPart">The graphics card's part, whose model the card is drawn from.</param>
-public sealed record MachineParts(PowerSupply PowerSupply, IReadOnlyList<HardDisk> Drives, Card Card, FittedPart Build, Part CardPart);
+/// <param name="CardConnector">The name of the connector (the motherboard's slot point) the card is fitted in.</param>
+public sealed record MachineParts(PowerSupply PowerSupply, IReadOnlyList<HardDisk> Drives, Card Card, FittedPart Build, Part CardPart, string CardConnector);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -260,7 +262,7 @@ public sealed class ShopData
         var cardEntry = One(all, CardKinds.GraphicsCardKindId, "graphics card", build, casePart.Id);
         var card = CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults)!;
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
-        return (new MachineParts(new PowerSupply(fanPart.Id), drives, card, root, cardEntry.Part), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
+        return (new MachineParts(new PowerSupply(fanPart.Id), drives, card, root, cardEntry.Part, cardEntry.Slot), caseModel, new FanModel(fanPart.Facts[PartKinds.VolumeDb]));
     }
 
     private static Dictionary<string, string> SlotTakes(Part part) => part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);

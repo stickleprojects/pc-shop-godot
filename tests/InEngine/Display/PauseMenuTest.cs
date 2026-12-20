@@ -227,7 +227,7 @@ public class PauseMenuTest
         var post = bench.Shop.Data.Post;
         try
         {
-            FitWorkingCard(bench.Shop.Machine);
+            await FitWorkingCard(runner);
             await ClickPowerSwitch(runner);
             await WaitForChecks(runner);
             await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0 && CountedKb(bench) > 0, TestTimings.Beyond(post.CountSeconds), "the count to rise above 0");

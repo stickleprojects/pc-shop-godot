@@ -83,7 +83,7 @@ public class ShopDataTests
     public void The_cpu_and_memory_stages_pass_for_the_fuller_tree_of_the_first_job()
     {
         var parts = Shipped().Parts;
-        var machine = new Machine(parts.PowerSupply, Card.WorkingVga, parts.Drives, 0);
+        var machine = TestMachines.Of(Card.WorkingVga);
         Assert.Equal(StageAnswer.Healthy, machine.AnswerAt(PostStage.Cpu));
         Assert.Equal(StageAnswer.Healthy, machine.AnswerAt(PostStage.Memory));
         Assert.True(machine.Post().Boots);
@@ -104,17 +104,17 @@ public class ShopDataTests
     public void The_shop_builds_its_machine_from_the_data_parts()
     {
         var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
-        var machine = Shop.Open(alt).Machine;
+        var machine = TestMachines.Open(alt).Machine;
         Assert.Equal(new PowerSupply("test/fan/quiet"), machine.PowerSupply);
         Assert.Equal(alt.Parts.Drives, machine.Drives);
-        Assert.True(machine.Slot.Card!.IsWorking);
+        Assert.True(machine.SlotCard()!.IsWorking);
     }
 
     [Fact]
     public void The_repaired_first_jobs_machine_shows_todays_start_up_text_and_ends_with_the_good_beep()
     {
         var parts = Shipped().Parts;
-        var machine = new Machine(parts.PowerSupply, Card.WorkingVga, parts.Drives, 0);
+        var machine = TestMachines.Of(Card.WorkingVga);
         var result = machine.Post();
         Assert.True(result.Boots);
         Assert.Equal(BeepKind.GoodBoot, result.Beep);
@@ -337,7 +337,7 @@ public class ShopDataTests
     {
         const double DelayInFile = 2.5; // valid_alt.json's machine.startUpSeconds
         const double JustUnder = 2.4;
-        var machine = Shop.Open(ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value).Machine;
+        var machine = TestMachines.Open(ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value).Machine;
         var checks = 0;
         machine.Checked += _ => checks++;
         machine.PowerOn();
