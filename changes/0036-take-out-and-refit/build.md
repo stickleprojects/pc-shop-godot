@@ -17,7 +17,7 @@ None.
 
 ### M1. Drive controller card out and back, general mechanism (MVP)
 
-- **Status:** todo
+- **Status:** in progress (Core half done at f423537, 2026-12-21; game half, step 5, not started)
 - **Goal:** `UnitId`, `Place`, chassis take-out/fit and `PartCarry` work for the controller card and graphics card, with the bin and hand back.
 - **Plan steps:** 1 to 5 (incl. 4a)
 - **Acceptance criteria:** AC1, AC2, AC3, AC4 (cards), AC5, AC7 (cards), AC10 (cards), AC12 (card), AC13 (card), AC14, AC16; AC15 checked
@@ -25,7 +25,7 @@ None.
 - **Done when:**
   - `make lint` and `make coverage`
   - the filtered core and in-engine suites for the M1 rows of the plan's Verification table (list approved by a `po` agent), through `~/.local/bin/heavy`
-- **Notes:**
+- **Notes:** Done (plan steps 1 to 4a): `UnitId`/`UnitIds`, `Place`, `Chassis.TakeOut/Fit/PlaceOf`, `PartCarry`, `PartsBox` by id, bracket screw per card in `Shop`, `Chassis.CardsHeld` for the hand back, `post.controllerLine`, `PartShape`, `PartName`; docs updated. PO-approved runs: Core xUnit with coverage 1521 passed (Domain 100%, Total 98.84% lines, 96.07% branches), PartBench 92 passed, MachineCheck 15 passed, `make lint`, `make check-machines`, `make validate` clean. Not done (step 5, game): the controller card has no `screw.bracket` point in its model (`dc16/build.py`, needs Blender and `make models-check`), so the bench draws no screw for it (`BenchProps.BracketScrewViews = 1`); `CardView`, `PartsBoxView`, the carried and box models and `PartPicker` know only the graphics card's model; the bin list panel (rows, `BinList`) is in M3 (item 11); AC3 and AC4/5/7/10 in-engine tests and the in-engine runs wait for it. Deviation: `Machine.BracketScrews` is gone (`Chassis.BracketScrewCount`).
 
 ### M2. Drives and the cage
 
@@ -75,3 +75,4 @@ None.
 ## Session log
 
 - 2026-12-21: draft written, approved by Kieron.
+- 2026-12-21: M1 worker 1: Core half pushed (f423537); game half (step 5) left, see M1 notes.
