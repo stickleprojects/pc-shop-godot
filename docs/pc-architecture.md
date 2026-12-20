@@ -24,6 +24,30 @@ This document describes how the game models a PC: its parts, their faults, its p
 | BIOS (Core, on the motherboard) | The order of POST; turns the parts' answers into beeps, POST codes and screen text |
 | Godot layer | Presents the result and passes on the player's input |
 
+## Who owns what
+
+Change 0032 gives each piece of the machine's state one owner, in three steps. `Machine` is the facade the game calls, and keeps no state that an owner holds.
+
+| Owner | Holds | Step | Built |
+|---|---|---|---|
+| The case (`Chassis`, `IChassis`) | The cover, the cover screws and the card's bracket screw | 1 | Yes |
+| The case | The on-switch, the power supply and, from step 3, the drives and the motherboard | 2, 3 | Not yet |
+| Power supply | The mains inlet, plugged in or not | 2 | Not yet |
+| Motherboard | CPU and memory sockets, ISA connectors, POST and its start-up delay | 3 | Not yet |
+| ISA card (`IIsaCard`) | Its answer to POST, and whether it looks burnt | 3 | Not yet |
+
+1. **The case owns the cover and its screws** (built).
+2. **The power supply supplies power, switched from the case** (still to come).
+3. **The motherboard owns the ISA connectors and POST** (still to come).
+
+Step 1's rules, answered by the case:
+
+- **The cover lock:** the cover is locked while at least one cover screw is in. A bracket screw does not lock it.
+- **Inside the case only with the cover off:** a card is pulled or fitted, and its bracket screw reached, only then.
+- **"That's not screwed in":** the case's answer for a card whose bracket screw is out. The card still boots, and counts as left undone at a hand back.
+
+The class is `Chassis` because `case` is a C# keyword.
+
 ## Parts
 
 | Part | Requires | Provides |
@@ -72,7 +96,7 @@ A fault may change a part's answer, its power draw, or both. A new kind of fault
 
 ## Power and start-up
 
-This is the target; none of it is built yet.
+This is the target; none of it is built yet. *Who owns what* above says which change builds the owners.
 
 ### The chain
 
