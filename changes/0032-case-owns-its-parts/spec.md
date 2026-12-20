@@ -20,12 +20,12 @@ Step 1: the case owns the cover, its screws and the card's bracket screw.
 Step 2: the power supply supplies power, switched from the case.
 
 - R7. The power supply, in the case, owns the mains inlet and supplies power to the motherboard and everything else; the machine starts with mains only when the mains cable is plugged in.
-- R8. Whether the mains cable starts plugged in is set in data, per job, not in code. The first job sets it to plugged in; a job that sets it to not plugged in starts with the cable coiled and unplugged.
+- R8. Whether the mains cable starts plugged in is set in data, per job in the job file, not in code. The first job sets it to plugged in; a job that sets it to not plugged in starts with the cable coiled and unplugged.
 - R9. When the mains cable is not plugged in, the on-switch does nothing, and there are no fans, lights, POST or picture.
 - R10. In a job whose mains starts plugged in, a mains cable that has been pulled out is plugged back in by itself once the case has every one of its screws in, the card's bracket screw included, and not at the first screw.
 - R11. In a job whose mains starts unplugged, the player plugs the cable into the back of the machine, and the machine then powers on as before.
-- R12. The mains cable can be unplugged again, and switching off is enough before working inside (assumed answers to the intent's open questions; see Open questions).
-- R13. The hand back does not depend on whether the mains cable is left plugged in (assumed; see Open questions).
+- R12. The mains cable can be unplugged again, and switching off is enough before working inside.
+- R13. The hand back does not depend on whether the mains cable is left plugged in.
 
 Step 3: the motherboard owns the ISA connector and POST.
 
@@ -37,6 +37,7 @@ Across the change.
 
 - R17. The README and `docs/pc-architecture.md` describe the ownership table, the three steps, the mains-in-data setting and the new rules, and no renames are made for their own sake.
 - R18. Only what each step needs is built: no fans, bays, front panel, USB ports, thumbscrews, support arm, soft-on, or power supply and CPU screws.
+- R19. The new owners follow ADR 0004 (the parts model follows the hardware: an interface per connection, a base class only for shared code; PR #189) and sit where 0031's target structure says (PR #188: interfaces and base classes in src/Domain, implementations in src/Core). Each step moves the old code it touches (`Machine`, the slot, the screws) into the new structure, and no more. The build starts once 0031's first build PR (the new projects and namespaces) has merged.
 
 ## Acceptance criteria
 
@@ -53,16 +54,30 @@ Across the change.
 - AC11 (R9): A core xUnit test shows that with no mains the on-switch changes nothing and the machine reports no fans, no lights, no POST and no picture.
 - AC12 (R9): An in-engine test shows that with the cable unplugged, pressing the on-switch with the mouse gives no fans, lights or picture.
 - AC13 (R10): A core xUnit test shows that in a starts-plugged-in job a pulled-out cable is plugged back in when the last of the case's screws, the bracket screw included, goes in, and is still out after all but one screw are in.
-- AC14 (R11): An in-engine test shows that in a starts-unplugged job the player plugs the cable in with the mouse and the machine then powers on and reaches POST.
+- AC14 (R8, R11): An in-engine test shows that in a starts-unplugged job the mains cable starts in its coiled, unplugged state, the player plugs it in with the mouse, and the machine then powers on and reaches POST.
 - AC15 (R12): A core xUnit test shows the cable can be unplugged after being plugged in, and that switching off with the cable in leaves the machine safe to work inside.
 - AC16 (R13): A core xUnit test shows the hand back gives the same result with the mains cable plugged in or unplugged.
-- AC17 (R14): A core xUnit test shows the motherboard answers what is on which ISA connector and runs POST when it has power and does not when it has none, and `Machine` exposes neither the connector nor the POST order.
+- AC17 (R14): A core xUnit test shows the motherboard answers what is on which ISA connector and what is in each of its sockets (CPU and memory), runs POST when it has power and does not when it has none, and `Machine` exposes neither the connector nor the POST order.
 - AC18 (R15): A core xUnit test shows the case holds the drives and `Machine` does not.
 - AC19 (R16): `make test-job` plays the first job from ticket to payment after step 3, and `make check-docs` exits 0 with `docs/pc-architecture.md` giving POST to the motherboard.
-- AC20 (R17): `make check-docs` exits 0 and the README and `docs/pc-architecture.md` contain the ownership table, the three steps and the mains-in-data setting.
+- AC20 (R17): `make check-docs` exits 0 and the README and `docs/pc-architecture.md` contain the ownership table, the three steps, the mains-in-data setting and each new core rule: the cover lock, the inside reachable only with the cover off, "that's not screwed in", and no power without mains.
 - AC21 (R17): A search of the diff shows no type, member or file renamed except where an owner moves.
 - AC22 (R18): A search of the code shows no fan, bay, front panel, USB, thumbscrew, support arm, soft-on, power supply screw or CPU screw added.
 - AC23 (R1, R2, R3, R4, R7, R14): `make check` exits 0 after the final step, with `make coverage` at 90% lines and 80% branches for the core.
+- AC24 (R19): Review of the diff shows each new owner's interface or base class in src/Domain and its implementation in src/Core, following ADR 0004, and old code moved only where a step touches it.
+
+## Product owner decisions
+
+- Out of scope accepted as written. Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
+- R14 sockets: AC17 extended to the CPU and memory sockets (review thread on R14). Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
+- R17 new rules: AC20 names the four rules (review thread on R17). Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
+- R8 coiled cable: AC14 checks that the cable starts coiled and unplugged (review thread on R8). Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
+- Order: the build starts after 0031's first build PR merges, not after all of 0031; R19 added (new code goes in the new structure, and each change moves what it touches; Kieron's rule, 20 Dec). Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
+- 0028 does not wait; it goes first and follows ADR 0004 and 0031's structure. Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
+- R12 confirmed: the cable can be unplugged again, and switching off is enough before working inside. Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
+- R13 confirmed: the hand back ignores whether the cable is plugged in. Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
+- R8: the setting is a per-job value in the job file. Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
+- AC21 and AC22: checked by review of the diff, with no analyzer rule (a ban would get in the way of the later changes that add those parts). Kieron, /sdlc-pr walkthrough in the PO terminal, 20 Dec 2026 (picked from options).
 
 ## Policy concerns
 
@@ -77,11 +92,4 @@ None. The change handles no user data, credentials or network access, adds no de
 
 ## Open questions
 
-For the product owner; none is decided here.
-
-- **Order against 0031-project-layout,** which moves most files: before this change or after it?
-- **0028-part-test-bench is paused** and reads the same parts. Does it wait for this change?
-- **Mains cable unplugged again:** R12 assumes it can be, and that switching off is enough before working inside. Confirm or change.
-- **Hand back and the cable:** R13 assumes the hand back does not care whether the cable is left plugged in. Confirm or change.
-- **Where the setting lives:** R8 assumes a per-job value in the job file; the intent says only "set in data".
-- **AC21 and AC22** are checked by review of the diff, not an automated test; accept this or ask for an analyzer rule.
+None; all answered under Product owner decisions.
