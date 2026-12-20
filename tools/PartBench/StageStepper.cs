@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 
-using PcShop.Core;
 
 namespace PcShop.Tools;
 

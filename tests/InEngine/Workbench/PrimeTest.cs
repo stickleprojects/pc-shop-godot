@@ -3,7 +3,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
-using PcShop.Game;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
@@ -106,7 +105,7 @@ public class PrimeTest
         var bench = BenchOf(runner);
         var picker = PickerOf(runner);
         await Wait.Until(runner, () => picker.Primed, TestTimings.Slack, "the picker's load frames to end");
-        bench.Shop.Box.Put(PcShop.Core.Card.DeadVga);
+        bench.Shop.Box.Put(PcShop.Core.Parts.Card.DeadVga);
         AssertThat(picker.Primed).OverrideFailureMessage("a model made for the box started the priming again").IsTrue();
         AssertThat(PickableMeshes(runner).Any(m => m.MaterialOverlay is not null)).OverrideFailureMessage("the bench is tinted for a card put in the box").IsFalse();
         AssertThat(picker.FacesCached).IsEqual(PickableMeshes(runner).Count);

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>
 /// A part's slots in its data against the slot points in its model (<c>slot.*</c>): each must be in both. Names are the Godot names the loaded

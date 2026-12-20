@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using PcShop.Domain.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>
 /// The parts box (R7, R8): the removed parts, in the order they were put in, any number of them. Parts are found by position, never by

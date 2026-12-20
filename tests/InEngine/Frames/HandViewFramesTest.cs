@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using PcShop.Core.Parts;
 using PcShop.Game;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
@@ -81,7 +82,7 @@ public class HandViewFramesTest
     {
         using var runner = SceneRunners.Load(MainScene);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
-        BenchOf(runner).Shop.Box.Put(PcShop.Core.Card.DeadVga);
+        BenchOf(runner).Shop.Box.Put(PcShop.Core.Parts.Card.DeadVga);
         var (frame, card) = await HoldCard(runner, "hand_view.png");
         var hand = HandViewOf(runner);
 
@@ -282,7 +283,7 @@ public class HandViewFramesTest
         Node3D body;
         if (dead)
         {
-            bench.Shop.Box.Put(PcShop.Core.Card.DeadVga);
+            bench.Shop.Box.Put(PcShop.Core.Parts.Card.DeadVga);
             await runner.SimulateFrames(TestFrames.SettleFrames);
             body = Nodes.Find<Node3D>(bench.BoxView.Cards[0], "vga_card");
         }
@@ -357,7 +358,7 @@ public class HandViewFramesTest
         using var runner = SceneRunners.Load(MainScene);
         var bench = BenchOf(runner);
         await runner.SimulateFrames(TestFrames.CaptureFrames);
-        bench.Shop.Box.Put(PcShop.Core.Card.DeadVga);
+        bench.Shop.Box.Put(PcShop.Core.Parts.Card.DeadVga);
         await Wait.Until(runner, () => PickerOf(runner).Primed, TestTimings.Slack, "the picker to prime the card in the box");
         // the dead card lying in the parts box, with the box in view (frame only: what the player sees on the bench)
         await ShowWholeBench(runner);

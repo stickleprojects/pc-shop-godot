@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>Where a card was lifted from.</summary>
 public enum CardOrigin

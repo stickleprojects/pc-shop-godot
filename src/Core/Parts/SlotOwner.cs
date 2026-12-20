@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>The slots a part (or the case) offers, by name with the kind each takes, and which of them are filled so far in the job: what the job's entries are placed against.</summary>
 /// <param name="Label">What the owner is called in an error (<c>the case 'at-desktop'</c>).</param>

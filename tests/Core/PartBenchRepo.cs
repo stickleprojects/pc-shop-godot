@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using PcShop.Core.Parts;
 using PcShop.Tools;
 
 namespace PcShop.Core.Tests;

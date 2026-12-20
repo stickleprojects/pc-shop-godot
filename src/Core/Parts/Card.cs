@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using PcShop.Domain.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>Which kind of expansion card it is. The first change has only the video card.</summary>
 public enum CardKind

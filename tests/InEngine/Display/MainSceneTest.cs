@@ -1,5 +1,4 @@
 using PcShop.Game;
-using PcShop.Tests;
 using GdUnit4;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>
 /// The kinds of part the game knows and the facts each requires, besides the common ones (<c>name</c> and <c>fits</c>). A kind the game does

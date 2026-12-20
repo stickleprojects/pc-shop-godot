@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>A slot a part has: a named point in its model, and the kind of part that goes in it.</summary>
 /// <param name="Point">The slot's name, which is also the name of a point in the part's model (<c>slot.fan</c>).</param>

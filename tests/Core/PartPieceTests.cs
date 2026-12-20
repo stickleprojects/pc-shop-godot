@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using PcShop.Core.Parts;
 using Xunit;
 using static PcShop.Core.Tests.MachineTestData;
 

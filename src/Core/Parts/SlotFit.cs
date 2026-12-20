@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>The one rule for what goes in a slot: a slot takes a part when the kind of slot it takes is the kind of slot the part fits.</summary>
 public static class SlotFit

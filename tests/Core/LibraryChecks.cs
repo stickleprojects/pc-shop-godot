@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Godot;
+using PcShop.Core.Parts;
 
 namespace PcShop.Core.Tests;
 

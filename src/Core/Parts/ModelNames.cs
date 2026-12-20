@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>
 /// Maps the dotted names used in Blender (<c>screw.M3.01</c>) to the underscore names Godot gives

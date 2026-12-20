@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>
 /// The size of a part's model and where its named points are, read by hand from the committed <c>.glb</c> (no Blender, no glTF library): the box that holds

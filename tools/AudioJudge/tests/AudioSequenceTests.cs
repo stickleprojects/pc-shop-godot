@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using PcShop.Core.Audio;
-using PcShop.Core;
 using PcShop.Core.Tests;
 using Xunit;
 

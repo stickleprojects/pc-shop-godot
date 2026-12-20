@@ -1,3 +1,5 @@
+using PcShop.Core.Parts;
+
 namespace PcShop.Core;
 
 /// <summary>How serious a finding of the machine check is.</summary>

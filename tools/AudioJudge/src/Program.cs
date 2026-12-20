@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using PcShop.Core;
 using PcShop.Core.Audio;
 
 namespace PcShop.Tools;

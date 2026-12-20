@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using PcShop.Core;
 using PcShop.Core.Audio;
 
 namespace PcShop.Tools;

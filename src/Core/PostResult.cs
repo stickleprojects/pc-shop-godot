@@ -1,3 +1,5 @@
+using PcShop.Core.Parts;
+
 namespace PcShop.Core;
 
 /// <summary>Which beep code POST sounds (R5, R9). The patterns and tone lengths are data (data/first_job.json).</summary>

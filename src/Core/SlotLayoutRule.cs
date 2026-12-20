@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using PcShop.Core.Parts;
 
 namespace PcShop.Core;
 

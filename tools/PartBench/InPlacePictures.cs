@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 
-using PcShop.Core;
+using PcShop.Core.Parts;
 
 namespace PcShop.Tools;
 

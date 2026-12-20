@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>A floppy drive. The start-up text lists it by what its disk holds.</summary>
 /// <param name="Kilobytes">How much a disk in it holds.</param>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using PcShop.Core.Parts;
 
 namespace PcShop.Core;
 

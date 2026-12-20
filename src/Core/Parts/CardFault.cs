@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>
 /// A way a card can be faulty. The card applies its faults to its healthy answer; the machine, the checks and the job

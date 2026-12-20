@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;

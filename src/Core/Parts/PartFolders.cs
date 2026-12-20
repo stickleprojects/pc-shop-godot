@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>Where a part is, when the game reads parts from several folders (the shipped library, and in a test another one beside it).</summary>
 public static class PartFolders

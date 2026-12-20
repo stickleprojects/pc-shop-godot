@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using Godot;
-using PcShop.Core;
+using PcShop.Core.Parts;
 
 namespace PcShop.Game;
 
-/// <summary>Reads a node's glTF extras (Godot's "extras" metadata) as plain C# values for PcShop.Core.ModelData.</summary>
+/// <summary>Reads a node's glTF extras (Godot's "extras" metadata) as plain C# values for PcShop.Core.Parts.ModelData.</summary>
 public static class ModelExtras
 {
     /// <summary>The name of the node metadata that holds the glTF extras.</summary>

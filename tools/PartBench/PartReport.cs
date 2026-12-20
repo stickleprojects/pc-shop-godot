@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using PcShop.Core;
+using PcShop.Core.Parts;
 
 namespace PcShop.Tools;
 

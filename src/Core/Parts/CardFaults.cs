@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>The card faults the game knows, by the id the data uses (docs/shop-data.md).</summary>
 public static class CardFaults

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using PcShop.Core;
+using PcShop.Core.Parts;
 
 namespace PcShop.Tests.Support;
 

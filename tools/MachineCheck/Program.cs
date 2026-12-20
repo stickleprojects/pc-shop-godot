@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using PcShop.Core;
+using PcShop.Core.Parts;
 
 namespace PcShop.Tools;
 

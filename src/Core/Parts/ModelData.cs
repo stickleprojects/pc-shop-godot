@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>The camera limits of the closed case (the <c>view.closed</c> extra), in degrees and metres.</summary>
 /// <param name="ElevationMin">Lowest eye elevation above the bench, in degrees.</param>

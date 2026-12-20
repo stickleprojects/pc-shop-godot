@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>Where the card in the ISA slot is (R6, R8): not there, sitting in the slot, or sitting in it and held by its bracket screw.</summary>
 public enum SlotState

@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 
-using PcShop.Core;
 
 namespace PcShop.Tools;
 

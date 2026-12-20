@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using PcShop.Core;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;

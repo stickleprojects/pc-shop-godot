@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>A part the job puts in a slot of another part (the machine's case, or a part fitted in it; the case itself is the root and has no slot), with the parts it holds in its own slots.</summary>
 /// <param name="Part">The part, read from its own data.</param>

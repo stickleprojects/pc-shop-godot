@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>
 /// A part's id, <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;</c> (<c>base/hard-disk/hd40</c>): the library it comes from, what kind of part it is and its model.

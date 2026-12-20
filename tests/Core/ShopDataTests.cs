@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using PcShop.Core.Audio;
+using PcShop.Core.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;

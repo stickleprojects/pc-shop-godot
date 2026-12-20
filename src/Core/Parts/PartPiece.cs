@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>
 /// A part held in its parent's folder: a labelled node of the parent's own model that is a part of its own, with its own box and its own slots (the ISA slot on a motherboard).

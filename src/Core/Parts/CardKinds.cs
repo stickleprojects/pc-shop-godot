@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>The card kinds the game knows, by the id the data uses (docs/shop-data.md).</summary>
 public static class CardKinds

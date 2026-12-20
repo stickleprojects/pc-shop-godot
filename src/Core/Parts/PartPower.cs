@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Parts;
 
 /// <summary>One current on one rail, in amperes, with the period reference it comes from (docs/parts.md, Power).</summary>
 /// <param name="Amps">The current, more than 0.</param>

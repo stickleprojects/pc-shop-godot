@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using PcShop.Core.Parts;
 
 namespace PcShop.Core.Tests;
 
