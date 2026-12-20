@@ -81,6 +81,16 @@ None, unless the plan lists it with its reason and the product owner approves it
 
 When a review finds a pattern, its fix comes with a lint or analyzer rule where one is possible, so the next one fails the build instead of waiting for a reviewer. Say in the finding which rule would catch it. If none is possible, add the rule to this file.
 
+### Checks that read source text
+
+A check that searches the sources walks the folders (`tests/Core/SourceWalk.cs`: every `.cs` under `src/` and `tools/*/src`), never a hand-kept list of files, so a new file is searched with nothing edited; files that may hold the pattern are exempted by name, with the reason. Each takes a root, so a test shows it finds a new file in a made-up tree (change 0034). A new list of files to search is Important. The checks:
+
+- No source but the faults' own, the card and the job data's reader knows a concrete card fault (`CardFaultTests`).
+- Nothing reads a part's power figures but the classes that hold, check or report them (`PartPowerTests`).
+- No rule of the machine check is written outside `src/Core` (`DocumentedMachineCheckTests`).
+- The bench compares no size, slot or power figure of its own (`PartBenchHasNoRulesTests`).
+- No code under `src/` writes a number the case model holds (`NoLiteralsTests`).
+
 ## 9. In-engine tests are fast and do not repeat the core
 
 Decided in change 0021-test-speed (issue #86); `make test` has to stay inside the limit in `tests/time_limits.json` (about 2 minutes in CI).

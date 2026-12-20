@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using PcShop.Core.Bios;
 using PcShop.Core.Parts;
 using Xunit;
@@ -14,17 +17,24 @@ public class CardFaultTests
         public override StageAnswer Apply(StageAnswer healthy) => healthy with { ShowsPicture = false };
     }
 
-    private static readonly string[] CoreSourcesThatMustNotKnowFaults = ["Chassis/Machine.cs", "Bios/PowerOnChecks.cs", "Parts/IsaSlot.cs", "Jobs/Job.cs"];
+    // Where the faults are made and named: the fault classes' own files, the card (which has the shared dead card) and the reader of the job data.
+    private static bool MayKnowFaults(string file) => Path.GetFileName(file) is var name && (name.Contains("Fault", StringComparison.Ordinal) || name is "Card.cs" or "ShopData.cs");
 
-    private static string CoreSource(string file)
+    // The names a source would use for a concrete fault: each fault class of the game and its data id, and the lookup by id.
+    private static List<string> FaultNames()
     {
-        var dir = AppContext.BaseDirectory;
-        while (dir is not null && !File.Exists(Path.Combine(dir, "PcShop.sln")))
-        {
-            dir = Path.GetDirectoryName(dir);
-        }
+        var faults = typeof(CardFault).Assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(CardFault))).ToList();
+        var ids = faults.Select(type => type.GetField("Id", BindingFlags.Public | BindingFlags.Static)?.GetRawConstantValue() as string).OfType<string>();
+        return [.. faults.Select(type => type.Name), .. ids, nameof(CardFaults)];
+    }
 
-        return File.ReadAllText(Path.Combine(dir ?? throw new InvalidOperationException("PcShop.sln not found"), "src", "Core", file));
+    private static List<string> KnowersOfFaults(string root)
+    {
+        var names = FaultNames();
+        return SourceWalk.Files(root)
+            .Where(file => !MayKnowFaults(file))
+            .Where(file => File.ReadAllText(Path.Combine(root, file)) is var text && names.Any(name => text.Contains(name, StringComparison.Ordinal)))
+            .ToList();
     }
 
     [Fact]
@@ -83,13 +93,19 @@ public class CardFaultTests
     [Fact]
     public void The_machine_the_checks_the_slot_and_the_job_know_no_fault()
     {
-        foreach (var file in CoreSourcesThatMustNotKnowFaults)
-        {
-            var text = CoreSource(file);
-            Assert.DoesNotContain("DeadCardFault", text);
-            Assert.DoesNotContain("dead-card", text);
-            Assert.False(text.Contains("CardFaults", StringComparison.Ordinal), file);
-        }
+        Assert.Contains(nameof(DeadCardFault), FaultNames());
+        Assert.Contains(DeadCardFault.Id, FaultNames());
+        Assert.Empty(KnowersOfFaults(ShopTests.RepoRoot()));
+    }
+
+    [Theory]
+    [InlineData("src/NewArea/Deep/New.cs", "var x = new DeadCardFault();")]
+    [InlineData("tools/NewTool/src/New.cs", "var x = \"dead-card\";")]
+    [InlineData("src/Game/New.cs", "CardFaults.FromId(id);")]
+    public void A_new_file_that_knows_a_fault_is_found_with_no_list_edited(string path, string line)
+    {
+        using var tree = new TempSources().With(path, line);
+        Assert.Equal([path], KnowersOfFaults(tree.Root));
     }
 
     [Fact]

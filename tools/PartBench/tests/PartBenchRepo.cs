@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using PcShop.Core.Checks;
 using PcShop.Core.Parts;
 
@@ -40,6 +42,16 @@ internal static class PartBenchRepo
 
     /// <summary>The views file of the part pictures (change 0030), whose keys are the node names the in-place pictures take.</summary>
     public const string ViewsFile = "tools/part_views.json";
+
+    /// <summary>The report folders committed under <c>changes/*/reports/</c> of the tree at <paramref name="root"/>: each folder with a <c>report.md</c>.</summary>
+    public static IReadOnlyList<string> ReportFolders(string root) =>
+        Directory.GetDirectories(Path.Combine(root, "changes"))
+            .Select(change => Path.Combine(change, "reports"))
+            .Where(Directory.Exists)
+            .SelectMany(Directory.GetDirectories)
+            .Where(folder => File.Exists(Path.Combine(folder, "report.md")))
+            .Order(StringComparer.Ordinal)
+            .ToList();
 
     /// <summary>The shipped parts, then the test library's, read as the command reads them.</summary>
     private static PartLibrary Library => PartLibrary.FromFolders([Path.Combine(Root(), PartsFolder), Path.Combine(Root(), "tests/InEngine/Fixtures/parts")]);

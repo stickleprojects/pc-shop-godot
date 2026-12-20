@@ -1,12 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using PcShop.Core.Tests;
 using Xunit;
 
 namespace PcShop.Tools.Tests;
 
-/// <summary>The pictures the committed hard disk report links (0028, AC3 alone half, AC4, AC12): they exist, are PNG pictures with something in them, stay small, and every link resolves.</summary>
+/// <summary>
+/// The pictures of the committed reports (0028, AC3 alone half, AC4, AC12; 0034, R9): every PNG in every report folder is a PNG with something in it and stays small, every link
+/// resolves, and the hard disk's report links each angle.
+/// </summary>
 public sealed class PartBenchPictureFilesTests
 {
     private const string ReportsFolder = "changes/0028-part-test-bench/reports";
@@ -55,35 +60,87 @@ public sealed class PartBenchPictureFilesTests
         Assert.Contains("a.png", refused.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Every_link_in_the_committed_report_resolves_to_a_file()
+    // What is wrong with the pictures of the report folders under the root: a link that leads nowhere, a PNG anywhere in a report folder that is not one, is blank or is too big,
+    // and a linked picture that is not the game's picture size.
+    private static List<string> PictureProblems(string root)
     {
-        var folder = ReportFolder();
-        var report = File.ReadAllText(Path.Combine(folder, "report.md"));
-        var links = Regex.Matches(report, @"\]\(([^)]+)\)").Select(match => match.Groups[1].Value).ToArray();
-
-        Assert.NotEmpty(links);
-        foreach (var link in links)
+        var problems = new List<string>();
+        foreach (var folder in PartBenchRepo.ReportFolders(root))
         {
-            Assert.True(File.Exists(Path.Combine(folder, link)), $"{link} is linked in the report and is not there");
+            var report = File.ReadAllText(Path.Combine(folder, "report.md"));
+            problems.AddRange(Regex.Matches(report, @"\]\(([^)]+)\)").Select(match => match.Groups[1].Value)
+                .Where(link => !File.Exists(Path.Combine(folder, link)))
+                .Select(link => $"{link} is linked in the report and is not there"));
+            var linked = LinkedPictures(report).Select(link => Path.GetFullPath(Path.Combine(folder, link))).ToList();
+            foreach (var file in Directory.EnumerateFiles(folder, "*.png", SearchOption.AllDirectories))
+            {
+                if (ProblemOf(File.ReadAllBytes(file), linked.Contains(Path.GetFullPath(file))) is { } problem)
+                {
+                    problems.Add($"{Path.GetRelativePath(root, file)} {problem}");
+                }
+            }
         }
+
+        return problems;
+    }
+
+    private static string? ProblemOf(byte[] bytes, bool linked)
+    {
+        if (!bytes.Take(PngSignature.Length).SequenceEqual(PngSignature))
+        {
+            return "is not a PNG";
+        }
+
+        if (bytes.Length > LargestPicture)
+        {
+            return $"is {bytes.Length} bytes";
+        }
+
+        if (bytes.Length <= BlankPictureBytes)
+        {
+            return $"is blank ({bytes.Length} bytes)";
+        }
+
+        return linked && (ReadInt(bytes, WidthOffset) != PictureWidth || ReadInt(bytes, HeightOffset) != PictureHeight) ? "is not 640 by 480" : null;
+    }
+
+    // A PNG of the size given in bytes, with the game's picture size in its header.
+    private static byte[] Png(int length, int width = PictureWidth)
+    {
+        var bytes = new byte[length];
+        PngSignature.CopyTo(bytes, 0);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(WidthOffset), width);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(HeightOffset), PictureHeight);
+        return bytes;
     }
 
     [Fact]
-    public void Each_linked_picture_is_a_640_by_480_png_with_something_in_it_under_200_kilobytes()
+    public void Every_committed_report_has_sound_pictures_and_links()
     {
-        var folder = ReportFolder();
-        foreach (var link in LinkedPictures(File.ReadAllText(Path.Combine(folder, "report.md"))))
-        {
-            var bytes = File.ReadAllBytes(Path.Combine(folder, link));
+        var root = PartBenchRepo.Root();
 
-            Assert.True(bytes.Take(PngSignature.Length).SequenceEqual(PngSignature), $"{link} is not a PNG");
-            Assert.True(bytes.Length <= LargestPicture, $"{link} is {bytes.Length} bytes");
-            Assert.True(bytes.Length > BlankPictureBytes, $"{link} is blank ({bytes.Length} bytes)");
-            Assert.True(bytes.Length >= HeaderLength);
-            Assert.Equal(PictureWidth, ReadInt(bytes, WidthOffset));
-            Assert.Equal(PictureHeight, ReadInt(bytes, HeightOffset));
-        }
+        Assert.Contains(ReportFolder(), PartBenchRepo.ReportFolders(root));
+        Assert.Empty(PictureProblems(root));
+    }
+
+    [Fact]
+    public void A_missing_blank_oversized_wrong_sized_or_false_picture_in_any_report_is_found()
+    {
+        const string Folder = "changes/9999-new/reports/some-part";
+        using var tree = new TempSources().With($"{Folder}/report.md", "![a](missing.png) ![b](small.png) ![c](wide.png) ![d](good.png)");
+        var folder = Path.Combine(tree.Root, Folder);
+        File.WriteAllBytes(Path.Combine(folder, "good.png"), Png(BlankPictureBytes + 1));
+        File.WriteAllBytes(Path.Combine(folder, "small.png"), Png(BlankPictureBytes));
+        File.WriteAllBytes(Path.Combine(folder, "wide.png"), Png(BlankPictureBytes + 1, PictureWidth + 1));
+        Directory.CreateDirectory(Path.Combine(folder, "look"));
+        File.WriteAllBytes(Path.Combine(folder, "look", "big.png"), Png(LargestPicture + 1));
+        File.WriteAllBytes(Path.Combine(folder, "look", "text.png"), new byte[BlankPictureBytes + 1]);
+
+        var problems = PictureProblems(tree.Root);
+
+        string[] bad = ["missing.png", "big.png", "text.png", "small.png", "wide.png"];
+        Assert.Equal(bad.Length, problems.Count);
+        Assert.All(bad, name => Assert.Contains(problems, problem => problem.Contains(name, StringComparison.Ordinal)));
     }
 
     [Fact]

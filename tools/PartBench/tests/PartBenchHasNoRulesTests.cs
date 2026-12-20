@@ -3,12 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using PcShop.Core.Tests;
 using Xunit;
 
 namespace PcShop.Tools.Tests;
 
 /// <summary>
-/// AC9 (change 0028): the bench holds no rule of its own. The report's source and the command's (<c>tools/PartBench/src/*.cs</c>) compare no size, slot
+/// AC9 (change 0028): the bench holds no rule of its own. The report's source and the command's (every <c>.cs</c> under <c>tools/PartBench/src</c>) compare no size, slot
 /// or power figure: the marks come from the one call to <see cref="FittedPart.Problems"/>. The check is a plain reading of the source, shown to bite by a fixture that has such a
 /// comparison; the review (docs/review-rules.md) is the second check.
 /// </summary>
@@ -31,25 +32,37 @@ public class PartBenchHasNoRulesTests
     private static List<string> Violations(string source) =>
         Code(source).Where(line => Comparison.IsMatch(line) && Figure.IsMatch(line) && !line.Contains(TheCall, StringComparison.Ordinal)).ToList();
 
-    private static List<string> BenchSources()
+    // Every source of the bench under the root, however deep.
+    private static List<string> BenchSources(string root) =>
+        SourceWalk.Files(root).Where(file => file.StartsWith("tools/PartBench/src/", StringComparison.Ordinal)).ToList();
+
+    private static List<string> CommittedBenchSources()
     {
-        var root = PartBenchRepo.Root();
-        var files = Directory.GetFiles(Path.Combine(root, "tools", "PartBench", "src"), "*.cs").ToList();
+        var files = BenchSources(PartBenchRepo.Root());
         Assert.True(files.Count >= MinimumSources, "the bench's sources were not found");
         return files;
     }
 
+    private static List<string> ViolationsUnder(string root, IEnumerable<string> files) =>
+        files.SelectMany(file => Violations(File.ReadAllText(Path.Combine(root, file))).Select(line => $"{file}: {line}")).ToList();
+
     [Fact]
     public void The_bench_compares_no_size_slot_or_power_figure()
     {
-        var found = BenchSources().SelectMany(path => Violations(File.ReadAllText(path)).Select(line => $"{Path.GetFileName(path)}: {line}")).ToList();
-        Assert.Empty(found);
+        Assert.Empty(ViolationsUnder(PartBenchRepo.Root(), CommittedBenchSources()));
+    }
+
+    [Fact]
+    public void A_new_file_that_compares_a_figure_is_found_with_no_list_edited()
+    {
+        using var tree = new TempSources().With("tools/PartBench/src/NewArea/New.cs", "if (slot.Takes == part.Fits) { }");
+        Assert.Single(ViolationsUnder(tree.Root, BenchSources(tree.Root)));
     }
 
     [Fact]
     public void The_marks_come_from_one_call_to_the_machine_checks_problems()
     {
-        var calls = BenchSources().SelectMany(path => Code(File.ReadAllText(path))).Count(line => line.Contains(TheCall, StringComparison.Ordinal));
+        var calls = CommittedBenchSources().SelectMany(file => Code(File.ReadAllText(Path.Combine(PartBenchRepo.Root(), file)))).Count(line => line.Contains(TheCall, StringComparison.Ordinal));
         Assert.Equal(1, calls);
     }
 

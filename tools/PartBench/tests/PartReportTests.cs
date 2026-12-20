@@ -210,7 +210,6 @@ public class PartReportTests
         Assert.StartsWith("test/drive/missing", result.Error, StringComparison.Ordinal);
     }
 
-    private const string ReportsFolder = "changes";
     private const string TitleStart = "# Part report: ";
     private const double RangeMax = DrawAmps / 2;
 
@@ -276,12 +275,7 @@ public class PartReportTests
     public void Each_committed_report_says_what_the_bench_says_now()
     {
         var root = PartBenchRepo.Root();
-        var reports = Directory.GetDirectories(Path.Combine(root, ReportsFolder))
-            .Select(change => Path.Combine(change, "reports"))
-            .Where(Directory.Exists)
-            .SelectMany(Directory.GetDirectories)
-            .Where(folder => File.Exists(Path.Combine(folder, "report.md")))
-            .ToList();
+        var reports = PartBenchRepo.ReportFolders(root);
         Assert.NotEmpty(reports);
         var views = InPlacePictures.ViewNames(File.ReadAllText(Path.Combine(root, PartBenchRepo.ViewsFile)));
         var data = PartBenchRepo.Data();

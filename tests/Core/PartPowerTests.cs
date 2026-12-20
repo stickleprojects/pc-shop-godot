@@ -16,12 +16,24 @@ public class PartPowerTests
 {
     private static List<Part> ShippedParts()
     {
-        var catalogue = TestParts.Catalogue;
-        return [.. Directory.GetFiles(TestParts.Shipped, "part.json", SearchOption.AllDirectories)
-            .Select(file => Path.GetRelativePath(TestParts.Shipped, Path.GetDirectoryName(file)!).Replace(Path.DirectorySeparatorChar, PartId.Separator))
-            .Order(StringComparer.Ordinal)
-            .Select(id => catalogue.Find(id).Value)];
+        var library = PartLibrary.FromFolders([TestParts.Shipped]);
+        var catalogue = library.Catalogue;
+        return [.. library.Ids.Select(id => catalogue.Find(id).Value)];
     }
+
+    // PowerRule, TypicalPower and TypicalPowerRule are the machine check's comparisons of the figures (0027, 0034), PowerRangesConfig the ranges' file, and the bench's report writes the figures down (0028).
+    private static readonly string[] Holders = ["PartPower.cs", "Part.cs", "PartCatalogue.cs", "PowerRule.cs", "TypicalPower.cs", "TypicalPowerRule.cs", "PowerRangesConfig.cs", "PartReport.cs", "PartReportText.cs"];
+
+    private static List<string> Readers(string root) =>
+        SourceWalk.Files(root)
+            .Where(file => !Holders.Contains(Path.GetFileName(file)))
+            .Where(file =>
+            {
+                var text = File.ReadAllText(Path.Combine(root, file));
+                return text.Contains("PartPower", StringComparison.Ordinal) || text.Contains("PowerFigure", StringComparison.Ordinal)
+                    || text.Contains(".Draws", StringComparison.Ordinal) || text.Contains(".Supplies", StringComparison.Ordinal);
+            })
+            .ToList();
 
     [Fact]
     public void The_shipped_machine_draws_no_more_than_its_power_supply_gives_on_any_rail()
@@ -51,18 +63,15 @@ public class PartPowerTests
     [Fact]
     public void Nothing_in_src_reads_the_figures_but_the_classes_that_hold_them()
     {
-        var holders = new[] { "PartPower.cs", "Part.cs", "PartCatalogue.cs", "PowerRule.cs", "TypicalPower.cs", "TypicalPowerRule.cs", "PowerRangesConfig.cs" }; // PowerRule, TypicalPower and TypicalPowerRule are the machine check's comparisons of the figures (0027, 0034), PowerRangesConfig the ranges' file
-        var readers = Directory.GetFiles(Path.Combine(ShopTests.RepoRoot(), "src"), "*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(file => !holders.Contains(Path.GetFileName(file)))
-            .Where(file =>
-            {
-                var text = File.ReadAllText(file);
-                return text.Contains("PartPower", StringComparison.Ordinal) || text.Contains("PowerFigure", StringComparison.Ordinal)
-                    || text.Contains(".Draws", StringComparison.Ordinal) || text.Contains(".Supplies", StringComparison.Ordinal);
-            })
-            .Select(Path.GetFileName);
-        Assert.Empty(readers);
+        Assert.Empty(Readers(ShopTests.RepoRoot()));
+    }
+
+    [Theory]
+    [InlineData("src/NewArea/Deep/New.cs")]
+    [InlineData("tools/NewTool/src/New.cs")]
+    public void A_new_file_that_reads_the_figures_is_found_with_no_list_edited(string path)
+    {
+        using var tree = new TempSources().With(path, "var amps = part.Power.Draws;");
+        Assert.Equal([path], Readers(tree.Root));
     }
 }

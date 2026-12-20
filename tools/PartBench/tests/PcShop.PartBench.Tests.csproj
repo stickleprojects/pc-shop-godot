@@ -27,6 +27,7 @@
   <ItemGroup>
     <Compile Include="../../../tests/Core/BoxGlb.cs" Link="BoxGlb.cs" />
     <Compile Include="../../../tests/Core/MachineTestData.cs" Link="MachineTestData.cs" />
+    <Compile Include="../../../tests/Core/SourceWalk.cs" Link="SourceWalk.cs" />
     <Compile Include="../../../tests/Core/TinyGlb.cs" Link="TinyGlb.cs" />
   </ItemGroup>
   <!-- The bench's command is run as a user would run it (PartBenchToolTests). -->
