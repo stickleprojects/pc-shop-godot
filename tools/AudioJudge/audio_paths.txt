@@ -1,0 +1,13 @@
+# What the audio check (make audio) depends on: the one place these are named (change 0031, R10). The Audio workflow's path filter
+# lists the same patterns, and tests/Core/AudioPathsTests.cs fails if the two differ, or if audio code sits outside them.
+# One pattern per line; ** is any depth, * is within one folder or name.
+src/Core/Audio/**
+src/Game/Audio/**
+src/Game/assets/sounds/**
+tests/InEngine/Audio/**
+tests/InEngine/PcShop.Game.Tests.csproj
+tests/InEngine/.runsettings
+tools/AudioJudge/**
+tools/tests/audio_*.sh
+tools/godot/version.env
+.github/workflows/audio.yml
