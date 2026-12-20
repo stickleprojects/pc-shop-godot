@@ -1,0 +1,77 @@
+# Build: take parts out and refit them
+
+- **Change:** `changes/0036-take-out-and-refit/` ([spec](spec.md), [plan](plan.md))
+- **Branch:** `build/0036-take-out-and-refit`
+- **Built against:** `origin/main` at `1fd5d8c` (2026-12-21)
+- **Coverage:** `make coverage`; Domain, Core, Controller, Presentation and tools: 90% lines, 80% branches each. Game code has no line coverage (change 0001 descope).
+- **First demo:** after M1: the drive controller card and the graphics card come out with the screwdriver, show in the bin, and go back.
+- **Locked tests:** none
+- **Status:** draft, awaiting approval
+- **Approved:** not yet
+
+## Questions before approval
+
+1. The plan says "one PR per milestone"; the pipeline and Kieron's brief say one PR for the whole build ("build all 0036 ... through to the PR"). Recommendation: one PR from this branch, milestones as commits (a deviation, below). Alternative: four PRs.
+
+## Milestones
+
+### M1. Drive controller card out and back, general mechanism (MVP)
+
+- **Status:** todo
+- **Goal:** `UnitId`, `Place`, chassis take-out/fit and `PartCarry` work for the controller card and graphics card, with the bin and hand back.
+- **Plan steps:** 1 to 5 (incl. 4a)
+- **Acceptance criteria:** AC1, AC2, AC3, AC4 (cards), AC5, AC7 (cards), AC10 (cards), AC12 (card), AC13 (card), AC14, AC16; AC15 checked
+- **Demo:** take the controller and graphics cards out with the screwdriver, see them in the bin, put them back.
+- **Done when:**
+  - `make lint` and `make coverage`
+  - the filtered core and in-engine suites for the M1 rows of the plan's Verification table (list approved by a `po` agent), through `~/.local/bin/heavy`
+- **Notes:**
+
+### M2. Drives and the cage
+
+- **Status:** todo
+- **Goal:** hard disk, floppy drive and cage out and back, screws from data, a disk travels with its cage, turn kept on drop.
+- **Plan steps:** 6 to 8
+- **Acceptance criteria:** AC4, AC5, AC6, AC7, AC8, AC9, AC10, AC12, AC13 (drives, cage)
+- **Demo:** take out the cage with its disk, or the disk first; turn a part in hand; refit.
+- **Done when:**
+  - `make lint` and `make coverage`
+  - filtered core and in-engine suites for the M2 rows (PO-approved list)
+- **Notes:**
+
+### M3. Power supply, motherboard, case, rebuild from the bin
+
+- **Status:** todo
+- **Goal:** supply, board and case come out; the bin list panel; a whole machine rebuilt from an empty desk; a job can start taken apart.
+- **Plan steps:** 9 to 11
+- **Acceptance criteria:** AC4, AC5, AC6, AC7, AC10, AC11, AC12, AC13, AC17, AC18, AC19, AC22
+- **Demo:** strip a machine to the bin and rebuild it, with reasons shown for refused drops.
+- **Done when:**
+  - `make lint` and `make coverage`
+  - filtered core and in-engine suites for the M3 rows (PO-approved list)
+  - `make models-check` if any `.glb` or `build.py` changes
+- **Notes:** if this grows, split items 10 and 11 into their own change (plan, Risks).
+
+### M4. Hints and the career setting; finish
+
+- **Status:** todo
+- **Goal:** `CareerSettings`, `Hints` at levels 1 to 10, highlight, sort, grey and filter in the bin; docs; verifier; PR.
+- **Plan steps:** 12, 13
+- **Acceptance criteria:** AC20, AC21; AC15 (`make test-job`, `make fps` with Kieron's OK for the window)
+- **Demo:** set the hint level and see highlights and greyed rows change.
+- **Done when:**
+  - `make lint` and `make coverage`
+  - filtered suites for the M4 rows, one full `make check` if the PO agrees, then the `sdlc-verifier` and the PR
+- **Notes:** README, `docs/pc-architecture.md`, `docs/shop-data.md`, `docs/model-data.md` updated at the end of every milestone.
+
+## Deviations from the plan
+
+- One PR for the whole build, not one per milestone (the pipeline's rule and Kieron's brief). Engineer decides: yes.
+
+## Flaky tests
+
+None.
+
+## Session log
+
+- 2026-12-21: draft written, awaiting approval.
