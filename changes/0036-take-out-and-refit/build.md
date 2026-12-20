@@ -6,12 +6,12 @@
 - **Coverage:** `make coverage`; Domain, Core, Controller, Presentation and tools: 90% lines, 80% branches each. Game code has no line coverage (change 0001 descope).
 - **First demo:** after M1: the drive controller card and the graphics card come out with the screwdriver, show in the bin, and go back.
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 2026-12-21 ("approved, do it")
 
 ## Questions before approval
 
-1. The plan says "one PR per milestone"; the pipeline and Kieron's brief say one PR for the whole build ("build all 0036 ... through to the PR"). Recommendation: one PR from this branch, milestones as commits (a deviation, below). Alternative: four PRs.
+None. (One PR for the whole build, as recommended: see Deviations.)
 
 ## Milestones
 
@@ -74,4 +74,4 @@ None.
 
 ## Session log
 
-- 2026-12-21: draft written, awaiting approval.
+- 2026-12-21: draft written, approved by Kieron.
