@@ -38,12 +38,14 @@ Migration:
 - AC6 (R4): In the spike, a test starts Godot through GdUnit4Net, plays a tone to a private PulseAudio null sink, records it with `parec`, and asserts on the recording, with GdUnit4Net stopping Godot at the end. It runs under `~/.local/bin/heavy` with no sound to the speakers.
 - AC7 (R4): The findings name each part of `tools/tests/audio_test.sh` (PulseAudio server, `xvfb-run`, `timeout`, `setsid`, `parec`, the judge) and say which the GdUnit4Net test replaces and which stays.
 - AC8 (R5): A findings document in `changes/0031-project-layout/` lists, for R1 to R4, what worked and what did not, with the Godot, .NET, GdUnit4Net and adapter versions, and answers the open questions below that the spike can answer. `git diff main` for the spike commits shows no change outside `changes/0031-project-layout/`.
+- AC26 (R5): The findings document lists each headless command the spike ran (for AC1 to AC6), each prefixed with `~/.local/bin/heavy`, and says that no run used the host audio device (a private PulseAudio server only).
 - AC9 (R6): `PcShop.csproj` has no `gdUnit4`, `Microsoft.NET.Test.Sdk` or test-adapter reference, no `WithTests` condition and no `Compile Remove` item. The test project has its own `project.godot` in its own folder, and `make test-game` runs there and exits 0.
 - AC10 (R6): No file under `tests/Game/**` is compiled into the game project, checked by a test that parses the game `.csproj` and its output.
 - AC11 (R7): The game's `project.godot` and `.csproj` share a folder that holds no other project. `PcShop.sln` lists the game, the test project, the Core, its tests and the analyzers, and `dotnet build` of the solution exits 0.
 - AC12 (R7): The game's export (`make` target or the release dry run) exits 0, and the exported files contain no test project file and no test package.
 - AC13 (R8): `dotnet test --filter Category=Audio` (or the equivalent that `make audio` calls) runs the audio tests and exits 0, and `make audio` runs it with no shell script building two projects. Any of `audio_test.sh`'s process handling that stays is only what the spike found GdUnit4Net cannot do.
 - AC14 (R8): Audio tests carry the audio category and `make test` excludes them, as it does now, checked by listing the tests of each run.
+- AC27 (R8): `SoundPlayer` and the audio driver sit under the audio folder pattern(s) of R10, in a namespace that matches the folder (or in the audio project), checked by a test over the sources.
 - AC15 (R9): `src/Core` has no ToneCheck, ToneEnvelope, WhirrCheck or AudioSequence, and still has SoundLog. The game assembly has no reference to them, checked by a test that scans the game's output for those types.
 - AC16 (R9): The tests of those four types still run, in their new place, and `make coverage` exits 0 under the same thresholds.
 - AC17 (R10): The audio folder patterns are written in one place, and the Audio workflow's path filter (prepared for Kieron) lists the same patterns. A test reads both and fails if they differ.
@@ -51,12 +53,17 @@ Migration:
 - AC19 (R11): `make test`, `make test-job`, `make frames`, `make audio` and `make check` exit 0 on the migrated repo, run through `~/.local/bin/heavy` where the laptop rules ask.
 - AC20 (R11): `tools/test_times.py` passes on a `make test` run, so the suite is inside `tests/time_limits.json`.
 - AC21 (R11): `make play` and `make fps` start the game from its new folder (a headless start with a quit-after-load flag exits 0), and the Release workflow's dry run exits 0 and uploads the same artifacts as before.
-- AC22 (R12): `grep` for the old paths (`PcShop.csproj` at the root, `tests/Game/`, `res://tests/`, `src/Game/` where the folder moved) across the Makefile, `tools/`, `.sdlc-local/`, `.github/`, `export_presets.cfg`, `.runsettings`, README, CLAUDE.md and `docs/` finds none that point at a path that no longer exists. `make validate` and `make lint` exit 0.
+- AC22 (R12): `grep` for the old paths (`PcShop.csproj` at the root, `tests/Game/`, `res://tests/`, `src/Game/` where the folder moved) across the Makefile, `tools/`, `.sdlc-local/`, `.github/`, `export_presets.cfg`, `.runsettings`, `PcShop.sln`, the analyzer and coverage settings (`src/Analyzers`, `.editorconfig`, the settings `make coverage` uses), README, CLAUDE.md and `docs/` finds none that point at a path that no longer exists (`.github/` is read with the AC23 edits applied). CLAUDE.md and README no longer say that the in-engine tests compile into the game project. `make validate` and `make lint` exit 0.
 - AC23 (R12): `git diff` of `.github/` in the change's branch is empty on the pushed commits, and the workflow edits are in a patch file or a commit in the change folder that Kieron applies, with README *What CI runs* describing the new filter.
 - AC24 (R13): `src/Core` contains one namespace outside the audio folder, checked by a test over its source, and `tools/godot/version.env` and the GdUnit4Net versions in the project files are unchanged unless the findings document records Kieron's approval of a newer one.
 - AC25 (R14): The first job played with the mouse (`make test-job`) exits 0 and the frame suites (`make frames`) match their reference images with no reference changed.
 
 Untestable (R5): "are available to Kieron before any pc-shop code moves" because it is a matter of order and of Kieron's decision; the plan puts the spike and the migration in separate PRs, and the migration begins only on Kieron's go-ahead.
+
+## Product owner decisions
+
+- R5, how the spike's runs are done: criterion AC26 added. Kieron on the review thread, 18 Dec 2026: "Approved: Kieron, 2026-12-18".
+- R8 and R12, clauses with no criterion: plain gaps, closed by AC27 and the wider AC22. Nothing was dropped from either requirement.
 
 ## Policy concerns
 
