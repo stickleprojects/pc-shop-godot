@@ -159,7 +159,6 @@ Still to move, each with 0032 or the change that next touches the file:
 
 - `PowerSwitch` moves to `Game.Chassis` and only flips the case switch; the beep and monitor wiring come out of it.
 - `MonitorView` and the monitor light (now in `PowerLights`) move to a new `Game.Peripherals`. The change that first moves them adds the `Peripherals` rows and folders (a listed namespace with no folder fails `NamespaceTests`).
-- `TrayView` (the screw count panel, a bench thing) moves to `Game.Workbench`.
 - The disk LED's clock comes out of `MonitorView`: the LED follows the disk and controller (`docs/pc-architecture.md`, *Power and start-up*).
 
 The other namespaces, which `NamespaceTests` does not check:
