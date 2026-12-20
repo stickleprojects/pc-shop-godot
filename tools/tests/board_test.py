@@ -65,14 +65,19 @@ elif args[:2] == ["api", "--paginate"] and "/pulls?" in args[2]:
 elif args[:2] == ["api", "--paginate"] and "/issues?" in args[2]:
     note("issue-list")
     print(json.dumps([{"node_id": i["id"], "number": i["number"], "title": i["title"], "state": i["state"].lower(),
+                       "milestone": {"title": i["milestone"]} if i.get("milestone") else None,
                        "labels": i.get("labels", [])} for i in state["issues"]]))
+elif args[:2] == ["api", "--paginate"] and "/milestones?" in args[2]:
+    note("milestone-list")
+    print(json.dumps([{"title": t} for t in state["milestones"]]))
 elif args[:2] == ["api", "--paginate"] and "/labels?" in args[2]:
     print("".join(json.dumps([{"name": n}]) for n in state.get("labels", [])) or "[]")
 elif args[:2] == ["issue", "create"]:
     number = max([i["number"] for i in state["issues"]] + [100]) + 1
     title = args[args.index("--title") + 1]
     labels = [{"name": args[args.index("--label") + 1]}] if "--label" in args else []
-    state["issues"].append({"id": "I_%d" % number, "number": number, "title": title, "state": "OPEN", "labels": labels})
+    state["issues"].append({"id": "I_%d" % number, "number": number, "title": title, "state": "OPEN", "labels": labels,
+                            "milestone": args[args.index("--milestone") + 1] if "--milestone" in args else None})
     save(); note("issue-create", title=title, labels=[l["name"] for l in labels], milestone=args[args.index("--milestone") + 1] if "--milestone" in args else None)
     print("https://github.com/o/r/issues/%d" % number)
 elif args[:2] == ["label", "create"]:
@@ -81,11 +86,17 @@ elif args[:2] == ["issue", "view"]:
     print(json.dumps([i for i in state["issues"] if i["number"] == int(args[2])][0]))
 elif args[:2] == ["issue", "edit"]:
     issue = [i for i in state["issues"] if i["number"] == int(args[2])][0]
+    if "--milestone" in args:
+        issue["milestone"] = args[args.index("--milestone") + 1]
+        save(); note("set-milestone", number=issue["number"], milestone=issue["milestone"])
+        sys.exit(0)
     issue["title"] = args[args.index("--title") + 1]
     if "--remove-label" in args:
         issue["labels"] = [l for l in issue.get("labels", []) if l["name"] != args[args.index("--remove-label") + 1]]
     save(); note("issue-edit", number=issue["number"], title=issue["title"])
 elif args[:2] == ["issue", "close"]:
+    [i for i in state["issues"] if i["number"] == int(args[2])][0]["state"] = "CLOSED"
+    save()
     note("issue-close", number=int(args[2]))
 else:
     sys.exit("fake gh: unexpected " + " ".join(args))
@@ -124,7 +135,7 @@ class BoardTest(unittest.TestCase):
         self.log_path = self.tmp / "log.jsonl"
         self.log_path.write_text("")
         self.state = {"fields": [{"id": "F_stage", "name": "Stage", "options": [{"id": "opt-" + s, "name": s} for s in STAGES]}],
-                      "items": [], "issues": [], "prs": []}
+                      "items": [], "issues": [], "prs": [], "milestones": ["M2: Two", "M3: Three"]}
         self.git("init", "-q", "-b", "main")
 
     def git(self, *args):
@@ -144,8 +155,9 @@ class BoardTest(unittest.TestCase):
         self.git("commit", "-q", "-m", "x", "--allow-empty")
         self.git("update-ref", "refs/remotes/origin/main", "HEAD")
 
-    def card(self, slug, number, stage=None):
-        self.state["issues"].append({"id": f"I_{number}", "number": number, "title": f"{slug}: t", "state": "OPEN"})
+    def card(self, slug, number, stage=None, milestone="M3: Three", state="OPEN"):
+        self.state["issues"].append({"id": f"I_{number}", "number": number, "title": f"{slug}: t", "state": state,
+                                     "milestone": milestone})
         self.state["items"].append({"id": f"item-{number}", "number": number, "stage": stage})
 
     def run_board(self, *args, stored=TOKEN, answer=""):
@@ -249,7 +261,7 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         created = self.log("issue-create")
         self.assertEqual([e["title"] for e in created], ["0002-a: Title of 0002", "0003-a: Title of 0003"])
-        self.assertEqual({e["milestone"] for e in created}, {"M3"})
+        self.assertEqual({e["milestone"] for e in created}, {"M3: Three"})
         self.assertTrue(all(e["token"] == "plain" for e in created))
         self.assertEqual([e["number"] for e in self.log("issue-close")], [102])
         self.assertEqual(self.stages(), {1: "Intent", 101: "Spec", 102: "Done"})
@@ -264,7 +276,7 @@ class BoardTest(unittest.TestCase):
         for done in outputs:
             self.assertNotIn(TOKEN, done.stdout + done.stderr)
         for entry in self.log():
-            if entry["what"] in ("pr-list", "issue-list", "issue-create", "issue-close", "issue-edit", "label-create"):
+            if entry["what"] in ("pr-list", "milestone-list", "issue-list", "issue-create", "issue-close", "issue-edit", "label-create"):
                 self.assertEqual(entry["token"], "plain", entry)
             else:
                 self.assertEqual(entry["token"], "board", entry)
@@ -363,6 +375,55 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.log("issue-create"), [])
         self.assertEqual(self.stages(), {5: "Intent"})
         self.assertEqual(self.run_board("link", "5", "0031-fan").returncode, 1)  # no longer an idea
+
+    def test_a_missing_or_wrong_milestone_is_set_and_a_right_one_left(self):
+        for n, (slug, milestone, state) in enumerate(
+                [("0001-a", None, "OPEN"), ("0002-a", "M2: Two", "CLOSED"), ("0003-a", "M3: Three", "OPEN")], start=1):
+            self.change(slug)
+            self.card(slug, n, "Intent", milestone, state)
+        self.publish()
+        done = self.run_board("sync", "--write")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([(e["number"], e["milestone"]) for e in self.log("set-milestone")],
+                         [(1, "M3: Three"), (2, "M3: Three")])
+        self.run_board("sync", "--write")
+        self.assertEqual(len(self.log("set-milestone")), 2)
+
+    def test_an_unknown_milestone_is_reported_and_left(self):
+        self.state["milestones"] = ["M30: Thirty"]
+        self.change("0001-a")
+        self.card("0001-a", 1, "Intent", "M2: Two")
+        self.change("0002-a")
+        self.publish()
+        done = self.run_board("sync", "--write", "--create")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("0001-a: no GitHub milestone for M3", done.stdout)
+        self.assertEqual(self.log("set-milestone"), [])
+        self.assertEqual([e["milestone"] for e in self.log("issue-create")], [None])
+
+    def test_the_open_issue_of_a_done_change_is_closed_once(self):
+        self.change("0001-a", ["intent.md"], "done")
+        self.card("0001-a", 1, "Done")
+        self.change("0002-a")
+        self.card("0002-a", 2, "Intent")
+        self.change("0003-a", ["intent.md"], "done")
+        self.card("0003-a", 3, "Done", None, "CLOSED")
+        self.publish()
+        self.run_board("sync", "--write")
+        self.run_board("sync", "--write")
+        self.assertEqual([e["number"] for e in self.log("issue-close")], [1])
+        self.assertEqual([e["number"] for e in self.log("set-milestone")], [3])
+        self.assertEqual(self.state["issues"][2]["state"], "CLOSED")
+
+    def test_the_dry_run_reports_milestones_and_closes_without_writing(self):
+        self.change("0001-a", ["intent.md"], "done")
+        self.card("0001-a", 1, "Done", None)
+        self.publish()
+        done = self.run_board("sync")
+        self.assertIn("--write sets M3: Three", done.stdout)
+        self.assertIn("--write closes it", done.stdout)
+        self.assertEqual(self.log("set-milestone") + self.log("issue-close"), [])
+        self.assertIn("write these 2 changes", self.run_board("doctor", answer="n\n").stdout)
 
     def doctor_state(self):
         self.change("0001-a", ["intent.md", "spec.md"])
