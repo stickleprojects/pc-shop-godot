@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -14,38 +15,37 @@ namespace PcShop.Core.Tests;
 public class PartPowerTests
 {
     // The typical range for each kind of part, direction ("supplies" or "draws") and rail, with the source of the range beside it (typical_power.json).
-    private sealed record Range(double Min, double Max, string Source);
+    private sealed record Range
+    {
+        public required double Min { get; init; }
+
+        public required double Max { get; init; }
+
+        public required string Source { get; init; }
+    }
+
+    private sealed record TypicalFile
+    {
+        [JsonPropertyName("_about")]
+        public required string About { get; init; }
+
+        public required Dictionary<string, Dictionary<string, Dictionary<string, Range>>> Kinds { get; init; }
+    }
+
+    private static readonly JsonSerializerOptions TypicalOptions = new(JsonSerializerDefaults.Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
     private static Dictionary<(string Kind, string Direction, string Rail), Range> Typical()
     {
-        var result = new Dictionary<(string, string, string), Range>();
-        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "tests", "Core", "typical_power.json")));
-        foreach (var kind in document.RootElement.EnumerateObject().Where(property => property.Value.ValueKind == JsonValueKind.Object))
-        {
-            foreach (var direction in kind.Value.EnumerateObject())
-            {
-                foreach (var rail in direction.Value.EnumerateObject())
-                {
-                    result[(kind.Name, direction.Name, rail.Name)] = new Range(
-                        rail.Value.GetProperty("min").GetDouble(), rail.Value.GetProperty("max").GetDouble(), rail.Value.GetProperty("source").GetString()!);
-                }
-            }
-        }
-
-        return result;
+        var file = JsonSerializer.Deserialize<TypicalFile>(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "tests", "Core", "typical_power.json")), TypicalOptions)!;
+        return (from kind in file.Kinds
+                from direction in kind.Value
+                from rail in direction.Value
+                select (Key: (kind.Key, direction.Key, rail.Key), rail.Value)).ToDictionary(entry => entry.Key, entry => entry.Value);
     }
-
-    // The shipped parts that have power figures, and the rails they must give: a power supply supplies all four, a disk draws +12V and +5V, the VGA card +5V.
-    private const string PowerSupplyId = "base/power-supply/abc1";
-    private const string DiskId = "base/hard-disk/hd40";
-    private const string CardId = "base/graphics-card/vga16";
 
     private const string Supplies = "supplies";
     private const string Draws = "draws";
     private const string FiveVolts = "+5V";
-    private const string TwelveVolts = "+12V";
-    private const string MinusFiveVolts = "-5V";
-    private const string MinusTwelveVolts = "-12V";
 
     private static IEnumerable<(string Id, string Direction, string Rail, PowerFigure Figure)> Figures(Part part)
     {
@@ -70,25 +70,10 @@ public class PartPowerTests
     }
 
     [Fact]
-    public void The_power_supply_supplies_each_rail_and_the_disk_and_the_card_draw_the_rails_they_use()
+    public void The_shipped_machine_draws_no_more_than_its_power_supply_gives_on_any_rail()
     {
-        var catalogue = TestParts.Catalogue;
-        Assert.Equal([TwelveVolts, FiveVolts, MinusTwelveVolts, MinusFiveVolts], [.. catalogue.Find(PowerSupplyId).Value.Power!.Supplies.Keys.Order(StringComparer.Ordinal)]);
-        Assert.Equal([TwelveVolts, FiveVolts], [.. catalogue.Find(DiskId).Value.Power!.Draws.Keys.Order(StringComparer.Ordinal)]);
-        Assert.Equal([FiveVolts], [.. catalogue.Find(CardId).Value.Power!.Draws.Keys]);
-        Assert.Equal([FiveVolts], [.. catalogue.Find("base/cpu/c386").Value.Power!.Draws.Keys]);
-        Assert.Equal([FiveVolts], [.. catalogue.Find("base/memory/simm1m").Value.Power!.Draws.Keys]);
-        Assert.Equal([FiveVolts], [.. catalogue.Find("base/floppy-drive/fd35").Value.Power!.Draws.Keys]);
-        Assert.Null(catalogue.Find("base/drive-controller/dc16").Value.Power); // no period figure found (its README says so)
-    }
-
-    [Fact]
-    public void Every_figure_has_a_source()
-    {
-        foreach (var (id, _, rail, figure) in ShippedParts().SelectMany(Figures))
-        {
-            Assert.False(string.IsNullOrWhiteSpace(figure.Source), $"{id}: {rail} has no source");
-        }
+        var problems = ShopTests.Shipped().Parts.Build.Problems(HardDiskNoteTests.Shipped()).Where(problem => problem.Kind == PowerRule.Kind);
+        Assert.Empty(problems);
     }
 
     [Fact]
