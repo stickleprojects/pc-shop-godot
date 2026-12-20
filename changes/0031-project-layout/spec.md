@@ -59,7 +59,10 @@ Migration:
 - AC24 (R13): `tools/godot/version.env` and the GdUnit4Net versions in the project files are unchanged unless the findings document records Kieron's approval of a newer one.
 - AC28 (R15): The document lists each namespace with its folder and what goes in it, and CLAUDE.md links to it. A test over the sources fails for a namespace the document does not list, one that does not match its folder, or a listed namespace with no folder, from the first build PR on; fixtures show each failure.
 - AC29 (R15): When the change is done, no type is left directly in `PcShop.Core`, `PcShop.Game` or `PcShop.Tests`, checked by the same test.
+- AC30 (R15): A test reads the project files and fails if `src/Domain` references another project of ours, if `src/Core` references the controller, presentation or game project, or if the controller or presentation references the game, with a fixture for each.
 - AC25 (R14): The first job played with the mouse (`make test-job`) exits 0 and the frame suites (`make frames`) match their reference images with no reference changed.
+
+Untestable (R15): "The domain holds the business base classes and interfaces, Core the implementations and wiring" and "the game only wires Godot to the controller and presentation", because which code is a base class, an implementation or wiring is a judgement; the structure document and the review carry them, and AC30 checks the direction of the references.
 
 Untestable (R15): "Code moves into its namespace as it is touched" because it is a way of working, not an output; the CLAUDE.md and review rule carry it, and AC29 checks the end state.
 
