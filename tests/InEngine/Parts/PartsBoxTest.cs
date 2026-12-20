@@ -199,9 +199,10 @@ public class PartsBoxTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await Click(runner, HudOf(runner).Stock.Take);
-        AssertThat(bench.Shop.RestPlace.Card).IsSame(Card.WorkingVga);
+        var bought = bench.Shop.RestPlace.Card;
+        AssertThat((bought as Card)?.IsWorking).IsEqual(true);
         await StartAt.DeadCardInBox(runner);
-        AssertThat(bench.Shop.RestPlace.Card).IsSame(Card.WorkingVga);
+        AssertThat(bench.Shop.RestPlace.Card).IsSame(bought);
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(bench.Shop.Box.Count).IsEqual(1);
         AssertThat(bench.RestCard.GlobalPosition.DistanceTo(bench.BoxView.Cards[0].GlobalPosition)).IsGreater(Tolerances.Moved);

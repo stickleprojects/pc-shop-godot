@@ -111,7 +111,8 @@ public static class CardHelpers
     }
 
     /// <summary>A frame position where the eye sees the card model <paramref name="card"/> (its body), turning the case to show it, or null.</summary>
-    public static Task<Vector2?> ShowCard(ISceneRunner runner, Node3D card) => ShowPart(runner, Nodes.Find<Node3D>(card, BodyName));
+    public static Task<Vector2?> ShowCard(ISceneRunner runner, Node3D card) =>
+        ShowPart(runner, Nodes.Find<Node3D>(card, Nodes.FindAll<Node3D>(card, ControllerBodyName, atLeast: 0).Count > 0 ? ControllerBodyName : BodyName));
 
     /// <summary>A frame position where the eye sees the drive controller card model <paramref name="card"/> (its body), turning the case to show it, or null.</summary>
     public static Task<Vector2?> ShowController(ISceneRunner runner, Node3D card) => ShowPart(runner, Nodes.Find<Node3D>(card, ControllerBodyName));

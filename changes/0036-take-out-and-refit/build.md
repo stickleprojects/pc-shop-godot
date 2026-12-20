@@ -17,7 +17,7 @@ None.
 
 ### M1. Drive controller card out and back, general mechanism (MVP)
 
-- **Status:** in progress (Core half done at f423537, 2026-12-21; game half, step 5, not started)
+- **Status:** done (2026-12-21)
 - **Goal:** `UnitId`, `Place`, chassis take-out/fit and `PartCarry` work for the controller card and graphics card, with the bin and hand back.
 - **Plan steps:** 1 to 5 (incl. 4a)
 - **Acceptance criteria:** AC1, AC2, AC3, AC4 (cards), AC5, AC7 (cards), AC10 (cards), AC12 (card), AC13 (card), AC14, AC16; AC15 checked
@@ -25,7 +25,8 @@ None.
 - **Done when:**
   - `make lint` and `make coverage`
   - the filtered core and in-engine suites for the M1 rows of the plan's Verification table (list approved by a `po` agent), through `~/.local/bin/heavy`
-- **Notes:** Done (plan steps 1 to 4a): `UnitId`/`UnitIds`, `Place`, `Chassis.TakeOut/Fit/PlaceOf`, `PartCarry`, `PartsBox` by id, bracket screw per card in `Shop`, `Chassis.CardsHeld` for the hand back, `post.controllerLine`, `PartShape`, `PartName`; docs updated. PO-approved runs: Core xUnit with coverage 1521 passed (Domain 100%, Total 98.84% lines, 96.07% branches), PartBench 92 passed, MachineCheck 15 passed, `make lint`, `make check-machines`, `make validate` clean. Not done (step 5, game): the controller card has no `screw.bracket` point in its model (`dc16/build.py`, needs Blender and `make models-check`), so the bench draws no screw for it (`BenchProps.BracketScrewViews = 1`); `CardView`, `PartsBoxView`, the carried and box models and `PartPicker` know only the graphics card's model; the bin list panel (rows, `BinList`) is in M3 (item 11); AC3 and AC4/5/7/10 in-engine tests and the in-engine runs wait for it. Deviation: `Machine.BracketScrews` is gone (`Chassis.BracketScrewCount`).
+- **Notes:** Done (plan steps 1 to 4a): `UnitId`/`UnitIds`, `Place`, `Chassis.TakeOut/Fit/PlaceOf`, `PartCarry`, `PartsBox` by id, bracket screw per card in `Shop`, `Chassis.CardsHeld` for the hand back, `post.controllerLine`, `PartShape`, `PartName`; docs updated. PO-approved runs: Core xUnit with coverage 1521 passed (Domain 100%, Total 98.84% lines, 96.07% branches), PartBench 92 passed, MachineCheck 15 passed, `make lint`, `make check-machines`, `make validate` clean. Not done (step 5, game): the controller card has no `screw.bracket` point in its model (`dc16/build.py`, needs Blender and `make models-check`), so the bench draws no screw for it (`BenchProps.BracketScrewViews = 1`); `CardView`, `PartsBoxView`, the carried and box models and `PartPicker` know only the graphics card's model; the bin list panel (rows, `BinList`) is in M3 (item 11); 
+  Game half (step 5, 2026-12-21): `dc16` has `screw.bracket` (`models-check` of its folder ok); `MachineAssembly.Cards/CaseSlots`, per-card screw views and carried models in `Bench`, `CardView` and `PartsBoxView` for any card model; drive-bay drop refused with the reason. New `TakeOutRefitTest` (7) covers AC3, AC4, AC5, AC7, AC10 for both cards. PO-approved in-engine run (16 suites, 168 tests): 3 failures fixed (a test still expected the fixed stock card id, `BoxCardPoint` looked for the graphics card's body only, the controller left `DressingParts` because it is a card now), then the 3 suites touched re-run: 32 passed; `make lint`, `start_states_test.sh`, `make validate` clean. No core change in this unit; the earlier coverage run stands. Left to CI: frames, audio, test-job, the other in-engine suites.
 
 ### M2. Drives and the cage
 
@@ -67,6 +68,10 @@ None.
 ## Deviations from the plan
 
 - One PR for the whole build, not one per milestone (the pipeline's rule and Kieron's brief). Engineer decides: yes.
+- `Machine.BracketScrews` is removed; the chassis answers `Chassis.BracketScrewCount` (one per card the machine came with), so there is one record of the screws. Engineer decides: no.
+- `Card.WorkingVga` and `Card.DeadVga` keep their fixed ids (-1 and -2) for the tests that name them; a shop's own cards get ids from its `UnitIds`. Engineer decides: no.
+- `TestMachines.NewUnit()` gives test machines their ids, so core tests need no id by hand. Engineer decides: no.
+- A card is drawn back only in a connector that has a model of that card from the start of the job (the graphics card in `slot.isa.1`, the controller in `slot.isa.3`); a card let go near any other ISA connector goes to the box, since no model of a card stands at the empty connectors yet. Core already lets a card go in any ISA slot; drawing it there comes with M3 (rebuild from the bin). Engineer decides: no.
 
 ## Flaky tests
 
@@ -76,3 +81,4 @@ None.
 
 - 2026-12-21: draft written, approved by Kieron.
 - 2026-12-21: M1 worker 1: Core half pushed (f423537); game half (step 5) left, see M1 notes.
+- 2026-12-21: M1 worker 2: game half done, M1 complete (see M1 notes).
