@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using PcShop.Core;
 using PcShop.Core.Audio;
 using PcShop.Core.Bios;
 using PcShop.Core.Jobs;

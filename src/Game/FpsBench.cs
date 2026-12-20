@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 using PcShop.Core;
+using PcShop.Core.Audio;
 using PcShop.Core.Parts;
 
 namespace PcShop.Game;

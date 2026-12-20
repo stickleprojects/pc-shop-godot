@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Audio;
 
 /// <summary>What the frame-rate benchmark reports (AC22): the average frame rate, the slowest frame, and whether both meet the bar.</summary>
 public readonly record struct FrameStats(double AverageFps, double SlowestMs, int Frames)

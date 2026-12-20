@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
-using PcShop.Core;
 using PcShop.Core.Audio;
 using PcShop.Core.Jobs;
 using PcShop.Game;
