@@ -19,7 +19,7 @@ This document describes how the game models a PC: its parts, their faults, its p
 |---|---|
 | Data (JSON) | Name, price, slot type, power drawn per rail, and the faults a given part has. A part's facts are its own `part.json` (`src/Game/assets/parts/<library>/<kind>/<model>/`, `docs/model-data.md`), and a job names parts by id |
 | Part (Core) | Its behaviour at each stage of POST, including the effect of its own faults |
-| Machine (Core) | The tree of what is fitted where, and one `Changed` event |
+| Machine (Core) | The tree of what is fitted where, and one `Changed` event (proposed) |
 | Power supply (Core) | Its rail limits, and whether it has tripped |
 | BIOS (Core, on the motherboard) | The order of POST; turns the parts' answers into beeps, POST codes and screen text |
 | Godot layer | Presents the result and passes on the player's input |
