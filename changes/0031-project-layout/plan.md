@@ -12,8 +12,11 @@ One project (`PcShop.csproj`, repo root) is both the game and the in-engine test
 
 ```
 PcShop.sln
-src/Core/, src/Analyzers/     unchanged
-tests/Core/, tests/Analyzers/ unchanged
+src/Domain/    business base classes and interfaces (new)
+src/Core/      implementations and wiring          -> Domain
+src/Controller/   player's actions into changes    -> Domain, Core
+src/Presentation/ shows the domain: views, look    -> Domain, Core
+src/Analyzers/, tests/Core/, tests/Analyzers/      unchanged
 game/          project.godot, PcShop.csproj, export_presets.cfg, scenes, shaders, assets, data
 game/src/      game code, namespace PcShop.Game.*     (today src/Game/)
 game/src/Audio/ audio code, namespace PcShop.Game.Audio
@@ -23,18 +26,18 @@ tools/         console tools and libraries, incl. tools/AudioJudge (today's judg
 
 - **Adopt** GdUnit4Net's MultiProjectSetup (sibling test project that references the game); nothing is hand-built.
 - **Tests first, then the game** (Kieron, 20 Dec): PR 1 adds `game.tests/` beside today's game, so new in-engine tests have their place; PR 2 moves the game into `game/`. Until then `game.tests/` sits inside the game's folder.
-- **Namespaces** (Kieron, 20 Dec; spec R15). Folder equals namespace. Core is `PcShop.Core.<area>`; the game and tests use the same areas (`PcShop.Game.<area>`, `PcShop.Tests.<area>`). If two fit, the first wins:
+- **Layers** (Kieron, 20 Dec): Domain <- Core <- Controller and Presentation <- hosts (`game/`, later `bench/`). Dependencies point towards the domain. A host only wires Godot input and scenes to the controller and presentation.
+- **Where code goes.** A base class or interface: `Domain`. A concrete part, rule or the state of the machine or shop: `Core`. What turns the player's input into a change (picking up, carrying, turning, zoom, tools, camera): `Controller`. What is drawn (views, look, palette, window, labels, frame rate): `Presentation`. Godot wiring only: the host.
+- **Namespaces** (spec R15). Folder equals namespace. `Domain` and `Core` share these areas; `game` and `game.tests` use them too, with `Workbench` for the controller's side and `Display` for presentation's:
 
 | Area | What goes there |
 |---|---|
 | `Audio` | sound cues, ids, log, loudness, WAV data; playback |
 | `Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
-| `Case` | the case, cover, screws and the assembled `Machine` |
+| `Case` | the case, cover, screws, tray and the assembled `Machine` |
 | `Boot` | power on: POST, beeps, fans, screen text of the machine |
-| `Workbench` | what the player does with hands and tools: picking up, carrying, tools, tray, parts box, camera |
 | `Jobs` | tickets, criteria, hand back, shop, stock, money |
-| `Display` | the game's own screen: look, palette, window, labels, frame rate |
 
 - **Several PRs**, each building green with every command working. Moves are commits of their own.
 
@@ -43,16 +46,16 @@ tools/         console tools and libraries, incl. tools/AudioJudge (today's judg
 **PR 1: the structure (first and small, on its own, mergeable to main).** Moves no code.
 1. `game.tests/`: `project.godot`, `PcShop.Game.Tests.csproj` (same gdUnit4 and test SDK versions as `PcShop.csproj`, `ProjectReference` to `../PcShop.csproj`), one test that loads the game's main scene through the reference. If GdUnit4Net cannot work with a test project nested inside the game's folder, stop and bring the plan back.
 2. Wiring: `PcShop.sln`; `PcShop.csproj` excludes `game.tests/**` (temporary); `export_presets.cfg` excludes `game.tests/*`; `.gitignore`; `Makefile` `test-game` runs both test projects, with orphan check and `make_test` time limit covering both; `setup` builds them; the analyzers' test-path rules (`src/Analyzers/SourcePaths.cs`) also apply under `game.tests/`.
-3. The area folders under `src/Core/` and `src/Game/`, each with a short README naming its namespace and contents (and the same folders under `game.tests/`). No type moves.
-4. `docs/project-structure.md` (the layout and the table above), ADR 0003, a short rule in CLAUDE.md and `docs/review-rules.md` (new code goes where the document says; move what you touch), and a test in `tests/Core` that every namespace is listed and matches its folder (the three root namespaces stay allowed until PR 4).
+3. New class libraries `src/Domain`, `src/Controller` and `src/Presentation`, empty, in the solution, with the references above (Core -> Domain; `PcShop.csproj` -> Controller and Presentation); `src/**` stays out of the game's own compile, and `make coverage` counts Domain and Controller under the same floors. The area folders under `src/Domain/`, `src/Core/`, `src/Game/` and `game.tests/`, each with a short README naming its namespace and contents. No type moves.
+4. `docs/project-structure.md` (the layout, the layers, the rule for where code goes and the table above; the workbench `bench/` listed as planned), ADR 0003, a short rule in CLAUDE.md and `docs/review-rules.md` (new code goes where the document says; move what you touch), and a test in `tests/Core` that every namespace is listed and matches its folder (the root namespaces of Core, game and tests stay allowed until PR 4).
 
-**Spike** (before any code moves, spec R5; runs while PR 1 is in review; scratch folder outside the repo, under `heavy`, private PulseAudio only): the layout and export without test code; audio folder and audio project, including a scene-attached `Node` script; sound played and judged inside a GdUnit4Net test; where the bench window can live so the released game omits it. Its own PR holds only `changes/0031-project-layout/findings.md`. Kieron merging it is the go-ahead for PRs 2 to 4.
+**Spike** (before any code moves, spec R5; runs while PR 1 is in review; scratch folder outside the repo, under `heavy`, private PulseAudio only): the layout and export without test code; whether `Node` scripts in a referenced library work in two Godot projects; audio folder and audio project, including a scene-attached `Node` script; sound played and judged inside a GdUnit4Net test; where the bench window can live so the released game omits it. Its own PR holds only `changes/0031-project-layout/findings.md`. Kieron merging it is the go-ahead for PRs 2 to 4.
 
 **PR 2: move the game.** First update `docs/project-structure.md` with what the spike found. `project.godot`, `PcShop.csproj`, `src/Game/` (to `game/src/`), scenes, shaders, assets and data move into `game/`. The remaining `tests/Game/` moves to `game.tests/` in the same PR, because it is compiled into the game project; `PcShop.csproj` loses the test packages, `WithTests` and `Compile Remove`. `make test-game`, `test-job`, `frames` and `audio`, `.runsettings`, `.runsettings.frames` and the audio driver scene's path move with them. Every file that names an old path is updated: `Makefile`, `tools/*.sh`, `tools/fetch_godot.sh`'s worktree copy, `.sdlc-local/hooks` (if any by then), `export_presets.cfg`, `.runsettings`, `PcShop.sln`, the analyzer and coverage settings (`src/Analyzers`, `.editorconfig`, `make coverage`), README, CLAUDE.md, `docs/review-rules.md` and ADR 0001. The Release workflow and `.github/actions/setup-stack` edits are prepared as a patch for Kieron.
 
 **PR 3: audio.** Code to `game/src/Audio/` (or its own project, per findings); judging code out of Core into `tools/AudioJudge`; audio tests as `Category=Audio`; `audio_test.sh` cut to what the spike could not replace; one patterns file, the guard test, the Audio workflow's path filter as a patch for Kieron, and README *What CI runs* describing that filter.
 
-**PR 4: namespaces.** Move every type still in a root namespace to its area (moves and `using` lines only, in commits of their own), and stop allowing the root namespaces.
+**PR 4: layers and namespaces.** Move every type still in a root namespace to its layer and area (moves and `using` lines only, in commits of their own), and stop allowing the root namespaces.
 
 ## Verification
 
@@ -79,6 +82,7 @@ Local runs are approved by a `po` agent first and go through `~/.local/bin/heavy
 | AC17, AC18 (R10) | PR 3 | test compares the patterns file with the workflow (or its patch until applied); guard fails on a fixture |
 | AC24 (R13) | PR 3 | pinned versions unchanged |
 | AC28 (R15) | PR 1 | the namespace test passes, and fails on fixtures with an unlisted namespace, a folder mismatch and a listed namespace with no folder under `src/Core`, `src/Game` or `game.tests`; CLAUDE.md links the document |
+| Layers (R15) | PR 1, PR 4 | `dotnet build PcShop.sln` exit 0; a test fails if Domain references another project of ours |
 | AC29 (R15) | PR 4 | the namespace test, with no root namespace allowed, passes; `make lint`, `make test`, `make frames` exit 0 |
 
 ## Risks

@@ -27,7 +27,7 @@ Migration:
 - R12. Every file that names the old paths is updated: the `Makefile`, `tools/*.sh`, `tools/fetch_godot.sh`'s worktree copy, `.sdlc-local/hooks`, `export_presets.cfg`, `.runsettings`, `PcShop.sln`, the analyzer and coverage settings, `.github/actions/setup-stack`, README, CLAUDE.md, `docs/review-rules.md` and ADR 0001 where they name the layout. The workflow edits (the Audio workflow's path filter, `setup-stack`, the Release workflow) are prepared for Kieron to push and are not pushed by Claude.
 - R13. Godot and GdUnit4Net stay at their pinned versions unless the spike shows a newer one is needed and Kieron agrees.
 - R14. Nothing a player sees changes.
-- R15. The target structure document names the namespaces of the game, Core and test code and says which code goes in each. Each namespace has its folder from the first build PR, empty if need be, and CLAUDE.md points to the document. Code moves into its namespace as it is touched, and this change moves whatever is left.
+- R15. The target structure document names the namespaces of the domain, Core, controller, presentation, game and test code and says which code goes in each. The domain (`src/Domain`) holds the business base classes and interfaces, Core the implementations and wiring; the game and, later, the part workbench only wire Godot to the controller and presentation. Each namespace has its folder from the first build PR, empty if need be, and CLAUDE.md points to the document. Code moves into its namespace as it is touched, and this change moves whatever is left.
 
 ## Acceptance criteria
 
@@ -69,6 +69,7 @@ Untestable (R5): "are available to Kieron before any pc-shop code moves" because
 
 - R5, how the spike's runs are done: criterion AC26 added. Kieron on the review thread, 18 Dec 2026: "Approved: Kieron, 2026-12-18".
 - Namespaces (R13, R15, AC24, AC28, AC29): Kieron, 20 Dec 2026, PO terminal: "namespaces go in 0031's target structure, migrate as you go, im fine with creating a target namespace thats empty and leave other agents to move code into it - even a target namespace of \"/parts\" as long we we dont have a bunch of agents asking \"where shold this go\"". This replaces the earlier rule that `src/Core` stays one namespace, and AC24's check of it.
+- Layers (R15), Kieron, 20 Dec 2026, in the 0031 session: "actually consider a domain model for the shared component/vs/game - we will have presentation on how bench and game write up godot to our presentation and controller"; "src/Domain unless good reason not to?"; "Domain - business base classes and interfaces"; "Core - implementations and wiring".
 - R8 and R12, clauses with no criterion: plain gaps, closed by AC27 and the wider AC22. Nothing was dropped from either requirement.
 
 ## Policy concerns
@@ -89,7 +90,8 @@ For the product owner; the spec does not decide them.
 
 ## Out of scope
 
-- Splitting `src/Core` into several projects beyond the audio one.
+- Splitting `src/Core` into further projects beyond the domain, controller, presentation and audio ones.
+- Creating the part workbench's Godot project; its own change does that.
 - Any change a player sees, and any new game behaviour.
 - Upgrading Godot, GdUnit4Net or the adapter, unless the spike shows it is needed and Kieron agrees.
 - Pushing or running workflow changes; only Kieron does.
