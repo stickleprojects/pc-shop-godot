@@ -130,7 +130,7 @@ Target: 3 Jan 2027
 | [0029-progress-board](../changes/0029-progress-board/) | A progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script | ✅ done |
 | [0030-recognisable-parts](../changes/0030-recognisable-parts/) | A stricter, written check that a part is recognisable: recorded prompts, views per feature, a negative control, 0026's parts checked again | ✅ done |
 | [0031-project-layout](../changes/0031-project-layout/) | The .NET projects laid out the standard way: a spike first, then the in-engine tests in their own project and audio as a test set of its own | ✅ done |
-| [0032-case-owns-its-parts](../changes/0032-case-owns-its-parts/) | The case owns what is inside it, and the machine needs mains | planned |
+| [0032-case-owns-its-parts](../changes/0032-case-owns-its-parts/) | The case owns what is inside it, and the machine needs mains | ✅ done |
 | [0033-team-roles](../changes/0033-team-roles/) | The team's roles written down, the PO run only where it adds value, and metrics that show it | planned |
 | [0034-part-figure-plausibility](../changes/0034-part-figure-plausibility/) | A part's figures outside the typical range are noted, for any part library | ✅ done |
 | [0035-adopt-before-build](../changes/0035-adopt-before-build/) | Production-quality code, written only where it adds value (ADR 0006) | ✅ done |
