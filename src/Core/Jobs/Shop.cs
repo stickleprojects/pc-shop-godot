@@ -25,10 +25,13 @@ public sealed class Shop
         Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
         Job = new Job(data.Pay, data.Criteria);
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
-        var supply = new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn);
-        var board = new Motherboard(data.Parts.Board, data.Machine.StartUpSeconds);
+        var supply = data.Parts.HasPowerSupply ? new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn) : null;
+        var board = data.Parts.Board is null ? null : new Motherboard(data.Parts.Board, data.Machine.StartUpSeconds);
         var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, data.Parts.Drives, data.Parts.Floppies);
-        chassis.AddBracketScrew(data.Parts.CardConnector);
+        if (board is not null && data.Parts.CardConnector is { } connector)
+        {
+            chassis.AddBracketScrew(connector);
+        }
         Machine = new Machine(chassis);
     }
 

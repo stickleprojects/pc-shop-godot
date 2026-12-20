@@ -71,6 +71,9 @@ public sealed class MachineAssembly
     {
         ArgumentNullException.ThrowIfNull(turntable);
         ArgumentNullException.ThrowIfNull(data);
+        // The model of a machine may have no motherboard or card (a bare chassis loads and works in Core); this bench scene is drawn around the one card on its connector,
+        // so it cannot show such a job yet, and says so here, before anything is placed.
+        var cardPart = data.Parts.CardPart ?? throw new InvalidOperationException($"{data.Parts.Build.Part.Id}: the bench shows a machine with a graphics card, and the job's machine has none");
         var casePart = data.Parts.Build.Part;
         var caseModel = Instantiate(casePart);
         caseModel.Name = "Case";
@@ -90,7 +93,7 @@ public sealed class MachineAssembly
         var cover = Load(CoverPath(casePart.Id), casePart.Id);
         cover.Name = "Cover";
         BodyOf(caseModel).AddChild(cover);
-        var cardPath = ModelPath(data.Parts.CardPart.Id);
+        var cardPath = ModelPath(cardPart.Id);
         return new MachineAssembly(caseModel, cover, placed, placed.Single(node => node.SceneFilePath == cardPath));
     }
 

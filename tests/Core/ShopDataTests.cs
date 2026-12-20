@@ -59,9 +59,9 @@ public class ShopDataTests
         var parts = Shipped().Parts;
         Assert.Equal(TestMachines.ShippedFanId, parts.FanId);
         Assert.Equal([new HardDisk(DiskMegabytes)], parts.Drives);
-        Assert.Equal(CardKind.Vga, parts.Card.Kind);
-        Assert.Equal(StageAnswer.Dead, parts.Card.Answer());
-        Assert.True(parts.Card.LooksBurnt);
+        Assert.Equal(CardKind.Vga, parts.Card!.Kind);
+        Assert.Equal(StageAnswer.Dead, parts.Card!.Answer());
+        Assert.True(parts.Card!.LooksBurnt);
     }
 
     [Fact]
@@ -85,9 +85,9 @@ public class ShopDataTests
     {
         var parts = Shipped().Parts;
         var machine = TestMachines.Of(Card.WorkingVga);
-        Assert.Equal(StageAnswer.Healthy, machine.Chassis.Motherboard.AnswerAt(PostStage.Cpu));
-        Assert.Equal(StageAnswer.Healthy, machine.Chassis.Motherboard.AnswerAt(PostStage.Memory));
-        Assert.True(machine.Chassis.Motherboard.Post().Boots);
+        Assert.Equal(StageAnswer.Healthy, machine.Board().AnswerAt(PostStage.Cpu));
+        Assert.Equal(StageAnswer.Healthy, machine.Board().AnswerAt(PostStage.Memory));
+        Assert.True(machine.Board().Post().Boots);
         Assert.Contains(parts.Build.Parts.Single(f => f.Slot == "slot.motherboard").Parts, f => f.Part.Kind == PartKinds.CpuKindId);
     }
 
@@ -106,7 +106,7 @@ public class ShopDataTests
     {
         var alt = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "valid_alt.json"), TestParts.Catalogue).Value;
         var machine = TestMachines.Open(alt).Machine;
-        Assert.Equal("test/fan/quiet", machine.PowerSupply.FanId);
+        Assert.Equal("test/fan/quiet", machine.Supply().FanId);
         Assert.Equal(alt.Parts.Drives, machine.Chassis.HardDisks);
         Assert.True(Assert.IsType<Card>(machine.SlotCard()).IsWorking);
     }
@@ -116,7 +116,7 @@ public class ShopDataTests
     {
         var parts = Shipped().Parts;
         var machine = TestMachines.Of(Card.WorkingVga);
-        var result = machine.Chassis.Motherboard.Post();
+        var result = machine.Board().Post();
         Assert.True(result.Boots);
         Assert.Equal(BeepKind.GoodBoot, result.Beep);
         // AC12 of change 0026: the whole text is the recorded one, with the floppy drive's line after the disk's.
@@ -422,7 +422,6 @@ public class ShopDataTests
     [InlineData("post_memory_kb_old", "'post.memoryKb' is the old format: the memory is the sum of the memory parts in the machine, each giving its 'kilobytes'")]
     [InlineData("memory_kilobytes_missing", "test/memory/kb-missing: missing 'kilobytes'")]
     [InlineData("floppy_kilobytes_missing", "test/floppy-drive/kb-missing: missing 'kilobytes'")]
-    [InlineData("machine_no_memory", "base/case/at-desktop: the machine has no memory: its 'slots' must fill a slot with a memory part")]
     [InlineData("card_in_cpu_socket", "base/graphics-card/vga16: does not fit 'slot.cpu' ('machine.build.slots.slot.motherboard.slots.slot.cpu'): the slot takes 'cpu-socket' and base/graphics-card/vga16 fits 'isa'")]
     [InlineData("memory_in_cpu_socket", "base/memory/simm1m: does not fit 'slot.cpu' ('machine.build.slots.slot.motherboard.slots.slot.cpu'): the slot takes 'cpu-socket' and base/memory/simm1m fits 'memory-30pin'")]
     [InlineData("memory_line_no_placeholder", "'post.memoryLine' must contain {kb}")]
@@ -449,8 +448,6 @@ public class ShopDataTests
     [InlineData("power_supply_slot_wrong_kind", "base/power-supply/abc1: does not fit 'slot.bay_525_upper' ('machine.build.slots.slot.bay_525_upper'): the slot takes 'drive-5.25' and base/power-supply/abc1 fits 'power-supply'")]
     [InlineData("power_supply_not_a_power_supply", "base/fan/f80: does not fit 'slot.power_supply' ('machine.build.slots.slot.power_supply'): the slot takes 'power-supply' and base/fan/f80 fits 'fan'")]
     [InlineData("power_supply_unknown_key", "'machine.build.slots.slot.power_supply.watts'")]
-    [InlineData("fan_missing", "base/power-supply/abc1: it has no fan: its 'slots' must fill a slot with a fan part")]
-    [InlineData("fan_slots_empty", "base/power-supply/abc1: it has no fan")]
     [InlineData("fan_part_missing", "'machine.build.slots.slot.power_supply.slots.slot.fan'", "part")]
     [InlineData("fan_part_unknown_in_slot", "base/fan/nope: there is no such part (no part.json for it) (named by 'machine.build.slots.slot.power_supply.slots.slot.fan.part')")]
     [InlineData("fan_slot_unknown", "base/fan/f80: 'machine.build.slots.slot.power_supply.slots.slot.fan2' names 'slot.fan2', which the part 'base/power-supply/abc1' does not have")]
@@ -472,7 +469,6 @@ public class ShopDataTests
     [InlineData("replies_group_empty", "'notDoneReplies.leftUndone' must hold at least one text")]
     [InlineData("replies_blank", "'notDoneReplies.leftUndone[1]' must be a non-empty text")]
     [InlineData("replies_unknown_group", "unknown key 'notDoneReplies.angry'")]
-    [InlineData("power_supply_missing", "base/case/at-desktop: 'machine.build.slots' must fill a slot with a power supply part: the machine has none")]
     [InlineData("drive_kind_unknown", "base/floppy/fd144: does not fit 'slot.bay_525_upper' ('machine.build.slots.slot.bay_525_upper'): the slot takes 'drive-5.25' and base/floppy/fd144 fits 'drive-3.5'")]
     [InlineData("drive_megabytes_zero", "test/hard-disk/mb-zero: 'megabytes' must be more than 0 (named by 'machine.build.slots.slot.bay_525_upper.part')")]
     [InlineData("drive_megabytes_missing", "test/hard-disk/mb-missing: missing 'megabytes' (named by 'machine.build.slots.slot.bay_525_upper.part')")]
@@ -497,11 +493,9 @@ public class ShopDataTests
     [InlineData("card_fits_no_other_slot", "base/graphics-card/vga16: 'machine.build.slots.slot.motherboard.slots.slot.isa.7' names 'slot.isa.7', which the part 'base/motherboard/mb386' does not have")]
     [InlineData("card_in_a_drive_bay", "base/graphics-card/vga16: does not fit 'slot.bay_525_lower' ('machine.build.slots.slot.bay_525_lower'): the slot takes 'drive-5.25' and base/graphics-card/vga16 fits 'isa'")]
     [InlineData("card_kind_missing_in_part", "test/graphics-card/kind-missing: missing 'cardKind' (named by 'machine.build.slots.slot.motherboard.slots.slot.isa.1.part')")]
-    [InlineData("card_missing", "base/case/at-desktop: 'machine.build.slots' must fill a slot with a graphics card part: the machine has none")]
     [InlineData("card_twice", "base/graphics-card/vga16: does not fit 'slot.bay_35' ('machine.build.slots.slot.bay_35'): the slot takes 'drive-3.5' and base/graphics-card/vga16 fits 'isa'")]
     [InlineData("case_not_a_case", "base/fan/f80: 'machine.build.part' is a fan, which is not a case the game knows")]
     [InlineData("case_with_no_slots", "base/motherboard/mb386: 'machine.build.slots.slot.motherboard' names 'slot.motherboard', which the case 'test/case/no-slots' does not have")]
-    [InlineData("disk_missing", "base/case/at-desktop: 'machine.build.slots' must fill a slot with a hard disk part: the machine has no drive")]
     [InlineData("drive_entry_old_kind", "'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.kind'")]
     [InlineData("drive_entry_old_megabytes", "'machine.build.slots.slot.bay_525_upper.slots.slot.drive_35.megabytes'")]
     [InlineData("drive_in_the_bay_for_3_5", "base/drive-cage/cage525: does not fit 'slot.bay_35' ('machine.build.slots.slot.bay_35'): the slot takes 'drive-3.5' and base/drive-cage/cage525 fits 'drive-5.25'")]
@@ -525,6 +519,63 @@ public class ShopDataTests
         Assert.False(result.IsValid);
         Assert.Contains(expected, result.Error, StringComparison.Ordinal);
         Assert.Contains(also ?? expected, result.Error, StringComparison.Ordinal);
+    }
+
+    // A machine may have none of a part (Kieron, 21 Dec 2026): the job loads, and the part is simply not there.
+    [Theory]
+    [InlineData("machine_no_memory")]
+    [InlineData("fan_missing")]
+    [InlineData("fan_slots_empty")]
+    [InlineData("power_supply_missing")]
+    [InlineData("card_missing")]
+    [InlineData("disk_missing")]
+    [InlineData("chassis_with_nothing")]
+    [InlineData("power_supply_only")]
+    public void A_job_whose_machine_leaves_a_part_out_loads(string fixture)
+    {
+        var result = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "bare", fixture + ".json"), TestParts.Catalogue);
+        Assert.True(result.IsValid, result.Error);
+    }
+
+    [Fact]
+    public void What_a_bare_machine_has_is_nothing()
+    {
+        var bare = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "bare", "chassis_with_nothing.json"), TestParts.Catalogue).Value;
+
+        Assert.False(bare.Parts.HasPowerSupply);
+        Assert.Null(bare.Parts.FanId);
+        Assert.Empty(bare.Parts.Drives);
+        Assert.Empty(bare.Parts.Floppies);
+        Assert.Null(bare.Parts.Card);
+        Assert.Null(bare.Parts.CardPart);
+        Assert.Null(bare.Parts.CardConnector);
+        Assert.Null(bare.Parts.Board);
+        Assert.Equal(0, bare.Post.MemoryKb);
+        Assert.Equal(FanModel.None, bare.FanModel);
+
+        var supplyOnly = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "bare", "power_supply_only.json"), TestParts.Catalogue).Value;
+        Assert.True(supplyOnly.Parts.HasPowerSupply);
+        Assert.Equal(TestMachines.ShippedFanId, supplyOnly.Parts.FanId);
+        Assert.Null(supplyOnly.Parts.Board);
+
+        var noFan = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "bare", "fan_missing.json"), TestParts.Catalogue).Value;
+        Assert.True(noFan.Parts.HasPowerSupply);
+        Assert.Null(noFan.Parts.FanId);
+    }
+
+    [Fact]
+    public void A_shop_opens_on_a_bare_machine_and_the_machine_answers_without_throwing()
+    {
+        foreach (var fixture in new[] { "chassis_with_nothing", "power_supply_only" })
+        {
+            var data = ShopData.Parse(Read("tests", "Core", "Fixtures", "shop", "bare", fixture + ".json"), TestParts.Catalogue).Value;
+            var machine = TestMachines.Open(data).Machine;
+            machine.PowerOn();
+            machine.Advance(1);
+            Assert.False(machine.HasPicture);
+            Assert.Null(machine.Chassis.Motherboard);
+            Assert.Empty(machine.Chassis.HardDisks);
+        }
     }
 
     // What the types of the config record cannot refuse by themselves: a JSON null gets past 'required'.
@@ -778,7 +829,7 @@ public class PostScreenTests
     public void A_script_that_cannot_run_is_refused()
     {
         Assert.Throws<ArgumentNullException>(() => new PostScreen(null!));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PostScreen(new PostScript(0, CountSeconds, LineSeconds, "{kb}", Texts, Prompt)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PostScreen(new PostScript(-1, CountSeconds, LineSeconds, "{kb}", Texts, Prompt)));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PostScreen(new PostScript(MemoryKb, 0, LineSeconds, "{kb}", Texts, Prompt)));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PostScreen(new PostScript(MemoryKb, CountSeconds, 0, "{kb}", Texts, Prompt)));
     }

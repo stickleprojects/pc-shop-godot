@@ -197,7 +197,13 @@ public sealed record PartReport(
     private static List<StageFact> AnswersOf(FittedPart node, MachineParts pretend)
     {
         var own = CardKinds.CardFrom(node.Part, node.Faults);
-        var board = new Motherboard([pretend.CardConnector], new Dictionary<string, IIsaCard> { [pretend.CardConnector] = own ?? new Card(pretend.Card.Kind, []) }, new Dictionary<string, string?>(), 0);
+        var cards = new Dictionary<string, IIsaCard>();
+        if (pretend.CardConnector is { } connector && (own ?? (pretend.Card is { } fitted ? new Card(fitted.Kind, []) : null)) is { } card)
+        {
+            cards[connector] = card;
+        }
+
+        var board = new Motherboard(pretend.CardConnector is { } point ? [point] : [], cards, new Dictionary<string, string?>(), 0);
         return PowerOnChecks.Stages.Select(stage =>
         {
             var answer = board.AnswerAt(stage);
