@@ -1,3 +1,5 @@
+using PcShop.Core.Chassis;
+
 namespace PcShop.Core;
 
 /// <summary>What a press of the left button with the screwdriver is aimed at.</summary>

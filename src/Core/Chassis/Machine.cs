@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>The parts the machine models.</summary>
 public enum MachinePart

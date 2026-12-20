@@ -1,7 +1,7 @@
 using System;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>
 /// How far one screw is undone (R12): holding the left button with the screwdriver advances it,

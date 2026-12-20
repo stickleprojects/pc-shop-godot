@@ -120,11 +120,11 @@ public class PauseMenuTest
             runner.SimulateKeyPress(Key.Escape);
             await runner.AwaitInputProcessed();
             AssertThat(MenuOf(runner).IsOpen).IsTrue();
-            AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(PcShop.Core.Tool.Screwdriver);
+            AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(PcShop.Core.Chassis.Tool.Screwdriver);
             runner.SimulateKeyPress(Key.Escape);
             await runner.AwaitInputProcessed();
             AssertThat(MenuOf(runner).IsOpen).IsFalse();
-            AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(PcShop.Core.Tool.Screwdriver);
+            AssertThat(HudOf(runner).Toolbar.State.Selected).IsEqual(PcShop.Core.Chassis.Tool.Screwdriver);
         }
         finally
         {

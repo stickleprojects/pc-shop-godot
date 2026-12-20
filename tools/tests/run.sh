@@ -292,7 +292,7 @@ audio_fails_without_its_tools() {
 scope_test_catches_each_fault() {
   local t="$tmp/scope"
   rm -rf "$t"
-  mkdir -p "$t/src/Game/scenes" "$t/src/Core" "$t/src/Game" "$t/src/Analyzers" "$t/tests/InEngine/FirstJob" "$t/src/Game/data" "$t/src/Game/assets/parts/base/graphics-card/vga16"
+  mkdir -p "$t/src/Game/scenes" "$t/src/Core/Chassis" "$t/src/Game" "$t/src/Analyzers" "$t/tests/InEngine/FirstJob" "$t/src/Game/data" "$t/src/Game/assets/parts/base/graphics-card/vga16"
   cp "$root/src/Game/data/first_job.json" "$t/src/Game/data/"
   cp "$root/src/Game/assets/parts/base/graphics-card/vga16/part.json" "$t/src/Game/assets/parts/base/graphics-card/vga16/" # the card's price is read from its own file
   printf 'namespace X;\npublic class Border { void OrderedWork() { var b = Borderless; var s = list.OrderBy(x => x); } }\n' >"$t/src/Core/Clean.cs"
@@ -301,7 +301,7 @@ scope_test_catches_each_fault() {
   # the clean tool code: a lookup in the part's own set, and a tool bar that only compares nothing and reads no key
   local clean_use='static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.AcceptedTools.Contains(t); }'
   local clean_bar='class Toolbar { bool X(Tool t) => State.Selected == Tool.Screwdriver; }'
-  printf '%s\n' "$clean_use" >"$t/src/Core/ToolUse.cs"
+  printf '%s\n' "$clean_use" >"$t/src/Core/Chassis/ToolUse.cs"
   printf '%s\n' "$clean_bar" >"$t/src/Game/Toolbar.cs"
   SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1 || { echo "a clean tree failed: $(cat "$t/out")"; return 1; }
   # the old names are put together here so that this file does not hold them itself (scope_test.sh's check 9 reads tools/ too)
@@ -329,9 +329,9 @@ scope_test_catches_each_fault() {
     "src/Game/M.cs|class M { string s = \"place.loose_card$second\"; }"
     "src/Game/N.cs|class N { Node3D[] Rest${cards}; }"
     "src/Core/O.cs|class O { int n = Hand$spots; }"
-    "src/Core/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) { if (k == ThingKind.Screw) { return t == Tool.Screwdriver; } return false; } }"
-    "src/Core/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) { switch (t) { default: return true; } } }"
-    "src/Core/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.Open ? true : false; }"
+    "src/Core/Chassis/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) { if (k == ThingKind.Screw) { return t == Tool.Screwdriver; } return false; } }"
+    "src/Core/Chassis/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) { switch (t) { default: return true; } } }"
+    "src/Core/Chassis/ToolUse.cs|static class ToolUse { static bool Acts(Tool t, ThingKind k) => k.Open ? true : false; }"
   )
   local fault file body
   for fault in "${faults[@]}"; do
@@ -342,7 +342,7 @@ scope_test_catches_each_fault() {
     if SCOPE_ROOT="$t" "$root/tools/tests/scope_test.sh" >"$t/out" 2>&1; then echo "the fault in $file was not caught"; return 1; fi
     case "$file" in
       tests/InEngine/FirstJob/FullLoopTest.cs) printf 'class T {}\n' >"$t/$file" ;;
-      src/Core/ToolUse.cs) printf '%s\n' "$clean_use" >"$t/$file" ;;
+      src/Core/Chassis/ToolUse.cs) printf '%s\n' "$clean_use" >"$t/$file" ;;
       src/Game/Toolbar.cs) printf '%s\n' "$clean_bar" >"$t/$file" ;;
       *) rm -f "$t/$file" ;;
     esac

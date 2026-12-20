@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>The tools the tool bar offers.</summary>
 public enum Tool

@@ -1,3 +1,5 @@
+using PcShop.Core.Chassis;
+
 namespace PcShop.Core.Parts;
 
 /// <summary>The decisions about when a card can be touched: by a press with a tool in hand, and by the screwdriver's reach.</summary>

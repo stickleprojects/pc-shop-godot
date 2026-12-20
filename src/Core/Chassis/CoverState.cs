@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>What a drag on the cover did (R13, R14, R15).</summary>
 public enum CoverDragOutcome

@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>How the case is closed up, as the game layer sees it at the moment of a hand back.</summary>
 /// <param name="CoverClosed">True when the cover is back on the case.</param>

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using PcShop.Core.Parts;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>
 /// A kind of thing on the bench that a tool can be used on. Each kind declares, beside its own definition below, the set of tools that work on

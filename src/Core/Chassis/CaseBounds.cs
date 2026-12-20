@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>Where the case is, from the boxes of its meshes.</summary>
 public static class CaseBounds

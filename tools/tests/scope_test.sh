@@ -108,10 +108,10 @@ if [ -f "$bar" ]; then
 fi
 
 # 8. ToolUse only looks the tool up in the part's own set: no switch, if, case or conditional expression, and no ThingKind or Tool member named.
-use="$root/src/Core/ToolUse.cs"
+use="$root/src/Core/Chassis/ToolUse.cs"
 if [ -f "$use" ]; then
   found="$(code_of "$use" | grep -nE '\b(switch|if|case)\b|ThingKind\.[A-Za-z]|\bTool\.[A-Za-z]|\?[^?:]*:' || true)"
-  [ -z "$found" ] || fail "src/Core/ToolUse.cs branches on the kind or the tool (declare it on the part): $(head -1 <<<"$found")"
+  [ -z "$found" ] || fail "src/Core/Chassis/ToolUse.cs branches on the kind or the tool (declare it on the part): $(head -1 <<<"$found")"
 fi
 
 # 9. The second loose-card place, the old rest places and the hand's spots are gone: the parts box replaced them.

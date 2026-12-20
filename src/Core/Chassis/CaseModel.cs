@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>A kind of case, as its part's data describes it (<c>noiseReductionDb</c> and <c>slots</c>).</summary>
 /// <param name="NoiseReductionDecibels">How many decibels quieter the fan is with the cover on than with it off.</param>

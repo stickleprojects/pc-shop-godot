@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>The tray at the bottom right (R12): it holds the screws that have been taken out, up to the number the case has.</summary>
 public sealed class Tray

@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Core.Chassis;
 
 /// <summary>
 /// What a tool works on (R2): the one question every hover and every action asks. The answer is the kind's own declared set of tools

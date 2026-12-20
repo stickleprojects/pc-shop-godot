@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using PcShop.Core.Audio;
+using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
 namespace PcShop.Core;

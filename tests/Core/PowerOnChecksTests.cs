@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using Xunit;
 

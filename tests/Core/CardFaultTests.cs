@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using Xunit;
 
