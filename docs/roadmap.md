@@ -98,6 +98,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 - Process tooling: a progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script ([adjustment 0024](roadmap/adjustments/0024-progress-board.md)).
 - A stricter written check that a part is recognisable, run again on 0026's parts, before the test bench builds on it ([adjustment 0025](roadmap/adjustments/0025-recognisable-parts.md)).
 - Process tooling: the .NET projects laid out the standard way, the in-engine tests in their own project, proved first by a spike outside the game's code ([adjustment 0026](roadmap/adjustments/0026-project-layout.md)).
+- The case owns its cover, screws and what is inside it; the power supply supplies the power once the player plugs the mains in; a motherboard owns the ISA connector and POST ([adjustment 0027](roadmap/adjustments/0027-case-owns-its-parts.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -124,6 +125,7 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0029-progress-board](../changes/0029-progress-board/) | A progress board with a Stage for every change, bug and idea, kept in step with the repo by a sync script | ✅ done |
 | [0030-recognisable-parts](../changes/0030-recognisable-parts/) | A stricter, written check that a part is recognisable: recorded prompts, views per feature, a negative control, 0026's parts checked again | ✅ done |
 | [0031-project-layout](../changes/0031-project-layout/) | The .NET projects laid out the standard way: a spike first, then the in-engine tests in their own project and audio as a test set of its own | planned |
+| [0032-case-owns-its-parts](../changes/0032-case-owns-its-parts/) | The case owns what is inside it, and the machine needs mains | planned |
 
 ## M4: Power and diagnosis · `draft`
 
