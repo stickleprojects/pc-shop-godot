@@ -78,6 +78,8 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 
 ## M3: Inside the machine · `agreed`
 
+Target: 3 Jan 2027
+
 **Goal:** the open machine is fully hands-on: every major part can be seen, named, picked up, turned and refitted.
 
 **Scope**
@@ -132,8 +134,11 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 | [0033-team-roles](../changes/0033-team-roles/) | The team's roles written down, the PO run only where it adds value, and metrics that show it | planned |
 | [0034-part-figure-plausibility](../changes/0034-part-figure-plausibility/) | A part's figures outside the typical range are noted, for any part library | planned |
 | [0035-adopt-before-build](../changes/0035-adopt-before-build/) | Production-quality code, written only where it adds value (ADR 0006) | ✅ done |
+| [0036-take-out-and-refit](../changes/0036-take-out-and-refit/) | Take the major parts out and refit them, by hand | planned |
 
 ## M4: Power and diagnosis · `draft`
+
+Target: 17 Jan 2027
 
 **Goal:** faults are electrical and logical state, and the player finds them by measuring, the way a 1990 technician would (README, *Diagnostic equipment*).
 
@@ -157,6 +162,8 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 
 ## M5: Configuration puzzles · `draft`
 
+Target: 31 Jan 2027
+
 **Goal:** the jobs of the AT and 486 years that come from setting a machine up, not just from broken parts.
 
 **Scope**
@@ -173,6 +180,8 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 |---|---|---|
 
 ## M6: The career, 1986–95 · `draft`
+
+Target: 14 Feb 2027
 
 **Goal:** the first release's career is complete: enough machines, parts, faults and customers to fill the AT and 486 years.
 
@@ -192,6 +201,8 @@ The plan for the first release: the 1986–95 career (README, *Eras*), built so 
 |---|---|---|
 
 ## M7: First release · `draft`
+
+Target: 28 Feb 2027
 
 **Goal:** the game can be installed and played start to finish on Linux and Windows.
 
