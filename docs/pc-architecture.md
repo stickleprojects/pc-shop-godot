@@ -97,7 +97,7 @@ Step 2's rules:
 
 - **The chain so far:** the switch on the chassis, the supply, the machine. The machine is powered while the switch is on and the supply has mains; both are asked, never stored.
 - **The switch stays off without mains**, and pulling the cable out while it is on switches it off. Plugging back in starts nothing until the switch is pressed.
-- **The cable** is in or out as the job file says (`machine.mainsPluggedIn`); the player clicks the plug or the coiled cable with the hand. A machine that came plugged in is plugged back in when its last cover screw goes back.
+- **The cable** is in or out as the job file says (`machine.mainsPluggedIn`); the player clicks the plug or the coiled cable with the hand. A machine that came plugged in is plugged back in when the last of the chassis's screws goes back, the card's bracket screw included.
 - **Each thing that shows power follows the machine:** the case LEDs and fan, the monitor and its light, and POST's beep. One node passes the machine time; the switch only flips the switch.
 
 ## Power and start-up
