@@ -1,0 +1,23 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+  <!-- The Godot layer, a thin host beside project.godot. The plain libraries, their xUnit tests and the in-engine test project (tests/InEngine) are
+       separate projects, so the game holds no test code. The part test bench (change 0028, make bench) is a tool: an export
+       holds neither its window nor its rules. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>PcShop</RootNamespace>
+    <AssemblyName>PcShop</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup>
+    <WithBench Condition="'$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">true</WithBench>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(WithBench)' != 'true'">
+    <Compile Remove="PartBenchWindow.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/PcShop.Core.csproj" />
+    <ProjectReference Include="../Controller/PcShop.Controller.csproj" />
+    <ProjectReference Include="../Presentation/PcShop.Presentation.csproj" />
+    <ProjectReference Include="../../tools/PartBench/PcShop.PartBench.csproj" Condition="'$(WithBench)' == 'true'" />
+  </ItemGroup>
+</Project>

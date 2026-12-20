@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/Game/RetroLook.cs" id="1"]
-[ext_resource type="Script" path="res://src/Game/Outlines.cs" id="2"]
+[ext_resource type="Script" path="res://RetroLook.cs" id="1"]
+[ext_resource type="Script" path="res://Outlines.cs" id="2"]
 [ext_resource type="Environment" path="res://scenes/look_environment.tres" id="look_env"]
 
 [sub_resource type="BoxMesh" id="Floor_mesh"]
