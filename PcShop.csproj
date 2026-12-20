@@ -23,5 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="src/Core/PcShop.Core.csproj" />
+    <ProjectReference Include="src/Controller/PcShop.Controller.csproj" />
+    <ProjectReference Include="src/Presentation/PcShop.Presentation.csproj" />
   </ItemGroup>
 </Project>

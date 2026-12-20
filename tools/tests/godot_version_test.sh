@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks that the Godot version is the same everywhere it appears (AC28): GODOT_VERSION in tools/godot/version.env
 # (the one pinned version, such as 4.7.2-stable), the GodotSharp package in src/Core/PcShop.Core.csproj, and the
-# Godot.NET.Sdk in PcShop.csproj. Also that the core references no other Godot package (GodotSharpEditor, Godot.NET.Sdk).
+# Godot.NET.Sdk in PcShop.csproj and game.tests/PcShop.Game.Tests.csproj. Also that the core references no other Godot package (GodotSharpEditor, Godot.NET.Sdk).
 # It checks itself too, against copies of the files with a wrong version and with an extra package.
 # Usage: tools/tests/godot_version_test.sh
 set -uo pipefail
@@ -17,11 +17,13 @@ report() { # name, status (0 = pass), detail
 
 # check_tree DIR: prints what is wrong with the version files under DIR; returns non-zero if anything is.
 check_tree() {
-  local dir="$1" want core_pkg game_sdk bad=0
+  local dir="$1" want core_pkg game_sdk tests_sdk bad=0
   want="$(sed -n 's/^GODOT_VERSION=\([0-9][0-9.]*\).*/\1/p' "$dir/tools/godot/version.env")"
   [ -n "$want" ] || { echo "no GODOT_VERSION in version.env"; return 1; }
   core_pkg="$(sed -n 's/.*<PackageReference Include="GodotSharp" Version="\([^"]*\)".*/\1/p' "$dir/src/Core/PcShop.Core.csproj")"
   game_sdk="$(sed -n 's/.*Sdk="Godot\.NET\.Sdk\/\([^"]*\)".*/\1/p' "$dir/PcShop.csproj")"
+  tests_sdk="$(sed -n 's/.*Sdk="Godot\.NET\.Sdk\/\([^"]*\)".*/\1/p' "$dir/game.tests/PcShop.Game.Tests.csproj")"
+  [ "$tests_sdk" = "$want" ] || { echo "game.tests/PcShop.Game.Tests.csproj has Godot.NET.Sdk '$tests_sdk', version.env has '$want'"; bad=1; }
   [ "$core_pkg" = "$want" ] || { echo "src/Core/PcShop.Core.csproj has GodotSharp '$core_pkg', version.env has '$want'"; bad=1; }
   [ "$game_sdk" = "$want" ] || { echo "PcShop.csproj has Godot.NET.Sdk '$game_sdk', version.env has '$want'"; bad=1; }
   if grep -q 'GodotSharpEditor\|Godot\.NET\.Sdk' "$dir/src/Core/PcShop.Core.csproj"; then
@@ -31,10 +33,11 @@ check_tree() {
   return "$bad"
 }
 
-# A copy of the three files, to break on purpose.
+# A copy of the version files, to break on purpose.
 copy_tree() {
   local d="$1"
-  mkdir -p "$d/tools/godot" "$d/src/Core"
+  mkdir -p "$d/tools/godot" "$d/src/Core" "$d/game.tests"
+  cp "$root/game.tests/PcShop.Game.Tests.csproj" "$d/game.tests/"
   cp "$root/tools/godot/version.env" "$d/tools/godot/"
   cp "$root/PcShop.csproj" "$d/"
   cp "$root/src/Core/PcShop.Core.csproj" "$d/src/Core/"

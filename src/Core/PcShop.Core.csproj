@@ -8,6 +8,9 @@
     <AssemblyName>PcShop.Core</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Domain/PcShop.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="GodotSharp" Version="4.7.2" />
   </ItemGroup>
 </Project>

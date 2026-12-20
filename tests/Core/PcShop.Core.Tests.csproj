@@ -5,12 +5,12 @@
     <IsTestProject>true</IsTestProject>
     <RootNamespace>PcShop.Core.Tests</RootNamespace>
   </PropertyGroup>
-  <!-- Coverage floor for the core (make coverage): 90% lines and 80% branches. -->
+  <!-- Coverage floor for the domain, core, controller and presentation together (make coverage): 90% lines and 80% branches. -->
   <PropertyGroup>
     <CollectCoverage Condition="'$(Coverage)' == 'true'">true</CollectCoverage>
     <CoverletOutput>$(MSBuildThisFileDirectory)../../reports/coverage/</CoverletOutput>
     <CoverletOutputFormat>cobertura</CoverletOutputFormat>
-    <Include>[PcShop.Core]*</Include>
+    <Include>[PcShop.Core]*,[PcShop.Domain]*,[PcShop.Controller]*,[PcShop.Presentation]*</Include>
     <Threshold>90,80</Threshold>
     <ThresholdType>line,branch</ThresholdType>
     <ThresholdStat>total</ThresholdStat>
@@ -27,6 +27,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Core/PcShop.Core.csproj" />
+    <ProjectReference Include="../../src/Controller/PcShop.Controller.csproj" />
+    <ProjectReference Include="../../src/Presentation/PcShop.Presentation.csproj" />
     <ProjectReference Include="Fixtures/OutsideAllowlist/PcShop.Core.Fixtures.OutsideAllowlist.csproj" />
     <ProjectReference Include="Fixtures/AllowedTypes/PcShop.Core.Fixtures.AllowedTypes.csproj" />
   </ItemGroup>
