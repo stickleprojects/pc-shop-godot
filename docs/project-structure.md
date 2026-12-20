@@ -6,7 +6,7 @@ Decided in ADR 0003 (`docs/adr/0003-project-layout.md`, change 0031). The C# mod
 
 Kieron, 20 Dec 2026: "expected is src contains all game code, tests contain all tests code (Regardless of ingame or outside of game), where its a tool it would have tool/mytoolname/src and tool/mytoolname/tests unless there is shared code which would be in /tests if shared with the game or /tool/tests if only shared with other tools". So: game code in `src/`, test code in `tests/`, a tool with a project of its own in `tools/<name>/src/` with its tests in `tools/<name>/tests/`. Test code shared with the game's tests goes in `tests/`, code shared only between tools in `tools/tests/`.
 
-**New code goes in the new structure. A change moves the old files it edits into it, when that is a plain move.**
+**New code goes in this structure. A change that edits a file in the wrong place moves it, when that is a plain move.**
 
 A plain move is: the file (with its `.uid`) goes to its area folder, its namespace follows the folder, and only `using` lines and the paths that name the file change with it. Make it a commit of its own. If a file needs splitting or rewriting to fit, leave it where it is and say so in the PR.
 
@@ -104,11 +104,6 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 - A suite that plays sound carries `[TestCategory("Audio")]`, sits in `tests/InEngine/Audio/` and runs only through `make audio`, on a private sound server.
 - A suite that measures a real duration is listed in `tests/InEngine/kept_at_normal_clock.txt`.
 
-## Where existing code is until change 0031's PR 4
-
-- Most game and core code is still directly in `src/Game/` and `src/Core/`, in the root namespaces. It moves as it is touched, and PR 4 moves what is left.
-- The tests are in `tests/Core/` (xUnit), `tests/Analyzers/` (xUnit) and `tests/InEngine/`.
-
 ## The audio folders
 
 `tools/AudioJudge/audio_paths.txt` names what the audio check depends on. Code that uses Godot's audio classes or the core's sample types (`Pcm16`, `WavFile`, `BeepCode.Render`) goes inside those paths, or `tests/Core/AudioPathsTests.cs` fails. Naming a cue, a caption or the sound log elsewhere is fine: they are data.
@@ -154,12 +149,9 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Tests.Jobs` | `tests/InEngine/Jobs` | in-engine suites for the ticket, shop, stock and money panels |
 | `PcShop.Tests.Workbench` | `tests/InEngine/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
 | `PcShop.Tests.Display` | `tests/InEngine/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |
-| `PcShop.Core` | `src/Core` | old files only, until change 0031 PR 4 |
-| `PcShop.Game` | `src/Game` | old files only, until change 0031 PR 4 |
 | `PcShop.Tests.Support` | `tests/InEngine/Support` | the in-engine suites' shared helpers, scenes and drivers |
 | `PcShop.Tests.Frames` | `tests/InEngine/Frames` | frame suites |
 | `PcShop.Tests.FirstJob` | `tests/InEngine/FirstJob` | the first job, played start to finish |
-| `PcShop.Tests` | `tests/InEngine` | nothing new; allowed until change 0031 PR 4 |
 
 The other namespaces, which `NamespaceTests` does not check:
 
