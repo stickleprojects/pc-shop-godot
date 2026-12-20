@@ -33,7 +33,7 @@ public class PowerSignsTests
     {
         var machine = noCard ? WithNoCard() : TestMachines.Of(Card.DeadVga);
         machine.PowerOn();
-        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
+        machine.Advance(machine.Board().StartUpSeconds);
         Assert.Equal(new PowerSigns(true, true, MonitorLight.Amber), PowerSigns.Of(machine));
     }
 
@@ -57,7 +57,7 @@ public class PowerSignsTests
         var machine = WithNoCard();
         machine.TryFit(TestMachines.CardConnector, Card.WorkingVga);
         machine.PowerOn();
-        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
+        machine.Advance(machine.Board().StartUpSeconds);
         Assert.Equal(MonitorLight.Green, PowerSigns.Of(machine).MonitorLight);
     }
 
@@ -66,7 +66,7 @@ public class PowerSignsTests
     {
         var machine = TestMachines.Of(Card.WorkingVga);
         machine.PowerOn();
-        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
+        machine.Advance(machine.Board().StartUpSeconds);
         machine.Unscrew();
         Assert.Equal(MonitorLight.Green, PowerSigns.Of(machine).MonitorLight);
     }
@@ -76,7 +76,7 @@ public class PowerSignsTests
     {
         var machine = TestMachines.Of(Card.WorkingVga);
         machine.PowerOn();
-        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
+        machine.Advance(machine.Board().StartUpSeconds);
         machine.PowerOff();
         Assert.Equal(new PowerSigns(false, false, MonitorLight.Amber), PowerSigns.Of(machine));
     }
@@ -89,7 +89,7 @@ public class PowerSignsTests
         machine.Changed += () => seen = PowerSigns.Of(machine);
         machine.PowerOn();
         Assert.Equal(MonitorLight.Amber, seen?.MonitorLight);
-        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
+        machine.Advance(machine.Board().StartUpSeconds);
         Assert.Equal(MonitorLight.Green, seen?.MonitorLight);
         machine.PowerOff();
         Assert.Equal(MonitorLight.Amber, seen?.MonitorLight);

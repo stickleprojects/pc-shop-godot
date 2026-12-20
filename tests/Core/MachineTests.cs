@@ -39,7 +39,7 @@ public class MachineTests
         PostResult? result = null;
         machine.Checked += r => result = r;
         machine.PowerOn();
-        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
+        machine.Advance(machine.Board().StartUpSeconds);
         return result ?? throw new InvalidOperationException("the checks did not run");
     }
 
@@ -54,8 +54,8 @@ public class MachineTests
     [Fact]
     public void A_new_machine_has_a_working_fan_and_one_made_without_reports_it()
     {
-        Assert.True(WithDeadCard().PowerSupply.FanWorks);
-        Assert.False(TestMachines.Of(Card.DeadVga, fanWorks: false).PowerSupply.FanWorks);
+        Assert.True(WithDeadCard().Supply().FanWorks);
+        Assert.False(TestMachines.Of(Card.DeadVga, fanWorks: false).Supply().FanWorks);
     }
 
     [Fact]
@@ -320,7 +320,7 @@ public class MachineTests
         Assert.False(machine.HasPicture);
         machine.Advance(Rest);
         Assert.Single(checks);
-        Assert.Equal(machine.Chassis.Motherboard.Post(), checks[0]);
+        Assert.Equal(machine.Board().Post(), checks[0]);
         Assert.False(machine.IsStartingUp);
         Assert.True(machine.HasPicture);
         machine.Advance(StartUp);

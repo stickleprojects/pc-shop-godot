@@ -22,7 +22,7 @@ public class PowerOnChecksTests
             stage =>
             {
                 asked.Add(stage);
-                return machine.Chassis.Motherboard.AnswerAt(stage);
+                return machine.Board().AnswerAt(stage);
             },
             machine.Chassis.HardDisks);
         return (result, asked);
@@ -74,7 +74,7 @@ public class PowerOnChecksTests
     public void The_drives_stage_finds_the_first_jobs_hard_disk_and_starts_from_it()
     {
         var machine = TestMachines.Of(Card.WorkingVga);
-        var result = PowerOnChecks.Run(machine.Chassis.Motherboard.AnswerAt, machine.Chassis.HardDisks);
+        var result = PowerOnChecks.Run(machine.Board().AnswerAt, machine.Chassis.HardDisks);
         Assert.Equal(new HardDisk(TestMachines.ShippedDiskMegabytes), result.StartsFrom);
     }
 
@@ -100,7 +100,7 @@ public class PowerOnChecksTests
             stage =>
             {
                 asked.Add(stage);
-                return stage == failing ? StageAnswer.Dead : machine.Chassis.Motherboard.AnswerAt(stage);
+                return stage == failing ? StageAnswer.Dead : machine.Board().AnswerAt(stage);
             },
             machine.Chassis.HardDisks);
         Assert.Equal(failing, asked[^1]);

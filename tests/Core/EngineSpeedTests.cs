@@ -52,7 +52,7 @@ public class EngineSpeedTests
         machine.Screw();
         machine.CloseChassis();
         machine.PowerOn();
-        machine.Advance(machine.Chassis.Motherboard.StartUpSeconds);
+        machine.Advance(machine.Board().StartUpSeconds);
         Assert.Equal(HandBackResult.Paid, shop.Job.TryHandBack(HandBackFacts.From(machine, TestMachines.CardConnector), shop.Wallet));
     }
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
@@ -62,6 +63,12 @@ internal static class TestMachines
     /// <summary>A machine with <paramref name="fitted"/> screwed in, one hard disk, a power supply whose fan works or not, plugged in or not, and <paramref name="startUpSeconds"/> to start up.</summary>
     public static Machine Of(IIsaCard fitted, bool fanWorks = true, double startUpSeconds = 0, bool pluggedIn = true) =>
         new(ClosedChassis(fanWorks, pluggedIn, fitted, startUpSeconds));
+
+    /// <summary>The machine's motherboard; the machines these tests build all have one.</summary>
+    public static Motherboard Board(this Machine machine) => machine.Chassis.Motherboard ?? throw new InvalidOperationException("the machine has no motherboard");
+
+    /// <summary>The machine's power supply; the machines these tests build all have one.</summary>
+    public static PowerSupply Supply(this Machine machine) => machine.PowerSupply ?? throw new InvalidOperationException("the machine has no power supply");
 
     /// <summary>A shop whose chassis is the shipped one.</summary>
     public static Shop Open(ShopData data) => Shop.Open(data, CoverTravel, ShippedCoverScrews, Hold);

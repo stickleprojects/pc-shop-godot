@@ -86,7 +86,7 @@ public class HandBackTest
         // a second go: the button is gone, a click where it was does nothing, and Core refuses too
         await Click(runner, hud.Ticket.HandBack);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(paid));
-        var facts = HandBackFacts.From(bench.Shop.Machine, bench.Shop.Data.Parts.CardConnector);
+        var facts = HandBackFacts.From(bench.Shop.Machine, bench.Shop.Data.Parts.CardConnector!);
         AssertThat(bench.Shop.Job.TryHandBack(facts, bench.Shop.Wallet)).IsEqual(HandBackResult.NoOpenJob);
         AssertThat(hud.Money.Text.Text).IsEqual(Wallet.Pounds(paid));
     }

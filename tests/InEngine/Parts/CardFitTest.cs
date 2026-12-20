@@ -37,7 +37,7 @@ public class CardFitTest
         AssertThat(bench.Shop.RestPlace.Card).IsNull();
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(bench.RestCard.Visible).IsFalse();
-        AssertThat(bench.Shop.Machine.Chassis.Motherboard.Post().Boots).OverrideFailureMessage("a working card that is seated but not screwed in boots").IsTrue();
+        AssertThat(bench.Shop.Machine.Chassis.Motherboard!.Post().Boots).OverrideFailureMessage("a working card that is seated but not screwed in boots").IsTrue();
     }
 
     // AC10: the case's drive bays take drives, not cards: a card dropped on the empty 5.25-inch bay (the 3.5-inch one holds the floppy drive now) is not fitted, and goes where a card dropped anywhere else but the slot goes.
@@ -83,6 +83,6 @@ public class CardFitTest
         await DoUpBracketScrew(runner);
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         AssertThat(tray.Count).IsEqual(inTray - Machine.BracketScrews);
-        AssertThat(bench.Shop.Machine.Chassis.Motherboard.Post().Boots).IsTrue();
+        AssertThat(bench.Shop.Machine.Chassis.Motherboard!.Post().Boots).IsTrue();
     }
 }

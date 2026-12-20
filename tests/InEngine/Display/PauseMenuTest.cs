@@ -182,13 +182,13 @@ public class PauseMenuTest
             bench.Clock.SetProcess(false);
             await ClickPowerSwitch(runner);
             AssertThat(machine.IsStartingUp).IsTrue();
-            var counted = machine.Chassis.Motherboard.StartUpSeconds * DelayShareBeforeEsc;
+            var counted = machine.Chassis.Motherboard!.StartUpSeconds * DelayShareBeforeEsc;
             machine.Advance(counted);
             AssertThat(machine.IsStartingUp).OverrideFailureMessage("part of the delay is not all of it").IsTrue();
             await PressEsc(runner);
             bench.Clock.SetProcess(true);
             AssertThat(tree.Paused).IsTrue();
-            await PassTime(runner, machine.Chassis.Motherboard.StartUpSeconds, "longer than the start-up delay, with the game paused");
+            await PassTime(runner, machine.Chassis.Motherboard!.StartUpSeconds, "longer than the start-up delay, with the game paused");
             AssertThat(machine.IsPoweredOn).OverrideFailureMessage("still switched on").IsTrue();
             AssertThat(machine.IsStartingUp).OverrideFailureMessage("the delay is frozen").IsTrue();
             AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan is paused").IsFalse();
@@ -200,7 +200,7 @@ public class PauseMenuTest
             AssertThat(tree.Paused).IsFalse();
             AssertThat(bench.Sound.Fan.Playing).OverrideFailureMessage("the fan carries on").IsTrue();
             AssertThat(machine.IsStartingUp).OverrideFailureMessage("the checks have not run before the rest is passed").IsTrue();
-            machine.Advance(machine.Chassis.Motherboard.StartUpSeconds - counted);
+            machine.Advance(machine.Chassis.Motherboard!.StartUpSeconds - counted);
             AssertThat(machine.IsStartingUp).OverrideFailureMessage("the rest of the delay was enough").IsFalse();
             AssertThat(bench.Sound.Log.Entries.Count).OverrideFailureMessage("the checks ran").IsEqual(1);
         }

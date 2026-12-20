@@ -102,7 +102,7 @@ public class CardCarryTests
         Assert.Equal(new CardDropResult(CardPlace.Slot, null), carry.Drop(CardDropTarget.Slot, TestMachines.CardConnector));
         Assert.Equal(SlotState.Seated, shop.Machine.SlotState());
         shop.Machine.PowerOn();
-        shop.Machine.Advance(shop.Machine.Chassis.Motherboard.StartUpSeconds);
+        shop.Machine.Advance(shop.Machine.Board().StartUpSeconds);
         Assert.True(shop.Machine.BootedSinceChange);
     }
 
