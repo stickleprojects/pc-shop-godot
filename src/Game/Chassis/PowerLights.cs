@@ -3,9 +3,9 @@ using Godot;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Game.Audio;
-using PcShop.Game.Bios;
+using PcShop.Game.Peripherals;
 
-namespace PcShop.Game.Boot;
+namespace PcShop.Game.Chassis;
 
 /// <summary>
 /// The lamps that show the machine's power state (R3, R4, R6): the case's power LED, its hard disk LED (it flickers while the POST screen reads the disk) and the monitor's

@@ -3,7 +3,7 @@ using GdUnit4;
 using PcShop.Core.Bios;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
-using PcShop.Game.Boot;
+using PcShop.Game.Chassis;
 using PcShop.Game.Jobs;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;

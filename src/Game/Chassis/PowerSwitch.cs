@@ -2,11 +2,11 @@ using Godot;
 using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
 using PcShop.Game.Audio;
-using PcShop.Game.Bios;
+using PcShop.Game.Peripherals;
 using PcShop.Game.Display;
 using PcShop.Game.Workbench;
 
-namespace PcShop.Game.Boot;
+namespace PcShop.Game.Chassis;
 
 /// <summary>
 /// The power switch (R4): a left click on the red rocker, with any tool in hand, toggles the machine's power, cover on or off. Switching on starts

@@ -3,13 +3,13 @@ using GdUnit4;
 using Godot;
 using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
-using PcShop.Game.Boot;
+using PcShop.Game.Chassis;
 using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
 
-namespace PcShop.Tests.Boot;
+namespace PcShop.Tests.Chassis;
 
 /// <summary>R4 (AC10, AC11): a click on the red rocker, with the hand or the screwdriver, switches the machine on, cover on or off, and a second click switches it off.</summary>
 [TestSuite]

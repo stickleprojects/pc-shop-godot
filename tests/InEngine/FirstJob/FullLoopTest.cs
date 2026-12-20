@@ -7,7 +7,7 @@ using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
-using PcShop.Game.Boot;
+using PcShop.Game.Chassis;
 using PcShop.Game.Jobs;
 using PcShop.Presentation;
 using PcShop.Tests.Support;

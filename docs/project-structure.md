@@ -138,6 +138,7 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Game.Chassis` | `src/Game/Chassis` | Godot wiring only: the case, cover, screw, power switch and case LED nodes |
 | `PcShop.Game.Boot` | `src/Game/Boot` | Godot wiring only: only what drives start-up over time |
 | `PcShop.Game.Bios` | `src/Game/Bios` | Godot wiring only: whatever of the BIOS's side is left once the monitor moves out |
+| `PcShop.Game.Peripherals` | `src/Game/Peripherals` | Godot wiring only: what is plugged into the machine from outside: the monitor, its screen and its light |
 | `PcShop.Game.Jobs` | `src/Game/Jobs` | Godot wiring only: the ticket, shop, stock and money panels |
 | `PcShop.Game.Workbench` | `src/Game/Workbench` | Godot wiring only: the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera, and the screw tray |
 | `PcShop.Game.Display` | `src/Game/Display` | Godot wiring only: views, look, window, labels and frame rate, wired to the presentation |
@@ -147,6 +148,7 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Tests.Chassis` | `tests/InEngine/Chassis` | in-engine suites for the case, cover, screw, power switch and case LED nodes |
 | `PcShop.Tests.Boot` | `tests/InEngine/Boot` | in-engine suites for only what drives start-up over time |
 | `PcShop.Tests.Bios` | `tests/InEngine/Bios` | in-engine suites for whatever of the BIOS's side is left once the monitor moves out |
+| `PcShop.Tests.Peripherals` | `tests/InEngine/Peripherals` | in-engine suites for the monitor, its screen and its light |
 | `PcShop.Tests.Jobs` | `tests/InEngine/Jobs` | in-engine suites for the ticket, shop, stock and money panels |
 | `PcShop.Tests.Workbench` | `tests/InEngine/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera, and the screw tray |
 | `PcShop.Tests.Display` | `tests/InEngine/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |

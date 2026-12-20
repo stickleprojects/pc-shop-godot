@@ -6,13 +6,13 @@ using GdUnit4;
 using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
-using PcShop.Game.Boot;
+using PcShop.Game.Chassis;
 using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
 
-namespace PcShop.Tests.Boot;
+namespace PcShop.Tests.Chassis;
 
 /// <summary>
 /// The power state is visible (R3, R4, R6, R7, R10): the case's power LED, its hard disk LED and the monitor's light follow the machine, each with a
