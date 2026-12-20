@@ -16,7 +16,7 @@ namespace PcShop.Game.Parts;
 /// The cards on the bench (R6, R8): the one in the slot, the one resting on the bench, those lying in the parts box, and the one the player has lifted. A left-drag
 /// up past <see cref="CardLift.Threshold"/> pixels on a card lifts it; it then follows the pointer on the slot's plane, and letting go
 /// over the bin panel bins it, over the slot fits it, over the parts box puts it in the box, and anywhere else puts a card from the slot or the box in the box and a card from the rest place back on it. Every action goes through
-/// <see cref="CardCarry"/> and the machine's guards first; a refusal goes to the message line and the card goes back where it was.
+/// <see cref="PartCarry"/> and the machine's guards first; a refusal goes to the message line and the card goes back where it was.
 /// The dead card shows its scorch patch and the working card does not (the card's own state decides).
 /// </summary>
 public partial class CardView : Node
@@ -34,7 +34,7 @@ public partial class CardView : Node
     private Node3D? _carriedCard;
     private Node3D? _slotPoint;
     private int _fromIndex;
-    private CardOrigin _origin;
+    private CarryOrigin _origin;
     private float _pressY;
     private Vector3 _carriedAt;
     private PressState _state;
@@ -51,7 +51,7 @@ public partial class CardView : Node
     public event Action<Node3D>? PulledOut;
 
     /// <summary>The card being carried.</summary>
-    public CardCarry Carry { get; private set; } = null!;
+    public PartCarry Carry { get; private set; } = null!;
 
     /// <summary>The scorch patch of the card on <paramref name="card"/>'s model, or null when the model has none.</summary>
     public static Node3D? ScorchOf(Node3D card) => card.FindChild(ScorchName, true, false) as Node3D;
@@ -69,7 +69,7 @@ public partial class CardView : Node
         _picker = picker;
         _camera = camera;
         _hud = hud;
-        Carry = new CardCarry(shop);
+        Carry = new PartCarry(shop);
         shop.Machine.Changed += Refresh;
         shop.RestPlace.Changed += Refresh;
         Carry.Changed += Refresh;
@@ -139,15 +139,15 @@ public partial class CardView : Node
         var inBox = _box!.IndexOf(part);
         if (IsOn(_slotCard!, part))
         {
-            _origin = CardOrigin.Slot;
+            _origin = CarryOrigin.Slot;
         }
         else if (IsOn(_restCard!, part))
         {
-            _origin = CardOrigin.Rest;
+            _origin = CarryOrigin.Rest;
         }
         else if (inBox >= 0)
         {
-            _origin = CardOrigin.Box;
+            _origin = CarryOrigin.Box;
             _fromIndex = inBox;
         }
         else
@@ -220,7 +220,7 @@ public partial class CardView : Node
 
         var flat = new Vector3(_carriedAt.X - _slotPoint!.GlobalPosition.X, 0, _carriedAt.Z - _slotPoint.GlobalPosition.Z);
         var overBox = _box!.HitsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
-        var target = CardDrop.Choose(_hud!.Bin.Contains(at), overBox, flat.Length());
+        var target = CarryDrop.Choose(_hud!.Bin.Contains(at), overBox, flat.Length());
         var origin = Carry.Origin;
         var result = Carry.Drop(target, _shop!.Data.Parts.CardConnector!);
         if (result.Refusal is { } refusal)
@@ -229,7 +229,7 @@ public partial class CardView : Node
         }
 
         // the card just put in the box is the last model there; whoever listens decides what to do with it (the hand view, for a part it can pick up)
-        if (CardDrop.OpensLook(origin, result))
+        if (CarryDrop.OpensLook(origin, result))
         {
             PulledOut?.Invoke(_box.Cards[^1]);
         }

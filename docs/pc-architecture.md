@@ -101,7 +101,7 @@ Step 3's rules:
 - **A card answers by itself:** `IIsaCard.AnswerAt(stage)` gives the card's answer, or nothing when the card takes no part in that stage (a drive controller card answers none). Nothing switches on a kind of card; the kind decides the class where the card is made (`CardKinds.IsaCardFrom`). With no card to give a picture, the video stage is dead.
 - **The drives are the chassis's:** the hard disks (the machine starts from the first) and the floppy drives; `Machine` holds none.
 - **The model asks nothing of the chassis** (Kieron, 21 Dec 2026): it may hold no power supply (then it never has power), no motherboard (no connectors, no POST, no picture), no hard disk (POST starts from nothing), no floppy drive, no fan. A job file may be required to name parts, and the shipped job and the job loader do for the first job, but that is a rule of the job, not of the model.
-- **The card operations name their connector:** the game passes the graphics card's connector point (`data.Parts.CardConnector`) to `TryPull`, `TryFit`, `CardCarry` and the hand back.
+- **The card operations name their connector:** the game passes the graphics card's connector point (`data.Parts.CardConnector`) to `TryPull`, `TryFit`, `PartCarry` and the hand back.
 
 Step 2's rules:
 
