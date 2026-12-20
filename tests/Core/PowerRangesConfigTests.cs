@@ -6,7 +6,7 @@ using Xunit;
 
 namespace PcShop.Core.Tests;
 
-/// <summary>AC3 of change 0034: how <see cref="PowerRangesConfig"/> reads <c>data/typical_power.json</c>, and that the machine check reads that file.</summary>
+/// <summary>AC3 of change 0034: how <see cref="PowerRangesConfig"/> reads <c>data/typical_power.json</c>, and that the machine check reads that file and holds the shipped parts to it.</summary>
 public class PowerRangesConfigTests
 {
     private const string Range = """{ "min": 1, "max": 2, "source": "book" }""";
@@ -56,7 +56,9 @@ public class PowerRangesConfigTests
     {
         var root = ShopTests.RepoRoot();
         Assert.NotEmpty(TestParts.Ranges.Ranges);
-        Assert.Contains("--rules $(GAME_DIR)/data/machine_rules.json", File.ReadAllText(Path.Combine(root, "Makefile")), StringComparison.Ordinal);
+        var makefile = File.ReadAllText(Path.Combine(root, "Makefile"));
+        Assert.Contains("--rules $(GAME_DIR)/data/machine_rules.json", makefile, StringComparison.Ordinal);
+        Assert.Contains("--shipped-parts $(GAME_DIR)/assets/parts", makefile, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(root, "tests", "Core", PowerRangesConfig.FileName)));
     }
 }

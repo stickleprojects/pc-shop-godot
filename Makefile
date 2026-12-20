@@ -189,9 +189,9 @@ validate:
 	@$(SDLC) check
 
 # The machine check (0027): each shipped job's machine, asked for its problems (parts that cannot go in their slots) and notes (parts larger than standard).
-# Any problem fails it; a note is printed and never does. tools/MachineCheck/src is a thin console project over src/Core.
-# Jobs are src/Game/data/*_job.json; the rules are src/Game/data/machine_rules.json; the parts are src/Game/assets/parts, every one of them checked, and
-# their power figures must be typical (--shipped-parts, change 0034).
+# Any error fails it; a note is printed and does not, except a note about a shipped part's power figures (not typical, or no range recorded). tools/MachineCheck/src is a thin console project over src/Core.
+# Jobs are src/Game/data/*_job.json; the rules are src/Game/data/machine_rules.json; the parts are src/Game/assets/parts, every one of them checked, as the
+# shipped library (--shipped-parts, change 0034).
 check-machines:
 	dotnet run --project tools/MachineCheck/src/PcShop.MachineCheck.csproj -c Debug -- --rules $(GAME_DIR)/data/machine_rules.json --shipped-parts $(GAME_DIR)/assets/parts $(foreach job,$(wildcard $(GAME_DIR)/data/*_job.json),--job $(job))
 
