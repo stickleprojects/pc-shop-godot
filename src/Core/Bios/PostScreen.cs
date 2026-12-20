@@ -14,6 +14,7 @@ namespace PcShop.Core.Bios;
 /// <param name="Lines">The lines shown once the count is done, one after another, with a line for each drive already filled in.</param>
 /// <param name="Prompt">The last line, once everything else is up.</param>
 /// <param name="DiskLineIndex">Where the first drive's line is in <paramref name="Lines"/>, or null when the script has no drive line (the hard disk LED then never lights).</param>
+/// <param name="ControllerLineIndex">Where the drive controller card's line is in <paramref name="Lines"/>, or null when the script has none; the screen leaves it out while the machine has no controller card (R12).</param>
 public sealed record PostScript(
     int MemoryKb,
     double CountSeconds,
@@ -21,7 +22,8 @@ public sealed record PostScript(
     string MemoryLine,
     IReadOnlyList<string> Lines,
     string Prompt,
-    int? DiskLineIndex = null);
+    int? DiskLineIndex = null,
+    int? ControllerLineIndex = null);
 
 /// <summary>What the monitor shows <c>t</c> seconds after a good boot: the memory count rising, then the lines, then the prompt.</summary>
 public sealed class PostScreen
@@ -51,16 +53,29 @@ public sealed class PostScreen
     private const int RowsBesidesLines = 2;
 
     private readonly PostScript _script;
+    private readonly Func<bool> _hasController;
 
-    /// <summary>A screen that plays <paramref name="script"/>; its memory count and both durations must be more than 0.</summary>
-    public PostScreen(PostScript script)
+    /// <summary>
+    /// A screen that plays <paramref name="script"/>; its memory count and both durations must be more than 0. <paramref name="hasController"/> says, each time the screen is
+    /// read, whether the machine has its drive controller card: without it the controller's line is not shown and the other lines come up unchanged (R12). Null means it has.
+    /// </summary>
+    public PostScreen(PostScript script, Func<bool>? hasController = null)
     {
         ArgumentNullException.ThrowIfNull(script);
         ArgumentOutOfRangeException.ThrowIfNegative(script.MemoryKb);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.CountSeconds);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(script.LineSeconds);
         _script = script;
+        _hasController = hasController ?? (() => true);
     }
+
+    // The script's lines as the machine has them now: the controller's line only while the machine has the card.
+    private IReadOnlyList<string> Lines => _script.ControllerLineIndex is { } index && !_hasController()
+        ? [.. _script.Lines.Where((_, at) => at != index)]
+        : _script.Lines;
+
+    // Where the first drive's line is now: one earlier when the controller's line, which comes before it, is left out.
+    private int? DiskLine => _script.DiskLineIndex is { } disk && _script.ControllerLineIndex is { } controller && controller < disk && !_hasController() ? disk - 1 : _script.DiskLineIndex;
 
     /// <summary>True when <paramref name="line"/> is the data's disk line: it holds both <see cref="DiskPlaceholder"/> and <see cref="MegabytesPlaceholder"/>.</summary>
     public static bool IsDiskLine(string line)
@@ -97,10 +112,10 @@ public sealed class PostScreen
     }
 
     /// <summary>How many rows the whole screen needs: the count's line, each following line and the prompt.</summary>
-    public int Rows => _script.Lines.Count + RowsBesidesLines;
+    public int Rows => Lines.Count + RowsBesidesLines;
 
     /// <summary>How many characters wide the widest line is, with the count at its end, so a screen can be made to fit it.</summary>
-    public int Columns => _script.Lines
+    public int Columns => Lines
         .Append(_script.MemoryLine.Replace(KbPlaceholder, _script.MemoryKb.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal))
         .Append(_script.Prompt)
         .Max(line => line.Length);
@@ -121,12 +136,13 @@ public sealed class PostScreen
         }
 
         var after = seconds - _script.CountSeconds;
-        for (var i = 0; i < _script.Lines.Count && after >= (i + 1) * _script.LineSeconds; i++)
+        var script = Lines;
+        for (var i = 0; i < script.Count && after >= (i + 1) * _script.LineSeconds; i++)
         {
-            lines.Add(_script.Lines[i]);
+            lines.Add(script[i]);
         }
 
-        if (after >= (_script.Lines.Count + 1) * _script.LineSeconds)
+        if (after >= (script.Count + 1) * _script.LineSeconds)
         {
             lines.Add(_script.Prompt);
         }
@@ -140,13 +156,13 @@ public sealed class PostScreen
     /// </summary>
     public bool DiskLedLitAt(double seconds)
     {
-        if (_script.DiskLineIndex is not { } line || !(seconds >= 0))
+        if (DiskLine is not { } line || !(seconds >= 0))
         {
             return false;
         }
 
         var start = _script.CountSeconds + ((line + 1) * _script.LineSeconds);
-        var end = _script.CountSeconds + ((_script.Lines.Count + 1) * _script.LineSeconds);
+        var end = _script.CountSeconds + ((Lines.Count + 1) * _script.LineSeconds);
         return seconds >= start && seconds < end && (long)((seconds - start) / DiskFlickerSeconds) % LitAndDark == 0;
     }
 

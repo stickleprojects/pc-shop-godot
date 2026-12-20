@@ -51,7 +51,7 @@ public partial class PowerLights : Node
         ArgumentNullException.ThrowIfNull(caseModel);
         _sound = sound;
         _machine = machine ?? throw new ArgumentNullException(nameof(machine));
-        _post = new PostScreen(script);
+        _post = new PostScreen(script, () => machine.Chassis.Motherboard?.HasDriveController ?? false);
         PowerLed = Lamp(caseModel, PowerLedName);
         DiskLed = Lamp(caseModel, DiskLedName);
         machine.Changed += Show;

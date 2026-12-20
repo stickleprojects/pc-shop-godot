@@ -4,6 +4,7 @@ using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Game.Parts;
+using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
@@ -82,7 +83,7 @@ public class CardFitTest
         var inTray = tray.Count;
         await DoUpBracketScrew(runner);
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
-        AssertThat(tray.Count).IsEqual(inTray - Machine.BracketScrews);
+        AssertThat(tray.Count).IsEqual(inTray - BenchProps.BracketScrewViews);
         AssertThat(bench.Shop.Machine.Chassis.Motherboard!.Post().Boots).IsTrue();
     }
 }

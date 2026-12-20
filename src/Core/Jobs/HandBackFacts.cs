@@ -7,20 +7,18 @@ namespace PcShop.Core.Jobs;
 /// <summary>What a hand back looks at, taken at the moment of the press: nothing from an earlier press is kept in it.</summary>
 /// <param name="PictureSeen">The monitor has shown a picture since a card was last pulled or fitted.</param>
 /// <param name="ChecksPassed">The power-on checks have passed since a card was last pulled or fitted.</param>
-/// <param name="CardSecure">A card is in the slot and screwed in.</param>
+/// <param name="CardSecure">Every card the machine came with is in its slot and screwed in.</param>
 /// <param name="CoverClosed">The cover is back on.</param>
 /// <param name="ScrewsIn">How many cover screws are in.</param>
 /// <param name="ScrewCount">How many cover screws the case has.</param>
 public sealed record HandBackFacts(bool PictureSeen, bool ChecksPassed, bool CardSecure, bool CoverClosed, int ScrewsIn, int ScrewCount)
 {
-    /// <summary>The facts of <paramref name="machine"/>, its chassis included, as it is now; the card is the one on <paramref name="cardConnector"/>.</summary>
-    public static HandBackFacts From(Machine machine, string cardConnector)
+    /// <summary>The facts of <paramref name="machine"/>, its chassis included, as it is now.</summary>
+    public static HandBackFacts From(Machine machine)
     {
         ArgumentNullException.ThrowIfNull(machine);
         var chassis = machine.Chassis;
-        ArgumentNullException.ThrowIfNull(cardConnector);
-        var secure = machine.CardIn(cardConnector) is not null && chassis.Secure(cardConnector) is null;
-        return new HandBackFacts(machine.ShowedPictureSinceChange, machine.BootedSinceChange, secure, chassis.CoverClosed, chassis.CoverScrewsIn, chassis.CoverScrewCount);
+        return new HandBackFacts(machine.ShowedPictureSinceChange, machine.BootedSinceChange, chassis.CardsHeld, chassis.CoverClosed, chassis.CoverScrewsIn, chassis.CoverScrewCount);
     }
 
     /// <summary>Whether <paramref name="check"/> is met by these facts.</summary>

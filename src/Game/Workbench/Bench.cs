@@ -150,7 +150,7 @@ public partial class Bench : Node3D
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
-        hud.Tray.Setup(screws.Count + Machine.BracketScrews);
+        hud.Tray.Setup(screws.Count + BenchProps.BracketScrewViews);
         ApplyModelData();
         // the game starts zoomed out, with the parts box in view; the move in begins when the job is accepted (a test scene that accepts at once starts at the start view)
         if (!AcceptOnReady)

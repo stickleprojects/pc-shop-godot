@@ -5,6 +5,7 @@ using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Domain.Chassis;
 using PcShop.Game.Parts;
+using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
@@ -26,8 +27,8 @@ public class CardRemovalTest
         var caseScrews = HudOf(runner).Tray.Tray.Count;
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         await UndoBracketScrew(runner);
-        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(caseScrews + Machine.BracketScrews);
-        AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(caseScrews + Machine.BracketScrews);
+        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(caseScrews + BenchProps.BracketScrewViews);
+        AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(caseScrews + BenchProps.BracketScrewViews);
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Machine.SlotCard()).IsNotNull();
         var chassis = bench.Shop.Machine.Chassis;

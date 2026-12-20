@@ -30,7 +30,7 @@ Change 0032 gives each piece of the machine's state one owner, in three steps. `
 
 | Owner | Holds | Step | Built |
 |---|---|---|---|
-| The chassis (`Chassis`, `IChassis`) | The cover, the cover screws and the card's bracket screw | 1 | Yes |
+| The chassis (`Chassis`, `IChassis`) | The cover, the cover screws and the bracket screw of each card | 1 | Yes |
 | The chassis | The on-switch and the power supply | 2 | Yes |
 | The chassis | The hard disks, the floppy drives and the motherboard | 3 | Yes |
 | Power supply | The mains inlet, plugged in or not | 2 | Yes |
@@ -101,6 +101,9 @@ Step 3's rules:
 - **A card answers by itself:** `IIsaCard.AnswerAt(stage)` gives the card's answer, or nothing when the card takes no part in that stage (a drive controller card answers none). Nothing switches on a kind of card; the kind decides the class where the card is made (`CardKinds.IsaCardFrom`). With no card to give a picture, the video stage is dead.
 - **The drives are the chassis's:** the hard disks (the machine starts from the first) and the floppy drives; `Machine` holds none.
 - **The model asks nothing of the chassis** (Kieron, 21 Dec 2026): it may hold no power supply (then it never has power), no motherboard (no connectors, no POST, no picture), no hard disk (POST starts from nothing), no floppy drive, no fan. A job file may be required to name parts, and the shipped job and the job loader do for the first job, but that is a rule of the job, not of the model.
+- **A part is one unit with a hidden id (change 0036):** every part that can be taken out (`IPart`: for now the graphics card and the drive controller card) has a `UnitId`, given at construction by a `UnitIds` allocator (a counter) that the shop data owns, and says its model id and the kind of slot it fits. The id sits on the object, so a part's faults go with it wherever it goes; two parts of one model differ. The player never sees it: `PartName` (Presentation) gives a part by kind and place ("the graphics card in slot 1"). `PartShape` (Core/Config) is the saved shape of a part, id and faults, read and written by `System.Text.Json`.
+- **Places and take-out (change 0036):** a `Place` is a kind of slot and a point of the owner's model (`isa`, `slot.isa.3`). It is read from the chassis and the board, which own the slots; nothing else holds one (`Chassis.PlaceOf` reads it from the board's connectors, and a test checks that no other Core type has a `Place` field except the carry's go-back place). `Chassis.TakeOut(place)` and `Chassis.Fit(place, part)` are the way in and out, with these refusals in order: cover on, power on, no motherboard, place empty or what holds the part still in (the card's bracket screw); a fit also asks `SlotFit` for the part's kind against the slot's and refuses with `WrongKind`. `Machine.TryPull` and `TryFit` forward to them. The chassis has a bracket screw for each card the machine came with, so `Chassis.CardsHeld` (every such card present and screwed in) is the hand back's card check, and a missing or loose card is "left undone".
+- **The carry (change 0036):** `PartCarry` (was `CardCarry`) carries any `IPart` lifted from a place of the machine, from the rest place or from the parts box, which finds a part by its id (`PartsBox.Find`, `TakeById`).
 - **The card operations name their connector:** the game passes the graphics card's connector point (`data.Parts.CardConnector`) to `TryPull`, `TryFit`, `PartCarry` and the hand back.
 
 Step 2's rules:

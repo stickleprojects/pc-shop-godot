@@ -83,7 +83,7 @@ public partial class CardView : Node
         Show(_slotCard!, machine.CardIn(_shop.Data.Parts.CardConnector!));
         Show(_restCard!, _shop.RestPlace.Card);
 
-        Show(_carriedCard!, Carry.Carried);
+        Show(_carriedCard!, Carry.Carried as IIsaCard);
     }
 
     private static void Show(Node3D node, IIsaCard? card)
@@ -172,13 +172,22 @@ public partial class CardView : Node
         GetViewport().SetInputAsHandled();
     }
 
+    private static Place IsaPlace(string connector) => PcShop.Core.Chassis.Chassis.IsaPlace(connector);
+
+    private Refusal? TryLift() => _origin switch
+    {
+        CarryOrigin.Slot => Carry.TryLiftFromMachine(IsaPlace(_shop!.Data.Parts.CardConnector!)),
+        CarryOrigin.Rest => Carry.TryLiftFromRest(),
+        _ => Carry.TryLiftFromBox(_shop!.Box.At(_fromIndex).Unit),
+    };
+
     private static bool IsOn(Node3D card, Node part) => card.Visible && (card == part || card.IsAncestorOf(part));
 
     private void OnMotion(Vector2 at)
     {
         if (_state == PressState.Pressed && CardLift.Lifts(_pressY - at.Y))
         {
-            if (Carry.TryLift(_origin, _shop!.Data.Parts.CardConnector!, _fromIndex) is { } refusal)
+            if (TryLift() is { } refusal)
             {
                 _hud!.Message.ShowRefusal(refusal);
                 _state = PressState.Refused;
@@ -222,7 +231,7 @@ public partial class CardView : Node
         var overBox = _box!.HitsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
         var target = CarryDrop.Choose(_hud!.Bin.Contains(at), overBox, flat.Length());
         var origin = Carry.Origin;
-        var result = Carry.Drop(target, _shop!.Data.Parts.CardConnector!);
+        var result = Carry.Drop(target, IsaPlace(_shop!.Data.Parts.CardConnector!));
         if (result.Refusal is { } refusal)
         {
             _hud.Message.ShowRefusal(refusal);

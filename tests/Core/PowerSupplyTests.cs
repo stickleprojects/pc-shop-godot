@@ -229,7 +229,7 @@ public class PowerSupplyTests
                 shop.Machine.Supply().Unplug();
             }
 
-            return shop.Job.TryHandBack(HandBackFacts.From(shop.Machine, TestMachines.CardConnector), shop.Wallet);
+            return shop.Job.TryHandBack(HandBackFacts.From(shop.Machine), shop.Wallet);
         }
 
         Assert.Equal(Result(unplugged: false), Result(unplugged: true));

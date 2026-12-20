@@ -13,6 +13,12 @@ public static class BenchProps
     /// <summary>The group the bracket screw is in: apart from the case's own screws, which the cover's count and the tray follow.</summary>
     public const string BracketScrewGroup = "bracket_screws";
 
+    /// <summary>
+    /// How many bracket screws the bench draws and the screwdriver can turn: the graphics card's. The chassis has one for each card the machine came with (the drive
+    /// controller card's too), but only a card whose model has the point <c>screw.bracket</c> can show its screw; the tray counts the screws the bench shows.
+    /// </summary>
+    public const int BracketScrewViews = 1;
+
     private const string MonitorPath = "res://assets/props/monitor/model.glb";
     private const string ScrewPath = "res://assets/props/screw/model.glb";
     private const string BracketScrewPoint = "screw.bracket";
