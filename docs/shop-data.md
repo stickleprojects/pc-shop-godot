@@ -53,11 +53,11 @@ its own, such as optional criteria or points, and jobs already written need no c
 |---|---|
 | `shows-picture` | The monitor had a picture when the power-on checks last ran, with the card and its screw unchanged since. Switching off does not undo it. |
 | `boots-without-fault` | The power-on checks have passed since the card or its screw last changed. A boot that ends at "No system disk" still counts. |
-| `card-secure` | A card is in the slot and its bracket screw is done up, working or not. |
+| `card-secure` | Every card is in its slot and its bracket screw is done up, working or not, and (change 0036) so is every drive and the drive cage the machine came with: in its place, with all its screws done up (the part's `screws`, `docs/model-data.md`). The check keeps its id; the shipped words are "Parts secure". |
 | `cover-on` | The cover is back on the case. |
 | `cover-screws-in` | Every cover screw is in (the case has five). The card's bracket screw is not a cover screw. |
 
-The shipped list is these five, in this order, with the words `Shows a picture`, `Boots, no faults`, `Card secure`, `Cover back on` and
+The shipped list is these five, in this order, with the words `Shows a picture`, `Boots, no faults`, `Parts secure`, `Cover back on` and
 `5 cover screws in`. Every press of Hand back judges the whole list afresh. The job pays only when every criterion is met.
 
 **The marks.** Beside each criterion the ticket draws a mark: an empty box before any press of Hand back, and after a press a green tick for

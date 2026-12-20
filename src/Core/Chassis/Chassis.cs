@@ -201,7 +201,7 @@ public sealed class Chassis : IChassis
 
     /// <summary>True when the part with the id <paramref name="unit"/> is fitted in the machine (in a connector, a bay or a cage that is in a bay).</summary>
     public bool IsFitted(UnitId unit) =>
-        FittedDrives().Any(drive => drive.Unit == unit) || (Motherboard is { } board && board.IsaConnectors.Any(point => board.CardIn(point)?.Unit == unit));
+        _bays.Any(bay => bay.Part?.Unit == unit) || FittedDrives().Any(drive => drive.Unit == unit) || (Motherboard is { } board && board.IsaConnectors.Any(point => board.CardIn(point)?.Unit == unit));
 
     /// <summary>The part fitted at <paramref name="place"/>, or null when it is empty or the chassis has no such place.</summary>
     public IPart? PartAt(Place place)

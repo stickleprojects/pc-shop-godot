@@ -252,7 +252,7 @@ public class ShopDataTests
             [
                 new SuccessCriterion(CriterionCheck.ShowsPicture, "Shows a picture"),
                 new SuccessCriterion(CriterionCheck.BootsWithoutFault, "Boots, no faults"),
-                new SuccessCriterion(CriterionCheck.CardSecure, "Card secure"),
+                new SuccessCriterion(CriterionCheck.CardSecure, "Parts secure"),
                 new SuccessCriterion(CriterionCheck.CoverOn, "Cover back on"),
                 new SuccessCriterion(CriterionCheck.CoverScrewsIn, "5 cover screws in"),
             ],

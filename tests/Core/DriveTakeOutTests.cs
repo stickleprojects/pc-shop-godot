@@ -278,16 +278,18 @@ public class DriveTakeOutTests
     {
         var shop = Open();
         var machine = shop.Machine;
-        Assert.NotNull(machine.Chassis.Motherboard!.Post().StartsFrom);
+        var board = machine.Chassis.Motherboard!;
+        Assert.NotNull(PcShop.Core.Bios.PowerOnChecks.Run(_ => PcShop.Domain.Bios.StageAnswer.Healthy, machine.Chassis.HardDisks).StartsFrom);
         var changes = 0;
         machine.Changed += () => changes++;
         var disk = Out(shop, Disk);
         Assert.False(machine.BootedSinceChange);
         Assert.False(machine.ShowedPictureSinceChange);
         Assert.Equal(ChangesPerMove, changes);
-        Assert.Null(machine.Chassis.Motherboard.Post().StartsFrom);
+        Assert.Null(PcShop.Core.Bios.PowerOnChecks.Run(_ => PcShop.Domain.Bios.StageAnswer.Healthy, machine.Chassis.HardDisks).StartsFrom);
         Assert.Null(machine.Chassis.Fit(Disk, disk));
-        Assert.NotNull(machine.Chassis.Motherboard.Post().StartsFrom);
+        Assert.NotNull(PcShop.Core.Bios.PowerOnChecks.Run(_ => PcShop.Domain.Bios.StageAnswer.Healthy, machine.Chassis.HardDisks).StartsFrom);
+        Assert.Same(board, machine.Chassis.Motherboard);
         Assert.Equal(ChangesPerMove + ChangesPerMove, changes);
     }
 

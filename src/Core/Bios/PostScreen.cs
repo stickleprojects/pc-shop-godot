@@ -94,7 +94,7 @@ public sealed class PostScreen
             }
 
             var shownBefore = 0;
-            for (var at = 0; at < first + _script.DiskLineCount; at++)
+            for (var at = 0; at < first + Math.Max(1, _script.DiskLineCount); at++)
             {
                 if (!Shown(at))
                 {
