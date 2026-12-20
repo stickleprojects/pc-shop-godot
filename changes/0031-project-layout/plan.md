@@ -43,7 +43,7 @@ tools/         console tools and libraries, incl. tools/AudioJudge (today's judg
 **PR 1: the structure (first and small, on its own, mergeable to main).** Moves no code.
 1. `game.tests/`: `project.godot`, `PcShop.Game.Tests.csproj` (same gdUnit4 and test SDK versions as `PcShop.csproj`, `ProjectReference` to `../PcShop.csproj`), one test that loads the game's main scene through the reference. If GdUnit4Net cannot work with a test project nested inside the game's folder, stop and bring the plan back.
 2. Wiring: `PcShop.sln`; `PcShop.csproj` excludes `game.tests/**` (temporary); `export_presets.cfg` excludes `game.tests/*`; `.gitignore`; `Makefile` `test-game` runs both test projects, with orphan check and `make_test` time limit covering both; `setup` builds them; the analyzers' test-path rules (`src/Analyzers/SourcePaths.cs`) also apply under `game.tests/`.
-3. The area folders under `src/Core/` and `src/Game/`, each with a short README naming its namespace and contents (test areas are folders under `game.tests/`). No type moves.
+3. The area folders under `src/Core/` and `src/Game/`, each with a short README naming its namespace and contents (and the same folders under `game.tests/`). No type moves.
 4. `docs/project-structure.md` (the layout and the table above), ADR 0003, a short rule in CLAUDE.md and `docs/review-rules.md` (new code goes where the document says; move what you touch), and a test in `tests/Core` that every namespace is listed and matches its folder (the three root namespaces stay allowed until PR 4).
 
 **Spike** (before any code moves, spec R5; runs while PR 1 is in review; scratch folder outside the repo, under `heavy`, private PulseAudio only): the layout and export without test code; audio folder and audio project, including a scene-attached `Node` script; sound played and judged inside a GdUnit4Net test; where the bench window can live so the released game omits it. Its own PR holds only `changes/0031-project-layout/findings.md`. Kieron merging it is the go-ahead for PRs 2 to 4.
@@ -78,7 +78,7 @@ Local runs are approved by a `po` agent first and go through `~/.local/bin/heavy
 | AC15, AC16 (R9) | PR 3 | test scans the game assembly for the four types; `make coverage` exit 0 |
 | AC17, AC18 (R10) | PR 3 | test compares the patterns file with the workflow (or its patch until applied); guard fails on a fixture |
 | AC24 (R13) | PR 3 | pinned versions unchanged |
-| AC28 (R15) | PR 1 | the namespace test passes, and fails on a fixture with an unlisted namespace; CLAUDE.md links the document |
+| AC28 (R15) | PR 1 | the namespace test passes, and fails on fixtures with an unlisted namespace, a folder mismatch and a listed namespace with no folder under `src/Core`, `src/Game` or `game.tests`; CLAUDE.md links the document |
 | AC29 (R15) | PR 4 | the namespace test, with no root namespace allowed, passes; `make lint`, `make test`, `make frames` exit 0 |
 
 ## Risks

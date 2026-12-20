@@ -57,9 +57,11 @@ Migration:
 - AC22 (R12): `grep` for the old paths (`PcShop.csproj` at the root, `tests/Game/`, `res://tests/`, `src/Game/` where the folder moved) across the Makefile, `tools/`, `.sdlc-local/`, `.github/`, `export_presets.cfg`, `.runsettings`, `PcShop.sln`, the analyzer and coverage settings (`src/Analyzers`, `.editorconfig`, the settings `make coverage` uses), README, CLAUDE.md and `docs/` finds none that point at a path that no longer exists (`.github/` is read with the AC23 edits applied). CLAUDE.md and README no longer say that the in-engine tests compile into the game project. `make validate` and `make lint` exit 0.
 - AC23 (R12): `git diff` of `.github/` in the change's branch is empty on the pushed commits, and the workflow edits are in a patch file or a commit in the change folder that Kieron applies, with README *What CI runs* describing the new filter.
 - AC24 (R13): `tools/godot/version.env` and the GdUnit4Net versions in the project files are unchanged unless the findings document records Kieron's approval of a newer one.
-- AC28 (R15): The document lists each namespace with its folder and what goes in it, and CLAUDE.md links to it. A test over the sources fails for a namespace the document does not list, or one that does not match its folder.
+- AC28 (R15): The document lists each namespace with its folder and what goes in it, and CLAUDE.md links to it. A test over the sources fails for a namespace the document does not list, one that does not match its folder, or a listed namespace with no folder, from the first build PR on; fixtures show each failure.
 - AC29 (R15): When the change is done, no type is left directly in `PcShop.Core`, `PcShop.Game` or `PcShop.Tests`, checked by the same test.
 - AC25 (R14): The first job played with the mouse (`make test-job`) exits 0 and the frame suites (`make frames`) match their reference images with no reference changed.
+
+Untestable (R15): "Code moves into its namespace as it is touched" because it is a way of working, not an output; the CLAUDE.md and review rule carry it, and AC29 checks the end state.
 
 Untestable (R5): "are available to Kieron before any pc-shop code moves" because it is a matter of order and of Kieron's decision; the plan puts the spike and the migration in separate PRs, and the migration begins only on Kieron's go-ahead.
 
