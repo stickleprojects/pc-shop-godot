@@ -14,6 +14,7 @@ A plain move is: the file (with its `.uid`) goes to its area folder, its namespa
 |---|---|
 | A business base class or interface | `src/Domain/<area>/` |
 | A concrete part, a rule, the state of the machine or the shop | `src/Core/<area>/` |
+| A config record: the typed shape of what a file holds, which the serialiser fills (ADR 0006) | `src/Core/Config/` |
 | What turns the player's input into a change, with no Godot node | `src/Controller/` |
 | What is drawn, worked out with no Godot node | `src/Presentation/` |
 | A Godot node or a scene's script, and other Godot wiring | `src/Game/<area>/` (`game/src/<area>/` after PR 2) |
@@ -26,6 +27,10 @@ A plain move is: the file (with its `.uid`) goes to its area folder, its namespa
 | A console tool or script | `tools/` |
 
 Nodes stay in `src/Game` for now: whether a Godot script works from a referenced library is for change 0031's spike to show. A node's logic that needs no engine goes down into `Core`, `Controller` or `Presentation`.
+
+## Build or adopt
+
+Before writing anything that is not a game rule, see ADR 0006 (`docs/adr/0006-build-only-what-adds-value.md`): what is not needed is not written, and a solved problem (file formats, serialisation, argument parsing) takes what exists. A NuGet package enters `src/Core` only one at a time, each named in an amendment to that ADR.
 
 ## Layers
 
@@ -66,8 +71,8 @@ Dependencies point towards the domain, and never back.
 | `tests/Analyzers/` | xUnit tests of the analyzer |
 | `tests/Game/` | the older in-engine suites, helpers and fixtures, compiled into the game project; move to `game.tests/` in PR 2 |
 | `game.tests/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot` |
-| `bench/` | **planned, not created**: the part workbench, a second host |
-| `tools/` | console tools (`MachineCheck`, `tone_check`) and scripts; PR 3 moves the audio judging code into `tools/AudioJudge` |
+| `bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench` |
+| `tools/` | console tools (`MachineCheck`, `PartBench`, `tone_check`) and scripts; PR 3 moves the audio judging code into `tools/AudioJudge` |
 | `docs/`, `changes/` | documents; one folder for each change |
 
 ## Where existing code is until PR 2
@@ -101,6 +106,7 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Core.Case` | `src/Core/Case` | the case, cover, screws, tray and the assembled `Machine` |
 | `PcShop.Core.Boot` | `src/Core/Boot` | power on: POST, beeps, fans, the text on the machine's screen |
 | `PcShop.Core.Jobs` | `src/Core/Jobs` | tickets, criteria, hand back, shop, stock, money |
+| `PcShop.Core.Config` | `src/Core/Config` | config records: what a file holds, with no behaviour, and the step that checks and maps them to the model (ADR 0006) |
 | `PcShop.Game.Audio` | `src/Game/Audio` | Godot wiring only: sound playback |
 | `PcShop.Game.Parts` | `src/Game/Parts` | Godot wiring only: the nodes that show and hold parts |
 | `PcShop.Game.Checks` | `src/Game/Checks` | Godot wiring only: showing the machine check's results |
@@ -132,4 +138,4 @@ The other namespaces, which `NamespaceTests` does not check:
 | `tests/Game/Frames` | `PcShop.Tests.Frames` | frame suites |
 | `tests/Game/FirstJob` | `PcShop.Tests.FirstJob` | the first job, played start to finish |
 | `src/Analyzers` | `PcShop.Analyzers` | the coding-standards analyzer |
-| `tools/MachineCheck`, `tools/tone_check` | `PcShop.Tools` | console tools |
+| `tools/MachineCheck`, `tools/PartBench`, `tools/tone_check` | `PcShop.Tools` | console tools |

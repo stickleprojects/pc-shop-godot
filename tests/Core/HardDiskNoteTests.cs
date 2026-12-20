@@ -12,7 +12,7 @@ public class HardDiskNoteTests
     private const string DiskName = "base/hard-disk/hd40 (in slot.drive_35 of base/drive-cage/cage525)";
     private const string CageName = $"base/drive-cage/cage525 (in {UpperBay} of base/case/at-desktop)";
 
-    private static MachineConditions Shipped() =>
+    internal static MachineConditions Shipped() =>
         MachineConditions.Standard(
             MachineRules.Parse(File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "data", "machine_rules.json"))).Value,
             id => GlbBounds.Read(File.ReadAllBytes(Path.Combine(TestParts.Shipped, id.Replace(PartId.Separator, Path.DirectorySeparatorChar), "model.glb")), id).Value);

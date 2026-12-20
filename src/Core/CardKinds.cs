@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace PcShop.Core;
 
@@ -16,5 +17,12 @@ public static class CardKinds
     {
         ArgumentNullException.ThrowIfNull(id);
         return id == VgaId ? CardKind.Vga : null;
+    }
+
+    /// <summary>The card <paramref name="part"/> is, with <paramref name="faults"/>, or null when it is not a card the game knows. The one place a card is made from a part (ADR 0004).</summary>
+    public static Card? CardFrom(Part part, IReadOnlyList<CardFault> faults)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        return part.TextFacts.TryGetValue(PartKinds.CardKindFact, out var id) && FromId(id) is { } kind ? new Card(kind, faults) : null;
     }
 }
