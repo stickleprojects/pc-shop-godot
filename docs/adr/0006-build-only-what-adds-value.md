@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed; accepted when Kieron approves the PR that adds it. The review rule and the tech lead definition are built by change 0035.
+accepted (Kieron Wray, 2026-12-20, by approving #193). Change 0035 adds the review rule (`docs/review-rules.md`, rule 12) and the tech lead definition (`docs/tech-lead.md`).
 
 ## Context
 

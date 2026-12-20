@@ -21,12 +21,13 @@ The definition is not in `.claude/agents/`: CI counts a file there as code (`.sd
 
 | Proposed outcome (intent) | Check | Expected |
 |---|---|---|
+| ADR 0006 is accepted | `grep -n "^accepted" docs/adr/0006-build-only-what-adds-value.md`; #193 has an approving review and is merged | one line |
 | Stored data has a typed config record (ADR 0006) | `grep -n "config record" docs/review-rules.md` | rule 12 has it |
 | The Claude review checks the principle | `grep -n "^## 12\." docs/review-rules.md`; `.sdlc/REVIEW.md` pass 6 applies every rule in that file | one heading |
 | A tech lead subagent is defined for plans | `grep -n "tech-lead.md" docs/review-rules.md`; `grep -n "opus\|team-metrics.jsonl\|caught" docs/tech-lead.md` | the rule names the file; the file names the model and the log |
 | Existing code moves as changes touch it; this change migrates none | `git diff --stat origin/main -- src tools tests` | empty |
 | Nothing else breaks | `make check-docs` | exit 0 |
-| The paths and commands the two files name are real (Docs only) | every backticked path in rule 12 and `docs/tech-lead.md` exists, except `src/Core/Config/` and `team-metrics.jsonl`, which their first use creates | all found |
+| The paths and commands the two files name are real (Docs only) | every backticked path in rule 12 and `docs/tech-lead.md` exists, except `src/Core/Config/` and `team-metrics.jsonl`, which their first use creates, and `src/Domain`, which change 0031 creates | all found |
 
 ## Risks
 
