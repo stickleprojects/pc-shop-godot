@@ -103,7 +103,8 @@ coverage:
 
 # In-engine GdUnit4Net suites (tests/InEngine) in headless Godot. The runner builds Debug itself, without
 # its project references, so build first.
-# The frame suites (tests/InEngine/Frames) draw for real, so they are left out here and run by `make frames`.
+# The frame suites (tests/InEngine/Frames) draw for real, so they are left out here and run by `make frames`, and the
+# audio suite (category Audio) plays sound, so `make audio` runs it.
 # GdUnit4 only warns when a test leaves orphan nodes: tools/orphan_check.py reads the run's results (a TRX in
 # reports/) and fails the run, naming each such test. It runs even when the tests failed, so a leak is still named.
 GAME_TRX := reports/game.trx
@@ -114,7 +115,7 @@ FRAMES_TRX := reports/frames.trx
 # part of the suite, so it only lists the slowest and checks no limit.
 # The groups: 2 and 3 (Godot; Godot with the engine) are test-game; group 4, the first job played from start to
 # finish (tests/InEngine/FirstJob), is test-job, outside make test and its 2 minutes; make check runs both.
-GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob
+GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob&TestCategory!=Audio
 JOB_FILTER := FullyQualifiedName~PcShop.Tests.FirstJob
 test-game:
 	rm -f $(GAME_TRX)
@@ -143,9 +144,9 @@ frames:
 	status=0; xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test $(GAME_TESTS) -c Debug --no-build --settings $(RUNSETTINGS_FRAMES) --logger "trx;LogFileName=$(abspath $(FRAMES_TRX))" --filter "FullyQualifiedName~PcShop.Tests.Frames" || status=$$?; \
 	python3 -I tools/orphan_check.py $(FRAMES_TRX) || status=1; exit $$status
 
-# The real audio path (AC22): the audio driver scene plays a fixed sequence through a private PulseAudio daemon's null sink,
-# the sink is recorded and tools/tone_check judges the recording (tools/tests/audio_test.sh). Needs pulseaudio and pulseaudio-utils:
-# a missing tool fails the run. Heavy: run it through ~/.local/bin/heavy on the laptop.
+# The real audio path (AC22): the in-engine tests of the Audio category play through a private PulseAudio daemon's null sink,
+# record it and judge the recording (tools/tests/audio_test.sh, which holds only the daemon). make test leaves them out.
+# Needs pulseaudio and pulseaudio-utils: a missing tool fails the run. Heavy: run it through ~/.local/bin/heavy on the laptop.
 audio:
 	GODOT=$(GODOT) tools/tests/audio_test.sh
 

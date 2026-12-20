@@ -7,8 +7,8 @@ using PcShop.Core.Audio;
 namespace PcShop.Tools;
 
 /// <summary>
-/// The fixed test sequence <c>make audio</c> plays (AC22): one beep code, then the click. The driver scene plays it and
-/// the AudioJudge command looks for it in the recording, both from the same file (tests/InEngine/Fixtures/audio_sequence.json).
+/// The fixed test sequence <c>make audio</c> plays (AC22): one beep code, then the click. The audio driver plays it and
+/// the AudioJudge command looks for it in the recording, both from the same file (tests/InEngine/Audio/audio_sequence.json).
 /// </summary>
 /// <param name="Pattern">The beep code's long and short tones (<see cref="BeepCode"/>).</param>
 /// <param name="Timings">How long the tones and the gaps last.</param>

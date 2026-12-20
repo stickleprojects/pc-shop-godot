@@ -1,39 +1,29 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using PcShop.Core;
+using PcShop.Core.Audio;
 using PcShop.Game;
 using PcShop.Game.Audio;
 using PcShop.Tools;
 
-namespace PcShop.Tests.Support;
+namespace PcShop.Tests.Audio;
 
 /// <summary>
-/// Run by <c>make audio</c> (tools/tests/audio_test.sh) in its own Godot process with the real PulseAudio driver, never by a suite:
-/// plays the fixed test sequence (tests/InEngine/Fixtures/audio_sequence.json: a beep code, then the click) through <see cref="SoundPlayer"/>
-/// and quits. Each step waits on the audio, not only the game's clock (0010-flaky-tone-check): the lead counts only while the sound
+/// Added to the tree by <see cref="AudioPathTest"/> under the real PulseAudio driver (<c>make audio</c>): plays the fixed test
+/// sequence (tests/InEngine/Audio/audio_sequence.json: a beep code, then the click) through <see cref="SoundPlayer"/> and says when it
+/// is done. Each step waits on the audio, not only the game's clock (0010-flaky-tone-check): the lead counts only while the sound
 /// server is taking the game's audio, and each sound's quiet starts when the player reports it has finished, so a sound the server
-/// starts late is still played whole, with its quiet after it, before the next one. Each of those waits has a limit: past it, the driver
-/// says what it waited for and how long, and exits non-zero. It has no bench, job or power-on. The fan's whirr plays from before the
-/// lead to the end, under the sequence. With the user argument <c>--whirr</c> it plays only the whirr, for <see cref="WhirrCheck.Loops"/> loops, to
-/// check it is steady. With <c>--silent</c> it plays nothing in either mode, for the self-test. It refuses
-/// to run unless <c>PULSE_SERVER</c> names a private socket and the driver really is PulseAudio, so it cannot reach the default sink.
+/// starts late is still played whole, with its quiet after it, before the next one. Each of those waits has a limit: past it,
+/// <see cref="Failure"/> says what was waited for and how long. It has no bench, job or power-on. The fan's whirr plays from before
+/// the lead to the end, under the sequence; with <see cref="WhirrOnly"/> it plays only the whirr, for <see cref="WhirrCheck.Loops"/>
+/// loops, to check it is steady; with <see cref="Silent"/> it plays nothing in either mode, for the check's own self-test.
 /// </summary>
 public partial class AudioDriver : Node
 {
-    /// <summary>The user argument that makes the driver play nothing.</summary>
-    public const string SilentArgument = "--silent";
-
-    /// <summary>The user argument that makes the driver play only the whirr, for several loops.</summary>
-    public const string WhirrArgument = "--whirr";
-
-    private const string SequencePath = "res://Fixtures/audio_sequence.json";
-    private const string PulseDriver = "PulseAudio";
-    private const string PulseServerVariable = "PULSE_SERVER";
-    private const string SocketPrefix = "unix:";
-    private const int WrongSetupExitCode = 3;
-    private const int BadSequenceExitCode = 4;
-    private const int StalledExitCode = 5;
+    private const string SequencePath = "res://Audio/audio_sequence.json";
 
     // Chosen, not derived: quiet kept after each sound has finished, so the recording ends after the last of it has been played out.
     private const double TailSeconds = 0.5;
@@ -59,8 +49,6 @@ public partial class AudioDriver : Node
     private SoundPlayer? _sound;
     private AudioSequence? _sequence;
     private ShopData? _data;
-    private bool _silent;
-    private bool _whirrOnly;
     private Step _step = Step.Lead;
     private double _waitSeconds;
     private AudioStreamWav? _beep;
@@ -69,32 +57,32 @@ public partial class AudioDriver : Node
     private double _limitSeconds;
     private ulong _waitStartMillis;
 
-    /// <summary>Checks the setup is the private server's, reads the sequence and sets the sound player up.</summary>
+    /// <summary>Raised as the beep code starts to play.</summary>
+    public event Action? BeepStarted;
+
+    /// <summary>Plays nothing.</summary>
+    public bool Silent { get; init; }
+
+    /// <summary>Plays only the whirr.</summary>
+    public bool WhirrOnly { get; init; }
+
+    /// <summary>True once the sequence has been played, or given up on.</summary>
+    public bool Done => _step == Step.Done;
+
+    /// <summary>Why the driver gave up, or null.</summary>
+    public string? Failure { get; private set; }
+
+    /// <summary>The sound log's lines, as the game writes them.</summary>
+    public IReadOnlyList<string> LogLines => _sound!.Log.Entries.Select(entry => SoundLog.Line(entry.Cue)).ToList();
+
+    /// <summary>The sequence being played.</summary>
+    public AudioSequence Sequence => _sequence!;
+
+    /// <summary>Reads the sequence and sets the sound player up.</summary>
     public override void _Ready()
     {
-        var server = OS.GetEnvironment(PulseServerVariable);
-        if (!server.StartsWith(SocketPrefix, StringComparison.Ordinal))
-        {
-            Refuse($"{PulseServerVariable} is '{server}': it must be the private server's socket, so nothing can reach the default sink", WrongSetupExitCode);
-            return;
-        }
-
-        if (AudioServer.GetDriverName() != PulseDriver)
-        {
-            Refuse($"the audio driver is {AudioServer.GetDriverName()}, not {PulseDriver}: start Godot with --audio-driver {PulseDriver}", WrongSetupExitCode);
-            return;
-        }
-
         var parsed = AudioSequence.Parse(Godot.FileAccess.GetFileAsString(SequencePath));
-        if (!parsed.IsValid)
-        {
-            Refuse($"{SequencePath}: {parsed.Error}", BadSequenceExitCode);
-            return;
-        }
-
-        _sequence = parsed.Value;
-        _silent = Array.IndexOf(OS.GetCmdlineUserArgs(), SilentArgument) >= 0;
-        _whirrOnly = Array.IndexOf(OS.GetCmdlineUserArgs(), WhirrArgument) >= 0;
+        _sequence = parsed.IsValid ? parsed.Value : throw new InvalidOperationException($"{SequencePath}: {parsed.Error}");
         _data = ShopLoader.Load();
         _sound = new SoundPlayer { Name = "SoundPlayer" };
         AddChild(_sound);
@@ -102,7 +90,7 @@ public partial class AudioDriver : Node
         _sound.Player.Finished += OnSoundFinished;
         _beep = SoundPlayer.RenderBeep(_sequence.Pattern, _sequence.Timings);
         _waitSeconds = _sequence.LeadSeconds;
-        if (!_silent && !_whirrOnly)
+        if (!Silent && !WhirrOnly)
         {
             _sound.SetFan(true);
         }
@@ -121,7 +109,7 @@ public partial class AudioDriver : Node
         if ((_playing || _step == Step.Lead) && WaitedSeconds > _limitSeconds)
         {
             _step = Step.Done;
-            Refuse(string.Create(CultureInfo.InvariantCulture, $"gave up after {WaitedSeconds:0.0} s waiting for {_waitedFor} (limit {_limitSeconds:0.0} s)"), StalledExitCode);
+            Failure = string.Create(CultureInfo.InvariantCulture, $"gave up after {WaitedSeconds:0.0} s waiting for {_waitedFor} (limit {_limitSeconds:0.0} s)");
             return;
         }
 
@@ -145,10 +133,10 @@ public partial class AudioDriver : Node
 
         switch (_step)
         {
-            case Step.Lead when _whirrOnly:
+            case Step.Lead when WhirrOnly:
                 _step = Step.Whirr;
                 _waitSeconds = WhirrCheck.Loops * _sound!.Fan.Stream.GetLength();
-                _sound.SetFan(!_silent);
+                _sound.SetFan(!Silent);
                 break;
             case Step.Whirr:
                 _step = Step.Quiet;
@@ -158,11 +146,12 @@ public partial class AudioDriver : Node
             case Step.Lead:
                 _step = Step.Beep;
                 _waitSeconds = _beep!.GetLength() + TailSeconds;
-                if (!_silent)
+                if (!Silent)
                 {
                     _playing = true;
                     StartLimit($"the sound '{_sequence.BeepSound}' to finish", _beep.GetLength());
                     _sound!.Play(_data!.CueFor(_sequence.BeepSound), _beep);
+                    BeepStarted?.Invoke();
                 }
 
                 break;
@@ -170,7 +159,7 @@ public partial class AudioDriver : Node
                 _step = Step.Click;
                 var click = GD.Load<AudioStream>(SoundPlayer.ClickPath);
                 _waitSeconds = click.GetLength() + TailSeconds;
-                if (!_silent)
+                if (!Silent)
                 {
                     _playing = true;
                     StartLimit($"the sound '{_sequence.ClickSound}' to finish", click.GetLength());
@@ -180,7 +169,6 @@ public partial class AudioDriver : Node
                 break;
             default:
                 _step = Step.Done;
-                GetTree().Quit();
                 break;
         }
     }
@@ -201,11 +189,5 @@ public partial class AudioDriver : Node
         _waitedFor = waitedFor;
         _limitSeconds = ownSeconds + LateStartMarginSeconds;
         _waitStartMillis = Time.GetTicksMsec();
-    }
-
-    private void Refuse(string why, int exitCode)
-    {
-        GD.PrintErr($"AudioDriver: {why}");
-        GetTree().Quit(exitCode);
     }
 }

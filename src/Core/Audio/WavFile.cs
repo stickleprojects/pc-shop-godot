@@ -9,7 +9,7 @@ namespace PcShop.Core.Audio;
 /// <param name="Samples">The first channel's samples, signed 16-bit.</param>
 public sealed record WavAudio(int SampleRate, short[] Samples);
 
-/// <summary>Reads 16-bit PCM WAV files: the game's own sounds, and the recording <c>make audio</c> takes of them (tools/tone_check).</summary>
+/// <summary>Reads 16-bit PCM WAV files: the game's own sounds, and the recording <c>make audio</c> takes of them (the audio judge, tools/AudioJudge).</summary>
 public static class WavFile
 {
     private const int TagLength = 4;

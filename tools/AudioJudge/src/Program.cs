@@ -8,8 +8,8 @@ using PcShop.Core.Audio;
 namespace PcShop.Tools;
 
 /// <summary>
-/// <c>tone_check SEQUENCE.json RECORDING.wav CLICK.wav WHIRR.wav GODOT.log</c>: prints what is wrong with the recording of the audio test and
-/// exits 1, or exits 0 when it holds the sequence's tones and the click over the whirr and the log says the same. <c>tone_check --whirr WHIRR.wav
+/// <c>AudioJudge SEQUENCE.json RECORDING.wav CLICK.wav WHIRR.wav GODOT.log</c>: prints what is wrong with the recording of the audio test and
+/// exits 1, or exits 0 when it holds the sequence's tones and the click over the whirr and the log says the same. <c>AudioJudge --whirr WHIRR.wav
 /// RECORDING.wav</c> judges a recording of the whirr alone: unbroken, as long as its loops, and steady. Exits 2 for files it cannot read.
 /// </summary>
 internal static class Program
@@ -32,14 +32,14 @@ internal static class Program
         }
         catch (IOException e)
         {
-            Console.Error.WriteLine($"tone_check: {e.Message}");
+            Console.Error.WriteLine($"AudioJudge: {e.Message}");
             return Unreadable;
         }
     }
 
     private static int Usage()
     {
-        Console.Error.WriteLine("usage: tone_check SEQUENCE.json RECORDING.wav CLICK.wav WHIRR.wav GODOT.log\n       tone_check --whirr WHIRR.wav RECORDING.wav");
+        Console.Error.WriteLine("usage: AudioJudge SEQUENCE.json RECORDING.wav CLICK.wav WHIRR.wav GODOT.log\n       AudioJudge --whirr WHIRR.wav RECORDING.wav");
         return Unreadable;
     }
 
@@ -51,14 +51,14 @@ internal static class Program
         var whirr = WavFile.Parse(File.ReadAllBytes(whirrPath));
         if (Array.Find(new[] { sequence.Error, recording.Error, click.Error, whirr.Error }, error => error is not null) is { } error)
         {
-            Console.Error.WriteLine($"tone_check: {error}");
+            Console.Error.WriteLine($"AudioJudge: {error}");
             return Unreadable;
         }
 
         var result = ToneCheck.Check(sequence.Value, recording.Value, click.Value, whirr.Value, File.ReadAllLines(logPath));
         if (result.Measured is { } levels)
         {
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"tone_check: whirr RMS {levels.WhirrRms:0.0}, beep RMS {levels.BeepRms:0.0}, beep over whirr {levels.BeepOverWhirrDecibels:0.0} dB (at least {ToneCheck.BeepOverWhirrDecibels:0.0} dB)"));
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"AudioJudge: whirr RMS {levels.WhirrRms:0.0}, beep RMS {levels.BeepRms:0.0}, beep over whirr {levels.BeepOverWhirrDecibels:0.0} dB (at least {ToneCheck.BeepOverWhirrDecibels:0.0} dB)"));
         }
 
         return Report(result.Problems, "the recording holds the sequence over the whirr");
@@ -70,12 +70,12 @@ internal static class Program
         var recording = WavFile.Parse(File.ReadAllBytes(recordingPath));
         if (Array.Find(new[] { whirr.Error, recording.Error }, error => error is not null) is { } error)
         {
-            Console.Error.WriteLine($"tone_check: {error}");
+            Console.Error.WriteLine($"AudioJudge: {error}");
             return Unreadable;
         }
 
         var result = WhirrCheck.Check(recording.Value, whirr.Value);
-        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"tone_check: whirr lasted {result.RunSeconds:0.000} s, {result.Windows} windows, the furthest {result.MaxDeviationDecibels:0.00} dB from its level (within {WhirrCheck.SteadyToleranceDecibels:0.0} dB)"));
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"AudioJudge: whirr lasted {result.RunSeconds:0.000} s, {result.Windows} windows, the furthest {result.MaxDeviationDecibels:0.00} dB from its level (within {WhirrCheck.SteadyToleranceDecibels:0.0} dB)"));
         return Report(result.Problems, "the whirr is unbroken and steady");
     }
 
@@ -83,10 +83,10 @@ internal static class Program
     {
         foreach (var problem in problems)
         {
-            Console.WriteLine($"tone_check: {problem}");
+            Console.WriteLine($"AudioJudge: {problem}");
         }
 
-        Console.WriteLine(problems.Count == 0 ? $"tone_check: {passed}" : "tone_check: FAILED");
+        Console.WriteLine(problems.Count == 0 ? $"AudioJudge: {passed}" : "AudioJudge: FAILED");
         return problems.Count == 0 ? Passed : Failed;
     }
 }

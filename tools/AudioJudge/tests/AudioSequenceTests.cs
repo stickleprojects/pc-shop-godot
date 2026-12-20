@@ -46,7 +46,7 @@ public class AudioSequenceTests
         }
 
         var root = dir?.FullName ?? throw new InvalidOperationException("PcShop.sln not found above the test");
-        var result = AudioSequence.Parse(File.ReadAllText(Path.Combine(root, "tests", "InEngine", "Fixtures", "audio_sequence.json")));
+        var result = AudioSequence.Parse(File.ReadAllText(Path.Combine(root, "tests", "InEngine", "Audio", "audio_sequence.json")));
         Assert.True(result.IsValid, result.Error);
     }
 
