@@ -1,0 +1,119 @@
+# Project structure: where does this go?
+
+Decided in ADR 0003 (`docs/adr/0003-project-layout.md`, change 0031). The C# models a real PC of the 1990s, and the Godot side develops alongside it. If this page does not answer where something goes, add the answer here in the same PR.
+
+## The rule
+
+**New code goes in the new structure. A change moves the old files it edits into it, when that is a plain move.**
+
+A plain move is: the file (with its `.uid`) goes to its area folder, its namespace follows the folder, and only `using` lines and the paths that name the file change with it. Make it a commit of its own. If a file needs splitting or rewriting to fit, leave it where it is and say so in the PR.
+
+## Where does this go?
+
+| You are writing | Put it in |
+|---|---|
+| A business base class or interface | `src/Domain/<area>/` |
+| A concrete part, a rule, the state of the machine or the shop | `src/Core/<area>/` |
+| What turns the player's input into a change, with no Godot node | `src/Controller/` |
+| What is drawn, worked out with no Godot node | `src/Presentation/` |
+| A Godot node or a scene's script, and other Godot wiring | `src/Game/<area>/` (`game/src/<area>/` after PR 2) |
+| A test of `Domain`, `Core`, `Controller` or `Presentation` | `tests/Core/` (xUnit, no Godot) |
+| A test of an analyzer rule | `tests/Analyzers/` |
+| A new in-engine suite | `game.tests/<area>/` |
+| A new frame suite, or a change to the first-job test | `tests/Game/Frames/`, `tests/Game/FirstJob/` until PR 2 |
+| A shared test helper or test data for in-engine suites | `tests/Game/Support/`, `tests/Game/Fixtures/` until PR 2 |
+| A scene, shader, asset or data file | `scenes/`, `shaders/`, `assets/`, `data/` (under `game/` after PR 2) |
+| A console tool or script | `tools/` |
+
+Nodes stay in `src/Game` for now: whether a Godot script works from a referenced library is for change 0031's spike to show. A node's logic that needs no engine goes down into `Core`, `Controller` or `Presentation`.
+
+## Layers
+
+```
+Domain  <-  Core  <-  Controller and Presentation  <-  hosts (the game; later, the workbench)
+```
+
+Dependencies point towards the domain, and never back.
+
+| Project | References |
+|---|---|
+| `src/Domain` | no project of ours |
+| `src/Core` | `Domain` |
+| `src/Controller` | `Domain`, `Core` |
+| `src/Presentation` | `Domain`, `Core` |
+| the game (`PcShop.csproj`) | `Core`, `Controller`, `Presentation` |
+
+`tests/Core/ReferenceDirectionTests.cs` fails a reference against the direction. A host only wires Godot input and scenes to the controller and presentation. `Domain` and `Core` run without the engine (ADR 0001); they are tested with xUnit.
+
+## Rules for parts
+
+- A test of a part's behaviour never needs its model (`.glb`).
+- A part takes its power and its connection from whatever supplies it, and never asks `Machine`, so that the workbench can power one alone.
+- ADR 0004 (`docs/adr/0004-parts-model-follows-the-hardware.md`) says which way the parts model is heading.
+
+## Projects and folders
+
+| Folder | What it is |
+|---|---|
+| `src/Domain/` | `PcShop.Domain`: the business base classes and interfaces |
+| `src/Core/` | `PcShop.Core`: implementations and wiring |
+| `src/Controller/` | `PcShop.Controller`: the player's actions into changes |
+| `src/Presentation/` | `PcShop.Presentation`: shows the domain (views, look) |
+| `src/Analyzers/` | the coding-standards analyzer, loaded into every project |
+| the repository root | the game, `PcShop.csproj` and `project.godot` (moves to `game/` in PR 2) |
+| `src/Game/`, `scenes/`, `shaders/`, `assets/`, `data/` | the game's code and files (move to `game/` in PR 2) |
+| `tests/Core/` | xUnit tests of the plain libraries (`tests/Core/Fixtures/`: projects and files they load) |
+| `tests/Analyzers/` | xUnit tests of the analyzer |
+| `tests/Game/` | the older in-engine suites, helpers and fixtures, compiled into the game project; move to `game.tests/` in PR 2 |
+| `game.tests/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot` |
+| `bench/` | **planned, not created**: the part workbench, a second host |
+| `tools/` | console tools (`MachineCheck`, `tone_check`) and scripts; PR 3 moves the audio judging code into `tools/AudioJudge` |
+| `docs/`, `changes/` | documents; one folder for each change |
+
+## Where existing code is until PR 2
+
+- Most game, core and test code is still directly in `src/Game/`, `src/Core/` and `tests/`, in the root namespaces. It moves as it is touched, and change 0031's PR 4 moves what is left.
+- A suite in `game.tests/` loads the game's scenes by their `res://` paths and uses the helpers in `tests/Game/Support/`. A file in `game.tests/` hides a game file with the same `res://` path, so don't reuse one.
+- `make test-game` runs both test projects. `make frames` and `make test-job` run only `tests/Game/`, so frame suites and the first-job test stay there until PR 2.
+- A suite in `game.tests/` that measures a real duration is listed in `tests/Game/kept_at_normal_clock.txt`, like the others.
+- Audio code is still in `src/Core` and `src/Game`, and moves in PR 3; new playback code goes in `src/Game/Audio/`.
+
+## Namespaces
+
+A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` reads this table: it fails a namespace that is not listed, one that does not match its folder, and a listed one with no folder.
+
+| Namespace | Folder | What goes there |
+|---|---|---|
+| `PcShop.Controller` | `src/Controller` | what turns the player's input into a change, with no Godot node |
+| `PcShop.Presentation` | `src/Presentation` | what is drawn, as far as it needs no Godot node |
+| `PcShop.Domain.Audio` | `src/Domain/Audio` | base classes and interfaces for sound cues, ids, log, loudness, WAV data; playback (in `Game`) |
+| `PcShop.Domain.Parts` | `src/Domain/Parts` | base classes and interfaces for a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
+| `PcShop.Domain.Checks` | `src/Domain/Checks` | base classes and interfaces for the machine check: rules, fit, collisions, sizes, problems and notes |
+| `PcShop.Domain.Case` | `src/Domain/Case` | base classes and interfaces for the case, cover, screws, tray and the assembled `Machine` |
+| `PcShop.Domain.Boot` | `src/Domain/Boot` | base classes and interfaces for power on: POST, beeps, fans, the text on the machine's screen |
+| `PcShop.Domain.Jobs` | `src/Domain/Jobs` | base classes and interfaces for tickets, criteria, hand back, shop, stock, money |
+| `PcShop.Core.Audio` | `src/Core/Audio` | sound cues, ids, log, loudness, WAV data; playback (in `Game`) |
+| `PcShop.Core.Parts` | `src/Core/Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
+| `PcShop.Core.Checks` | `src/Core/Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
+| `PcShop.Core.Case` | `src/Core/Case` | the case, cover, screws, tray and the assembled `Machine` |
+| `PcShop.Core.Boot` | `src/Core/Boot` | power on: POST, beeps, fans, the text on the machine's screen |
+| `PcShop.Core.Jobs` | `src/Core/Jobs` | tickets, criteria, hand back, shop, stock, money |
+| `PcShop.Game.Audio` | `src/Game/Audio` | sound cues, ids, log, loudness, WAV data; playback (in `Game`) |
+| `PcShop.Game.Parts` | `src/Game/Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
+| `PcShop.Game.Checks` | `src/Game/Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
+| `PcShop.Game.Case` | `src/Game/Case` | the case, cover, screws, tray and the assembled `Machine` |
+| `PcShop.Game.Boot` | `src/Game/Boot` | power on: POST, beeps, fans, the text on the machine's screen |
+| `PcShop.Game.Jobs` | `src/Game/Jobs` | tickets, criteria, hand back, shop, stock, money |
+| `PcShop.Game.Workbench` | `src/Game/Workbench` | the controller's side: the player's input, picking up, carrying, turning, zoom, tools, camera |
+| `PcShop.Game.Display` | `src/Game/Display` | the presentation's side: views, look, palette, window, labels, frame rate |
+| `PcShop.Tests.Audio` | `game.tests/Audio` | in-engine suites for sound cues, ids, log, loudness, WAV data; playback (in `Game`) |
+| `PcShop.Tests.Parts` | `game.tests/Parts` | in-engine suites for a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
+| `PcShop.Tests.Checks` | `game.tests/Checks` | in-engine suites for the machine check: rules, fit, collisions, sizes, problems and notes |
+| `PcShop.Tests.Case` | `game.tests/Case` | in-engine suites for the case, cover, screws, tray and the assembled `Machine` |
+| `PcShop.Tests.Boot` | `game.tests/Boot` | in-engine suites for power on: POST, beeps, fans, the text on the machine's screen |
+| `PcShop.Tests.Jobs` | `game.tests/Jobs` | in-engine suites for tickets, criteria, hand back, shop, stock, money |
+| `PcShop.Tests.Workbench` | `game.tests/Workbench` | in-engine suites for the controller's side: the player's input, picking up, carrying, turning, zoom, tools, camera |
+| `PcShop.Tests.Display` | `game.tests/Display` | in-engine suites for the presentation's side: views, look, palette, window, labels, frame rate |
+| `PcShop.Core` | `src/Core` | old files only, until change 0031 PR 4 |
+| `PcShop.Game` | `src/Game` | old files only, until change 0031 PR 4 |
+| `PcShop.Tests` | `game.tests` | nothing new; allowed until change 0031 PR 4 |

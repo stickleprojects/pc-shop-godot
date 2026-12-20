@@ -167,7 +167,7 @@ You need the .NET SDK (the version in `global.json`; 10.0 on the laptop), GNU Ma
 
 ```
 make setup     # provide the Godot .NET build in .tools/ (copied from the main checkout in a worktree, else downloaded), restore, build and import the project headless
-make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites, headless; fails over the limit in tests/time_limits.json and lists the slowest tests
+make test      # core xUnit with the coverage floor, then the in-engine GdUnit4Net suites (both test projects), headless; fails over the limit in tests/time_limits.json and lists the slowest tests
 make test-job  # the first job played start to finish with the mouse (tests/Game/FirstJob), at normal speed, within its limit; part of make check, not of make test
 make fps       # the frame-rate benchmark (see below): needs a GPU and a real window, never CI
 make blend     # draw every part and prop into build/models.blend to look at them in Blender (needs Blender: run through ~/.local/bin/heavy; never committed)
@@ -198,7 +198,7 @@ The command is `MachineCheck --rules RULES.json --parts FOLDER [--parts FOLDER].
 
 ### Test speed
 
-The in-engine tests (`tests/Game`) are kept fast (change 0021): a test starts at the state it checks, runs the game at 8 times its speed unless it measures a real duration, and does not repeat a rule the core tests already prove. `make test` fails when its in-engine step takes longer than the limit in `tests/time_limits.json`, and lists the slowest tests. The same file holds the limits of `make test-job` and of the engine speed test (`tests/Core/EngineSpeedTests.cs`): each limit has a list of entries (date, limit, the measured time it was set from, the reason), the last being in force, and a limit is at least 1.5 times the time measured in CI.
+The in-engine tests (`tests/Game` and `game.tests`) are kept fast (change 0021): a test starts at the state it checks, runs the game at 8 times its speed unless it measures a real duration, and does not repeat a rule the core tests already prove. `make test` fails when its in-engine step takes longer than the limit in `tests/time_limits.json`, and lists the slowest tests. The same file holds the limits of `make test-job` and of the engine speed test (`tests/Core/EngineSpeedTests.cs`): each limit has a list of entries (date, limit, the measured time it was set from, the reason), the last being in force, and a limit is at least 1.5 times the time measured in CI.
 
 Time of the in-engine tests, before and after change 0021. Each row is one pair: both numbers come from the same command on the same machine (`tools/tests/readme_times_test.sh` checks that each row names one command and one machine).
 
@@ -284,16 +284,22 @@ The PO agent (`~/.claude/agents/po.md`, outside this repo) reads PRs against the
 
 ## Repository layout
 
+`docs/project-structure.md` says where new code goes: the layers, the areas and their namespaces, and what is planned (ADR 0003).
+
 ```
 project.godot      the Godot project (640×480 viewport, crisp scaling)
 scenes/            game scenes (main.tscn, hud.tscn, pause_menu.tscn)
 data/              first_job.json, the first job's values (see docs/shop-data.md)
+src/Domain/        the business base classes and interfaces (empty so far)
 src/Core/          the plain C# core: rules, state and maths, no Godot types but Godot's value types (Vector3, Aabb, Color ...; ADR 0001)
+src/Controller/    the player's actions into changes (empty so far)
+src/Presentation/  what is drawn (empty so far)
 src/Analyzers/     the coding-standards analyzer (PCS0001 to PCS0005, errors), loaded into every project
 src/Game/          the Godot layer (nodes and scenes' scripts)
 tests/Core/        xUnit suites for the core
 tests/Analyzers/   xUnit suites for the analyzer
 tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames; tests/Game/Fixtures/ are the data files the suites point the game at, and `tests/Game/Fixtures/parts/` the test library of parts)
+game.tests/        the in-engine test project, with its own project.godot: new in-engine suites go here
 assets/props/      one folder for each prop (bench, monitor, parts box, power cable, screw): build.py, model.glb
 assets/parts/      one folder for each machine part, <library>/<kind>/<model>: build.py, part.json, model.glb (docs/parts.md)
 shaders/           the outline and post-process shaders
