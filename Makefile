@@ -26,9 +26,10 @@ GAME_TESTS := $(GAME_TESTS_DIR)/PcShop.Game.Tests.csproj
 RUNSETTINGS := $(GAME_TESTS_DIR)/.runsettings
 RUNSETTINGS_FRAMES := $(GAME_TESTS_DIR)/.runsettings.frames
 ANALYZER_TESTS := tests/Analyzers/PcShop.Analyzers.Tests.csproj
-# The tools with tests of their own: the audio check's judge and the part bench.
+# The tools with tests of their own: the audio check's judge, the part bench and the machine check.
 JUDGE_TESTS := tools/AudioJudge/tests/PcShop.AudioJudge.Tests.csproj
 BENCH_TESTS := tools/PartBench/tests/PcShop.PartBench.Tests.csproj
+MACHINE_CHECK_TESTS := tools/MachineCheck/tests/PcShop.MachineCheck.Tests.csproj
 
 setup:
 	@dotnet --version >/dev/null || { echo "setup: the .NET SDK is missing (global.json names the version)"; exit 1; }
@@ -96,6 +97,7 @@ test-core:
 	dotnet test $(ANALYZER_TESTS)
 	dotnet test $(JUDGE_TESTS)
 	dotnet test $(BENCH_TESTS)
+	dotnet test $(MACHINE_CHECK_TESTS)
 
 # The analyzer's own suite (tests/Analyzers) and the tools' (tools/*/tests) have the same floor.
 coverage:
@@ -103,6 +105,7 @@ coverage:
 	dotnet test $(ANALYZER_TESTS) -p:Coverage=true
 	dotnet test $(JUDGE_TESTS) -p:Coverage=true
 	dotnet test $(BENCH_TESTS) -p:Coverage=true
+	dotnet test $(MACHINE_CHECK_TESTS) -p:Coverage=true
 
 # In-engine GdUnit4Net suites (tests/InEngine) in headless Godot. The runner builds Debug itself, without
 # its project references, so build first.
@@ -187,9 +190,10 @@ validate:
 
 # The machine check (0027): each shipped job's machine, asked for its problems (parts that cannot go in their slots) and notes (parts larger than standard).
 # Any problem fails it; a note is printed and never does. tools/MachineCheck/src is a thin console project over src/Core.
-# Jobs are src/Game/data/*_job.json; the rules are src/Game/data/machine_rules.json; the parts are src/Game/assets/parts.
+# Jobs are src/Game/data/*_job.json; the rules are src/Game/data/machine_rules.json; the parts are src/Game/assets/parts, every one of them checked, and
+# their power figures must be typical (--shipped-parts, change 0034).
 check-machines:
-	dotnet run --project tools/MachineCheck/src/PcShop.MachineCheck.csproj -c Debug -- --rules $(GAME_DIR)/data/machine_rules.json --parts $(GAME_DIR)/assets/parts $(foreach job,$(wildcard $(GAME_DIR)/data/*_job.json),--job $(job))
+	dotnet run --project tools/MachineCheck/src/PcShop.MachineCheck.csproj -c Debug -- --rules $(GAME_DIR)/data/machine_rules.json --shipped-parts $(GAME_DIR)/assets/parts $(foreach job,$(wildcard $(GAME_DIR)/data/*_job.json),--job $(job))
 
 # Every part prints a banner and its time (tools/group.sh), so a long log shows which group is running.
 check:

@@ -1,6 +1,7 @@
 using System;
 using System.CommandLine;
 using System.IO;
+using System.Linq;
 using PcShop.Core.Checks;
 using PcShop.Core.Config;
 using PcShop.Core.Jobs;
@@ -9,10 +10,12 @@ using PcShop.Core.Parts;
 namespace PcShop.Tools;
 
 /// <summary>
-/// <c>MachineCheck --rules RULES.json [--parts FOLDER]... --job JOB.json...</c>: asks the machine of each job for its problems and notes and prints them. The typical power ranges are read from
-/// <c>typical_power.json</c> beside the rules. Each
-/// <c>--parts</c> folder holds parts as <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and <c>model.glb</c>; a part in two of them is an error that names both (<see cref="PartLibrary"/>).
-/// Exits 0 when no machine has an error (notes are printed and never fail), 1 when one has, and 2 for arguments or files it cannot read.
+/// <c>MachineCheck --rules RULES.json [--parts FOLDER]... [--shipped-parts FOLDER]... [--job JOB.json]...</c>: asks the machine of each job for its problems and notes and
+/// prints them, then asks every part in the parts folders for its own (<see cref="PartSweep"/>), so a part no job uses is checked too; with no <c>--job</c> only the
+/// parts are checked. The typical power ranges are read from <c>typical_power.json</c> beside the rules. A parts folder holds parts as
+/// <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;/part.json</c> and <c>model.glb</c>; a part in two of them is an error that names both (<see cref="PartLibrary"/>).
+/// <c>--shipped-parts</c> is a parts folder whose figures must be typical. Exits 0 when nothing has an error (notes are printed and never fail), 1 when a machine or
+/// a part has one, or a shipped part a note on its figures, and 2 for arguments, folders or files it cannot read.
 /// </summary>
 internal static class Program
 {
@@ -24,9 +27,20 @@ internal static class Program
     internal static int Run(string[] args, TextWriter output, TextWriter error)
     {
         var rulesOption = new Option<string>("--rules") { Required = true, Description = "The machine rules file; typical_power.json is read beside it", HelpName = "RULES.json" };
-        var partsOption = new Option<string[]>("--parts") { Required = true, Description = "A folder of parts; repeatable", HelpName = "FOLDER" };
-        var jobOption = new Option<string[]>("--job") { Required = true, Description = "A job whose machine is checked; repeatable", HelpName = "JOB.json" };
-        var command = new RootCommand("MachineCheck: asks the machine of each job for its errors and notes") { rulesOption, partsOption, jobOption };
+        var partsOption = new Option<string[]>("--parts") { Description = "A folder of parts; repeatable", HelpName = "FOLDER" };
+        var shippedOption = new Option<string[]>("--shipped-parts") { Description = "A folder of parts whose power figures must be typical, else the check fails; repeatable", HelpName = "FOLDER" };
+        var jobOption = new Option<string[]>("--job") { Description = "A job whose machine is checked; repeatable", HelpName = "JOB.json" };
+        var command = new RootCommand("MachineCheck: asks the machine of each job, and every part in the parts folders, for its errors and notes. Without --job only the parts are checked.")
+        {
+            rulesOption, partsOption, shippedOption, jobOption,
+        };
+        command.Validators.Add(result =>
+        {
+            if (result.GetResult(partsOption) is null && result.GetResult(shippedOption) is null)
+            {
+                result.AddError($"Option '{partsOption.Name}' or '{shippedOption.Name}' is required.");
+            }
+        });
         var parsed = command.Parse(args);
         if (parsed.Action is not null)
         {
@@ -38,7 +52,7 @@ internal static class Program
 
         try
         {
-            return Check(parsed.GetRequiredValue(rulesOption), parsed.GetRequiredValue(partsOption), parsed.GetRequiredValue(jobOption), output);
+            return Check(parsed.GetRequiredValue(rulesOption), parsed.GetValue(partsOption) ?? [], parsed.GetValue(shippedOption) ?? [], parsed.GetValue(jobOption) ?? [], output);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
         {
@@ -47,8 +61,16 @@ internal static class Program
         }
     }
 
-    private static int Check(string rulesPath, string[] folders, string[] jobs, TextWriter output)
+    private static int Check(string rulesPath, string[] parts, string[] shipped, string[] jobs, TextWriter output)
     {
+        string[] folders = [.. parts, .. shipped];
+
+        // A folder that is not there would be swept as an empty one and pass.
+        if (folders.FirstOrDefault(folder => !Directory.Exists(folder)) is { } missing)
+        {
+            throw new DirectoryNotFoundException($"{missing}: there is no such folder");
+        }
+
         var rules = MachineRules.Parse(File.ReadAllText(rulesPath));
         if (!rules.IsValid)
         {
@@ -79,6 +101,18 @@ internal static class Program
             exitCode = Math.Max(exitCode, report.ExitCode);
         }
 
-        return exitCode;
+        var strict = PartLibrary.FromFolders(shipped).Ids.ToHashSet(StringComparer.Ordinal);
+        var sweep = PartSweep.Of(library.Ids, catalogue, MachineConditions.PerPart(rules.Value, library.Model, ranges.Value), strict);
+        if (!sweep.IsValid)
+        {
+            throw new InvalidDataException(sweep.Error);
+        }
+
+        if (sweep.Value.Text.Length > 0)
+        {
+            output.WriteLine(sweep.Value.Text);
+        }
+
+        return Math.Max(exitCode, sweep.Value.ExitCode);
     }
 }

@@ -19,6 +19,10 @@ public sealed record MachineConditions(MachineRules Rules, Func<string, GlbBound
     public static MachineConditions Standard(MachineRules rules, Func<string, GlbBounds?> models, TypicalPower ranges) =>
         new(rules, models, [new OpeningRule(), new SizeNoteRule(), new SlotLayoutRule(), new CollisionRule(), new RoomNoteRule(), new PowerRule(), new TypicalPowerRule(ranges)]);
 
+    /// <summary>The conditions with only the rules that can be asked of a part on its own, with nothing fitted and in nothing: the others need a machine or a holder.</summary>
+    public static MachineConditions PerPart(MachineRules rules, Func<string, GlbBounds?> models, TypicalPower ranges) =>
+        new(rules, models, [new OpeningRule(), new SlotLayoutRule(), new TypicalPowerRule(ranges)]);
+
     /// <summary>The same conditions with one more rule to check by.</summary>
     public MachineConditions With(IMachineRule rule)
     {

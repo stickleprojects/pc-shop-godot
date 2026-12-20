@@ -36,6 +36,8 @@ public class DocumentedMachineCheckTests
     [Theory]
     [InlineData("README.md", "`--parts`")]
     [InlineData("README.md", "`--job`")]
+    [InlineData("README.md", "`--shipped-parts`")]
+    [InlineData("README.md", "`typical_power.json`")]
     [InlineData("README.md", "**Errors**")]
     [InlineData("README.md", "**Notes**")]
     [InlineData("docs/model-data.md", "src/Game/data/machine_rules.json")]

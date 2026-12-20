@@ -71,7 +71,7 @@ Nothing in the game acts on power figures yet: the game stores and checks them (
 
 Loading refuses a figure with no source, and `PartPowerTests` checks that every figure lies within the range `src/Game/data/typical_power.json` holds as typical for the period for that kind of part, direction and rail, with the source of the range beside it, and that the shipped machine draws no more than its power supply gives. A new kind of part, or a rail a kind has not used before, needs an entry there with its source.
 
-The machine check applies the same ranges to every part (`TypicalPowerRule`, over `PcShop.Core.Checks.TypicalPower`), for a part of any library: a figure outside its range, or on a kind, direction or rail with no recorded range, is printed as a **note**, never an error. It is a plausibility note on one part, not a power model: what the parts draw against what the supply gives is `PowerRule`'s.
+The machine check applies the same ranges to every part (`TypicalPowerRule`, over `PcShop.Core.Checks.TypicalPower`), for a part of any library: a figure outside its range, or on a kind, direction or rail with no recorded range, is printed as a **note**, never an error; only the shipped library (`--shipped-parts`, `make check-machines`) fails on it. Every part in the folders given to the check is asked, whether or not a job uses it (README, *The machine check*). It is a plausibility note on one part, not a power model: what the parts draw against what the supply gives is `PowerRule`'s.
 
 The shipped figures:
 
