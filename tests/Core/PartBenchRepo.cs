@@ -70,7 +70,7 @@ internal static class PartBenchRepo
     }
 
     /// <summary>The report of the part with the id <paramref name="id"/> as the command writes it, from the repository's own files.</summary>
-    public static string ReportText(string id, System.Collections.Generic.IReadOnlyList<string>? pictures = null, InPlaceSection? inPlace = null)
+    public static string ReportText(string id, System.Collections.Immutable.ImmutableSortedSet<string>? pictures = null, InPlaceSection? inPlace = null)
     {
         var root = Root();
         var parts = Path.Combine(root, PartsFolder);

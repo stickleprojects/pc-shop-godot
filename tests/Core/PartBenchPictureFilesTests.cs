@@ -26,32 +26,34 @@ public sealed class PartBenchPictureFilesTests
     // Chosen, not derived: a picture with this many bytes or fewer has nothing in it (a flat fill compresses to almost nothing).
     private const int BlankPictureBytes = 2000;
 
-    // Chosen, not derived: the fewest angles the report must show of the part alone (spec AC3).
-    private const int FewestAngles = 3;
-
-    // Chosen, not derived: the fewest angles the report must show of the part in place (spec AC3 left it to the plan; 0030's script takes four views).
-    private const int FewestInPlaceAngles = 4;
-
     private static string ReportFolder() => Path.Combine(PartBenchRepo.Root(), ReportsFolder, PartBenchRepo.HardDiskId.Replace('/', '-'));
 
     private static string[] LinkedPictures(string report) =>
         Regex.Matches(report, @"!\[[^\]]*\]\(([^)]+)\)").Select(match => match.Groups[1].Value).ToArray();
 
     [Fact]
-    public void The_committed_report_links_at_least_three_angles_of_the_part_alone()
+    public void The_committed_report_links_every_angle_of_the_part_alone_once()
     {
         var links = LinkedPictures(File.ReadAllText(Path.Combine(ReportFolder(), "report.md")));
 
-        Assert.True(links.Count(link => PartReportText.AlonePictures.Contains(link)) >= FewestAngles);
+        Assert.Equal(PartReportText.AlonePictures, UniqueNames.Of(links.Where(link => link.StartsWith("alone_", StringComparison.Ordinal)).ToArray()));
     }
 
     [Fact]
-    public void The_committed_report_links_at_least_four_angles_of_the_part_in_place()
+    public void The_committed_report_links_every_angle_of_the_part_in_place_once()
     {
         var links = LinkedPictures(File.ReadAllText(Path.Combine(ReportFolder(), "report.md")));
-        var expected = InPlacePictures.Files.Select(file => $"{InPlacePictures.Folder}/{file}").ToList();
+        var expected = UniqueNames.Of(InPlacePictures.Files.Select(file => $"{InPlacePictures.Folder}/{file}").ToArray());
 
-        Assert.True(links.Count(link => expected.Contains(link)) >= FewestInPlaceAngles);
+        Assert.Equal(expected, UniqueNames.Of(links.Where(link => link.StartsWith($"{InPlacePictures.Folder}/", StringComparison.Ordinal)).ToArray()));
+    }
+
+    [Fact]
+    public void A_name_given_twice_is_refused()
+    {
+        var refused = Assert.Throws<ArgumentException>(() => UniqueNames.Of("a.png", "b.png", "a.png"));
+
+        Assert.Contains("a.png", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

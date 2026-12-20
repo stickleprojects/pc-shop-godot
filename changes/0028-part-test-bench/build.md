@@ -85,6 +85,7 @@ None.
 - **The bench's code is no longer in the game (20 Dec 2026).** Kieron, 19 Dec (as relayed by the PO session): the released game holds only what it needs. `PartReport`, `PartReportText`, `PartReportFit`, `InPlacePictures`, `InPlaceSection` and `StageStepper` moved from `src/Core` to `tools/PartBench` (the core gives the tool its internals). The window script and its two scenes stay in place and are left out of export builds (`PcShop.csproj` conditions, `export_presets.cfg` `exclude_filter`). Placement agreed with the 0031 session (Kieron, 20 Dec: "liaise with 0031"). The coverage floor now counts `PartBenchTool` too, less `Program.cs`.
 - **The power tests were changed on Kieron's review comments of 19 Dec:** typed reading of `typical_power.json`, the shipped machine's total draw instead of per-part rail lists, and the source test removed (loading refuses a blank source; `PartPowerParseTests`).
 - **The close view and the bench window share their mouse and key handling (20 Dec 2026).** Kieron: "the bench ... should not copy business logic or code". It is `HeldControls`, used by `HandView` and `PartBenchWindow`; the game behaves as before.
+- **Picture and view names are unique sets (20 Dec 2026).** Kieron: "change the data storage to force unique values, and the input args ... to care - so store keys as sets not lists" and "we dont generate the same picture 99 times, we generate it once and its based on a unique request". `UniqueNames` refuses a repeated name; the report lists pictures in name order.
 
 ## Flaky tests
 

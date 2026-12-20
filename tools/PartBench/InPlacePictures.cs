@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 
@@ -21,7 +22,7 @@ public static class InPlacePictures
     public const string PartsKey = "parts";
 
     /// <summary>The pictures <c>tools/part_pictures.sh</c> writes, in the folder it is given, one for each of its four views; the report shows those it finds.</summary>
-    public static readonly IReadOnlyList<string> Files = ["view_1.png", "view_2.png", "view_3.png", "view_4.png"];
+    public static readonly ImmutableSortedSet<string> Files = UniqueNames.Of("view_1.png", "view_2.png", "view_3.png", "view_4.png");
 
     /// <summary>The report's line when the part has no in-place pictures because the first job's machine does not hold it.</summary>
     public const string NotInTheJob = "No in-place pictures: the part is not in the first job's machine.";
@@ -31,11 +32,11 @@ public static class InPlacePictures
 
     /// <summary>The names of the parts the views file has views for.</summary>
     /// <param name="viewsJson">The text of <c>tools/part_views.json</c>.</param>
-    public static IReadOnlyList<string> ViewNames(string viewsJson)
+    public static ImmutableSortedSet<string> ViewNames(string viewsJson)
     {
         ArgumentNullException.ThrowIfNull(viewsJson);
         using var document = JsonDocument.Parse(viewsJson);
-        return document.RootElement.GetProperty(PartsKey).EnumerateObject().Select(entry => entry.Name).ToList();
+        return UniqueNames.Of(document.RootElement.GetProperty(PartsKey).EnumerateObject().Select(entry => entry.Name).ToArray());
     }
 
     /// <summary>True when the part with the id <paramref name="partId"/> is somewhere in the tree of fitted parts of the job's machine.</summary>

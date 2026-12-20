@@ -6,10 +6,10 @@
 
 ## The part alone
 
+![alone_above](alone_above.png)
 ![alone_front](alone_front.png)
 ![alone_left](alone_left.png)
 ![alone_right](alone_right.png)
-![alone_above](alone_above.png)
 
 ## The part in place
 

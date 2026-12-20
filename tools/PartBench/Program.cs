@@ -135,7 +135,7 @@ internal static class Program
 
         Directory.CreateDirectory(outFolder);
         var path = Path.Combine(outFolder, ReportFile);
-        var pictures = PartReportText.AlonePictures.Where(file => File.Exists(Path.Combine(outFolder, file))).ToList();
+        var pictures = UniqueNames.Of(PartReportText.AlonePictures.Where(file => File.Exists(Path.Combine(outFolder, file))).ToArray());
         var inPlace = viewNames is null ? null : InPlaceOf(job.Value.Parts.Build, partId, node, outFolder);
         File.WriteAllText(path, PartReportText.Of(report.Value, pictures, inPlace));
         Console.WriteLine($"PartBench: wrote {path}");
@@ -145,7 +145,7 @@ internal static class Program
     // The in-place section: the pictures part_pictures.sh left in the in-place folder beside the report, else the reason there are none.
     private static InPlaceSection InPlaceOf(FittedPart build, string partId, string? node, string outFolder)
     {
-        var files = InPlacePictures.Files.Where(file => File.Exists(Path.Combine(outFolder, InPlacePictures.Folder, file))).ToList();
+        var files = UniqueNames.Of(InPlacePictures.Files.Where(file => File.Exists(Path.Combine(outFolder, InPlacePictures.Folder, file))).ToArray());
         var reason = InPlacePictures.IsFitted(build, partId) ? InPlacePictures.NoViews : InPlacePictures.NotInTheJob;
         return new InPlaceSection(node is null ? [] : files, reason);
     }
