@@ -21,7 +21,7 @@ Kieron's model (20 Dec 2026): a machine is the case plus what is outside it (mon
 
 | Owner | Owns | Answers for |
 |---|---|---|
-| Case | the cover; its screws (thumbscrews, crosshead) and screw holes; the on-switch; mounts, bays, rear expansion openings, the card support arm, the front panel and its motherboard cable, USB ports | whether it is closed, what is left unscrewed, what can be reached |
+| Case | the cover; its screws (thumbscrews, crosshead) and screw holes; the on-switch; mounts, bays, rear expansion openings, the card support arm, the front panel and its motherboard cable, USB ports | whether it is closed, what can be reached, and what is left unscrewed: it lets you screw things in (cards, power supply, CPU), "so you better do it" (Kieron) |
 | Power supply, in the case | the mains inlet, and on some a hard switch | supplying power to the motherboard and everything else |
 | Motherboard, in the case | its sockets and ISA connectors | what is on which bus, and POST once it has power |
 | Card, in a connector | its behaviour and faults | needs power and the right bus; does not know whether it is screwed in |
@@ -44,7 +44,8 @@ Delivered in three steps, each playable:
 - **The game has no difficulty levels yet,** and this change does not add a way to choose one. It only makes "starts plugged in" something set in data, which a level can set later.
 - **No renames** for their own sake: the concept matters, not the names.
 - Only what a step needs is built. Fans, bays, the front panel, USB ports, thumbscrews, the support arm and soft-on join when a feature needs them.
-- A card boots unscrewed, as now; the hand back reports it.
+- A card boots unscrewed, as now: it cares only about power and the right bus. Requiring the screw, and reporting it, is the case's job.
+- Only the screws the game has today (cover and card bracket) are built. Screws for the power supply and CPU come with the feature that adds them.
 - The first job can still be played from ticket to payment after every step.
 
 ## Open questions
