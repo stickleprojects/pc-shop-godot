@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using PcShop.Controller;
 using PcShop.Core.Chassis;
@@ -13,11 +15,12 @@ using PcShop.Domain.Parts;
 namespace PcShop.Game.Parts;
 
 /// <summary>
-/// The cards on the bench (R6, R8): the one in the slot, the one resting on the bench, those lying in the parts box, and the one the player has lifted. A left-drag
+/// The cards on the bench (R6, R8): those in their slots (the graphics card and the drive controller card), the one resting on the bench, those lying in the parts box, and the one the player has lifted. A left-drag
 /// up past <see cref="CardLift.Threshold"/> pixels on a card lifts it; it then follows the pointer on the slot's plane, and letting go
-/// over the bin panel bins it, over the slot fits it, over the parts box puts it in the box, and anywhere else puts a card from the slot or the box in the box and a card from the rest place back on it. Every action goes through
+/// over the bin panel bins it, over a slot fits it there (a slot that does not take it, such as a drive bay, refuses with the reason), over the parts box puts it in the box, and anywhere else puts a card from a slot or the box in the box and a card from the rest place back on it. Every action goes through
 /// <see cref="PartCarry"/> and the machine's guards first; a refusal goes to the message line and the card goes back where it was.
-/// The dead card shows its scorch patch and the working card does not (the card's own state decides).
+/// The dead card shows its scorch patch and the working card does not (the card's own state decides). A card is drawn back only in the slot its own model was drawn in
+/// (the other connectors have no model of a card yet), so a card let go near any other connector goes to the box.
 /// </summary>
 public partial class CardView : Node
 {
@@ -28,11 +31,13 @@ public partial class CardView : Node
     private CameraRig? _camera;
     private Hud? _hud;
     private Shop? _shop;
-    private Node3D? _slotCard;
+    private IReadOnlyList<SeatedCard> _cards = [];
+    private IReadOnlyList<(Place Place, Node3D Point)> _caseSlots = [];
+    private IReadOnlyDictionary<string, Node3D> _carried = new Dictionary<string, Node3D>();
     private Node3D? _restCard;
     private PartsBoxView? _box;
     private Node3D? _carriedCard;
-    private Node3D? _slotPoint;
+    private SeatedCard? _fromCard;
     private int _fromIndex;
     private CarryOrigin _origin;
     private float _pressY;
@@ -57,15 +62,17 @@ public partial class CardView : Node
     public static Node3D? ScorchOf(Node3D card) => card.FindChild(ScorchName, true, false) as Node3D;
 
     /// <summary>Gives the view what it works with (the main scene does this when it is ready).</summary>
-    /// <param name="slotPoint">The case's named slot point: where a card stands, and the plane a carried card follows.</param>
-    public void Setup(Shop shop, Node3D slotCard, Node3D restCard, PartsBoxView box, Node3D carriedCard, Node3D slotPoint, PartPicker picker, CameraRig camera, Hud hud)
+    /// <param name="cards">The cards in their slots: each stands at the case's named slot point, which is also the plane a carried card follows.</param>
+    /// <param name="caseSlots">The case's own slots (drive bays and the rest), where a card let go is refused, with the reason.</param>
+    /// <param name="carried">The model of a carried card, for each model of card there is.</param>
+    public void Setup(Shop shop, IReadOnlyList<SeatedCard> cards, IReadOnlyList<(Place Place, Node3D Point)> caseSlots, Node3D restCard, PartsBoxView box, IReadOnlyDictionary<string, Node3D> carried, PartPicker picker, CameraRig camera, Hud hud)
     {
         _shop = shop;
-        _slotCard = slotCard;
+        _cards = cards;
+        _caseSlots = caseSlots;
         _restCard = restCard;
         _box = box;
-        _carriedCard = carriedCard;
-        _slotPoint = slotPoint;
+        _carried = carried;
         _picker = picker;
         _camera = camera;
         _hud = hud;
@@ -76,14 +83,20 @@ public partial class CardView : Node
         Refresh();
     }
 
-    /// <summary>Shows each card where the shop's state says: in the slot, on the rest place, in the carry (those in the box are the box view's); each with or without its scorch.</summary>
+    /// <summary>Shows each card where the shop's state says: in its slot, on the rest place, in the carry (those in the box are the box view's); each with or without its scorch.</summary>
     public void Refresh()
     {
         var machine = _shop!.Machine;
-        Show(_slotCard!, machine.CardIn(_shop.Data.Parts.CardConnector!));
-        Show(_restCard!, _shop.RestPlace.Card);
+        foreach (var card in _cards)
+        {
+            Show(card.Node, machine.CardIn(card.Connector) is { } seated && seated.ModelId == card.ModelId ? seated : null);
+        }
 
-        Show(_carriedCard!, Carry.Carried as IIsaCard);
+        Show(_restCard!, _shop.RestPlace.Card);
+        foreach (var (modelId, node) in _carried)
+        {
+            Show(node, Carry.Carried is IIsaCard carried && carried.ModelId == modelId ? carried : null);
+        }
     }
 
     private static void Show(Node3D node, IIsaCard? card)
@@ -137,7 +150,8 @@ public partial class CardView : Node
         }
 
         var inBox = _box!.IndexOf(part);
-        if (IsOn(_slotCard!, part))
+        _fromCard = _cards.FirstOrDefault(card => IsOn(card.Node, part));
+        if (_fromCard is not null)
         {
             _origin = CarryOrigin.Slot;
         }
@@ -176,7 +190,7 @@ public partial class CardView : Node
 
     private Refusal? TryLift() => _origin switch
     {
-        CarryOrigin.Slot => Carry.TryLiftFromMachine(IsaPlace(_shop!.Data.Parts.CardConnector!)),
+        CarryOrigin.Slot => Carry.TryLiftFromMachine(IsaPlace(_fromCard!.Connector)),
         CarryOrigin.Rest => Carry.TryLiftFromRest(),
         _ => Carry.TryLiftFromBox(_shop!.Box.At(_fromIndex).Unit),
     };
@@ -195,6 +209,7 @@ public partial class CardView : Node
             }
 
             _state = PressState.Carrying;
+            _carriedCard = _carried[Carry.Carried!.ModelId];
             _picker!.Carried = _carriedCard;
         }
 
@@ -204,17 +219,39 @@ public partial class CardView : Node
         }
     }
 
-    // The carried card stands where the pointer's ray meets the slot's plane (level with the slot), turned as it is in the slot.
+    // The carried card stands where the pointer's ray meets the slots' plane (level with the slots), turned as a card is in its slot.
     private void Follow(Vector2 at)
     {
-        var hit = new Plane(Vector3.Up, _slotPoint!.GlobalPosition.Y).IntersectsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
+        var slot = ReferencePoint;
+        var hit = new Plane(Vector3.Up, slot.GlobalPosition.Y).IntersectsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
         if (hit is not { } point)
         {
             return;
         }
 
         _carriedAt = point;
-        _carriedCard!.GlobalTransform = new Transform3D(_slotPoint.GlobalBasis.Orthonormalized(), point);
+        _carriedCard!.GlobalTransform = new Transform3D(slot.GlobalBasis.Orthonormalized(), point);
+    }
+
+    // The slot the carried card is turned and levelled by: the one it was lifted from, else the first card's.
+    private Node3D ReferencePoint => (Node3D)(_fromCard ?? _cards[0]).Node.GetParent();
+
+    // The slot a card let go at (flat, in the world) is nearest to, among the slots it can be drawn in or refused at: its own model's slots and the case's own;
+    // the distance to it in metres.
+    private (Place Place, double Metres) NearestSlot(IPart carried)
+    {
+        var candidates = _cards.Where(card => card.ModelId == carried.ModelId).Select(card => (IsaPlace(card.Connector), (Node3D)card.Node.GetParent())).Concat(_caseSlots);
+        var best = (Place: default(Place), Metres: double.MaxValue);
+        foreach (var (place, point) in candidates)
+        {
+            var flat = new Vector3(_carriedAt.X - point.GlobalPosition.X, 0, _carriedAt.Z - point.GlobalPosition.Z).Length();
+            if (flat < best.Metres)
+            {
+                best = (place, flat);
+            }
+        }
+
+        return best;
     }
 
     private void OnRelease(Vector2 at)
@@ -227,11 +264,11 @@ public partial class CardView : Node
             return;
         }
 
-        var flat = new Vector3(_carriedAt.X - _slotPoint!.GlobalPosition.X, 0, _carriedAt.Z - _slotPoint.GlobalPosition.Z);
+        var (place, metres) = NearestSlot(Carry.Carried!);
         var overBox = _box!.HitsRay(_camera!.ProjectRayOrigin(at), _camera.ProjectRayNormal(at));
-        var target = CarryDrop.Choose(_hud!.Bin.Contains(at), overBox, flat.Length());
+        var target = CarryDrop.Choose(_hud!.Bin.Contains(at), overBox, metres);
         var origin = Carry.Origin;
-        var result = Carry.Drop(target, IsaPlace(_shop!.Data.Parts.CardConnector!));
+        var result = Carry.Drop(target, place);
         if (result.Refusal is { } refusal)
         {
             _hud.Message.ShowRefusal(refusal);

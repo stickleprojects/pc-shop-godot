@@ -46,8 +46,9 @@ public partial class Bench : Node3D
     private Node3D? _slotCard;
     private Node3D? _restCard;
     private Node3D? _partsBox;
-    private Node3D? _carriedCard;
-    private Node3D? _bracketScrew;
+    private readonly Dictionary<string, Node3D> _carriedCards = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ScrewView> _bracketScrews = new(StringComparer.Ordinal);
+    private Dictionary<string, Part> _cardParts = new();
     private PartPicker? _picker;
     private bool _movedIn;
     private readonly List<ScrewView> _screws = new();
@@ -99,8 +100,11 @@ public partial class Bench : Node3D
     /// <summary>The power switch's click handling.</summary>
     public PowerSwitch Power => GetNode<PowerSwitch>("PowerSwitch");
 
-    /// <summary>The card in the case's slot.</summary>
+    /// <summary>The graphics card in the case's slot.</summary>
     public Node3D SlotCard => _slotCard!;
+
+    /// <summary>The card the job fits in the connector <paramref name="connector"/> (<c>slot.isa.3</c>), whichever card it is.</summary>
+    public Node3D SlotCardAt(string connector) => _assembly!.Cards.Single(card => card.Connector == connector).Node;
 
     /// <summary>The card model on the bench's rest place; visible while a card rests there.</summary>
     public Node3D RestCard => _restCard!;
@@ -111,14 +115,23 @@ public partial class Bench : Node3D
     /// <summary>The view of the parts box's contents: the card models lying in it.</summary>
     public PartsBoxView BoxView => GetNode<PartsBoxView>("PartsBoxView");
 
-    /// <summary>The card model the player has lifted and moves about; visible only while one is carried.</summary>
-    public Node3D CarriedCard => _carriedCard!;
+    /// <summary>The graphics card's model the player has lifted and moves about; visible only while that card is carried.</summary>
+    public Node3D CarriedCard => CarriedCardOf(_cardPart!.Id);
+
+    /// <summary>The model of the card of the part <paramref name="modelId"/> that the player has lifted; visible only while a card of that model is carried.</summary>
+    public Node3D CarriedCardOf(string modelId) => _carriedCards[modelId];
 
     /// <summary>The cards: lifting, carrying and dropping.</summary>
     public CardView Cards => GetNode<CardView>("CardView");
 
-    /// <summary>The view of the card's bracket screw (its state and its fall to the tray).</summary>
-    public ScrewView BracketScrew => ScrewView.Of(_bracketScrew!)!;
+    /// <summary>The view of the graphics card's bracket screw (its state and its fall to the tray).</summary>
+    public ScrewView BracketScrew => BracketScrewAt(Shop.Data.Parts.CardConnector!);
+
+    /// <summary>The view of the bracket screw of the card in the connector <paramref name="connector"/>.</summary>
+    public ScrewView BracketScrewAt(string connector) => _bracketScrews[connector];
+
+    /// <summary>How many bracket screws the bench draws and the screwdriver can turn: one for each card whose model has the point <c>screw.bracket</c>. The tray counts them with the cover's.</summary>
+    public int BracketScrewCount => _assembly!.Cards.Count(card => BenchProps.HasBracketScrew(card.Node));
 
     /// <summary>The roots the picker looks under: the turntable and the stage.</summary>
     public Node3D[] PickRoots => _pickRoots ??= new[] { _turntable!, _stage! };
@@ -147,10 +160,11 @@ public partial class Bench : Node3D
         _assembly = MachineAssembly.Place(_turntable, data);
         _fittedParts = _assembly.Parts;
         _cardPart = data.Parts.CardPart; // the assembly above has refused a job without one
+        _cardParts = CardPartsOf(data, _assembly.Cards);
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
-        hud.Tray.Setup(screws.Count + BenchProps.BracketScrewViews);
+        hud.Tray.Setup(screws.Count + BracketScrewCount);
         ApplyModelData();
         // the game starts zoomed out, with the parts box in view; the move in begins when the job is accepted (a test scene that accepts at once starts at the start view)
         if (!AcceptOnReady)
@@ -189,11 +203,32 @@ public partial class Bench : Node3D
     {
         var boxView = new PartsBoxView { Name = "PartsBoxView" };
         AddChild(boxView);
-        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardPart!);
-        Cards.Setup(Shop, _slotCard!, _restCard!, boxView, _carriedCard!, (Node3D)_slotCard!.GetParent(), picker, _camera!, hud);
+        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardParts);
+        Cards.Setup(Shop, _assembly!.Cards, _assembly.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud);
         GetNode<HandView>("HandView").Setup(this, picker, hud, Cards);
-        // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
-        screwdriver.Reach = part => CardGuard.Reach(_slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)), Shop.Machine.Chassis);
+        // a card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
+        screwdriver.Reach = part => CardGuard.Reach(_assembly.Cards.Any(card => card.Node.Visible && (part == card.Node || card.Node.IsAncestorOf(part))), Shop.Machine.Chassis);
+    }
+
+    // The part of each card model the job fits (and the one the stock sells): what a model of a card in the box or in the hand is made from.
+    private static Dictionary<string, Part> CardPartsOf(ShopData data, IReadOnlyList<SeatedCard> cards)
+    {
+        var parts = new Dictionary<string, Part>(StringComparer.Ordinal);
+        void Collect(FittedPart fitted)
+        {
+            if (cards.Any(card => card.ModelId == fitted.Part.Id))
+            {
+                parts[fitted.Part.Id] = fitted.Part;
+            }
+
+            foreach (var inside in fitted.Parts)
+            {
+                Collect(inside);
+            }
+        }
+
+        Collect(data.Parts.Build);
+        return parts;
     }
 
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
@@ -207,15 +242,26 @@ public partial class Bench : Node3D
         var chassis = Shop.Machine.Chassis;
         hud.Setup(Shop);
         _slotCard = _assembly!.Card;
-        _bracketScrew = BenchProps.FitBracketScrew(_slotCard);
-        _carriedCard = BenchProps.PlaceCarriedCard(_stage!, _cardPart!);
+        foreach (var card in _assembly.Cards)
+        {
+            // each card model has a model of itself to carry about, made here with the rest, before the picker reads every mesh's triangles
+            _carriedCards[card.ModelId] = BenchProps.PlaceCarriedCard(_stage!, _cardParts[card.ModelId]);
+        }
+
         // made here, before the picker reads every mesh's triangles: the screw's hole is a mesh too
         for (var index = 0; index < screws.Count; index++)
         {
             _screws.Add(NewScrewView(screws[index], hud, chassis.CoverScrews[index]));
         }
 
-        NewScrewView(_bracketScrew, hud, chassis.BracketScrew(Shop.Data.Parts.CardConnector!));
+        foreach (var card in _assembly.Cards)
+        {
+            if (BenchProps.FitBracketScrew(card.Node) is { } screw)
+            {
+                _bracketScrews[card.Connector] = NewScrewView(screw, hud, chassis.BracketScrew(card.Connector));
+            }
+        }
+
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _powerCable = BenchProps.PlacePowerCable(benchModel, _stage!);
         Mains.Watch(chassis, _powerCable, BenchProps.PlacePluggedCable(CaseBody, _turntable!));

@@ -5,19 +5,13 @@ using PcShop.Game.Chassis;
 namespace PcShop.Game.Workbench;
 
 /// <summary>
-/// What the first job adds to the bench (R2): the VGA card in the slot with its bracket screw, the monitor beside the case,
+/// What the first job adds to the bench (R2): the cards in their slots with their bracket screws, the monitor beside the case,
 /// the card that rests on the bench when it is bought, and the parts box. Each is a model put at a named point in the case or the bench.
 /// </summary>
 public static class BenchProps
 {
     /// <summary>The group the bracket screw is in: apart from the case's own screws, which the cover's count and the tray follow.</summary>
     public const string BracketScrewGroup = "bracket_screws";
-
-    /// <summary>
-    /// How many bracket screws the bench draws and the screwdriver can turn: the graphics card's. The chassis has one for each card the machine came with (the drive
-    /// controller card's too), but only a card whose model has the point <c>screw.bracket</c> can show its screw; the tray counts the screws the bench shows.
-    /// </summary>
-    public const int BracketScrewViews = 1;
 
     private const string MonitorPath = "res://assets/props/monitor/model.glb";
     private const string ScrewPath = "res://assets/props/screw/model.glb";
@@ -31,14 +25,23 @@ public static class BenchProps
     private const string PartsBoxPlace = "place.parts_box";
     private const string PartsBoxPath = "res://assets/props/parts-box/model.glb";
 
+    /// <summary>True when the model of <paramref name="card"/> has the point <c>screw.bracket</c>, so that its bracket screw can be drawn and turned.</summary>
+    public static bool HasBracketScrew(Node3D card) => card.FindChild(ModelNames.ToGodotName(BracketScrewPoint), true, false) is Node3D;
+
     /// <summary>
-    /// Puts a screw model in the place of the bracket screw of <paramref name="card"/>, the card the assembly fitted in the motherboard's slot; returns the screw.
-    /// The screw's node is named like a case screw's (<c>Screw</c>), which is how its empty hole finds it.
+    /// Puts a screw model in the place of the bracket screw of <paramref name="card"/>, a card the assembly fitted in the motherboard's slot; returns the screw, or null
+    /// when the card's model has no <c>screw.bracket</c> point (there is then no screw to draw). The screw's node is named like a case screw's (<c>Screw</c>), which is how
+    /// its empty hole finds it.
     /// </summary>
-    public static Node3D FitBracketScrew(Node3D card)
+    public static Node3D? FitBracketScrew(Node3D card)
     {
         card.Name = "SlotCard";
         card.AddToGroup(Things.CardGroup);
+        if (!HasBracketScrew(card))
+        {
+            return null;
+        }
+
         var screw = GD.Load<PackedScene>(ScrewPath).Instantiate<Node3D>();
         screw.Name = "Screw";
         screw.AddToGroup(BracketScrewGroup);
@@ -46,10 +49,10 @@ public static class BenchProps
         return screw;
     }
 
-    /// <summary>Puts a card model on <paramref name="stage"/>, hidden until a card is carried: the card the player has lifted and moves about.</summary>
+    /// <summary>Puts a model of <paramref name="cardPart"/> on <paramref name="stage"/>, hidden until a card of that model is carried: the card the player has lifted and moves about.</summary>
     public static Node3D PlaceCarriedCard(Node3D stage, Part cardPart)
     {
-        var card = NewCard(cardPart, "CarriedCard");
+        var card = NewCard(cardPart, $"CarriedCard_{cardPart.Id.Replace(PartId.Separator, '_')}");
         stage.AddChild(card);
         card.Visible = false;
         return card;
