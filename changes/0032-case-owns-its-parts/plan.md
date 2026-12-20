@@ -37,9 +37,10 @@ Paths below use the layout after 0031 PR 2 (`src/Game`, `tests/InEngine`, area `
 
 `docs/pc-architecture.md` (*Power and start-up*) and `docs/project-structure.md` (PR #205) are newer than
 this plan. Step 1 stands as written, except that it waits for #206 (the tray moves to `Workbench`).
-Steps 2 and 3 are amended below, each change with its reason. A PO confirmed (20 Dec) that step 2's
-"unplugging while on switches off" stands: the case holds the switch and the mains, so it turns its own
-switch off; plugging back in does not start the machine until the switch is pressed.
+Steps 2 and 3 are amended below, each change with its reason. Step 2's "unplugging while on switches
+off" stands, and the latching switch of a real machine is tech debt (issue #207). Kieron, 20 Dec 2026:
+"suggest (b), we arent modelling a wall switch and the power cable is automatic for now, list as a
+techdebt to address later". So plugging back in does not start the machine until the switch is pressed.
 
 Out of this change (M4): rail limits, the trip latch, the board passing rails to slots, the speaker as a
 part, `IPowerSource` and `IPowerLoad`. Nothing here stores that a part is powered: `HasPower` is worked out
