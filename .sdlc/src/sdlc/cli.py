@@ -23,6 +23,7 @@ from sdlc.artifacts import (
     placeholders,
     stage,
 )
+from sdlc.branches import kind as branch_kind
 from sdlc.clauses import STAGE_FIELDS, ClauseError, change_blocks
 from sdlc.meta import (
     DONE,
@@ -38,6 +39,8 @@ from sdlc.meta import (
 from sdlc.resolve import OverrideError, check_overrides, resolve
 from sdlc.roadmap import check_roadmap
 from sdlc.routing import steps
+from sdlc.stages import base_stage, branch_slug
+from sdlc.stages import check as check_stage
 from sdlc.sweep import matching, set_status, sweep, write
 
 # `make new-change NAME=x TYPE=bug`: make exports command-line variables to recipes, so the
@@ -72,7 +75,7 @@ def cmd_new(root: Path, name: str, kind: str = "feature") -> int:
     write(target, expected(target, OPEN))
     print(target / first)
     # Branches take the slug with its number; shown only the path, agents dropped it (#185).
-    print(f"slug: {slug} (its branches: build/{slug}, plan/{slug}, …)")
+    print(f"slug: {slug} (its branch, for every stage: {slug})")
     return 0
 
 
@@ -297,7 +300,9 @@ def cmd_sync_changes(
             print(f"PR must be a number, got {pr!r}", file=sys.stderr)
             return 2
         meta = set_status(folders[0], status, f"#{pr.removeprefix('#')}" if pr else None)
-        print(f"{folders[0].name}\tstatus {meta.status}" + (f" ({meta.pr})" if meta.pr else ""))
+        stage = f"stage {meta.stage}, " if meta.stage else ""
+        pr_note = f" ({meta.pr})" if meta.pr else ""
+        print(f"{folders[0].name}\t{stage}status {meta.status}{pr_note}")
         if fix:
             write(folders[0], meta)
         else:
@@ -318,6 +323,27 @@ def cmd_sync_changes(
     elif fixable:
         print(f"{fixable} can be fixed: add FIX=1", file=sys.stderr)
     return 1 if left else 0
+
+
+def cmd_stage_check(root: Path, branch: str, base: str | None) -> int:
+    """CI: does the PR's change.toml stage match its files (ADR 0002)? Files on stdin."""
+    paths = [line.strip() for line in sys.stdin if line.strip()]
+    slug = branch_slug(branch, root / "changes")
+    if slug is None:
+        print(f"ok: {branch} isn't a change's branch")
+        return 0
+    change_dir = root / "changes" / slug
+    try:
+        meta = read(change_dir)
+    except MetaError as e:
+        print(f"::error::changes/{slug}/change.toml {e}, so its stage can't be checked.")
+        return 1
+    head = (meta.stage, meta.status) if meta else None
+    tree = {p.name for p in change_dir.iterdir()}
+    verdicts = check_stage(slug, branch, paths, tree, head, base_stage(base, slug))
+    for verdict in verdicts:
+        print(verdict)
+    return 1 if any(v.level == "error" for v in verdicts) else 0
 
 
 def find_change(root: Path, name: str) -> Path | None:
@@ -395,6 +421,21 @@ def main(argv: list[str] | None = None) -> int:
     cs = sub.add_parser("change-status", help="print change.toml's status, or 'none' (for scripts)")
     cs.add_argument("change_dir", type=Path, help="a change folder, e.g. changes/0002-name")
 
+    st = sub.add_parser(
+        "stage-check",
+        help="CI: check a PR's change.toml stage against the files it changes, read from stdin "
+        "(ADR 0002)",
+    )
+    st.add_argument("branch", help="the PR's head branch")
+    st.add_argument("--base", help="the PR's base commit, for the stage main has reached")
+
+    bk = sub.add_parser(
+        "branch-kind",
+        help="print what a branch name is for: change <slug>, chore <name>, unnumbered <hint> or "
+        "other (the scripts read it, ADR 0002)",
+    )
+    bk.add_argument("branch", help="a branch name; empty prints 'other'")
+
     cl = sub.add_parser(
         "clauses",
         help="split a spec into one block per requirement, with the criteria and plan lines "
@@ -435,6 +476,9 @@ def main(argv: list[str] | None = None) -> int:
             print(e, file=sys.stderr)
             return 1
         return 0
+    if args.command == "branch-kind":
+        print(branch_kind(args.branch, args.root / "changes"))
+        return 0
     if args.command == "kind":
         if not args.change_dir.is_dir():
             print(f"no change folder {args.change_dir}", file=sys.stderr)
@@ -455,6 +499,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(meta.status if meta else "none")
         return 0
+    if args.command == "stage-check":
+        return cmd_stage_check(args.root, args.branch, args.base)
     if args.command == "sync-changes":
         return cmd_sync_changes(args.root, args.slug, args.fix, args.status, args.pr)
     if args.command == "new":

@@ -21,8 +21,18 @@
 #     resolved and the Claude review has run after the reply (#275): the re-review keeps an
 #     unresolved thread as needing approval, and posts a new one when a resolved thread's work
 #     still isn't there. A thread left open needs the Approved reply.
-# Resolving alone never settles a thread. GitHub doesn't say when one was resolved, so a thread
-# resolved after the re-review also counts, the next time this runs.
+#   - a descope thread a person resolved (GitHub's resolvedBy is a User, never a bot or an App) is
+#     settled once the latest review summary lists it in `<!-- descopes-checked: <ids> -->` (the
+#     thread's first comment ids) and came after the thread's last comment (#365): the person built
+#     or tried it, and the review saw it resolved and checked. GitHub gives no time for a resolve,
+#     so a later review alone doesn't show it saw one. Plan changes, session decisions and CI
+#     changes still need a reply.
+# A CI change thread a person resolved without approving gets its own message (#406): resolving
+# settles nothing, and the status says what does. With CI_CHANGE_REPLY=1 (the review job and
+# descopes-status.sh set it) the thread also gets one reply saying so, marked so it's posted once.
+# The reply never carries the approval line, so it can't count as one (#356).
+# Resolving alone, by the agent's App, never settles a thread. GitHub doesn't say when one was
+# resolved, so a thread resolved after the re-review also counts, the next time this runs.
 #
 # Exits 0 when every descope thread is decided, printing who approved each one (or that there
 # are none), 1 when one isn't (printing a reason short enough for a commit status), and 3 when
@@ -32,10 +42,11 @@
 #      REVIEW_BOT (default: github-actions[bot],claude[bot]): the reviewer's logins, comma-separated.
 #        The review posts with the job's token (ADR 0001); claude[bot] covers earlier reviews.
 #      CI_BOT (default: github-actions[bot], the login the review job posts a CI change as).
+#      CI_CHANGE_REPLY (default: unset): 1 posts the one reply on a resolved, unapproved CI change.
 set -uo pipefail
 
 pr="${1:-}"
-[[ "$pr" =~ ^[0-9]+$ ]] || { sed -n '2,24p' "$0" >&2; exit 2; }
+[[ "$pr" =~ ^[0-9]+$ ]] || { sed -n '2,29p' "$0" >&2; exit 2; }
 repo="${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)}"
 [[ "$repo" == */* ]] || { echo "descopes-decided: can't tell which repo this is" >&2; exit 3; }
 bots="${REVIEW_BOT:-github-actions[bot],claude[bot]}"
@@ -46,10 +57,16 @@ ci_bot="${CI_BOT:-github-actions[bot]}"
 ci_login="${ci_bot%\[bot\]}"
 
 # When the review last posted or replaced its summary (the comment with the count line).
-reviewed="$(gh api "repos/$repo/issues/$pr/comments" --paginate \
-  --jq ".[] | select(.user.login | IN($bots_json[])) | select(.body | test(\"<!--\\\\s*review-findings:\")) | .updated_at")" \
+# With it, the descope threads that review saw resolved by a person and found built (#365): GitHub
+# gives no time for a resolve, so only the review's own list shows it ran after one.
+summaries="$(gh api "repos/$repo/issues/$pr/comments" --paginate \
+  --jq ".[] | select(.user.login | IN($bots_json[])) | select(.body | test(\"<!--\\\\s*review-findings:\"))
+        | [.updated_at, (.body | capture(\"<!--\\\\s*descopes-checked:(?<ids>[0-9 ,]*)-->\").ids // \"\")] | @tsv")" \
   || { echo "descopes-decided: can't read PR #$pr's comments" >&2; exit 3; }
-reviewed="$(sort <<<"$reviewed" | tail -1)"
+latest="$(sort <<<"$summaries" | tail -1)"
+reviewed="${latest%%$'\t'*}"
+checked=" $(tr ',' ' ' <<<"${latest#*$'\t'}") "
+[[ "$latest" == *$'\t'* ]] || checked=" "
 
 # A needs-approval marker counts only where those threads put it: at the start, or right after
 # the `**Important…:**` lead-in. A finding that quotes one mid-text isn't one (#334).
@@ -59,11 +76,13 @@ query='query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
   repository(owner: $owner, name: $name) { pullRequest(number: $pr) {
     reviewThreads(first: 100, after: $endCursor) {
       pageInfo { hasNextPage endCursor }
-      nodes { isResolved comments(first: 100) { nodes {
-        author { login __typename } body createdAt } } } } } } }'
+      nodes { isResolved resolvedBy { login __typename } comments(first: 100) { nodes {
+        databaseId author { login __typename } body createdAt } } } } } } }'
 threads="$(gh api graphql --paginate -f query="$query" -F owner="${repo%%/*}" \
   -F name="${repo#*/}" -F pr="$pr" --jq "
-    .data.repository.pullRequest.reviewThreads.nodes[] | .isResolved as \$resolved | .comments.nodes
+    .data.repository.pullRequest.reviewThreads.nodes[] | .isResolved as \$resolved
+    | (if .resolvedBy.__typename == \"User\" then .resolvedBy.login else null end) as \$resolver
+    | .comments.nodes
     | select(length > 0)
     | select(.[0].body | test(\"${lead}(Descope|Plan changes|Session decisions|CI change): needs approval\"))
     | (.[0].body | test(\"${lead}CI change: needs approval\")) as \$ci
@@ -72,8 +91,11 @@ threads="$(gh api graphql --paginate -f query="$query" -F owner="${repo%%/*}" \
     | {kind: (if \$ci then \"CI change\"
               elif (.[0].body | test(\"${lead}Session decisions: needs approval\")) then \"session decision\"
               elif (.[0].body | test(\"${lead}Plan changes: needs approval\")) then \"plan change\" else \"descope\" end),
-       resolved: \$resolved, posted: .[0].createdAt,
+       resolved: \$resolved, resolver: \$resolver, id: .[0].databaseId, posted: .[0].createdAt,
+       noted: (map(.body) | any(contains(\"<!-- ci-change-resolved -->\"))),
+       last: (map(.createdAt) | max),
        first: (.[0].body | split(\"\\n\") | map(select(test(\"\\\\S\"))) | .[0] // \"\"),
+       files: [.[0].body | split(\"\\n\")[] | select(startswith(\"- \u0060\")) | split(\"\u0060\")[1]],
        people: [.[1:][] | select(.author.__typename == \"User\")
                  | {who: .author.login, at: .createdAt,
                     approved: (.body | test(\"Approved:\\\\s*\\\\S\"))}]}
@@ -86,9 +108,28 @@ short() {  # the finding's first line, without its markdown lead-in, for a statu
   text="${text#Descope: needs approval}"
   text="${text#Plan changes: needs approval}"
   text="${text#Session decisions: needs approval}"
-  text="${text#CI change: needs approval}"
   text="$(sed -E 's/^[.:]?\s*//' <<<"$text")"
   printf '%s' "${text:0:40}"
+}
+
+# A CI change's status names its files, as many as fit whole in GitHub's 140 characters (#421):
+# the thread's first line is too long to quote, and a cut one lost what it was about.
+ci_status() {  # <thread json>
+  local lead="A CI change needs a person's approval" hint=". Reply Approved: <name>, <date>"
+  local -a files
+  mapfile -t files < <(jq -r '.files[]' <<<"$1")
+  local n="${#files[@]}" room list="" try rest i
+  room=$((140 - ${#lead} - ${#hint} - 2))  # 2 for ": "
+  for ((i = 0; i < n; i++)); do
+    try="${list:+$list, }${files[i]}"
+    rest=""; ((i == n - 1)) || rest=" +$((n - i - 1)) more"
+    ((${#try} + ${#rest} <= room)) || break
+    list="$try"
+  done
+  if ((i < n)); then
+    if [[ -n "$list" ]]; then list+=" +$((n - i)) more"; else list="$n file(s)"; fi
+  fi
+  printf '%s%s%s\n' "$lead" "${list:+: $list}" "$hint"
 }
 
 # A CI change is also approved by a person's approving review of the head, given after the
@@ -117,6 +158,20 @@ review_approval() {
     | "\(.who) (\(.at[:10]))'"'"'s review"' <<<"$1" | head -n 1
 }
 
+# Tell the person, in the thread they resolved, that resolving doesn't approve a CI change (#406).
+# Once per thread (its marker), and only when asked to: a failed post never changes the verdict.
+note_resolved() {  # <thread json> <resolver>
+  [[ "${CI_CHANGE_REPLY:-}" == 1 ]] || return 0
+  [[ "$(jq -r .noted <<<"$1")" != true ]] || return 0
+  local id
+  id="$(jq -r '.id // ""' <<<"$1")"
+  [[ -n "$id" ]] || return 0
+  gh api "repos/$repo/pulls/$pr/comments/$id/replies" --silent -f body="@$2 resolving this thread doesn't approve the CI change, so \`claude-review\` stays red. Reply here with the approval line the first comment gives, with your name and the date. In a team repo, approve the PR as well.
+
+<!-- ci-change-resolved -->" 2>/dev/null \
+    || echo "descopes-decided: couldn't reply in the CI-change thread" >&2
+}
+
 decided=()
 n=0
 while IFS= read -r thread; do
@@ -141,12 +196,31 @@ while IFS= read -r thread; do
       decided+=("CI change approved by @$approval")
       continue
     fi
-    echo "A CI change needs a person's approval: $(short "$first"). Reply Approved: <name>, <date>"
+    resolver="$(jq -r '.resolver // ""' <<<"$thread")"
+    if [[ -n "$resolver" ]]; then  # a person resolved it: resolving settles nothing (#406)
+      note_resolved "$thread" "$resolver"
+      echo "@$resolver resolved the CI-change thread but hasn't approved it: reply in it, then approve the PR"
+      exit 1
+    fi
+    ci_status "$thread"
     exit 1
   fi
   reply="$(jq -r '.people | last | select(.) | "\(.who) \(.at)"' <<<"$thread")"
+  resolver="$(jq -r '.resolver // ""' <<<"$thread")"
+  if [[ "$kind" == descope && -n "$resolver" ]]; then
+    last="$(jq -r .last <<<"$thread")"
+    id="$(jq -r '.id // ""' <<<"$thread")"
+    if [[ -n "$id" && "$checked" == *" $id "* && -n "$reviewed" && "$reviewed" > "$last" ]]; then
+      decided+=("resolved by @$resolver, re-reviewed")
+      continue
+    fi
+    echo "@$resolver resolved a descope ($(short "$first")): add the review label to check it"
+    exit 1
+  fi
   if [[ -z "$reply" ]]; then
-    echo "A $kind waits for a person's decision: $(short "$first"). Reply Approved: <name>, <date>, or send it back"
+    how="send it back"
+    [[ "$kind" != descope ]] || how="resolve once built"  # a person's resolve counts (#365)
+    echo "A $kind waits for a person's decision: $(short "$first"). Reply Approved: <name>, <date>, or $how"
     exit 1
   fi
   who="${reply% *}"

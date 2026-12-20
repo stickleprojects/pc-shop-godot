@@ -58,6 +58,7 @@
 .sdlc/scripts/check-gate.sh
 .sdlc/scripts/check-plan-first.sh
 .sdlc/scripts/check-pr-title.sh
+.sdlc/scripts/check-stage.sh
 .sdlc/scripts/check-tests-first.sh
 .sdlc/scripts/ci-changes.sh
 .sdlc/scripts/ci-change-thread.sh
@@ -102,6 +103,7 @@
 .sdlc/skills/spec/SKILL.md
 .sdlc/skills/tooling.md
 .sdlc/src/sdlc/artifacts.py
+.sdlc/src/sdlc/branches.py
 .sdlc/src/sdlc/clauses.py
 .sdlc/src/sdlc/cli.py
 .sdlc/src/sdlc/__init__.py
@@ -110,6 +112,7 @@
 .sdlc/src/sdlc/resolve.py
 .sdlc/src/sdlc/roadmap.py
 .sdlc/src/sdlc/routing.py
+.sdlc/src/sdlc/stages.py
 .sdlc/src/sdlc/sweep.py
 .sdlc/templates/adr.md
 .sdlc/templates/bug.md
