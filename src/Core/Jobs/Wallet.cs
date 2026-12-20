@@ -1,5 +1,5 @@
 using System;
-using PcShop.Core.Chassis;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Jobs;
 

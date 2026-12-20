@@ -8,6 +8,7 @@ using PcShop.Core.Bios;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Jobs;
 

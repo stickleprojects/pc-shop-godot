@@ -6,6 +6,7 @@ using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Presentation;
 using PcShop.Tests.Support;
+using PcShop.Domain.Chassis;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
 using static PcShop.Tests.Support.CardHelpers;

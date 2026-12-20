@@ -12,6 +12,7 @@ using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Jobs;
 using PcShop.Game.Parts;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Game.Workbench;
 

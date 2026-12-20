@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core.Chassis;
+namespace PcShop.Domain.Chassis;
 
 /// <summary>Why a guard refused an action (R11). Every guard returns one of these, or null when the action may go ahead; none throws or fails silently.</summary>
 public enum Refusal

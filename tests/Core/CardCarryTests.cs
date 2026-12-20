@@ -4,6 +4,7 @@ using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Domain.Parts;
 using Xunit;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Tests;
 

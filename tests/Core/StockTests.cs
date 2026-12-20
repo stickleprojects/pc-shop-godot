@@ -1,8 +1,8 @@
 using System;
-using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using Xunit;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Tests;
 

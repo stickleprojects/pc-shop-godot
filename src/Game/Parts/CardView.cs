@@ -7,6 +7,7 @@ using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Workbench;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Game.Parts;
 

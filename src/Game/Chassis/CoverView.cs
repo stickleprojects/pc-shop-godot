@@ -5,6 +5,7 @@ using PcShop.Game.Audio;
 using PcShop.Game.Display;
 using PcShop.Game.Workbench;
 using PcShop.Presentation;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Game.Chassis;
 

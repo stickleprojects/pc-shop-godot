@@ -5,6 +5,7 @@ using GdUnit4;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Presentation;
+using PcShop.Domain.Chassis;
 using static PcShop.Tests.Support.BenchHelpers;
 
 namespace PcShop.Tests.Support;

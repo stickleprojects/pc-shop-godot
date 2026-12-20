@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
-using PcShop.Core.Chassis;
 using Xunit;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Tests;
 
