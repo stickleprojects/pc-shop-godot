@@ -19,9 +19,9 @@ This document describes how the game models a PC: its parts, their faults, its p
 |---|---|
 | Data (JSON) | Name, price, slot type, power drawn per rail, and the faults a given part has. A part's facts are its own `part.json` (`src/Game/assets/parts/<library>/<kind>/<model>/`, `docs/model-data.md`), and a job names parts by id |
 | Part (Core) | Its behaviour at each stage of POST, including the effect of its own faults |
-| Machine (Core) | The tree of what is fitted where, and one `Changed` event (proposed) |
+| Machine (Core) | The facade the game calls: the guards on the card operations, and the board's results and events forwarded; it holds no state an owner holds |
 | Power supply (Core) | Its rail limits, and whether it has tripped |
-| BIOS (Core, on the motherboard) | The order of POST; turns the parts' answers into beeps, POST codes and screen text |
+| BIOS (Core, on the motherboard) | The order of POST, which the motherboard runs once it has power; turns the parts' answers into beeps, POST codes and screen text |
 | Godot layer | Presents the result and passes on the player's input |
 
 ## Who owns what
@@ -32,19 +32,20 @@ Change 0032 gives each piece of the machine's state one owner, in three steps. `
 |---|---|---|---|
 | The chassis (`Chassis`, `IChassis`) | The cover, the cover screws and the card's bracket screw | 1 | Yes |
 | The chassis | The on-switch and the power supply | 2 | Yes |
-| The chassis | The drives and the motherboard | 3 | Not yet |
+| The chassis | The hard disks, the floppy drives and the motherboard | 3 | Yes |
 | Power supply | The mains inlet, plugged in or not | 2 | Yes |
-| Motherboard | CPU and memory sockets, ISA connectors, POST and its start-up delay | 3 | Not yet |
-| ISA card (`IIsaCard`) | Its answer to POST, and whether it looks burnt | 3 | Not yet |
+| Motherboard (`Motherboard`, `IMotherboard`) | CPU and memory sockets, ISA connectors with the card on each, POST and its start-up delay | 3 | Yes |
+| ISA card (`IIsaCard`: `Card`, `DriveControllerCard`) | Its answer to POST (the drive controller card answers no stage), and whether it looks burnt | 3 | Yes |
 
 1. **The chassis owns the cover and its screws** (built).
 2. **The power supply supplies power, switched from the chassis** (built).
-3. **The motherboard owns the ISA connectors and POST** (still to come).
+3. **The motherboard owns the ISA connectors and POST** (built).
 
-Step 1's rules, answered by the chassis:
+Step 1's rules, answered by the chassis (the last one is step 2's):
 
 - **The cover lock:** the cover is locked while at least one cover screw is in. A bracket screw does not lock it.
-- **Inside the chassis only with the cover off:** a card is pulled or fitted, and its bracket screw reached, only then.
+- **Inside the chassis only with the cover off:** the inside is reached only with the cover off, so a card is pulled or fitted, and its bracket screw reached, only then.
+- **No power without mains:** the machine has no power while the mains cable is out of the power supply (step 2's rules, below).
 - **"That's not screwed in":** the chassis's answer for a card whose bracket screw is out. The card still boots, and counts as left undone at a hand back.
 
 ## Parts
@@ -93,6 +94,14 @@ card.Check(stage, conditions):
 
 A fault may change a part's answer, its power draw, or both. A new kind of fault is added as a class that belongs to a part, without changes to the machine, the BIOS or the jobs.
 
+Step 3's rules:
+
+- **The board is built from the job's board:** its sockets and every `isa` connector of its part data, with the card in each (`Motherboard.From`). A part on a connector that is not a card the game knows is an error in the job's data.
+- **POST belongs to the motherboard:** it runs the stages in order (`PowerOnChecks`), asking its cards, and only while the chassis gives it power. It also holds the start-up delay and what the checks found (the picture, whether the machine has booted since a card changed). The machine forwards these and the `Checked` event, and exposes neither a connector nor the POST order.
+- **A card answers by itself:** `IIsaCard.AnswerAt(stage)` gives the card's answer, or nothing when the card takes no part in that stage (a drive controller card answers none). Nothing switches on a kind of card; the kind decides the class where the card is made (`CardKinds.IsaCardFrom`). With no card to give a picture, the video stage is dead.
+- **The drives are the chassis's:** the hard disks (the machine starts from the first) and the floppy drives; `Machine` holds none.
+- **The card operations name their connector:** the game passes the graphics card's connector point (`data.Parts.CardConnector`) to `TryPull`, `TryFit`, `CardCarry` and the hand back.
+
 Step 2's rules:
 
 - **The chain so far:** the switch on the chassis, the supply, the machine. The machine is powered while the switch is on and the supply has mains; both are asked, never stored.
@@ -102,7 +111,7 @@ Step 2's rules:
 
 ## Power and start-up
 
-This is the target. Built so far: the switch on the chassis and the supply's mains (step 2 above). Rails, limits, trips and the board's own power are not.
+This is the target. Built so far: the switch on the chassis, the supply's mains (step 2 above), and the board that runs POST once the chassis gives it power (step 3). Rails, limits, trips and the board passing power on to its slots are not.
 
 ### The chain
 
@@ -133,7 +142,7 @@ There is one interface for each connection ([ADR 0004](adr/0004-parts-model-foll
 
 ## Power-on checks
 
-The BIOS owns the order of POST. Once the board has power, it runs in a fixed order: CPU, memory, video, drives. A fatal fault stops it at that stage. When no drive is found, it ends with "No system disk", which still counts as a boot without a fault.
+The BIOS owns the order of POST, and the motherboard runs it (change 0032, step 3). Once the board has power, it runs in a fixed order: CPU, memory, video, drives. A fatal fault stops it at that stage. When no drive is found, it ends with "No system disk", which still counts as a boot without a fault.
 
 POST does not test sound. The player notices a faulty sound card by its silence once the machine is running.
 
