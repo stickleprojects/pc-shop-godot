@@ -5,7 +5,7 @@ using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Tools;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 /// <summary>Where the repository's own files are, and the bench's report made from them, for the suites that read the shipped parts, rules and first job (change 0028).</summary>
 internal static class PartBenchRepo

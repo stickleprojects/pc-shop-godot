@@ -6,7 +6,7 @@ using PcShop.Core.Parts;
 using Xunit;
 using PcShop.Tools;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 /// <summary>
 /// AC3 (the in-place half and the unchanged picture script), AC4 and AC12 (change 0028): the part in place comes from 0030's picture script called as it is, the node name it takes is read from

@@ -20,8 +20,8 @@ godot_version="$(sed -n 's/^GODOT_VERSION=//p' tools/godot/version.env)"
 export GODOT_BIN="${GODOT_BIN:-$PWD/.tools/godot/Godot_v${godot_version}_mono_linux_x86_64/Godot_v${godot_version}_mono_linux.x86_64}"
 dotnet build tests/InEngine/PcShop.Game.Tests.csproj -c Debug -m:2 -nodeReuse:false -nologo -v q
 xvfb-run -a -s "-screen 0 2048x1536x24" dotnet test tests/InEngine/PcShop.Game.Tests.csproj -c Debug --no-build --settings tests/InEngine/.runsettings.frames --filter "FullyQualifiedName~PartBenchPicturesTest"
-dotnet build tools/PartBench/PcShop.PartBench.csproj -c Debug -m:2 -nodeReuse:false -nologo -v q
-tool=(dotnet tools/PartBench/bin/Debug/net8.0/PartBenchTool.dll --rules src/Game/data/machine_rules.json --parts src/Game/assets/parts --parts tests/InEngine/Fixtures/parts --job src/Game/data/first_job.json --views tools/part_views.json)
+dotnet build tools/PartBench/src/PcShop.PartBench.csproj -c Debug -m:2 -nodeReuse:false -nologo -v q
+tool=(dotnet tools/PartBench/src/bin/Debug/net8.0/PartBenchTool.dll --rules src/Game/data/machine_rules.json --parts src/Game/assets/parts --parts tests/InEngine/Fixtures/parts --job src/Game/data/first_job.json --views tools/part_views.json)
 rm -rf "$out_abs/in_place"
 # the part's node name in the first job's machine (what part_pictures.sh takes), empty when the part is not in it or has no views
 node="$("${tool[@]}" --node-only "$id")"

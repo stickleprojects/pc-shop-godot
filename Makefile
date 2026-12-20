@@ -26,8 +26,9 @@ GAME_TESTS := $(GAME_TESTS_DIR)/PcShop.Game.Tests.csproj
 RUNSETTINGS := $(GAME_TESTS_DIR)/.runsettings
 RUNSETTINGS_FRAMES := $(GAME_TESTS_DIR)/.runsettings.frames
 ANALYZER_TESTS := tests/Analyzers/PcShop.Analyzers.Tests.csproj
-# The audio check's judge (tools/AudioJudge) has its own tests.
+# The tools with tests of their own: the audio check's judge and the part bench.
 JUDGE_TESTS := tools/AudioJudge/tests/PcShop.AudioJudge.Tests.csproj
+BENCH_TESTS := tools/PartBench/tests/PcShop.PartBench.Tests.csproj
 
 setup:
 	@dotnet --version >/dev/null || { echo "setup: the .NET SDK is missing (global.json names the version)"; exit 1; }
@@ -94,12 +95,14 @@ test-core:
 	dotnet test $(CORE_TESTS)
 	dotnet test $(ANALYZER_TESTS)
 	dotnet test $(JUDGE_TESTS)
+	dotnet test $(BENCH_TESTS)
 
-# The analyzer's own suite (tests/Analyzers) and the audio judge's (tools/AudioJudge/tests) have the same floor.
+# The analyzer's own suite (tests/Analyzers) and the tools' (tools/*/tests) have the same floor.
 coverage:
 	dotnet test $(CORE_TESTS) -p:Coverage=true
 	dotnet test $(ANALYZER_TESTS) -p:Coverage=true
 	dotnet test $(JUDGE_TESTS) -p:Coverage=true
+	dotnet test $(BENCH_TESTS) -p:Coverage=true
 
 # In-engine GdUnit4Net suites (tests/InEngine) in headless Godot. The runner builds Debug itself, without
 # its project references, so build first.
@@ -183,10 +186,10 @@ validate:
 	@$(SDLC) check
 
 # The machine check (0027): each shipped job's machine, asked for its problems (parts that cannot go in their slots) and notes (parts larger than standard).
-# Any problem fails it; a note is printed and never does. tools/MachineCheck is a thin console project over src/Core.
+# Any problem fails it; a note is printed and never does. tools/MachineCheck/src is a thin console project over src/Core.
 # Jobs are src/Game/data/*_job.json; the rules are src/Game/data/machine_rules.json; the parts are src/Game/assets/parts.
 check-machines:
-	dotnet run --project tools/MachineCheck/PcShop.MachineCheck.csproj -c Debug -- --rules $(GAME_DIR)/data/machine_rules.json --parts $(GAME_DIR)/assets/parts $(foreach job,$(wildcard $(GAME_DIR)/data/*_job.json),--job $(job))
+	dotnet run --project tools/MachineCheck/src/PcShop.MachineCheck.csproj -c Debug -- --rules $(GAME_DIR)/data/machine_rules.json --parts $(GAME_DIR)/assets/parts $(foreach job,$(wildcard $(GAME_DIR)/data/*_job.json),--job $(job))
 
 # Every part prints a banner and its time (tools/group.sh), so a long log shows which group is running.
 check:

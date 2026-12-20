@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests the machine check command (0027 AC12, tools/MachineCheck):
+# Tests the machine check command (0027 AC12, tools/MachineCheck/src):
 # - the shipped jobs exit 0, print the drive cage's note and none for the hard disk;
 # - a job with a drive wider than its bay (the cage's 3.5-inch slot) exits non-zero and prints the problem naming the part, the slot and both widths;
 # - the same drive made as wide as the bay passes, and a part taken from a folder outside the game is read like a shipped one;
@@ -20,8 +20,8 @@ report() { # name, status (0 = pass), detail
 }
 
 cd "$root" || exit 1
-dotnet build tools/MachineCheck/PcShop.MachineCheck.csproj -c Debug -m:2 -nologo -v q >"$tmp/build.out" 2>&1 || { echo "FAIL build: $(cat "$tmp/build.out")"; exit 1; }
-tool="$root/tools/MachineCheck/bin/Debug/net8.0/MachineCheckTool.dll"
+dotnet build tools/MachineCheck/src/PcShop.MachineCheck.csproj -c Debug -m:2 -nologo -v q >"$tmp/build.out" 2>&1 || { echo "FAIL build: $(cat "$tmp/build.out")"; exit 1; }
+tool="$root/tools/MachineCheck/src/bin/Debug/net8.0/MachineCheckTool.dll"
 rules="$root/src/Game/data/machine_rules.json"
 
 # A drive part of the given width, in metres, in the folder $1 as test/hard-disk/$2: its part.json (a hard disk, as the shipped one) and its model.glb

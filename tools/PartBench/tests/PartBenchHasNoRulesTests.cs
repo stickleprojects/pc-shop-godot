@@ -6,10 +6,10 @@ using System.Text.RegularExpressions;
 using Xunit;
 using PcShop.Tools;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 /// <summary>
-/// AC9 (change 0028): the bench holds no rule of its own. The report's source and the command's (<c>tools/PartBench/*.cs</c>) compare no size, slot
+/// AC9 (change 0028): the bench holds no rule of its own. The report's source and the command's (<c>tools/PartBench/src/*.cs</c>) compare no size, slot
 /// or power figure: the marks come from the one call to <see cref="FittedPart.Problems"/>. The check is a plain reading of the source, shown to bite by a fixture that has such a
 /// comparison; the review (docs/review-rules.md) is the second check.
 /// </summary>
@@ -35,7 +35,7 @@ public class PartBenchHasNoRulesTests
     private static List<string> BenchSources()
     {
         var root = PartBenchRepo.Root();
-        var files = Directory.GetFiles(Path.Combine(root, "tools", "PartBench"), "*.cs").ToList();
+        var files = Directory.GetFiles(Path.Combine(root, "tools", "PartBench", "src"), "*.cs").ToList();
         Assert.True(files.Count >= MinimumSources, "the bench's sources were not found");
         return files;
     }

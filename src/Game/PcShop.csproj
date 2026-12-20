@@ -18,6 +18,6 @@
     <ProjectReference Include="../Core/PcShop.Core.csproj" />
     <ProjectReference Include="../Controller/PcShop.Controller.csproj" />
     <ProjectReference Include="../Presentation/PcShop.Presentation.csproj" />
-    <ProjectReference Include="../../tools/PartBench/PcShop.PartBench.csproj" Condition="'$(WithBench)' == 'true'" />
+    <ProjectReference Include="../../tools/PartBench/src/PcShop.PartBench.csproj" Condition="'$(WithBench)' == 'true'" />
   </ItemGroup>
 </Project>

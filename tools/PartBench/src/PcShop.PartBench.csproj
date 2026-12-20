@@ -9,6 +9,6 @@
     <AssemblyName>PartBenchTool</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/Core/PcShop.Core.csproj" />
+    <ProjectReference Include="../../../src/Core/PcShop.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -5,7 +5,7 @@ using System.Linq;
 using PcShop.Core.Parts;
 using Xunit;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 /// <summary>
 /// AC11 (change 0028, R9): the command, unchanged, makes a report for the test library's second part and for the graphics card with a fault; the card's report shows the fault in its
@@ -35,7 +35,7 @@ public class PartBenchOtherPartsTests : IDisposable
     private string Report(string id)
     {
         var root = PartBenchRepo.Root();
-        var dll = Directory.GetFiles(Path.Combine(root, "tools", "PartBench", "bin"), "PartBenchTool.dll", SearchOption.AllDirectories).First();
+        var dll = Directory.GetFiles(Path.Combine(root, "tools", "PartBench", "src", "bin"), "PartBenchTool.dll", SearchOption.AllDirectories).First();
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = root };
         var arguments = new[]
         {

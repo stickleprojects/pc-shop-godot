@@ -7,7 +7,9 @@ using System.Security.Cryptography;
 using Xunit;
 using PcShop.Tools;
 
-namespace PcShop.Core.Tests;
+using PcShop.Core.Tests;
+
+namespace PcShop.Tools.Tests;
 
 /// <summary>
 /// AC1, AC2, AC10, AC14 (change 0028): the bench's command run as a user would run it. It exits 0 whenever the report was written, whatever its marks; 1 naming the id for a part
@@ -37,7 +39,7 @@ public class PartBenchToolTests : IDisposable
 
     private static string ToolDll()
     {
-        var folder = Path.Combine(PartBenchRepo.Root(), "tools", "PartBench", "bin");
+        var folder = Path.Combine(PartBenchRepo.Root(), "tools", "PartBench", "src", "bin");
         return Directory.GetFiles(folder, "PartBenchTool.dll", SearchOption.AllDirectories).First();
     }
 

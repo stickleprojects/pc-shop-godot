@@ -4,7 +4,7 @@ using PcShop.Core.Bios;
 using Xunit;
 using PcShop.Tools;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 /// <summary>R14 (change 0028): what the test bench window does with the mouse and the keys, as game logic: stepping through the start-up answers.</summary>
 public class PartBenchWindowCoreTests

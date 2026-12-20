@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Xunit;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 /// <summary>AC8 (change 0028, R6): the report says nothing of the part, or the machine, being healthy or not healthy as a whole; the check that says so is shown to bite.</summary>
 public class PartReportWordingTests

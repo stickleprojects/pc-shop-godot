@@ -11,7 +11,9 @@ using Xunit;
 using PcShop.Tools;
 using static PcShop.Core.Tests.MachineTestData;
 
-namespace PcShop.Core.Tests;
+using PcShop.Core.Tests;
+
+namespace PcShop.Tools.Tests;
 
 /// <summary>AC5 to AC9 (change 0028, R3 to R7): the report's figures are the model's and the slot's, its marks are the machine check's findings and nothing else, and its facts carry no mark.</summary>
 public class PartReportTests

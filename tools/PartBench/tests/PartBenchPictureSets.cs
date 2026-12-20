@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 /// <summary>Compares two folders of pictures made by two runs of the same command (change 0028, AC4).</summary>
 internal static class PartBenchPictureSets

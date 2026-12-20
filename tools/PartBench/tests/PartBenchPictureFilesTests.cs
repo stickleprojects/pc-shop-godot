@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using Xunit;
 using PcShop.Tools;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 /// <summary>The pictures the committed hard disk report links (0028, AC3 alone half, AC4, AC12): they exist, are PNG pictures with something in them, stay small, and every link resolves.</summary>
 public sealed class PartBenchPictureFilesTests

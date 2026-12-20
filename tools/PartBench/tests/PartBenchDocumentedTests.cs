@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using Xunit;
 
-namespace PcShop.Core.Tests;
+namespace PcShop.Tools.Tests;
 
 /// <summary>
 /// AC13, AC15 and AC17 (change 0028): the PR template asks for the report, the check chain and the workflows never call the bench command, and the README and CLAUDE.md
