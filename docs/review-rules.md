@@ -4,7 +4,7 @@ The project's own rules for the automated review (`.sdlc/REVIEW.md`, pass 6 read
 
 ## Severity
 
-- **Important:** a breach of any rule below: a magic number, logic in `src/Game` that belongs in `src/Core`, a SOLID smell, a silent timeout or wait, an unchecked lookup, an unguarded division, a test value repeated instead of shared, a suppression nobody approved.
+- **Important:** a breach of any rule below: a magic number, logic in `src/Game` that belongs in `src/Core`, a SOLID smell, a silent timeout or wait, an unchecked lookup, an unguarded division, a test value repeated instead of shared, a suppression nobody approved, hand-built code a library or the production code already provides, a claim made to avoid work with no evidence.
 - **Nit:** pure style or naming: a constant whose name is vague but whose reason is given, a comment that could be shorter, the order of members.
 
 ## 1. Minimal code in `src/Game`
@@ -109,6 +109,21 @@ Decided in ADR 0004 (`docs/adr/0004-parts-model-follows-the-hardware.md`). New a
 - A part's power-on or fault behaviour written on the machine, a slot or the Godot layer: Important.
 - A member only one kind of part could answer, added to a type all kinds share: Important.
 - An interface or base class for a connection nothing uses yet: Nit.
+
+## 12. Write it only where it adds value
+
+Decided in ADR 0006 (`docs/adr/0006-build-only-what-adds-value.md`). Kieron, 20 Dec 2026: "for every line of code we write, we have to test it and we have to train someone else to find and udnersatnd it, and that goes against the value of writing it ourselves".
+
+Ours to write: the game's model and rules, and the thin glue that shows them. Before writing anything else, take the first that works: don't need it; the production code already does it (use it, and see it is tested); the .NET BCL, Godot's API or Python's standard library; a well-known package; write it ourselves.
+
+- Code that does by hand what the production code, the BCL, Godot or the standard library already does (a parser, serialiser, argument loop, file format): Important. So is a test that re-implements production logic where it could call it; a deliberately independent check says so in a comment.
+- Building by hand what a package does, with no **Build or adopt** line naming the candidates and why each was not taken: Important.
+- A claim used to justify not doing or not changing something ("already tested", "the library cannot", "too heavy") with no file and line, commit, link or measurement: Important, in code comments, plans, PR bodies and replies alike.
+- Data newly read from or written to a file without a typed config record of its own in `src/Core/Config/`, or a config record used as the runtime model: Important.
+- A new package without a stated reason, a pinned version, a licence that allows its use (MIT, Apache-2.0, BSD, MS-PL), a release within the last two years, and a note of what it brings and adds to the export: Important. A package in `src/Core` or `src/Domain` also needs an ADR amendment naming it, and must run with no engine on every target.
+- A plan whose **Build or adopt** line writes something ourselves, with no tech lead verdict on that line: Important. To get one, call a subagent (model `opus`) told to follow `docs/tech-lead.md` on the plan.
+
+Existing code is not a finding until a change touches it; `changes/0035-adopt-before-build/impact.md` lists it.
 
 ## The 13 comments of PR #15
 

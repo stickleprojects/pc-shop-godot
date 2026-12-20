@@ -17,7 +17,7 @@ The definition is not in `.claude/agents/`: CI counts a file there as code (`.sd
 
 ## Verification
 
-- **Definition of done:** Any code (documents only here)
+- **Definition of done:** Docs only
 
 | Proposed outcome (intent) | Check | Expected |
 |---|---|---|
@@ -26,6 +26,7 @@ The definition is not in `.claude/agents/`: CI counts a file there as code (`.sd
 | A tech lead subagent is defined for plans | `grep -n "tech-lead.md" docs/review-rules.md`; `grep -n "opus\|team-metrics.jsonl\|caught" docs/tech-lead.md` | the rule names the file; the file names the model and the log |
 | Existing code moves as changes touch it; this change migrates none | `git diff --stat origin/main -- src tools tests` | empty |
 | Nothing else breaks | `make check-docs` | exit 0 |
+| The paths and commands the two files name are real (Docs only) | every backticked path in rule 12 and `docs/tech-lead.md` exists, except `src/Core/Config/` and `team-metrics.jsonl`, which their first use creates | all found |
 
 ## Risks
 
