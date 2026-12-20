@@ -191,15 +191,11 @@ public partial class Bench : Node3D
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
     private void SetUpShop(Node3D benchModel, Hud hud, ShopData data, Node3D cover, List<Node3D> screws)
     {
-        // the cover's travel is the model's data (cover.travel); without it there is no cover to put on the chassis
-        var travel = ReadTravel(cover);
-        if (!travel.IsValid)
-        {
-            throw new InvalidOperationException($"cover: {travel.Error}");
-        }
+        // the cover's travel is the model's data (cover.travel); a missing or bad value stops the game here, naming it
+        var travel = ReadTravel(cover).Value;
 
         var hold = HoldSeconds();
-        Shop = Shop.Open(data, travel.Value, screws.Count, hold);
+        Shop = Shop.Open(data, travel, screws.Count, hold);
         var chassis = Shop.Machine.Chassis;
         hud.Setup(Shop);
         _slotCard = _assembly!.Card;
