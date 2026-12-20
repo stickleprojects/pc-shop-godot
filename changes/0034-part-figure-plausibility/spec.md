@@ -46,6 +46,7 @@ Order: 0028 (PR #184) has merged, so the bench parts exist (the shared loader, t
 - AC17 (R10): Each source-text check that is removed has its reason in the change's PR body, and the review rules (`docs/review-rules.md`) or the analyzer README name the check that replaces it where one does.
 - AC18 (R11): `make check` exits 0, and the tests for 0028 AC3 (pictures of the part alone and in place from at least three angles), AC4 (same renderer and tolerance), AC9 (marks equal 0027's problems; the bench holds no check of its own) and AC12 (small PNGs, resolving links) and 0019 AC19 (a source for every figure, every figure in its range, nothing in `src/` reads the figures to change play) still pass and still fail when their subject is broken.
 - AC19 (R1, R3): `docs/` and the README describe the rule, the ranges file in `data/`, the note, and the machine check's `--parts` mode (the README's *The machine check* and the part-authoring documents), checked by the documentation tests the repo already has.
+- Untestable (R2): "with the .NET serializer, not by hand" because a test of how the file is parsed would test the implementation, not behaviour; it is checked in code review against ADR 0006.
 
 ## Open questions
 
@@ -59,6 +60,7 @@ Kieron, 20 Dec 2026, in the PO terminal's review of this PR (`/sdlc-pr 192`), ea
 - **R4 direction:** AC6 also covers a missing range for the direction (draws or supplies).
 - **R7:** AC11 also covers R4's note in the bench report.
 - **ADR 0006 and order:** R2 and AC3 read the ranges through a typed config record in `src/Core/Config/`; the change is built on 0031's layout after 0031's moves.
+- **R2's serializer clause:** checked in code review against ADR 0006, not by a test (the review's finding on R2).
 
 ## Policy concerns
 
