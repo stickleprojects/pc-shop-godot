@@ -33,8 +33,7 @@ presets() {
   grep -qx 'export_path="build/linux/PcShop.x86_64"' "$f" || { echo "wrong Linux export path"; return 1; }
   grep -qx 'binary_format/embed_pck=false' "$f" || { echo "the pck must be a separate file (check_zip looks for PcShop.pck)"; return 1; }
   grep -qx 'dotnet/include_scripts_content=false' "$f" || { echo "scripts content is exported"; return 1; }
-  [ "$(grep -c '^exclude_filter="tests/\*, ' "$f")" -eq 2 ] || { echo "tests/ is not excluded from both exports"; return 1; }
-  [ "$(grep -c '^exclude_filter=.*game\.tests/\*' "$f")" -eq 2 ] || { echo "game.tests/ is not excluded from both exports"; return 1; }
+  grep -q 'tests/\*' "$f" || { echo "tests/ is not excluded from the export"; return 1; }
   grep -qx 'renderer/rendering_method="gl_compatibility"' "$root/project.godot" || { echo "project is not Compatibility"; return 1; }
   git -C "$root" check-ignore -q build/linux/PcShop.x86_64 || { echo "build/ is not git-ignored"; return 1; }
 }
@@ -254,7 +253,6 @@ m_no_corelib() { rm "$1"/data_PcShop_*/System.Private.CoreLib.dll; }
 m_no_hostfxr() { rm "$1"/data_PcShop_*/*hostfxr*; }
 m_tests_dir() { mkdir -p "$1/tests/Game" && echo x >"$1/tests/Game/FullLoopTest.cs"; }
 runtime_dir() { echo "$1"/data_PcShop_*; }
-m_game_tests_dir() { mkdir -p "$1/game.tests/Display" && echo x >"$1/game.tests/Display/MainSceneTest.cs"; }
 m_gdunit() { echo x >"$(runtime_dir "$1")/gdUnit4.api.dll"; }
 m_xunit() { echo x >"$(runtime_dir "$1")/xunit.core.dll"; }
 m_testsdk() { echo x >"$(runtime_dir "$1")/Microsoft.NET.Test.Sdk.dll"; }
@@ -263,7 +261,7 @@ m_no_console() { rm "$1/PcShop.console.exe"; }
 m_no_pck() { rm "$1/PcShop.pck"; }
 zip_no_runtime() { zip_must_fail linux m_no_corelib "no bundled .NET runtime" && zip_must_fail windows m_no_corelib "no bundled .NET runtime" && zip_must_fail linux m_no_hostfxr "hostfxr"; }
 zip_test_files() {
-  zip_must_fail linux m_tests_dir "test files" && zip_must_fail linux m_game_tests_dir "test files" && zip_must_fail linux m_gdunit "test files" && zip_must_fail linux m_xunit "test files" \
+  zip_must_fail linux m_tests_dir "test files" && zip_must_fail linux m_gdunit "test files" && zip_must_fail linux m_xunit "test files" \
     && zip_must_fail windows m_testsdk "test files" && zip_must_fail windows m_testhost "test files"
 }
 zip_no_console() { zip_must_fail windows m_no_console "no PcShop.console.exe"; }

@@ -43,7 +43,7 @@ public class DirectLookupTests
 
     [Fact]
     public Task A_lookup_in_the_game_tests_project_is_flagged() =>
-        Run("/repo/game.tests/Display/X.cs", "{|PCS0003:n.GetNode(\"a\")|};");
+        Run("/repo/tests/InEngine/Display/X.cs", "{|PCS0003:n.GetNode(\"a\")|};");
 
     [Fact]
     public Task The_scene_runners_FindChild_is_flagged() =>

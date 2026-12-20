@@ -55,8 +55,8 @@ if has '^[^/]+/PcShop\.pck$'; then
   done < <(find "$root/assets/props" -name model.glb | sort)
 fi
 # no test code or test tooling
-if grep -nE '(^|[/.])tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" >/dev/null; then
-  fault "test files in the zip: $(grep -E '(^|[/.])tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" | head -5 | tr '\n' ' ')"
+if grep -nE '(^|/)tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" >/dev/null; then
+  fault "test files in the zip: $(grep -E '(^|/)tests?/|gdunit|xunit|Microsoft\.NET\.Test\.Sdk|testhost|Microsoft\.TestPlatform|coverlet' -i <<<"$list" | head -5 | tr '\n' ' ')"
 fi
 
 [ "$bad" -eq 0 ] || exit 1

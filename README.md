@@ -208,7 +208,7 @@ The command is `MachineCheck --rules RULES.json --parts FOLDER [--parts FOLDER].
 
 ### Test speed
 
-The in-engine tests (`tests/Game` and `game.tests`) are kept fast (change 0021): a test starts at the state it checks, runs the game at 8 times its speed unless it measures a real duration, and does not repeat a rule the core tests already prove. `make test` fails when its in-engine step takes longer than the limit in `tests/time_limits.json`, and lists the slowest tests. The same file holds the limits of `make test-job` and of the engine speed test (`tests/Core/EngineSpeedTests.cs`): each limit has a list of entries (date, limit, the measured time it was set from, the reason), the last being in force, and a limit is at least 1.5 times the time measured in CI.
+The in-engine tests (`tests/Game` and `tests/InEngine`) are kept fast (change 0021): a test starts at the state it checks, runs the game at 8 times its speed unless it measures a real duration, and does not repeat a rule the core tests already prove. `make test` fails when its in-engine step takes longer than the limit in `tests/time_limits.json`, and lists the slowest tests. The same file holds the limits of `make test-job` and of the engine speed test (`tests/Core/EngineSpeedTests.cs`): each limit has a list of entries (date, limit, the measured time it was set from, the reason), the last being in force, and a limit is at least 1.5 times the time measured in CI.
 
 Time of the in-engine tests, before and after change 0021. Each row is one pair: both numbers come from the same command on the same machine (`tools/tests/readme_times_test.sh` checks that each row names one command and one machine).
 
@@ -309,7 +309,7 @@ src/Game/          the Godot layer (nodes and scenes' scripts)
 tests/Core/        xUnit suites for the plain libraries, and the checks that the layers reference the right way and namespaces match folders
 tests/Analyzers/   xUnit suites for the analyzer
 tests/Game/        in-engine GdUnit4Net suites (tests/Game/Frames/ draw for real: make frames; tests/Game/Fixtures/ are the data files the suites point the game at, and `tests/Game/Fixtures/parts/` the test library of parts)
-game.tests/        the in-engine test project, with its own project.godot: new in-engine suites go here
+tests/InEngine/    the in-engine test project, with its own project.godot: new in-engine suites go here
 assets/props/      one folder for each prop (bench, monitor, parts box, power cable, screw): build.py, model.glb
 assets/parts/      one folder for each machine part, <library>/<kind>/<model>: build.py, part.json, model.glb (docs/parts.md)
 shaders/           the outline and post-process shaders

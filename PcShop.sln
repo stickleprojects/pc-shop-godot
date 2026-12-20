@@ -39,9 +39,9 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "MachineCheck", "MachineChec
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PcShop.MachineCheck", "tools\MachineCheck\PcShop.MachineCheck.csproj", "{BC9F1E89-8F38-484E-B364-AE311CD63208}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "game.tests", "game.tests", "{B4D57DE6-B220-95CB-3887-8BE5646086A8}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "InEngine", "InEngine", "{B4D57DE6-B220-95CB-3887-8BE5646086A8}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PcShop.Game.Tests", "game.tests\PcShop.Game.Tests.csproj", "{F5C4E5A1-C898-44FA-8F30-A133F91E1D60}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PcShop.Game.Tests", "tests\InEngine\PcShop.Game.Tests.csproj", "{F5C4E5A1-C898-44FA-8F30-A133F91E1D60}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Domain", "Domain", "{8B290487-4C16-E85E-E807-F579CBE9FC4D}"
 EndProject

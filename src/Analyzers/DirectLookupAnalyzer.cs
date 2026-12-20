@@ -26,8 +26,6 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
 
     private const string TestsFolder = "tests";
 
-    private const string GameTestsFolder = "game.tests";
-
     private static readonly ImmutableHashSet<string> Lookups = ImmutableHashSet.Create(
         "FindChild", "FindChildren", "GetNode", "GetNodeOrNull", "GetNodesInGroup");
 
@@ -42,7 +40,7 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
         "Standards",
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Tests, in tests/Game and game.tests alike, find nodes through tests/Game/Support/Nodes.cs, which fails loudly.");
+        description: "Tests, in tests/Game and tests/InEngine alike, find nodes through tests/Game/Support/Nodes.cs, which fails loudly.");
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
@@ -63,8 +61,7 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
         return isGodotLookup || isRunnerLookup;
     }
 
-    private static bool IsInScope(string path) =>
-        (SourcePaths.IsUnder(path, TestsFolder) || SourcePaths.IsUnder(path, GameTestsFolder)) && !SourcePaths.IsFile(path, HelperFile);
+    private static bool IsInScope(string path) => SourcePaths.IsUnder(path, TestsFolder) && !SourcePaths.IsFile(path, HelperFile);
 
     private static bool IsNode(ITypeSymbol type)
     {

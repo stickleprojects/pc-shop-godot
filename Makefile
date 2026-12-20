@@ -16,10 +16,10 @@ export GODOT_BIN := $(GODOT)
 export MSBUILDDISABLENODEREUSE := 1
 
 # The GdUnit4Net runner writes its scene here; it is generated, never ours.
-FMT_EXCLUDE := gdunit4_testadapter_v5 game.tests/gdunit4_testadapter_v5 .artifacts .tools
+FMT_EXCLUDE := gdunit4_testadapter_v5 tests/InEngine/gdunit4_testadapter_v5 .artifacts .tools
 CORE_TESTS := tests/Core/PcShop.Core.Tests.csproj
 # The in-engine tests' own project (change 0031): new suites go there; the older ones still compile into PcShop.csproj.
-GAME_TESTS := game.tests/PcShop.Game.Tests.csproj
+GAME_TESTS := tests/InEngine/PcShop.Game.Tests.csproj
 ANALYZER_TESTS := tests/Analyzers/PcShop.Analyzers.Tests.csproj
 
 setup:
@@ -92,7 +92,7 @@ coverage:
 	dotnet test $(CORE_TESTS) -p:Coverage=true
 	dotnet test $(ANALYZER_TESTS) -p:Coverage=true
 
-# In-engine GdUnit4Net suites (tests/Game, and the game.tests project) in headless Godot. The runner builds Debug itself, without
+# In-engine GdUnit4Net suites (tests/Game, and the tests/InEngine project) in headless Godot. The runner builds Debug itself, without
 # its project references, so build those first.
 # The frame suites (tests/Game/Frames) draw for real, so they are left out here and run by `make frames`.
 # GdUnit4 only warns when a test leaves orphan nodes: tools/orphan_check.py reads the run's results (a TRX in
@@ -108,10 +108,10 @@ FRAMES_TRX := reports/frames.trx
 # finish (tests/Game/FirstJob), is test-job, outside make test and its 2 minutes; make check runs both.
 GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob
 JOB_FILTER := FullyQualifiedName~PcShop.Tests.FirstJob
-# Both test projects run, game.tests first, and the orphan check and the make_test limit cover the two results together. A
+# Both test projects run, tests/InEngine first, and the orphan check and the make_test limit cover the two results together. A
 # filtered run may match tests in only one of them, so there the checks need results from one (--filtered).
 # The root gdunit4_testadapter_v5/ (the runner scene generated for the older suites, git-ignored) is removed first: while
-# PcShop.dll holds it, game.tests can't register the game's scripts, because both runner scripts have the same res:// path.
+# PcShop.dll holds it, tests/InEngine can't register the game's scripts, because both runner scripts have the same res:// path.
 # Gone once the older suites leave the game project (change 0031, PR 2).
 test-game:
 	rm -rf gdunit4_testadapter_v5

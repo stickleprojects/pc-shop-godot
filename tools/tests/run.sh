@@ -361,13 +361,13 @@ clock_guard_catches_a_missing_call() {
   sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/Game/PowerTest.cs"
   if CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" >"$t/out" 2>&1; then echo "a missing call was not caught"; return 1; fi
   grep -q 'PowerTest' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
-  # change 0031: a listed suite that has moved to an area folder of game.tests is found there, and still checked
-  mkdir -p "$t/game.tests/Display"
-  cp "$root/tests/Game/PowerTest.cs" "$t/game.tests/Display/"
+  # change 0031: a listed suite that has moved to an area folder of tests/InEngine is found there, and still checked
+  mkdir -p "$t/tests/InEngine/Display"
+  cp "$root/tests/Game/PowerTest.cs" "$t/tests/InEngine/Display/"
   rm "$t/tests/Game/PowerTest.cs"
-  out="$(CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" 2>&1)" || { echo "a suite in game.tests failed: $out"; return 1; }
-  sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/game.tests/Display/PowerTest.cs"
-  if CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" >"$t/out" 2>&1; then echo "a missing call in game.tests was not caught"; return 1; fi
+  out="$(CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" 2>&1)" || { echo "a suite in tests/InEngine failed: $out"; return 1; }
+  sed -i '0,/TestClock.AssertNormal();/{/TestClock.AssertNormal();/d}' "$t/tests/InEngine/Display/PowerTest.cs"
+  if CLOCK_ROOT="$t" "$root/tools/tests/clock_guard_test.sh" >"$t/out" 2>&1; then echo "a missing call in tests/InEngine was not caught"; return 1; fi
   grep -q 'PowerTest' "$t/out" || { echo "message does not name the test: $(cat "$t/out")"; return 1; }
 }
 
@@ -399,13 +399,13 @@ start_states_guard_catches_both_ways() {
   rm "$t/tests/Game/NewTest.cs" "$t/tests/Game/HandViewTest.cs"
   if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "a listed suite with no call was not caught"; return 1; fi
   grep -q 'HandViewTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
-  # change 0031: the game.tests project is scanned too, but not its helpers
+  # change 0031: the tests/InEngine project is scanned too, but not its helpers
   cp "$root/tests/Game/HandViewTest.cs" "$t/tests/Game/"
-  mkdir -p "$t/game.tests/Display" "$t/game.tests/Support"
-  printf 'namespace X { class Helper { void A() { UndoBracketScrew(null); } } }\n' >"$t/game.tests/Support/Helper.cs"
-  out="$(START_ROOT="$t" "$root/tools/tests/start_states_test.sh" 2>&1)" || { echo "a game.tests helper was counted as a suite: $out"; return 1; }
-  printf 'namespace X { class NewGameTest { void A() { UndoBracketScrew(null); } } }\n' >"$t/game.tests/Display/NewGameTest.cs"
-  if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "an unlisted suite in game.tests was not caught"; return 1; fi
+  mkdir -p "$t/tests/InEngine/Display" "$t/tests/InEngine/Support"
+  printf 'namespace X { class Helper { void A() { UndoBracketScrew(null); } } }\n' >"$t/tests/InEngine/Support/Helper.cs"
+  out="$(START_ROOT="$t" "$root/tools/tests/start_states_test.sh" 2>&1)" || { echo "a tests/InEngine helper was counted as a suite: $out"; return 1; }
+  printf 'namespace X { class NewGameTest { void A() { UndoBracketScrew(null); } } }\n' >"$t/tests/InEngine/Display/NewGameTest.cs"
+  if START_ROOT="$t" "$root/tools/tests/start_states_test.sh" >"$t/out" 2>&1; then echo "an unlisted suite in tests/InEngine was not caught"; return 1; fi
   grep -q 'NewGameTest' "$t/out" || { echo "message does not name the suite: $(cat "$t/out")"; return 1; }
 }
 

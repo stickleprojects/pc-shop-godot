@@ -77,7 +77,7 @@ public class UndocumentedHelperTests
 
     [Fact]
     public Task The_game_tests_projects_support_folder_is_checked() =>
-        Check.Run<UndocumentedHelperAnalyzer>("/repo/game.tests/Support/X.cs", "public class {|PCS0004:T|} { }\n");
+        Check.Run<UndocumentedHelperAnalyzer>("/repo/tests/InEngine/Support/X.cs", "public class {|PCS0004:T|} { }\n");
 
     [Fact]
     public Task Compiler_made_members_are_not_flagged() =>

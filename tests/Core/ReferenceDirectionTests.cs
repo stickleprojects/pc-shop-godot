@@ -48,7 +48,7 @@ public class ReferenceDirectionTests
     [InlineData(Controller, "../../PcShop.csproj", Game)]
     [InlineData(Controller, "../Presentation/PcShop.Presentation.csproj", Presentation)]
     [InlineData(Presentation, "../../PcShop.csproj", Game)]
-    [InlineData(Presentation, "../../game.tests/PcShop.Game.Tests.csproj", "PcShop.Game.Tests")]
+    [InlineData(Presentation, "../../tests/InEngine/PcShop.Game.Tests.csproj", "PcShop.Game.Tests")]
     public void A_reference_against_the_direction_is_named(string layer, string reference, string named)
     {
         var project = $"""

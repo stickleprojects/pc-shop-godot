@@ -18,6 +18,6 @@
        own copy of the GdUnit4Net runner scene, which would clash with this project's (CS0436). A file that names a game
        type starts with "extern alias game;". -->
   <ItemGroup>
-    <ProjectReference Include="../PcShop.csproj" Aliases="game" />
+    <ProjectReference Include="../../PcShop.csproj" Aliases="game" />
   </ItemGroup>
 </Project>

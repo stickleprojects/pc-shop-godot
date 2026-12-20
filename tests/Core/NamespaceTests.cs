@@ -23,7 +23,7 @@ public partial class NamespaceTests
         ("src/Controller", "PcShop.Controller"),
         ("src/Presentation", "PcShop.Presentation"),
         ("src/Game", "PcShop.Game"),
-        ("game.tests", "PcShop.Tests"),
+        ("tests/InEngine", "PcShop.Tests"),
     ];
 
     /// <summary>Folders that hold build output or generated files, not our sources; hidden folders are skipped too.</summary>
@@ -49,7 +49,7 @@ public partial class NamespaceTests
     [InlineData("src/Controller/A.cs", "PcShop.Presentation", "does not match its folder")]
     [InlineData("src/Presentation/A.cs", "PcShop.Core.Parts", "does not match its folder")]
     [InlineData("src/Game/Parts/A.cs", "PcShop.Core.Parts", "does not match its folder")]
-    [InlineData("game.tests/Parts/A.cs", "PcShop.Game.Parts", "does not match its folder")]
+    [InlineData("tests/InEngine/Parts/A.cs", "PcShop.Game.Parts", "does not match its folder")]
     public void A_source_against_the_document_is_named(string file, string space, string problem)
     {
         using var tree = new Tree();
@@ -65,7 +65,7 @@ public partial class NamespaceTests
     [InlineData("src/Controller")]
     [InlineData("src/Presentation")]
     [InlineData("src/Game/Parts")]
-    [InlineData("game.tests/Parts")]
+    [InlineData("tests/InEngine/Parts")]
     public void A_listed_namespace_with_no_folder_is_named(string folder)
     {
         using var tree = new Tree();

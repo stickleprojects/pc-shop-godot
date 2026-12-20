@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Guard for 0021-test-speed AC6: a suite in tests/Game or game.tests that is not named in changes/0021-test-speed/start-states.md (under "Suites that play to
+# Guard for 0021-test-speed AC6: a suite in tests/Game or tests/InEngine that is not named in changes/0021-test-speed/start-states.md (under "Suites that play to
 # the state") must not call a mouse helper that plays to a state, and a suite named there must still call one, so the list only shrinks.
-# The first-job test (tests/Game/FirstJob) and the helpers themselves (tests/Game/Support, game.tests/Support) are exempt.
+# The first-job test (tests/Game/FirstJob) and the helpers themselves (tests/Game/Support, tests/InEngine/Support) are exempt.
 # START_ROOT points at another tree (used by this guard's own test of itself). Usage: tools/tests/start_states_test.sh
 set -uo pipefail
 root="${START_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -16,9 +16,9 @@ section = doc.split("## Suites that play to the state", 1)[1]
 allowed = set(re.findall(r"^- `(\w+)`", section, re.M))
 bad = []
 calls = {}
-# game.tests is change 0031's test project; its build outputs and the runner's generated folder are not suites.
+# tests/InEngine is change 0031's test project; its build outputs and the runner's generated folder are not suites.
 SKIPPED = ("Support", "FirstJob", ".godot", "gdunit4_testadapter_v5")
-sources = [(folder, src) for folder in (root / "tests/Game", root / "game.tests") for src in sorted(folder.rglob("*.cs"))]
+sources = [(folder, src) for folder in (root / "tests/Game", root / "tests/InEngine") for src in sorted(folder.rglob("*.cs"))]
 for folder, src in sources:
     if src.relative_to(folder).parts[0] in SKIPPED:
         continue

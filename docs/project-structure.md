@@ -4,6 +4,8 @@ Decided in ADR 0003 (`docs/adr/0003-project-layout.md`, change 0031). The C# mod
 
 ## The rule
 
+Kieron, 20 Dec 2026: "expected is src contains all game code, tests contain all tests code (Regardless of ingame or outside of game), where its a tool it would have tool/mytoolname/src and tool/mytoolname/tests unless there is shared code which would be in /tests if shared with the game or /tool/tests if only shared with other tools". So: game code in `src/`, test code in `tests/`, a tool with a project of its own in `tools/<name>/src/` with its tests in `tools/<name>/tests/`. Test code shared with the game's tests goes in `tests/`, code shared only between tools in `tools/tests/`.
+
 **New code goes in the new structure. A change moves the old files it edits into it, when that is a plain move.**
 
 A plain move is: the file (with its `.uid`) goes to its area folder, its namespace follows the folder, and only `using` lines and the paths that name the file change with it. Make it a commit of its own. If a file needs splitting or rewriting to fit, leave it where it is and say so in the PR.
@@ -17,14 +19,15 @@ A plain move is: the file (with its `.uid`) goes to its area folder, its namespa
 | A config record: the typed shape of what a file holds, which the serialiser fills (ADR 0006) | `src/Core/Config/` |
 | What turns the player's input into a change, with no Godot node | `src/Controller/` |
 | What is drawn, worked out with no Godot node | `src/Presentation/` |
-| A Godot node or a scene's script, and other Godot wiring | `src/Game/<area>/` (`game/src/<area>/` after PR 2) |
+| A Godot node or a scene's script, and other Godot wiring | `src/Game/<area>/` |
 | A test of `Domain`, `Core`, `Controller` or `Presentation` | `tests/Core/` (xUnit, no Godot) |
 | A test of an analyzer rule | `tests/Analyzers/` |
-| A new in-engine suite | `game.tests/<area>/` |
+| A new in-engine suite | `tests/InEngine/<area>/` |
 | A new frame suite, or a change to the first-job test | `tests/Game/Frames/`, `tests/Game/FirstJob/` until PR 2 |
 | A shared test helper or test data for in-engine suites | `tests/Game/Support/`, `tests/Game/Fixtures/` until PR 2 |
-| A scene, shader, asset or data file | `scenes/`, `shaders/`, `assets/`, `data/` (under `game/` after PR 2) |
-| A console tool or script | `tools/` |
+| A scene, shader, asset or data file | `scenes/`, `shaders/`, `assets/`, `data/` (under `src/Game/` after PR 2) |
+| A console tool with a project of its own | `tools/<name>/src/`, its tests in `tools/<name>/tests/` |
+| A script | `tools/`, its test in `tools/tests/` |
 
 Nodes stay in `src/Game` for now: whether a Godot script works from a referenced library is for change 0031's spike to show. A node's logic that needs no engine goes down into `Core`, `Controller` or `Presentation`.
 
@@ -65,30 +68,30 @@ Dependencies point towards the domain, and never back.
 | `src/Controller/` | `PcShop.Controller`: the player's actions into changes |
 | `src/Presentation/` | `PcShop.Presentation`: shows the domain (views, look) |
 | `src/Analyzers/` | the coding-standards analyzer, loaded into every project |
-| the repository root | the game, `PcShop.csproj` and `project.godot` (moves to `game/` in PR 2) |
-| `src/Game/`, `scenes/`, `shaders/`, `assets/`, `data/` | the game's code and files (move to `game/` in PR 2) |
+| the repository root | the game, `PcShop.csproj` and `project.godot` (moves to `src/Game/` in PR 2) |
+| `src/Game/`, `scenes/`, `shaders/`, `assets/`, `data/` | the game's code and files (the files move under `src/Game/` in PR 2) |
 | `tests/Core/` | xUnit tests of the plain libraries (`tests/Core/Fixtures/`: projects and files they load) |
 | `tests/Analyzers/` | xUnit tests of the analyzer |
-| `tests/Game/` | the older in-engine suites, helpers and fixtures, compiled into the game project; move to `game.tests/` in PR 2 |
-| `game.tests/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot` |
-| `bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench` |
-| `tools/` | console tools (`MachineCheck`, `PartBench`, `tone_check`) and scripts; PR 3 moves the audio judging code into `tools/AudioJudge` |
+| `tests/Game/` | the older in-engine suites, helpers and fixtures, compiled into the game project; move to `tests/InEngine/` in PR 2 |
+| `tests/InEngine/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot` |
+| `src/Bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench` |
+| `tools/` | console tools (`MachineCheck`, `PartBench`, `tone_check`) and scripts, `tools/tests/` their script tests. A new tool is `tools/<name>/src/` and `tools/<name>/tests/`; the older tools, and their tests now in `tests/Core/`, move as they are touched and in PR 4; PR 3 makes `tools/AudioJudge` that way |
 | `docs/`, `changes/` | documents; one folder for each change |
 
 ## Where existing code is until PR 2
 
 - Most game and core code is still directly in `src/Game/` and `src/Core/`, in the root namespaces. It moves as it is touched, and change 0031's PR 4 moves what is left.
 - The existing tests are in `tests/Core/` (xUnit), `tests/Analyzers/` (xUnit) and `tests/Game/` (every in-engine suite written before this change).
-- A suite in `game.tests/` loads the game's scenes by their `res://` paths and uses the helpers in `tests/Game/Support/`. A file in `game.tests/` hides a game file with the same `res://` path, so don't reuse one.
-- A file in `game.tests/` that names a game type or a helper starts with `extern alias game;` and then `using game::PcShop.Game;` or `using game::PcShop.Tests;` (the alias goes in PR 2).
+- A suite in `tests/InEngine/` loads the game's scenes by their `res://` paths and uses the helpers in `tests/Game/Support/`. A file in `tests/InEngine/` hides a game file with the same `res://` path, so don't reuse one.
+- A file in `tests/InEngine/` that names a game type or a helper starts with `extern alias game;` and then `using game::PcShop.Game;` or `using game::PcShop.Tests;` (the alias goes in PR 2).
 - Run its suites through `make test-game` (`FILTER=` for one): a plain `dotnet test` after a run of the older suites finds the game's scripts missing.
 - `make test-game` runs both test projects. `make frames` and `make test-job` run only `tests/Game/`, so frame suites and the first-job test stay there until PR 2.
-- A suite in `game.tests/` that measures a real duration is listed in `tests/Game/kept_at_normal_clock.txt`, like the others.
+- A suite in `tests/InEngine/` that measures a real duration is listed in `tests/Game/kept_at_normal_clock.txt`, like the others.
 - Audio code is still in `src/Core` and `src/Game`, and moves in PR 3; new playback code goes in `src/Game/Audio/`.
 
 ## Namespaces
 
-A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks this for `src/Domain`, `src/Core`, `src/Controller`, `src/Presentation`, `src/Game` and `game.tests` only: there it fails a namespace that the table below does not list, one that does not match its folder, and a listed one with no folder. Nothing checks the namespaces of the second table.
+A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks this for `src/Domain`, `src/Core`, `src/Controller`, `src/Presentation`, `src/Game` and `tests/InEngine` only: there it fails a namespace that the table below does not list, one that does not match its folder, and a listed one with no folder. Nothing checks the namespaces of the second table.
 
 | Namespace | Folder | What goes there |
 |---|---|---|
@@ -115,17 +118,17 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Game.Jobs` | `src/Game/Jobs` | Godot wiring only: the ticket, shop, stock and money panels |
 | `PcShop.Game.Workbench` | `src/Game/Workbench` | Godot wiring only: the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
 | `PcShop.Game.Display` | `src/Game/Display` | Godot wiring only: views, look, window, labels and frame rate, wired to the presentation |
-| `PcShop.Tests.Audio` | `game.tests/Audio` | in-engine suites for sound playback |
-| `PcShop.Tests.Parts` | `game.tests/Parts` | in-engine suites for the nodes that show and hold parts |
-| `PcShop.Tests.Checks` | `game.tests/Checks` | in-engine suites for showing the machine check's results |
-| `PcShop.Tests.Case` | `game.tests/Case` | in-engine suites for the case, cover, screw and tray nodes |
-| `PcShop.Tests.Boot` | `game.tests/Boot` | in-engine suites for lights, fans and the machine's screen in the scene |
-| `PcShop.Tests.Jobs` | `game.tests/Jobs` | in-engine suites for the ticket, shop, stock and money panels |
-| `PcShop.Tests.Workbench` | `game.tests/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
-| `PcShop.Tests.Display` | `game.tests/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |
+| `PcShop.Tests.Audio` | `tests/InEngine/Audio` | in-engine suites for sound playback |
+| `PcShop.Tests.Parts` | `tests/InEngine/Parts` | in-engine suites for the nodes that show and hold parts |
+| `PcShop.Tests.Checks` | `tests/InEngine/Checks` | in-engine suites for showing the machine check's results |
+| `PcShop.Tests.Case` | `tests/InEngine/Case` | in-engine suites for the case, cover, screw and tray nodes |
+| `PcShop.Tests.Boot` | `tests/InEngine/Boot` | in-engine suites for lights, fans and the machine's screen in the scene |
+| `PcShop.Tests.Jobs` | `tests/InEngine/Jobs` | in-engine suites for the ticket, shop, stock and money panels |
+| `PcShop.Tests.Workbench` | `tests/InEngine/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera |
+| `PcShop.Tests.Display` | `tests/InEngine/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |
 | `PcShop.Core` | `src/Core` | old files only, until change 0031 PR 4 |
 | `PcShop.Game` | `src/Game` | old files only, until change 0031 PR 4 |
-| `PcShop.Tests` | `game.tests` | nothing new; allowed until change 0031 PR 4 |
+| `PcShop.Tests` | `tests/InEngine` | nothing new; allowed until change 0031 PR 4 |
 
 The other namespaces, which `NamespaceTests` does not check:
 

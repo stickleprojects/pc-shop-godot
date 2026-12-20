@@ -2,13 +2,14 @@
 
 ## Status
 
-accepted (Kieron Wray, 2026-12-20)
+accepted (Kieron Wray, 2026-12-20). The folders were amended the same day, before this record merged; approving the PR that adds it (change 0031, PR 1) accepts the amendment.
 
 ## Context
 
 - One project, `PcShop.csproj` at the repository root, is both the game and the in-engine test suite, and audio code is scattered.
 - The game and, later, a part workbench need to share what is drawn and what the player does.
 - Kieron, 20 Dec 2026: set the final structure, make the smallest start so that new code goes in the right place, then migrate bit by bit, each change moving what it touches. "actually consider a domain model for the shared component/vs/game"; "Domain - business base classes and interfaces"; "Core - implementations and wiring".
+- Kieron, 20 Dec 2026, on where files go: "expected is src contains all game code, tests contain all tests code (Regardless of ingame or outside of game), where its a tool it would have tool/mytoolname/src and tool/mytoolname/tests unless there is shared code which would be in /tests if shared with the game or /tool/tests if only shared with other tools".
 
 ## Decision
 
@@ -19,15 +20,15 @@ src/Core/          implementations and wiring          -> Domain
 src/Controller/    player's actions into changes       -> Domain, Core
 src/Presentation/  shows the domain: views, look       -> Domain, Core
 src/Analyzers/, tests/Core/, tests/Analyzers/          as before
-game/              the Godot game: project.godot, PcShop.csproj, scenes, assets, data, src/
-game.tests/        its own project.godot and PcShop.Game.Tests.csproj -> game
-tools/             console tools and libraries
+src/Game/          the Godot game: project.godot, PcShop.csproj, scenes, assets, data, code
+tests/InEngine/    its own project.godot and PcShop.Game.Tests.csproj -> the game
+tools/<name>/src, tools/<name>/tests                  each tool; tools/tests shared between tools
 ```
 
-- Dependencies point towards the domain. The hosts (`game/`, later `bench/`) only wire Godot input and scenes to the controller and presentation.
-- In-engine tests are a sibling project that references the game (GdUnit4Net's multi-project setup); nothing is hand-built.
+- Dependencies point towards the domain. The hosts (`src/Game/`, later `src/Bench/`) only wire Godot input and scenes to the controller and presentation.
+- In-engine tests are a project of their own that references the game (GdUnit4Net's multi-project setup); nothing is hand-built.
 - A namespace matches its folder, and each is grouped by area. `docs/project-structure.md` holds the areas and says where code goes.
-- The migration is in steps: the structure and `game.tests/` (inside the game's folder for now), then the game into `game/`, then audio, then the remaining types into their namespaces. `bench/` is planned and not created.
+- The migration is in steps: the structure and `tests/InEngine/`, then the game's root into `src/Game/`, then audio, then the remaining types into their namespaces. `src/Bench/` is planned and not created.
 
 This adds layers to ADR 0001's "plain core under a thin Godot layer"; its rules for the core stand.
 
@@ -45,5 +46,6 @@ This adds layers to ADR 0001's "plain core under a thin Godot layer"; its rules 
 
 ## Revisit when
 
+- A suite in `tests/InEngine/` cannot load and drive the game once its root is `src/Game/` (change 0031's first spike gate).
 - Change 0031's spike shows that the layout cannot export, or that a needed part of it does not work.
-- A second host (`bench/`) is planned: check that it needs nothing from the game project.
+- A second host (`src/Bench/`) is planned: check that it needs nothing from the game project.
