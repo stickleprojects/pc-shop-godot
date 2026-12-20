@@ -7,7 +7,7 @@ using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Display;
 
 /// <summary>
 /// The frame-rate benchmark behind <c>make fps</c> (AC22): plays the main scene through a scripted

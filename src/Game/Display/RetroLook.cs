@@ -1,7 +1,7 @@
 using Godot;
 using PcShop.Core.Config;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Display;
 
 /// <summary>
 /// The retro colour limit. A top canvas layer draws a full-screen rectangle that reads the finished

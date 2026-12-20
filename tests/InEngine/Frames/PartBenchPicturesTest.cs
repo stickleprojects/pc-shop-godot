@@ -5,6 +5,7 @@ using GdUnit4;
 using static GdUnit4.Assertions;
 using Godot;
 using PcShop.Game;
+using PcShop.Game.Display;
 using PcShop.Tests.Support;
 using static PcShop.Tests.Support.FrameHelpers;
 

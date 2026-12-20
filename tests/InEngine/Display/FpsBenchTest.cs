@@ -4,6 +4,7 @@ using Godot;
 using PcShop.Controller;
 using PcShop.Core.Jobs;
 using PcShop.Game;
+using PcShop.Game.Display;
 using PcShop.Presentation;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;

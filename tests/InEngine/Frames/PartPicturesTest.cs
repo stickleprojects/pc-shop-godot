@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using PcShop.Game;
+using PcShop.Game.Display;
 using PcShop.Tests.Support;
 using static PcShop.Tests.Support.BenchHelpers;
 using static PcShop.Tests.Support.CardHelpers;

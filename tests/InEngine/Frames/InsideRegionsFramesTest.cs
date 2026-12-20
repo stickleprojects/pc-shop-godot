@@ -105,7 +105,7 @@ public class InsideRegionsFramesTest
         var runner = SceneRunners.Load(MainScene);
         HideJobPanels(runner);
         HideMonitor(runner);
-        Nodes.Find<PcShop.Game.FpsView>(runner, "Fps").Visible = false;
+        Nodes.Find<PcShop.Game.Display.FpsView>(runner, "Fps").Visible = false;
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         if (coverOff)
         {

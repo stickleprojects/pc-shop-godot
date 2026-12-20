@@ -2,7 +2,7 @@ using System;
 using Godot;
 using PcShop.Core.Audio;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Display;
 
 /// <summary>
 /// The Esc menu: Resume and Quit. While it is open the game is paused; the menu itself keeps

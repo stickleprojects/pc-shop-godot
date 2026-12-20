@@ -6,7 +6,7 @@ using PcShop.Game.Chassis;
 using PcShop.Game.Jobs;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Display;
 
 /// <summary>
 /// The on-screen layer above the 3D view: the tool bar and the hover label, drawn at 640x480 like

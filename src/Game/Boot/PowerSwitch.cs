@@ -3,6 +3,7 @@ using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
 using PcShop.Game.Audio;
 using PcShop.Game.Bios;
+using PcShop.Game.Display;
 
 namespace PcShop.Game.Boot;
 

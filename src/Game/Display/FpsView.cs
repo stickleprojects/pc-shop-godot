@@ -1,7 +1,7 @@
 using Godot;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Display;
 
 /// <summary>The frame rate and frame time in the top right corner. On at the start; F3 shows and hides it.</summary>
 public partial class FpsView : PanelContainer

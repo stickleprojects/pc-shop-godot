@@ -3,7 +3,7 @@ using System.Linq;
 using Godot;
 using PcShop.Core.Chassis;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Display;
 
 /// <summary>
 /// Black edges round the parts (R9): a full-screen quad in front of the camera runs

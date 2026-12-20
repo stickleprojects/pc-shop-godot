@@ -1,7 +1,7 @@
 using Godot;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Display;
 
 /// <summary>The strip that shows a sound's caption (R16), like a closed caption: empty and hidden until a caption is shown, and gone again after a few seconds (<see cref="MessageState"/>'s timing).</summary>
 public partial class CaptionStrip : PanelContainer

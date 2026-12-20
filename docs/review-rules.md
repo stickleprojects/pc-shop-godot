@@ -16,7 +16,7 @@ The project's own rules for the automated review (`.sdlc/REVIEW.md`, pass 6 read
 - Example. This is a decision in a node, so it moves to Core:
 
   ```csharp
-  // src/Game/Hud.cs
+  // src/Game/Display/Hud.cs
   var x = target.X > Width / 2 ? target.X - labelWidth : target.X; // which side the label goes on
   ```
 

@@ -2,7 +2,7 @@ using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Display;
 
 /// <summary>The line that says why a guard refused (R11): shown for a few seconds, then gone. The timing is <see cref="MessageState"/>'s.</summary>
 public partial class MessageLine : PanelContainer

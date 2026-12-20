@@ -5,6 +5,7 @@ using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Core.Checks;
 using PcShop.Core.Jobs;
+using PcShop.Game.Display;
 using PcShop.Presentation;
 
 namespace PcShop.Game.Jobs;

@@ -4,6 +4,7 @@ using PcShop.Controller;
 using PcShop.Core.Checks;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
+using PcShop.Game.Display;
 using PcShop.Game.Jobs;
 using PcShop.Tools;
 

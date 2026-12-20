@@ -8,6 +8,7 @@ using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Game;
 using PcShop.Game.Boot;
+using PcShop.Game.Display;
 using PcShop.Game.Parts;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;

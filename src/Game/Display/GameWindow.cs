@@ -1,7 +1,7 @@
 using Godot;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Display;
 
 /// <summary>
 /// The game's window: it holds it to a smallest size of the 640x480 frame itself, and opens it once, where and how big
