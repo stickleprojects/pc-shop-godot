@@ -7,6 +7,7 @@ using PcShop.Core.Boot;
 using PcShop.Core.Checks;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
+using PcShop.Domain.Bios;
 using Xunit;
 using static PcShop.Core.Tests.MachineTestData;
 

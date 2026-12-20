@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using PcShop.Core.Bios;
 using PcShop.Core.Boot;
 using PcShop.Core.Parts;
+using PcShop.Domain.Bios;
 using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Chassis;

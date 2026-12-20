@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Domain.Bios;
 using Xunit;
 
 namespace PcShop.Core.Tests;

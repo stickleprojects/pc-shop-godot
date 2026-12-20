@@ -8,6 +8,7 @@ using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
+using PcShop.Domain.Bios;
 using Xunit;
 
 namespace PcShop.Core.Tests;

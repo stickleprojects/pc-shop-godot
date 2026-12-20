@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using PcShop.Core.Bios;
+using PcShop.Domain.Bios;
 using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Parts;
