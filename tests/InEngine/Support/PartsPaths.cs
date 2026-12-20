@@ -1,6 +1,6 @@
 using System;
 using Godot;
-using PcShop.Game;
+using PcShop.Game.Jobs;
 
 namespace PcShop.Tests.Support;
 

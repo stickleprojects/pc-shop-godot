@@ -4,7 +4,7 @@ using Godot;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Jobs;
 
 /// <summary>Reads the shop's data (R12): the file the project setting <see cref="DataPathSetting"/> names, parsed by <see cref="ShopData"/>.</summary>
 public static class ShopLoader

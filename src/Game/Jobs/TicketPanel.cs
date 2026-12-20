@@ -7,7 +7,7 @@ using PcShop.Core.Checks;
 using PcShop.Core.Jobs;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Jobs;
 
 /// <summary>
 /// The job ticket (R1): the customer, the machine, the complaint and the pay, where the job is, the list of what counts as done

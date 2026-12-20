@@ -3,6 +3,7 @@ using PcShop.Core.Audio;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Game.Chassis;
+using PcShop.Game.Jobs;
 using PcShop.Presentation;
 
 namespace PcShop.Game;

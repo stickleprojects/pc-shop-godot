@@ -1,7 +1,7 @@
 using Godot;
 using PcShop.Core.Jobs;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Jobs;
 
 /// <summary>The money readout at the top of the screen (R7, R10).</summary>
 public partial class MoneyView : PanelContainer

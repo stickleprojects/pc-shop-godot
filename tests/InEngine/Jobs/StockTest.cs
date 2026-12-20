@@ -3,7 +3,7 @@ using GdUnit4;
 using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
-using PcShop.Game;
+using PcShop.Game.Jobs;
 using PcShop.Presentation;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;

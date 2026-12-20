@@ -5,8 +5,8 @@ using System.Linq;
 using Godot;
 using PcShop.Core.Audio;
 using PcShop.Core.Jobs;
-using PcShop.Game;
 using PcShop.Game.Audio;
+using PcShop.Game.Jobs;
 using PcShop.Tools;
 
 namespace PcShop.Tests.Audio;

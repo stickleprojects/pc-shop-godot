@@ -2,7 +2,7 @@ using System;
 using Godot;
 using PcShop.Core.Jobs;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Jobs;
 
 /// <summary>The mark beside a criterion on the ticket: an empty box, a green tick or a red cross. Drawn here, because the label font has neither sign.</summary>
 public partial class CriterionMarkView : Control

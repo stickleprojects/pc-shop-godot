@@ -1,6 +1,6 @@
 using Godot;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Jobs;
 
 /// <summary>
 /// The bin (R6): a panel a dead card is dropped on to be gone from the bench. The drop itself is the card's (a later milestone); the panel is where it lands.

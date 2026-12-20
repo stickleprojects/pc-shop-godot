@@ -9,6 +9,7 @@ using PcShop.Game.Audio;
 using PcShop.Game.Bios;
 using PcShop.Game.Boot;
 using PcShop.Game.Chassis;
+using PcShop.Game.Jobs;
 using PcShop.Game.Parts;
 
 namespace PcShop.Game;

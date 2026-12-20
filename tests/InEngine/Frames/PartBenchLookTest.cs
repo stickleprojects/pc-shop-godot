@@ -109,7 +109,7 @@ public class PartBenchLookTest
 
         using var game = SceneRunners.Load(MainScene, TestClock.Fast);
         await game.SimulateFrames(TestFrames.CaptureFrames);
-        var scene = GD.Load<PackedScene>($"{PcShop.Game.ShopLoader.FolderOf(id)}/model.glb").Instantiate<Node3D>();
+        var scene = GD.Load<PackedScene>($"{PcShop.Game.Jobs.ShopLoader.FolderOf(id)}/model.glb").Instantiate<Node3D>();
         var hand = HandViewOf(game);
         hand.AddChild(scene);
         hand.Open(scene);

@@ -2,7 +2,7 @@ using Godot;
 using PcShop.Core.Jobs;
 using PcShop.Presentation;
 
-namespace PcShop.Game;
+namespace PcShop.Game.Jobs;
 
 /// <summary>The stock panel (R7): the one working VGA card with its price, and a Take button. A refusal goes to the message line.</summary>
 public partial class StockPanel : PanelContainer
