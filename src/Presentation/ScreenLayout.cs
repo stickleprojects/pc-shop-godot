@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>How the monitor's picture is laid out (R9): the size of the surface the text is drawn on, so it has the shape of the screen it is put on and the text is not stretched.</summary>
 public static class ScreenLayout

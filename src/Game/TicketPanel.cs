@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using PcShop.Controller;
-using PcShop.Core;
 using PcShop.Core.Chassis;
 using PcShop.Core.Checks;
 using PcShop.Core.Jobs;
+using PcShop.Presentation;
 
 namespace PcShop.Game;
 

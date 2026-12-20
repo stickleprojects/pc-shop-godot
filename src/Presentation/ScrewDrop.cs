@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>
 /// A screw that has just come out falling into the tray (R12): a short flight from its hole to the tray

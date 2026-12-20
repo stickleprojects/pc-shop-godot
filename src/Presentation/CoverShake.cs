@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>
 /// The shake of a locked cover (R14): a short, fading wobble along the cover's x axis, started by a drag

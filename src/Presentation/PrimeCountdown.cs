@@ -1,4 +1,4 @@
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>
 /// The load frames of the part picker: for the first few frames every mesh is drawn with the highlight

@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>
 /// Where each part lies in the parts box (R7): flat on the floor, each a little higher than the one below and shifted to alternate sides

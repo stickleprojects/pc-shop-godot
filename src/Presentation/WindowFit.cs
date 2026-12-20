@@ -1,6 +1,6 @@
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>
 /// What the window manager has put around the window's client area: <paramref name="TopLeft"/> is how far the client area

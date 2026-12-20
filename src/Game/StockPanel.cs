@@ -1,6 +1,6 @@
 using Godot;
-using PcShop.Core;
 using PcShop.Core.Jobs;
+using PcShop.Presentation;
 
 namespace PcShop.Game;
 

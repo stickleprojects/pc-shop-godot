@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using PcShop.Controller;
-using PcShop.Core;
 using PcShop.Core.Audio;
 using PcShop.Core.Bios;
 using PcShop.Core.Chassis;
@@ -13,6 +12,7 @@ using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game;
 using PcShop.Game.Audio;
+using PcShop.Presentation;
 using PcShop.Tools;
 
 namespace PcShop.Tests.Support;

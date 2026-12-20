@@ -1,6 +1,6 @@
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>Which way the wheel turns in one step of the benchmark's script.</summary>
 public enum WheelStep

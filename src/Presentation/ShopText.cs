@@ -1,7 +1,7 @@
 using System;
 using PcShop.Core.Jobs;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>The words the ticket and the stock panel show, made from the shop's data (R1, R7). No wording lives in the Game layer.</summary>
 public static class ShopText

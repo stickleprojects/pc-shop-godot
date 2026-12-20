@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using PcShop.Core.Audio;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>
 /// The on-screen frame rate: it averages the frames of each half second, so the number is steady

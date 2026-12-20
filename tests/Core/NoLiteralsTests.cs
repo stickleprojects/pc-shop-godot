@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using PcShop.Controller;
 using PcShop.Core.Parts;
+using PcShop.Presentation;
 using Xunit;
 
 namespace PcShop.Core.Tests;

@@ -1,6 +1,6 @@
 using System;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>The stage a cover trip is in.</summary>
 public enum CoverLeg

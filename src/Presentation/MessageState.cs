@@ -1,7 +1,7 @@
 using System;
 using PcShop.Core.Chassis;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>The message line's state (R11): the reason for the last refusal, shown for a few seconds and then gone.</summary>
 public sealed class MessageState

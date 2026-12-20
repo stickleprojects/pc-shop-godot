@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using PcShop.Core.Parts;
+using PcShop.Presentation;
 using Xunit;
 
 namespace PcShop.Core.Tests;

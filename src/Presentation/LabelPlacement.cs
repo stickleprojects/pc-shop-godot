@@ -1,6 +1,6 @@
 using Godot;
 
-namespace PcShop.Core;
+namespace PcShop.Presentation;
 
 /// <summary>Where the hover label goes: beside the pointer, and kept inside the frame.</summary>
 public static class LabelPlacement
