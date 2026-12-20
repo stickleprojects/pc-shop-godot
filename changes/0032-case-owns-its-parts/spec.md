@@ -65,6 +65,7 @@ Across the change.
 - AC22 (R18): A search of the code shows no fan, bay, front panel, USB, thumbscrew, support arm, soft-on, power supply screw or CPU screw added.
 - AC23 (R1, R2, R3, R4, R7, R14): `make check` exits 0 after the final step, with `make coverage` at 90% lines and 80% branches for the core.
 - AC24 (R19): Review of the diff shows each new owner's interface or base class in src/Domain and its implementation in src/Core, following ADR 0004, and old code moved only where a step touches it.
+- Untestable (R19): "The build starts once 0031's first build PR (the new projects and namespaces) has merged" because it is the order the work is started in, not behaviour of the code; the PO checks it before the first 0032 build session starts.
 
 ## Product owner decisions
 
