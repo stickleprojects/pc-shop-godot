@@ -1,7 +1,7 @@
 namespace PcShop.Tests;
 
 /// <summary>How close two measured values must be to count as equal, and what counts as black, with the reason for each.</summary>
-internal static class Tolerances
+public static class Tolerances
 {
     /// <summary>Metres: for a position that should not have moved at all, so only float rounding may separate the two.</summary>
     public const float Unmoved = 0.0001f;

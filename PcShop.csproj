@@ -12,7 +12,8 @@
     <WithTests Condition="'$(Configuration)' != 'ExportDebug' And '$(Configuration)' != 'ExportRelease'">true</WithTests>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="src/Core/**;src/Analyzers/**;tests/**;tools/**;.artifacts/**;.tools/**" />
+    <!-- game.tests is a project of its own inside this folder until the game moves to game/ (change 0031, PR 2). -->
+    <Compile Remove="src/Core/**;src/Domain/**;src/Controller/**;src/Presentation/**;src/Analyzers/**;game.tests/**;tests/**;tools/**;.artifacts/**;.tools/**" />
     <Compile Include="tests/Game/**/*.cs" Condition="'$(WithTests)' == 'true'" />
   </ItemGroup>
   <ItemGroup Condition="'$(WithTests)' == 'true'">

@@ -7,7 +7,7 @@ namespace PcShop.Tests;
 /// settings, never from a copy here: a test waits for the event itself through <see cref="Wait.Until"/>, with
 /// <see cref="Beyond"/> of the game's duration as its timeout. How often it polls is <see cref="Wait.PollMillis"/>.
 /// </summary>
-internal static class TestTimings
+public static class TestTimings
 {
     // Chosen, not derived: a wait that succeeds returns early, so a roomy allowance costs nothing but a slow failure.
     private const double SlackSeconds = 2;

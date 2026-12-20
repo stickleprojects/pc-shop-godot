@@ -91,7 +91,32 @@ unknown_key_fails() {
   [ "$rc" -eq 2 ] || { echo "exit $rc, wanted 2"; return 1; }
 }
 
-for c in inside_the_limit_passes over_the_limit_fails_with_time_limit_and_slowest no_key_lists_without_a_limit only_the_15_slowest_are_listed missing_results_fail empty_results_fail unknown_key_fails; do
+# Two test projects (change 0031): the limit covers their total, and a project that ran nothing fails unless the run was filtered.
+several_files_are_added_together() {
+  local out rc
+  trx "$tmp/one.trx" "Suite.A|00:00:06.0000000"
+  trx "$tmp/two.trx" "Suite.B|00:00:06.0000000"
+  limits "$tmp/limits.json" 10
+  out="$(python3 -I "$check" "$tmp/one.trx" "$tmp/two.trx" run --file "$tmp/limits.json" 2>&1)"
+  rc=$?
+  [ "$rc" -eq 1 ] || { echo "exit $rc, wanted 1: $out"; return 1; }
+  grep -q 'total 12.0 s is over the limit 10 s' <<<"$out" || { echo "not the total of both: $out"; return 1; }
+}
+
+one_empty_file_of_two_fails_unless_filtered() {
+  local rc
+  trx "$tmp/one.trx" "Suite.A|00:00:01.0000000"
+  trx "$tmp/none.trx"
+  python3 -I "$check" "$tmp/one.trx" "$tmp/none.trx" >/dev/null 2>&1
+  rc=$?
+  [ "$rc" -eq 2 ] || { echo "exit $rc, wanted 2"; return 1; }
+  python3 -I "$check" --filtered "$tmp/one.trx" "$tmp/none.trx" >/dev/null 2>&1 || { echo "a filtered run with one empty file failed"; return 1; }
+  python3 -I "$check" --filtered "$tmp/none.trx" "$tmp/nowhere.trx" >/dev/null 2>&1
+  rc=$?
+  [ "$rc" -eq 2 ] || { echo "nothing ran at all: exit $rc, wanted 2"; return 1; }
+}
+
+for c in several_files_are_added_together one_empty_file_of_two_fails_unless_filtered inside_the_limit_passes over_the_limit_fails_with_time_limit_and_slowest no_key_lists_without_a_limit only_the_15_slowest_are_listed missing_results_fail empty_results_fail unknown_key_fails; do
   out="$("$c" 2>&1)"
   report "$c" $? "$out"
 done

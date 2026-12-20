@@ -9,7 +9,7 @@ using static PcShop.Tests.BenchHelpers;
 namespace PcShop.Tests;
 
 /// <summary>What the card suites share: taking the cover off, undoing the bracket screw with the screwdriver, and moving a card with the mouse.</summary>
-internal static class CardHelpers
+public static class CardHelpers
 {
     // Chosen, not derived: how far past the lift threshold a card is dragged up to be sure it lifts, in pixels.
     private const float PastThreshold = 10;

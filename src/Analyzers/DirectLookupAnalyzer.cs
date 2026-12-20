@@ -26,6 +26,8 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
 
     private const string TestsFolder = "tests";
 
+    private const string GameTestsFolder = "game.tests";
+
     private static readonly ImmutableHashSet<string> Lookups = ImmutableHashSet.Create(
         "FindChild", "FindChildren", "GetNode", "GetNodeOrNull", "GetNodesInGroup");
 
@@ -61,7 +63,8 @@ public sealed class DirectLookupAnalyzer : DiagnosticAnalyzer
         return isGodotLookup || isRunnerLookup;
     }
 
-    private static bool IsInScope(string path) => SourcePaths.IsUnder(path, TestsFolder) && !SourcePaths.IsFile(path, HelperFile);
+    private static bool IsInScope(string path) =>
+        (SourcePaths.IsUnder(path, TestsFolder) || SourcePaths.IsUnder(path, GameTestsFolder)) && !SourcePaths.IsFile(path, HelperFile);
 
     private static bool IsNode(ITypeSymbol type)
     {

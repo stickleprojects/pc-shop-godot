@@ -20,6 +20,9 @@ public sealed class UndocumentedHelperAnalyzer : DiagnosticAnalyzer
     /// <summary>The folder of the shared test helpers.</summary>
     public const string SupportFolder = "tests/Game/Support";
 
+    /// <summary>The same folder in the test project of change 0031, where the helpers move to.</summary>
+    public const string GameTestsSupportFolder = "game.tests/Support";
+
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "Undocumented helper",
@@ -58,7 +61,8 @@ public sealed class UndocumentedHelperAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeMember(SyntaxNodeAnalysisContext context)
     {
-        if (!SourcePaths.IsUnder(context.Node.SyntaxTree.FilePath, SupportFolder))
+        var path = context.Node.SyntaxTree.FilePath;
+        if (!SourcePaths.IsUnder(path, SupportFolder) && !SourcePaths.IsUnder(path, GameTestsSupportFolder))
         {
             return;
         }

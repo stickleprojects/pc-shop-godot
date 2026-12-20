@@ -63,7 +63,30 @@ empty_results_fail() {
   [ "$rc" -eq 2 ] || { echo "exit $rc, wanted 2"; return 1; }
 }
 
-for c in clean_run_passes leaking_run_fails_naming_each_test missing_results_fail empty_results_fail; do
+# Two test projects (change 0031): a leak in either file fails, and a project that ran nothing fails unless the run was filtered.
+a_leak_in_the_second_file_fails() {
+  local out rc
+  trx "$tmp/clean.trx" "Suite.A|"
+  trx "$tmp/leak.trx" "Suite.One|$(leak 161)"
+  out="$(python3 -I "$check" "$tmp/clean.trx" "$tmp/leak.trx" 2>&1)"
+  rc=$?
+  [ "$rc" -eq 1 ] || { echo "exit $rc, wanted 1: $out"; return 1; }
+}
+
+one_empty_file_of_two_fails_unless_filtered() {
+  local rc
+  trx "$tmp/clean.trx" "Suite.A|"
+  trx "$tmp/none.trx"
+  python3 -I "$check" "$tmp/clean.trx" "$tmp/none.trx" >/dev/null 2>&1
+  rc=$?
+  [ "$rc" -eq 2 ] || { echo "exit $rc, wanted 2"; return 1; }
+  python3 -I "$check" --filtered "$tmp/clean.trx" "$tmp/none.trx" >/dev/null 2>&1 || { echo "a filtered run with one empty file failed"; return 1; }
+  python3 -I "$check" --filtered "$tmp/none.trx" >/dev/null 2>&1
+  rc=$?
+  [ "$rc" -eq 2 ] || { echo "nothing ran at all: exit $rc, wanted 2"; return 1; }
+}
+
+for c in a_leak_in_the_second_file_fails one_empty_file_of_two_fails_unless_filtered clean_run_passes leaking_run_fails_naming_each_test missing_results_fail empty_results_fail; do
   out="$("$c" 2>&1)"
   report "$c" $? "$out"
 done

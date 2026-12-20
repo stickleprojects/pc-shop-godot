@@ -7,7 +7,10 @@ file, an empty one, or an unknown key fails too, so a run that wrote no results 
 
 The total is the sum of the tests' own durations, the same on every machine; the run's wall time is shown beside it.
 
-Usage: tools/test_times.py <results.trx> [<limit-key>] [--file <limits.json>]
+Several results files (one per test project) are added together, and the limit covers their total. Each
+must hold results, unless --filtered is given (a filtered run may match tests in only some projects).
+
+Usage: tools/test_times.py [--filtered] <results.trx>... [<limit-key>] [--file <limits.json>]
 Exit: 0 inside the limit (or no limit asked); 1 over it; 2 cannot read the results or the limit.
 """
 
@@ -25,6 +28,7 @@ SLOWEST_SHOWN = 15
 EXIT_OK = 0
 EXIT_OVER = 1
 EXIT_UNREADABLE = 2
+USAGE = "usage: tools/test_times.py [--filtered] <results.trx>... [<limit-key>] [--file <limits.json>]"
 
 DURATION = re.compile(r"^(\d+):(\d+):(\d+(?:\.\d+)?)$")
 
@@ -62,24 +66,38 @@ def read_results(trx_path):
 
 def main(argv):
     args = argv[1:]
+    filtered = "--filtered" in args
+    args = [arg for arg in args if arg != "--filtered"]
     limits_file = time_limits.DEFAULT_FILE
     if "--file" in args:
         at = args.index("--file")
         if at + 1 >= len(args):
-            print("usage: tools/test_times.py <results.trx> [<limit-key>] [--file <limits.json>]", file=sys.stderr)
+            print(USAGE, file=sys.stderr)
             return EXIT_UNREADABLE
         limits_file = Path(args[at + 1])
         del args[at:at + 2]
-    if not 1 <= len(args) <= 2:
-        print("usage: tools/test_times.py <results.trx> [<limit-key>] [--file <limits.json>]", file=sys.stderr)
+    paths = [arg for arg in args if arg.endswith(".trx")]
+    keys = [arg for arg in args if not arg.endswith(".trx")]
+    if not paths or len(keys) > 1:
+        print(USAGE, file=sys.stderr)
         return EXIT_UNREADABLE
-    trx_path = args[0]
-    key = args[1] if len(args) == 2 else None
-    try:
-        tests, wall = read_results(trx_path)
-    except (OSError, ElementTree.ParseError, ValueError) as error:
-        print(f"test_times: cannot read test results from {trx_path}: {error}", file=sys.stderr)
+    key = keys[0] if keys else None
+    tests, walls, read = [], [], []
+    for trx_path in paths:
+        try:
+            found, wall = read_results(trx_path)
+        except (OSError, ElementTree.ParseError, ValueError) as error:
+            if filtered:
+                continue
+            print(f"test_times: cannot read test results from {trx_path}: {error}", file=sys.stderr)
+            return EXIT_UNREADABLE
+        tests += found
+        walls.append(wall)
+        read.append(trx_path)
+    if not read:
+        print(f"test_times: cannot read test results from any of {', '.join(paths)}", file=sys.stderr)
         return EXIT_UNREADABLE
+    wall = None if None in walls else sum(walls)
     limit = None
     if key is not None:
         try:
@@ -90,7 +108,7 @@ def main(argv):
             return EXIT_UNREADABLE
     total = sum(seconds for _, seconds in tests)
     wall_text = f", run wall time {wall:.1f} s" if wall is not None else ""
-    print(f"test_times: {len(tests)} tests, total {total:.1f} s{wall_text} ({trx_path})")
+    print(f"test_times: {len(tests)} tests, total {total:.1f} s{wall_text} ({', '.join(read)})")
     print(f"test_times: the {min(SLOWEST_SHOWN, len(tests))} slowest tests:")
     for name, seconds in sorted(tests, key=lambda test: -test[1])[:SLOWEST_SHOWN]:
         print(f"  {seconds:8.2f} s  {name}")
