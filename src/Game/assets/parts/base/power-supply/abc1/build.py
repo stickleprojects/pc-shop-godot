@@ -115,6 +115,8 @@ def build_power_supply() -> bpy.types.Object:
     psu = p.finish("power_supply", "Power supply")
     # the fan's slot: the middle of the right side face, its up axis out of the side
     add_empty("slot.fan", (SIZE[0] / 2, 0.0, 0.0), psu, (0.0, OUT_OF_SIDE, 0.0))
+    # where the mains cable's plug goes: the middle of the shroud's outer end (the plugged cable's own origin)
+    add_empty("point.mains", (INLET_X - CENTRE[0], SHROUD_END - CENTRE[1], 0.0), psu)
     return psu
 
 

@@ -56,6 +56,7 @@ def build_power_supply() -> bpy.types.Object:
     psu = p.finish("supply_unit", "Label in the model")
     # the fan's slot: the middle of the right side face, its up axis out of the side
     add_empty("slot.fan", (SIZE[0] / 2, 0.0, 0.0), psu, (0.0, OUT_OF_SIDE, 0.0))
+    add_empty("point.mains", (INLET_X - CENTRE[0], PANEL_OUT + SHROUD_OUT - CENTRE[1], 0.0), psu)
     return psu
 
 
