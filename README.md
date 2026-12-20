@@ -177,7 +177,7 @@ make frames    # the frame suites: real rendering (Mesa software GL under xvfb);
 make coverage  # the xUnit suites alone: Domain, Core, Controller and Presentation together, and the analyzer, each with coverlet's 90% line and 80% branch floor
 make lint      # dotnet format --verify-no-changes, a build with the analyzer, and shellcheck
 make test-tools # the shell tooling's own tests, and tools/tests/scope_test.sh, which keeps 0006 thin (no counter scene, no literal data values, no out-of-scope code)
-make audio     # plays the game's sounds through a private PulseAudio null sink and checks the recording's tones (needs pulseaudio; CI runs it)
+make audio     # plays the game's sounds through a private PulseAudio null sink and checks the recording's tones (see below; needs pulseaudio; CI runs it)
 make audio-repeat RUNS=20 # make audio RUNS times in a row, failing if any run fails: the check for a flaky audio test
 make fmt       # dotnet format
 make check-machines # the machine check: each shipped job's machine asked for its problems and notes (see below)
@@ -226,6 +226,10 @@ Time of the in-engine tests, before and after change 0021. Each row is one pair:
 | Anything else | `make check` | `make check` |
 
 The first row needs the repo variable `SDLC_PR_DOCS_TARGET=check-docs`; without it, those PRs run only `make validate`. The middle row needs the repo variable `SDLC_PR_CHECK_TARGET=check-pr`; without it, those PRs run `make check` too. `tools/pr_check.sh` decides, says why in the log, and picks the full check when it can't tell what changed. On the laptop, `make check-pr` is always the full check.
+
+**The audio check.** `make audio` runs the in-engine tests of the `Audio` category (`tests/InEngine/Audio`), which `make test` leaves out. `tools/tests/audio_test.sh` starts a private PulseAudio with one null sink, so nothing reaches the speakers, and runs them with Godot's headless display and real PulseAudio driver (no X server). The tests play the game's sound player, record the sink with `parec` and judge the recording with `tools/AudioJudge`: a test sequence over the fan's whirr, the whirr alone, a run that plays nothing (which must fail both), and a sound server that stops taking audio. The game does not reference the judge. The recordings and logs are in `reports/audio/`; `dotnet run --project tools/AudioJudge/src` judges a saved recording by hand (it prints its usage with no arguments).
+
+What the check depends on is named in one place, `tools/AudioJudge/audio_paths.txt`, and a test fails when audio code (Godot's audio classes or the core's sample types) sits outside those paths. The Audio workflow (`.github/workflows/audio.yml`), separate from CI, runs `make audio` only when one of them changes; `make check`, which CI runs on every code change, still includes it. Only Kieron can change a workflow: until he applies `changes/0031-project-layout/audio-workflow.patch`, the Audio workflow runs on every change that is not documents alone.
 
 ### Frame rate (`make fps`)
 
@@ -311,6 +315,7 @@ src/Game/          the Godot project, a thin host: project.godot (640×480 viewp
   assets/palette/  palette.gpl (our 256 colours) and the lookup texture made from it
 tests/Core/        xUnit suites for the plain libraries, and the checks that the layers reference the right way and namespaces match folders
 tests/Analyzers/   xUnit suites for the analyzer
+tools/AudioJudge/  the audio check's judge (src/) and its xUnit suites (tests/); audio_paths.txt names what the check depends on
 tests/InEngine/    the in-engine GdUnit4Net test project, with its own project.godot (Frames/ draw for real: make frames; Fixtures/ are the data files the suites point the game at, and `Fixtures/parts/` the test library of parts)
 tools/             Blender scripts (build the models, `make blend`), the palette, font and click scripts, fetch_godot.sh, ci_packages.sh, fps.sh and as_po.sh (calls gh as the PO's App)
 tools/release/     the release scripts (version, notes, credits, notices, packaging, smoke test, publish)

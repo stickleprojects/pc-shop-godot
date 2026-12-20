@@ -90,7 +90,7 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 | `tests/Analyzers/` | xUnit tests of the analyzer |
 | `tests/InEngine/` | `PcShop.Game.Tests`: the in-engine test project, with its own `project.godot`; the game project holds no test code |
 | `src/Bench/` | **planned, not created**: the part workbench as a second host. Until then its window is `src/Game/PartBenchWindow.cs` (left out of exports) and its report is `tools/PartBench` |
-| `tools/` | console tools (`MachineCheck`, `PartBench`, `tone_check`) and scripts, `tools/tests/` their script tests. A new tool is `tools/<name>/src/` and `tools/<name>/tests/`; the older tools, and their tests now in `tests/Core/`, move as they are touched and in PR 4; PR 3 makes `tools/AudioJudge` that way |
+| `tools/` | console tools (`MachineCheck`, `PartBench`, `AudioJudge`) and scripts, `tools/tests/` their script tests. A new tool is `tools/<name>/src/` and `tools/<name>/tests/`, as `tools/AudioJudge` is; the older tools, and their tests now in `tests/Core/`, move as they are touched and in PR 4 |
 | `docs/`, `changes/` | documents; one folder for each change |
 
 ## The in-engine test project
@@ -100,14 +100,18 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 - A file in `tests/InEngine/` hides a game file with the same `res://` path, so don't reuse one.
 - The game's files are mounted from a resource pack, so they have no path on disk: read them through Godot (`FileAccess`), and repository files through `Support/RepoFiles.cs`.
 - Settings Godot reads at engine start come from the test project's `project.godot`, which repeats the game's `display`, `rendering` and `pc_shop` sections (`tests/Core/GameProjectTests.cs`).
-- Run its suites through `make test-game` (`FILTER=` for one), `make test-job` or `make frames`.
+- Run its suites through `make test-game` (`FILTER=` for one), `make test-job`, `make frames` or `make audio`.
+- A suite that plays sound carries `[TestCategory("Audio")]`, sits in `tests/InEngine/Audio/` and runs only through `make audio`, on a private sound server.
 - A suite that measures a real duration is listed in `tests/InEngine/kept_at_normal_clock.txt`.
 
 ## Where existing code is until change 0031's PR 4
 
 - Most game and core code is still directly in `src/Game/` and `src/Core/`, in the root namespaces. It moves as it is touched, and PR 4 moves what is left.
 - The tests are in `tests/Core/` (xUnit), `tests/Analyzers/` (xUnit) and `tests/InEngine/`.
-- Audio code is still in `src/Core` and `src/Game`, and moves in PR 3; new playback code goes in `src/Game/Audio/`. Until PR 3, `make audio` does not work: its driver runs in the test project without the game's files.
+
+## The audio folders
+
+`tools/AudioJudge/audio_paths.txt` names what the audio check depends on. Code that uses Godot's audio classes or the core's sample types (`Pcm16`, `WavFile`, `BeepCode.Render`) goes inside those paths, or `tests/Core/AudioPathsTests.cs` fails. Naming a cue, a caption or the sound log elsewhere is fine: they are data.
 
 ## Namespaces
 
@@ -165,4 +169,5 @@ The other namespaces, which `NamespaceTests` does not check:
 | `tests/Core/Fixtures` | `PcShop.Core.Fixtures` | small projects those suites load |
 | `tests/Analyzers` | `PcShop.Analyzers.Tests` | xUnit suites for the analyzer |
 | `src/Analyzers` | `PcShop.Analyzers` | the coding-standards analyzer |
-| `tools/MachineCheck`, `tools/PartBench`, `tools/tone_check` | `PcShop.Tools` | console tools |
+| `tools/MachineCheck`, `tools/PartBench`, `tools/AudioJudge/src` | `PcShop.Tools` | console tools |
+| `tools/AudioJudge/tests` | `PcShop.Tools.Tests` | the audio judge's xUnit suites |
