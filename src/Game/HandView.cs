@@ -48,10 +48,7 @@ public partial class HandView : Node
     private bool _pressedOnPart;
 
     // What is held down while a part is held: the buttons that turn (left) and zoom (right), and the keys that roll (Q counterclockwise, E clockwise).
-    private bool _turning;
-    private bool _zooming;
-    private bool _rollCounterclockwise;
-    private bool _rollClockwise;
+    private readonly HeldControls _controls = new();
     private Vector3 _heldSize;
 
     /// <summary>True while a part is held up.</summary>
@@ -232,121 +229,65 @@ public partial class HandView : Node
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } button:
                 _pressAt = button.Position;
                 _wandered = false;
-                _turning = true;
+                _controls.Turning(true);
                 _pressedOnPart = OnHeldPart(button.Position);
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
                 // a click on the background puts the part down; a press that wandered is a drag (it turned the part) and one on the part is not a click away
-                _turning = false;
+                _controls.Turning(false);
                 if (EndClick(button.Position) && !_pressedOnPart)
                 {
                     Close();
                 }
 
                 return true;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Right } button:
-                _zooming = button.Pressed;
-                return true;
-            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown, Pressed: true } button:
-                ZoomStep(button.ButtonIndex == MouseButton.WheelUp);
-                return true;
-            case InputEventMouseButton:
-                return true;
-            case InputEventMouseMotion motion:
-                Wander(motion.Position);
-                Drag(motion.Relative);
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    // The keys while a part is held: Esc puts it down, + and - zoom, Z brings it back to how it came up, Q and E roll it for as long as they are held down; the rest are left alone.
-    private bool HeldKey(InputEventKey key)
-    {
-        var code = key.Keycode != Key.None ? key.Keycode : key.PhysicalKeycode;
-        switch (code)
-        {
-            case Key.Escape:
-                if (key.Pressed && !key.Echo)
+            case InputEventMouseButton button:
+                if (_controls.Button(button, _hold!))
                 {
-                    Close();
-                }
-
-                return true;
-            case Key.Q:
-                _rollCounterclockwise = key.Pressed;
-                return true;
-            case Key.E:
-                _rollClockwise = key.Pressed;
-                return true;
-            case Key.Z:
-                if (key.Pressed && !key.Echo)
-                {
-                    _hold!.Reset();
                     Apply();
                 }
 
                 return true;
-            case Key.Plus or Key.Equal or Key.KpAdd:
-                if (key.Pressed)
-                {
-                    ZoomStep(true);
-                }
-
-                return true;
-            case Key.Minus or Key.KpSubtract:
-                if (key.Pressed)
-                {
-                    ZoomStep(false);
-                }
-
+            case InputEventMouseMotion motion:
+                Wander(motion.Position);
+                _controls.Move(motion.Relative, _hold!);
+                Apply();
                 return true;
             default:
                 return false;
         }
     }
 
-    // The rules are HandHold's; this only passes the pointer's movement on and shows the result.
-    private void Drag(Vector2 relative)
+    // The keys while a part is held: Esc puts it down, the hold's own keys are HeldControls', and the rest are left alone.
+    private bool HeldKey(InputEventKey key)
     {
-        if (_turning)
+        var code = key.Keycode != Key.None ? key.Keycode : key.PhysicalKeycode;
+        if (code == Key.Escape)
         {
-            _hold!.Turn(relative);
+            if (key.Pressed && !key.Echo)
+            {
+                Close();
+            }
+
+            return true;
         }
 
-        if (_zooming)
+        if (!_controls.Key(key, _hold!))
         {
-            _hold!.RightDrag(relative);
+            return false;
         }
 
         Apply();
-    }
-
-    private void ZoomStep(bool nearer)
-    {
-        _hold!.ZoomStep(nearer);
-        Apply();
+        return true;
     }
 
     // Q and E roll the part for as long as they are held down, at HandHold's steady speed.
     public override void _Process(double delta)
     {
-        if (_hold is not { IsHeld: true } || _rollCounterclockwise == _rollClockwise)
+        if (_hold is { IsHeld: true } && _controls.Roll(delta, _hold))
         {
-            return;
+            Apply();
         }
-
-        if (_rollCounterclockwise)
-        {
-            _hold.RollCounterclockwise(delta);
-        }
-        else
-        {
-            _hold.RollClockwise(delta);
-        }
-
-        Apply();
     }
 
     // Shows what the hold says: the part turned as it is, and the camera at its distance.
@@ -445,10 +386,7 @@ public partial class HandView : Node
         }
 
         _pressAt = null;
-        _turning = false;
-        _zooming = false;
-        _rollCounterclockwise = false;
-        _rollClockwise = false;
+        _controls.Release();
         var back = _hold!.PutDown();
         _hold = null;
         return back;

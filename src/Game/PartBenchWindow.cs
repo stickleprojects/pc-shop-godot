@@ -31,10 +31,7 @@ public partial class PartBenchWindow : Node
     private Node3D? _pivot;
     private Camera3D? _camera;
     private Vector3 _size;
-    private bool _turning;
-    private bool _zooming;
-    private bool _rollCounterclockwise;
-    private bool _rollClockwise;
+    private readonly HeldControls _controls = new();
 
     /// <summary>The label that shows the one answer of the stage now.</summary>
     public Label Answer => GetNode<Label>("%Answer");
@@ -88,29 +85,21 @@ public partial class PartBenchWindow : Node
 
     public override void _Input(InputEvent @event)
     {
+        if (_hold is null)
+        {
+            return;
+        }
+
         switch (@event)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
-                _turning = button.Pressed;
+                _controls.Turning(button.Pressed);
                 break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Right } button:
-                _zooming = button.Pressed;
-                break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown, Pressed: true } button when _hold is not null:
-                _hold.ZoomStep(button.ButtonIndex == MouseButton.WheelUp);
+            case InputEventMouseButton button when _controls.Button(button, _hold):
                 Apply();
                 break;
-            case InputEventMouseMotion motion when _hold is not null:
-                if (_turning)
-                {
-                    _hold.Turn(motion.Relative);
-                }
-
-                if (_zooming)
-                {
-                    _hold.RightDrag(motion.Relative);
-                }
-
+            case InputEventMouseMotion motion:
+                _controls.Move(motion.Relative, _hold);
                 Apply();
                 break;
             case InputEventKey key:
@@ -119,50 +108,27 @@ public partial class PartBenchWindow : Node
         }
     }
 
-    // Q and E roll the part for as long as they are held down, at HandHold's steady speed.
+    // Q and E roll the part for as long as they are held down.
     public override void _Process(double delta)
     {
-        if (_hold is null || _rollCounterclockwise == _rollClockwise)
+        if (_hold is not null && _controls.Roll(delta, _hold))
         {
+            Apply();
+        }
+    }
+
+    // The hold's own keys are the close view's (HeldControls); Right, Left and Space step the answers.
+    private void OnKey(InputEventKey key)
+    {
+        if (_controls.Key(key, _hold!))
+        {
+            Apply();
             return;
         }
 
-        if (_rollCounterclockwise)
-        {
-            _hold.RollCounterclockwise(delta);
-        }
-        else
-        {
-            _hold.RollClockwise(delta);
-        }
-
-        Apply();
-    }
-
-    // The keys, as the close view has them (+ and - zoom, Z resets, Q and E roll), and Right, Left and Space to step the answers.
-    private void OnKey(InputEventKey key)
-    {
         var code = key.Keycode != Godot.Key.None ? key.Keycode : key.PhysicalKeycode;
         switch (code)
         {
-            case Godot.Key.Q:
-                _rollCounterclockwise = key.Pressed;
-                break;
-            case Godot.Key.E:
-                _rollClockwise = key.Pressed;
-                break;
-            case Godot.Key.Z when key.Pressed && !key.Echo && _hold is not null:
-                _hold.Reset();
-                Apply();
-                break;
-            case Godot.Key.Plus or Godot.Key.Equal or Godot.Key.KpAdd when key.Pressed && _hold is not null:
-                _hold.ZoomStep(true);
-                Apply();
-                break;
-            case Godot.Key.Minus or Godot.Key.KpSubtract when key.Pressed && _hold is not null:
-                _hold.ZoomStep(false);
-                Apply();
-                break;
             case Godot.Key.Right or Godot.Key.Space when key.Pressed && !key.Echo && _stepper is not null:
                 _stepper.Next();
                 ShowStage();
