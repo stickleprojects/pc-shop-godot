@@ -50,7 +50,7 @@ public sealed class PartLibrary
                 .Where(names => names.Length == NamesInAnId)
                 .Select(names => string.Join(PartId.Separator, names))
                 .Distinct()
-                .Order(StringComparer.Ordinal)
+                .OrderBy(id => id, StringComparer.Ordinal)
                 .ToList();
         }
     }
