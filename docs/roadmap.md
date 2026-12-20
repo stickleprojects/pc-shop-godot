@@ -104,6 +104,7 @@ Target: 3 Jan 2027
 - Process tooling: the team's roles, when the PO runs, and metrics that show each role's value ([adjustment 0028](roadmap/adjustments/0028-team-roles.md)).
 - A part's figures are checked for plausibility by a rule any caller can ask, for any part library ([adjustment 0029](roadmap/adjustments/0029-part-figure-plausibility.md)).
 - Process tooling: code is written by hand only where it adds value, with libraries for solved problems ([adjustment 0030](roadmap/adjustments/0030-adopt-before-build.md)).
+- Process tooling: CI records the time of each group and step where it can be read without the log, with a history across runs ([adjustment 0031](roadmap/adjustments/0031-ci-timings.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -134,6 +135,7 @@ Target: 3 Jan 2027
 | [0033-team-roles](../changes/0033-team-roles/) | The team's roles written down, the PO run only where it adds value, and metrics that show it | planned |
 | [0034-part-figure-plausibility](../changes/0034-part-figure-plausibility/) | A part's figures outside the typical range are noted, for any part library | ✅ done |
 | [0035-adopt-before-build](../changes/0035-adopt-before-build/) | Production-quality code, written only where it adds value (ADR 0006) | ✅ done |
+| [0037-ci-records-its-timings](../changes/0037-ci-records-its-timings/) | CI records the time of each group and step where it can be read, with a history across runs | planned |
 | [0036-take-out-and-refit](../changes/0036-take-out-and-refit/) | Take the major parts out and refit them, by hand | planned |
 
 ## M4: Power and diagnosis · `draft`
