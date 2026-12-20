@@ -24,7 +24,7 @@ public class MotherboardTests
     private const string OtherConnector = "slot.isa.2";
     private const string DriveControllerConnector = "slot.isa.3";
 
-    private static Motherboard Shipped() => TestMachines.Open(ShopTests.Shipped()).Machine.Chassis.Motherboard;
+    private static Motherboard Shipped() => TestMachines.Open(ShopTests.Shipped()).Machine.Board();
 
     private static Motherboard Board(params (string Connector, IIsaCard Card)[] cards) =>
         new([TestMachines.CardConnector, OtherConnector], cards.ToDictionary(entry => entry.Connector, entry => entry.Card), new Dictionary<string, string?>(), 0);
@@ -43,7 +43,7 @@ public class MotherboardTests
 
     // AC17: what is on which connector, and what is in each socket.
     [Fact]
-    public void The_shipped_board_has_its_connectors_with_the_card_on_each_and_its_sockets_with_their_parts() => AssertShipped(((IChassis)TestMachines.Open(ShopTests.Shipped()).Machine.Chassis).Motherboard);
+    public void The_shipped_board_has_its_connectors_with_the_card_on_each_and_its_sockets_with_their_parts() => AssertShipped(((IChassis)TestMachines.Open(ShopTests.Shipped()).Machine.Chassis).Motherboard!);
 
     // Asked through the interface, as the rules ask it.
     private static void AssertShipped(IMotherboard board)
@@ -109,7 +109,7 @@ public class MotherboardTests
     public void POST_runs_once_the_start_up_delay_is_over_and_only_with_power()
     {
         var machine = WithWorkingCard();
-        var board = machine.Chassis.Motherboard;
+        var board = machine.Board();
         var checks = new List<PostResult>();
         board.Checked += checks.Add;
 
@@ -158,7 +158,7 @@ public class MotherboardTests
     [Fact]
     public void A_dead_card_fails_POST_with_the_video_code()
     {
-        var result = WithDeadCard().Chassis.Motherboard.Post();
+        var result = WithDeadCard().Board().Post();
         Assert.False(result.Boots);
         Assert.Equal(BeepKind.VideoFault, result.Beep);
     }
@@ -166,7 +166,7 @@ public class MotherboardTests
     [Fact]
     public void A_working_card_boots_with_the_good_boot_code()
     {
-        var result = WithWorkingCard().Chassis.Motherboard.Post();
+        var result = WithWorkingCard().Board().Post();
         Assert.True(result.Boots);
         Assert.Equal(BeepKind.GoodBoot, result.Beep);
     }
@@ -174,7 +174,7 @@ public class MotherboardTests
     [Fact]
     public void No_card_at_all_fails_with_the_video_code()
     {
-        var result = Emptied().Chassis.Motherboard.Post();
+        var result = Emptied().Board().Post();
         Assert.False(result.Boots);
         Assert.Equal(BeepKind.VideoFault, result.Beep);
     }
@@ -184,12 +184,12 @@ public class MotherboardTests
     {
         var machine = Emptied();
         machine.TryFit(TestMachines.CardConnector, Card.WorkingVga);
-        var result = machine.Chassis.Motherboard.Post();
+        var result = machine.Board().Post();
         Assert.True(result.Boots);
         Assert.True(result.ShowsPicture);
         Assert.Equal(BeepKind.GoodBoot, result.Beep);
         machine.Screw();
-        Assert.Equal(result, machine.Chassis.Motherboard.Post());
+        Assert.Equal(result, machine.Board().Post());
     }
 
     [Fact]
@@ -197,14 +197,14 @@ public class MotherboardTests
     {
         var machine = WithWorkingCard();
 
-        Assert.Equal(new PostResult(null, true, BeepKind.GoodBoot, new HardDisk(TestMachines.ShippedDiskMegabytes)), machine.Chassis.Motherboard.Post());
+        Assert.Equal(new PostResult(null, true, BeepKind.GoodBoot, new HardDisk(TestMachines.ShippedDiskMegabytes)), machine.Board().Post());
         Assert.Same(TestMachines.OneDisk[0], machine.Chassis.HardDisks[0]);
     }
 
     [Fact]
     public void The_board_answers_each_stage_and_refuses_a_stage_it_does_not_know()
     {
-        var board = WithDeadCard().Chassis.Motherboard;
+        var board = WithDeadCard().Board();
         Assert.Equal(StageAnswer.Healthy, board.AnswerAt(PostStage.Power));
         Assert.Equal(StageAnswer.Healthy, board.AnswerAt(PostStage.Cpu));
         Assert.Equal(StageAnswer.Healthy, board.AnswerAt(PostStage.Memory));
@@ -276,14 +276,9 @@ public class MotherboardTests
     }
 
     [Fact]
-    public void A_chassis_needs_a_motherboard_and_at_least_one_hard_disk()
+    public void A_chassis_asks_nothing_of_its_parts_but_a_machine_needs_a_chassis()
     {
-        var supply = new PcShop.Core.Boot.PowerSupply(TestMachines.ShippedFanId);
-        var board = Board((TestMachines.CardConnector, Card.WorkingVga));
-
-        Assert.Throws<ArgumentException>(() => new Chassis.Chassis(1, 0, 1, supply, board, []));
-        Assert.Throws<ArgumentNullException>(() => new Chassis.Chassis(1, 0, 1, supply, board, null!));
-        Assert.Throws<ArgumentNullException>(() => new Chassis.Chassis(1, 0, 1, supply, null!, TestMachines.OneDisk));
+        Assert.Null(new Chassis.Chassis(1, 0, 1, null, null, null).Motherboard);
         Assert.Throws<ArgumentNullException>(() => new Machine(null!));
     }
 

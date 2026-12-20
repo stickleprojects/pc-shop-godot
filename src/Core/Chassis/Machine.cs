@@ -46,8 +46,11 @@ public sealed class Machine
     {
         ArgumentNullException.ThrowIfNull(chassis);
         Chassis = chassis;
-        chassis.Motherboard.Changed += () => Changed?.Invoke();
-        chassis.Motherboard.Checked += result => Checked?.Invoke(result);
+        if (chassis.Motherboard is { } board)
+        {
+            board.Changed += () => Changed?.Invoke();
+            board.Checked += result => Checked?.Invoke(result);
+        }
     }
 
     /// <summary>Raised after the power or a card changes, and when the power-on checks give their result.</summary>
@@ -62,32 +65,32 @@ public sealed class Machine
     /// <summary>The chassis, with the cover and every screw, the power supply, the drives and the motherboard.</summary>
     public Chassis Chassis { get; }
 
-    /// <summary>The card on the board's <paramref name="connector"/>, or null when it is empty. A connector the board does not have is a programming error.</summary>
-    public IIsaCard? CardIn(string connector) => Chassis.Motherboard.CardIn(connector);
+    /// <summary>The card on the board's <paramref name="connector"/>, or null when it is empty or the chassis has no board. A connector the board does not have is a programming error.</summary>
+    public IIsaCard? CardIn(string connector) => Chassis.Motherboard?.CardIn(connector);
 
     /// <summary>True while the machine has power: the chassis says so.</summary>
     public bool IsPoweredOn => Chassis.HasPower;
 
     /// <summary>True from switch-on until the power-on checks have run: the power is on, but there is no result yet.</summary>
-    public bool IsStartingUp => Chassis.Motherboard.IsStartingUp;
+    public bool IsStartingUp => Chassis.Motherboard?.IsStartingUp ?? false;
 
-    /// <summary>The power supply with the machine's fan, which is in the chassis.</summary>
-    public PowerSupply PowerSupply => Chassis.PowerSupply;
+    /// <summary>The power supply with the machine's fan, which is in the chassis; null when the chassis has none.</summary>
+    public PowerSupply? PowerSupply => Chassis.PowerSupply;
 
     /// <summary>True while the monitor has a picture: the board's result.</summary>
-    public bool HasPicture => Chassis.Motherboard.HasPicture;
+    public bool HasPicture => Chassis.Motherboard?.HasPicture ?? false;
 
     /// <summary>True once the machine has booted with its cards as they are now: the board's result (see <see cref="Motherboard.BootedSinceChange"/>).</summary>
-    public bool BootedSinceChange => Chassis.Motherboard.BootedSinceChange;
+    public bool BootedSinceChange => Chassis.Motherboard?.BootedSinceChange ?? false;
 
     /// <summary>True once the monitor has had a picture with the cards as they are now: the board's result (see <see cref="Motherboard.ShowedPictureSinceChange"/>).</summary>
-    public bool ShowedPictureSinceChange => Chassis.Motherboard.ShowedPictureSinceChange;
+    public bool ShowedPictureSinceChange => Chassis.Motherboard?.ShowedPictureSinceChange ?? false;
 
     /// <summary>Switches on at the chassis (cover on or off, R4): the machine starts up, and its checks run when <see cref="Advance"/> has counted the start-up delay. Already on, or without mains: nothing changes.</summary>
     public void PowerOn() => Chassis.SwitchOn();
 
     /// <summary>Lets <paramref name="seconds"/> of play time pass: the board counts the start-up delay and runs the power-on checks once when it is over (<see cref="Motherboard.Advance"/>).</summary>
-    public void Advance(double seconds) => Chassis.Motherboard.Advance(seconds);
+    public void Advance(double seconds) => Chassis.Motherboard?.Advance(seconds);
 
     /// <summary>Switches off at the chassis, dropping a start-up delay that was under way. Whether it booted since the last change is kept.</summary>
     public void PowerOff() => Chassis.SwitchOff();
@@ -112,18 +115,33 @@ public sealed class Machine
             return Refusal.PowerMustBeOff;
         }
 
-        if (Chassis.Motherboard.CardIn(connector) is not null && Chassis.Secure(connector) is null)
+        if (Chassis.Motherboard is not { } board)
+        {
+            return Refusal.NoMotherboard;
+        }
+
+        if (board.CardIn(connector) is not null && Chassis.Secure(connector) is null)
         {
             return Refusal.BracketScrewIn;
         }
 
-        return Chassis.Motherboard.TryRemove(connector, out card);
+        return board.TryRemove(connector, out card);
     }
 
     /// <summary>Seats a card on <paramref name="connector"/> (still to be screwed). Refuses with the cover on, with the power on, or with the connector taken, checked in that order.</summary>
     public Refusal? TryFit(string connector, IIsaCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return Chassis.Reach() ?? (IsPoweredOn ? Refusal.PowerMustBeOff : Chassis.Motherboard.TrySeat(connector, card));
+        if (Chassis.Reach() is { } outOfReach)
+        {
+            return outOfReach;
+        }
+
+        if (IsPoweredOn)
+        {
+            return Refusal.PowerMustBeOff;
+        }
+
+        return Chassis.Motherboard is { } board ? board.TrySeat(connector, card) : Refusal.NoMotherboard;
     }
 }

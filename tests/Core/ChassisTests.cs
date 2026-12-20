@@ -154,7 +154,6 @@ public class ChassisTests
         Assert.Throws<ArgumentException>(() => chassis.AddBracketScrew(Connector));
         Assert.Throws<ArgumentException>(() => chassis.BracketScrew("slot.isa.3"));
         Assert.Throws<ArgumentException>(() => chassis.Secure("slot.isa.3"));
-        Assert.Throws<ArgumentNullException>(() => new Chassis.Chassis(Travel, 0, Hold, null!, TestMachines.BoardWith(Card.WorkingVga), TestMachines.OneDisk));
         Assert.Throws<ArgumentException>(() => new PowerSupply(string.Empty));
         Assert.Throws<ArgumentOutOfRangeException>(() => TestMachines.BareChassis(Travel, -1, Hold, Supply()));
         Assert.Throws<ArgumentOutOfRangeException>(() => TestMachines.BareChassis(0, CoverScrews, Hold, Supply()));

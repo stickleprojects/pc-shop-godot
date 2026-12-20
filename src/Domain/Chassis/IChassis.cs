@@ -24,11 +24,11 @@ public interface IChassis
     /// <summary>True while every screw of the chassis is in, the bracket screws included.</summary>
     bool AllScrewsIn { get; }
 
-    /// <summary>The power supply in the chassis, which has the mains inlet.</summary>
-    IPowerSupply PowerSupply { get; }
+    /// <summary>The power supply in the chassis, which has the mains inlet; null when the chassis has none (then it never has power).</summary>
+    IPowerSupply? PowerSupply { get; }
 
-    /// <summary>The motherboard in the chassis, which has the sockets, the ISA connectors and POST.</summary>
-    IMotherboard Motherboard { get; }
+    /// <summary>The motherboard in the chassis, which has the sockets, the ISA connectors and POST; null when the chassis has none.</summary>
+    IMotherboard? Motherboard { get; }
 
     /// <summary>True while the on-switch is on. It goes off by itself when the mains is pulled.</summary>
     bool IsSwitchedOn { get; }

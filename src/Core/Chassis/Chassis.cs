@@ -13,7 +13,8 @@ namespace PcShop.Core.Chassis;
 /// The chassis (change 0032): the one record of the cover and of every screw. The cover's screws and the bracket screws are the same
 /// <see cref="ScrewState"/> objects the screwdriver turns, so what is seen and what the rules judge cannot differ. It holds the on-switch and the power supply too:
 /// pulling the mains switches it off, and in a machine that came with its cable in, the last screw going in puts a pulled cable back. The drives and the
-/// motherboard are its too: the board takes its power from the chassis and starts from its first hard disk.
+/// motherboard are its too: the board takes its power from the chassis and starts from its first hard disk. None of them has to be there (Kieron, 21 Dec 2026): a
+/// chassis with no power supply has no power, with no motherboard it has no connectors, no POST and no picture, and with no disk it starts from nothing.
 /// </summary>
 public sealed class Chassis : IChassis
 {
@@ -25,26 +26,22 @@ public sealed class Chassis : IChassis
     /// <summary>
     /// A chassis with its cover on, sliding <paramref name="coverTravel"/> metres to come off, held by <paramref name="coverScrews"/> screws (0 or more), all in;
     /// every screw takes <paramref name="holdSeconds"/> of holding to undo. It holds <paramref name="powerSupply"/>, switched off, the <paramref name="motherboard"/>, the
-    /// <paramref name="hardDisks"/> (at least one: the machine starts from the first) and the <paramref name="floppyDrives"/> (none by default).
+    /// <paramref name="hardDisks"/> (the machine starts from the first) and the <paramref name="floppyDrives"/>; each may be null or empty, and a chassis may hold none of them.
     /// </summary>
-    public Chassis(double coverTravel, int coverScrews, double holdSeconds, PowerSupply powerSupply, Motherboard motherboard, IReadOnlyList<HardDisk> hardDisks, IReadOnlyList<FloppyDrive>? floppyDrives = null)
+    public Chassis(double coverTravel, int coverScrews, double holdSeconds, PowerSupply? powerSupply, Motherboard? motherboard, IReadOnlyList<HardDisk>? hardDisks, IReadOnlyList<FloppyDrive>? floppyDrives = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(coverScrews);
-        ArgumentNullException.ThrowIfNull(powerSupply);
-        ArgumentNullException.ThrowIfNull(motherboard);
-        ArgumentNullException.ThrowIfNull(hardDisks);
-        if (hardDisks.Count == 0)
-        {
-            throw new ArgumentException("the chassis needs at least one hard disk", nameof(hardDisks));
-        }
-
         PowerSupply = powerSupply;
         Motherboard = motherboard;
-        HardDisks = hardDisks;
+        HardDisks = hardDisks ?? [];
         FloppyDrives = floppyDrives ?? [];
-        motherboard.FitIn(this);
-        _cameWithMains = powerSupply.IsPluggedIn;
-        powerSupply.Changed += OnMainsChanged;
+        motherboard?.FitIn(this);
+        _cameWithMains = powerSupply?.IsPluggedIn ?? false;
+        if (powerSupply is not null)
+        {
+            powerSupply.Changed += OnMainsChanged;
+        }
+
         Cover = new CoverState(coverTravel);
         _holdSeconds = holdSeconds;
         _coverScrews = Enumerable.Range(0, coverScrews).Select(_ => NewScrew()).ToArray();
@@ -53,17 +50,17 @@ public sealed class Chassis : IChassis
     /// <summary>Raised after the switch or the mains changes.</summary>
     public event Action? PowerChanged;
 
-    /// <summary>The power supply, with its mains inlet.</summary>
-    public PowerSupply PowerSupply { get; }
+    /// <summary>The power supply, with its mains inlet; null for a chassis that has none.</summary>
+    public PowerSupply? PowerSupply { get; }
 
-    IPowerSupply IChassis.PowerSupply => PowerSupply;
+    IPowerSupply? IChassis.PowerSupply => PowerSupply;
 
-    /// <summary>The motherboard, with its sockets, its ISA connectors and POST.</summary>
-    public Motherboard Motherboard { get; }
+    /// <summary>The motherboard, with its sockets, its ISA connectors and POST; null for a chassis that has none.</summary>
+    public Motherboard? Motherboard { get; }
 
-    IMotherboard IChassis.Motherboard => Motherboard;
+    IMotherboard? IChassis.Motherboard => Motherboard;
 
-    /// <summary>The hard disks, in the order the machine looks for one to start from; at least one.</summary>
+    /// <summary>The hard disks, in the order the machine looks for one to start from; none for a chassis that has none.</summary>
     public IReadOnlyList<HardDisk> HardDisks { get; }
 
     /// <summary>The floppy drives, in the order of the job's tree; none for a chassis that has none.</summary>
@@ -73,7 +70,7 @@ public sealed class Chassis : IChassis
     public bool IsSwitchedOn { get; private set; }
 
     /// <inheritdoc/>
-    public bool HasPower => IsSwitchedOn && PowerSupply.HasPower;
+    public bool HasPower => IsSwitchedOn && (PowerSupply?.HasPower ?? false);
 
     /// <summary>Where the cover is.</summary>
     public CoverState Cover { get; }
@@ -123,7 +120,7 @@ public sealed class Chassis : IChassis
     /// <inheritdoc/>
     public void SwitchOn()
     {
-        if (!IsSwitchedOn && PowerSupply.HasPower)
+        if (!IsSwitchedOn && (PowerSupply?.HasPower ?? false))
         {
             IsSwitchedOn = true;
             RaisePowerChanged();
@@ -170,6 +167,11 @@ public sealed class Chassis : IChassis
             return;
         }
 
+        if (PowerSupply is null)
+        {
+            return;
+        }
+
         if (PowerSupply.IsPluggedIn)
         {
             PowerSupply.Unplug();
@@ -183,7 +185,7 @@ public sealed class Chassis : IChassis
     // However the cable is pulled, the switch goes off with it, so that putting it back starts nothing until the switch is pressed (issue #207).
     private void OnMainsChanged()
     {
-        if (!PowerSupply.IsPluggedIn)
+        if (PowerSupply is { IsPluggedIn: false })
         {
             IsSwitchedOn = false;
         }
@@ -194,7 +196,7 @@ public sealed class Chassis : IChassis
     // The board hears first, so that whoever listens to the chassis finds the board already in step.
     private void RaisePowerChanged()
     {
-        Motherboard.OnPowerChanged();
+        Motherboard?.OnPowerChanged();
         PowerChanged?.Invoke();
     }
 
@@ -209,7 +211,7 @@ public sealed class Chassis : IChassis
     {
         if (_cameWithMains && AllScrewsIn)
         {
-            PowerSupply.PlugIn();
+            PowerSupply?.PlugIn();
         }
     }
 
