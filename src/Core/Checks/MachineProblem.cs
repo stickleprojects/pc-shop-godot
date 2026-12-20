@@ -1,4 +1,3 @@
-using PcShop.Core.Parts;
 
 namespace PcShop.Core.Checks;
 

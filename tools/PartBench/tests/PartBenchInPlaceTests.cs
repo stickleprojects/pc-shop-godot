@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using PcShop.Core.Parts;
 using Xunit;
-using PcShop.Tools;
 
 namespace PcShop.Tools.Tests;
 

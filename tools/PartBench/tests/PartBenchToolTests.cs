@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using Xunit;
-using PcShop.Tools;
 
 using PcShop.Core.Tests;
 

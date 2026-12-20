@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using PcShop.Core.Chassis;
 using PcShop.Core.Checks;
 using PcShop.Core.Parts;
 

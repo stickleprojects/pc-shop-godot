@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using PcShop.Core.Bios;
-using PcShop.Core.Chassis;
-using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using Xunit;
 

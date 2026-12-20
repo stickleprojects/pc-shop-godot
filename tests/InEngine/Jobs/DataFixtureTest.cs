@@ -12,7 +12,6 @@ using PcShop.Presentation;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
-using static PcShop.Tests.Support.CardHelpers;
 
 namespace PcShop.Tests.Jobs;
 

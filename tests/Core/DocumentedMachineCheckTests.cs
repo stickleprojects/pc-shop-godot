@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using PcShop.Core.Checks;
 using Xunit;
 
 namespace PcShop.Core.Tests;

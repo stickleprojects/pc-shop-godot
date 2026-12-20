@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using PcShop.Core.Bios;
 using Xunit;
-using PcShop.Tools;
 
 namespace PcShop.Tools.Tests;
 

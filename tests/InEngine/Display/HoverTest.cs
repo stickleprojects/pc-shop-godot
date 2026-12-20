@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
 using PcShop.Core.Chassis;
-using PcShop.Core.Parts;
 using PcShop.Game.Display;
 using PcShop.Game.Workbench;
 using PcShop.Tests.Support;

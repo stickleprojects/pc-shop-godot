@@ -1,7 +1,6 @@
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
-using PcShop.Core.Parts;
 using PcShop.Game.Display;
 using PcShop.Game.Jobs;
 using PcShop.Game.Workbench;

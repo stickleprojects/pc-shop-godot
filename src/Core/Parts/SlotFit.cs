@@ -1,5 +1,4 @@
 using System;
-using PcShop.Core.Chassis;
 
 namespace PcShop.Core.Parts;
 
