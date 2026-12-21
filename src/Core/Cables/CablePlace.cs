@@ -75,7 +75,7 @@ public static class CablePlace
 
     // A loose plug has room where it hangs, and its lead's first cell is outside every part.
     private static bool HasRoom(CableRoom room, (Vector3 Point, Vector3 Normal) place, Vector3 home) =>
-        room.IsClear(place.Point, home) && room.IsClear(place.Point + (place.Normal * GridRouter.PlugExitLength), home, touching: true);
+        room.IsClear(place.Point, home) && room.IsColumnClear(place.Point, place.Normal, home);
 
     /// <summary>The job of laying <paramref name="cable"/> as its plugs are now (a loose one where <see cref="Of"/> hangs it in <paramref name="room"/>): a run between each two plugs along it; null when a plug has no place.</summary>
     public static CableJob? JobFor(Cable cable, float radius, Func<Connector, (Vector3 Point, Vector3 Normal)> pointOf, CableRoom? room = null, Func<Plug, Vector3?>? dropped = null)

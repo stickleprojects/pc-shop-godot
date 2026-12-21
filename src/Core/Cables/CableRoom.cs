@@ -68,7 +68,7 @@ public sealed record CableRoom(IReadOnlyList<Aabb> Parts, Aabb Bounds, float Cle
                         }
 
                         var candidate = inside + (new Vector3(x, y, z) * GridRouter.CellSize);
-                        if ((best is null || candidate.DistanceTo(inside) < best.Value.DistanceTo(inside)) && IsClear(candidate, home) && IsClear(candidate + (Vector3.Up * GridRouter.PlugExitLength), home, touching: true))
+                        if ((best is null || candidate.DistanceTo(inside) < best.Value.DistanceTo(inside)) && IsClear(candidate, home) && IsColumnClear(candidate, Vector3.Up, home))
                         {
                             best = candidate;
                         }
@@ -83,6 +83,13 @@ public sealed record CableRoom(IReadOnlyList<Aabb> Parts, Aabb Bounds, float Cle
         }
 
         return null;
+    }
+
+    /// <summary>True when the straight run of <see cref="GridRouter.PlugExitLength"/> from <paramref name="point"/> along <paramref name="way"/> is inside the case and outside every part (the router clears the cells round its first cell, so the run may touch one), all along it and not only at its end.</summary>
+    public bool IsColumnClear(Vector3 point, Vector3 way, Vector3 home)
+    {
+        var steps = (int)Math.Ceiling(GridRouter.PlugExitLength / GridRouter.CellSize);
+        return Enumerable.Range(1, steps).All(step => IsClear(point + (way * GridRouter.PlugExitLength * step / steps), home, touching: true));
     }
 
     // How far the point is from the run from a to b.

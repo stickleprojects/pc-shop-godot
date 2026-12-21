@@ -122,7 +122,7 @@ public class FirstJobLayoutTests
         var layout = Load(shop);
         var machine = shop.Machine;
         machine.OpenChassis();
-        foreach (var plug in machine.CableOf(id).Plugs)
+        foreach (var plug in machine.CableOf(id).Plugs.Where(plug => !plug.IsFixed))
         {
             var home = plug.In!;
             Assert.Null(machine.TryUnplug(plug));
@@ -147,7 +147,7 @@ public class FirstJobLayoutTests
         var shop = CableTestData.Wired();
         var layout = Load(shop);
         shop.Machine.OpenChassis();
-        var plug = shop.Machine.CableOf(id).Plugs[0];
+        var plug = shop.Machine.CableOf(id).Plugs.First(plug => !plug.IsFixed);
         var home = layout.Points[plug.In!].Point;
         Assert.Null(shop.Machine.TryUnplug(plug));
 
@@ -175,6 +175,60 @@ public class FirstJobLayoutTests
         AssertAllLaidClean(shop, layout, "put down inside the supply", new Dictionary<Plug, Vector3> { [plug] = down.Value });
     }
 
+    // Chosen, not derived: where a pulled plug is let go of, over the parts and the open bench of the first job: above the board, over the supply, over the drives, beside the case.
+    private static readonly Vector3[] LetGoPoints = [OpenAboveTheBoard, InsideTheSupply, new(-0.1f, 0.05f, 0.1f), new(0.1f, 0.03f, 0.12f), new(0f, 0.02f, -0.1f)];
+
+    private static Shop WiredFor(bool twoLeads) => twoLeads ? CableTestData.WiredWithTwoLeads() : CableTestData.Wired();
+
+    // Kieron's playthrough, 21 Dec 2026: the drive lead's drive plugs (the hard disk's, the floppy's one partway along) pulled and let go of, then put back in any order, with one lead for both drives and
+    // with a lead for each: each plug stays drawn where it is, and the cable is laid every time. The supply end is fixed (Kieron, 21 Dec 2026) and stays in.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_drive_lead_with_its_drive_plugs_let_go_of_goes_back_in_any_order_with_the_supply_end_fixed_in_place(bool twoLeads)
+    {
+        var shop = WiredFor(twoLeads);
+        var layout = Load(shop);
+        var machine = shop.Machine;
+        machine.OpenChassis();
+        foreach (var cable in machine.Chassis.Cables.Where(cable => cable.Id.StartsWith("drive-power", System.StringComparison.Ordinal)))
+        {
+            var homes = cable.Plugs.ToDictionary(plug => plug, plug => plug.In!);
+            var drivePlugs = cable.Plugs.Skip(1).ToList();
+            foreach (var at in LetGoPoints)
+            {
+                foreach (var order in Orders(drivePlugs.Count))
+                {
+                    var dropped = new Dictionary<Plug, Vector3>();
+                    foreach (var plug in drivePlugs)
+                    {
+                        Assert.Null(machine.TryUnplug(plug));
+                        if (RoomOf(layout).NearestClear(at, layout.Points[homes[plug]].Point) is { } place)
+                        {
+                            dropped[plug] = place;
+                        }
+
+                        AssertAllLaidClean(shop, layout, $"{cable.Id} plug {plug.Index} let go at {at}", dropped);
+                        Assert.True(cable.SourcePlug.IsPluggedIn);
+                    }
+
+                    foreach (var index in order)
+                    {
+                        var plug = drivePlugs[index];
+                        Assert.Null(machine.TryPlug(plug, DropTarget.Connector, homes[plug]));
+                        dropped.Remove(plug);
+                        AssertAllLaidClean(shop, layout, $"{cable.Id} plug {plug.Index} back, order {string.Join(',', order)}", dropped);
+                    }
+
+                    Assert.True(cable.IsPluggedAtEveryEnd);
+                }
+            }
+        }
+    }
+
+    // Every order of the plug indexes 0 to count - 1.
+    private static IEnumerable<int[]> Orders(int count) => count == 1 ? [[0]] : Orders(count - 1).SelectMany(rest => Enumerable.Range(0, count).Select(at => rest.Take(at).Append(count - 1).Concat(rest.Skip(at)).ToArray()));
+
     [Theory]
     [InlineData("p8")]
     [InlineData("p9")]
@@ -186,7 +240,7 @@ public class FirstJobLayoutTests
         var shop = CableTestData.Wired();
         var layout = Load(shop);
         shop.Machine.OpenChassis();
-        foreach (var plug in shop.Machine.CableOf(id).Plugs)
+        foreach (var plug in shop.Machine.CableOf(id).Plugs.Where(plug => !plug.IsFixed))
         {
             Assert.Null(shop.Machine.TryUnplug(plug));
         }
