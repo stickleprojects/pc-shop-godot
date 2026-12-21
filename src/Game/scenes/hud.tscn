@@ -86,6 +86,7 @@ text = "Screwdriver"
 
 [node name="CableButton" type="Button" parent="Root/Panels/Toolbar/Buttons"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 focus_mode = 0
 toggle_mode = true

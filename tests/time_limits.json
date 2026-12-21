@@ -11,6 +11,12 @@
       "limit_seconds": 240,
       "measured_seconds": 114,
       "reason": "Measured: the in-engine tests of make test-game took 113.6 s on the laptop after the speed-up (change 0021, M4; test_times.py). 240 s is at least 1.5 times a CI run of up to 160 s, which is as slow as CI may be. To be set again from the CI run of the PR (README, Building and testing)."
+    },
+    {
+      "date": "2026-12-21",
+      "limit_seconds": 300,
+      "measured_seconds": 191,
+      "reason": "Measured: the 436 in-engine tests of make test-game took 191 s on the laptop (through heavy, other sessions sharing it; test_times.py), of which about 17 s are change 0038's cable tests (CableToolScenarioTest 20 tests 16 s, CableDrawnTest 0.9 s) and the rest is main's growth (0036). 300 s is at least 1.5 times the laptop time; to be set again from the CI run of the PR."
     }
   ],
   "make_test_job": [

@@ -98,6 +98,7 @@ public class HintsTest
     public async Task At_level_1_no_slot_is_lit_the_list_is_in_the_bins_order_with_nothing_greyed_or_filtered_and_a_refusal_still_says_why()
     {
         using var level = CareerSettingsPath.Use(CareerSettingsPath.LevelOne);
+        using var noCables = CableLevel.Off();
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         await StartAt.PartsInBox(runner, Controller, Floppy);

@@ -241,6 +241,7 @@ public partial class Bench : Node3D
             return;
         }
 
+        hud.Toolbar.CableButton.Visible = true; // the Cable tool is on the bar only where the machine has cables
         var view = new CableView { Name = "CableView" };
         AddChild(view);
         view.Setup(_turntable!, _assembly!, Shop, Cabling.Types, picker, new BoxRunShape());
