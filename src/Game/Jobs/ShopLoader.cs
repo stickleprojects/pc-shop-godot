@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using PcShop.Core.Config;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 
@@ -45,6 +46,25 @@ public static class ShopLoader
 
         var parsed = ShopData.Parse(Godot.FileAccess.GetFileAsString(path), Catalogue());
         return parsed.IsValid ? parsed.Value : throw new InvalidOperationException($"the shop data file '{path}' is invalid: {parsed.Error}");
+    }
+
+    /// <summary>The project setting that holds the career settings file's path; a test sets it to a fixture before the scene loads.</summary>
+    public const string CareerSettingsPathSetting = "pc_shop/career/settings_path";
+
+    /// <summary>The career settings file the game ships with, used when the setting is missing.</summary>
+    public const string DefaultCareerSettingsPath = "res://data/" + CareerSettings.FileName;
+
+    /// <summary>Reads and checks the career settings (change 0036, R20); throws, naming the file and the key, when the file is missing or invalid, since the game cannot start without it.</summary>
+    public static CareerSettings LoadCareerSettings()
+    {
+        var path = ProjectSettings.HasSetting(CareerSettingsPathSetting) ? (string)ProjectSettings.GetSetting(CareerSettingsPathSetting) : DefaultCareerSettingsPath;
+        if (!Godot.FileAccess.FileExists(path))
+        {
+            throw new InvalidOperationException($"the career settings file '{path}' does not exist");
+        }
+
+        var parsed = CareerSettings.Parse(Godot.FileAccess.GetFileAsString(path));
+        return parsed.IsValid ? parsed.Value : throw new InvalidOperationException($"the career settings file '{path}' is invalid: {parsed.Error}");
     }
 
     /// <summary>The folders the parts are read from now.</summary>

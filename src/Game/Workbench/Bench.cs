@@ -131,6 +131,9 @@ public partial class Bench : Node3D
     /// <summary>The cards: lifting, carrying and dropping.</summary>
     public CardView Cards => GetNode<CardView>("CardView");
 
+    /// <summary>The hints of the machine view: the slots lit for the part in hand and the slot the pointer is over (change 0036, R19).</summary>
+    public SlotHints SlotHints => GetNode<SlotHints>("SlotHints");
+
     /// <summary>The view of the graphics card's bracket screw (its state and its fall to the tray).</summary>
     public ScrewView BracketScrew => BracketScrewAt(Shop.Data.Parts.CardConnector!);
 
@@ -229,7 +232,11 @@ public partial class Bench : Node3D
         Cards.Setup(Shop, SeatedParts, _assembly!.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud, _assembly.IsaPoints, modelId => _cardParts.TryGetValue(modelId, out var part) ? BenchProps.NewCard(part, "SlotCard") : null);
         var handView = GetNode<HandView>("HandView");
         handView.Setup(this, picker, hud, Cards);
-        hud.BinList.Setup(Shop);
+        var hintLevel = ShopLoader.LoadCareerSettings().HintLevel;
+        hud.BinList.Setup(Shop, hintLevel);
+        var slotHints = new SlotHints { Name = "SlotHints" };
+        AddChild(slotHints);
+        slotHints.Setup(Shop, Cards, _camera!, GetNode<Outlines>("Outlines"), hud, handView, hintLevel);
         hud.BinList.PartChosen += handView.TakeFromBin;
         // a card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
         screwdriver.Reach = part => CardGuard.Reach(_assembly.Cards.Concat(_assembly.Drives).Concat(_assembly.FixedParts).Any(card => card.Node.Visible && (part == card.Node || card.Node.IsAncestorOf(part))), Shop.Machine.Chassis);

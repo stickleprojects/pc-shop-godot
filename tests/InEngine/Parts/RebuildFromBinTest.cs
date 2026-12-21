@@ -58,7 +58,8 @@ public class RebuildFromBinTest
     {
         var bench = BenchOf(runner);
         var index = Enumerable.Range(0, bench.Shop.Box.Count).First(i => bench.Shop.Box.At(i).ModelId == model);
-        await Click(runner, HudOf(runner).BinList.PartButtons[index]);
+        // the list is sorted by what fits (the career's hints), so the part's row is found by its id, not by its place in the bin
+        await Click(runner, HudOf(runner).BinList.ButtonOf(bench.Shop.Box.At(index).Unit) ?? throw new System.InvalidOperationException($"the {model} has no row in the list"));
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(HandViewOf(runner).IsOpen).OverrideFailureMessage($"the {model} in the list did not come up in the hand view").IsTrue();
         var middle = new Vector2(TestFrames.Width, TestFrames.Height) * Half;
@@ -99,7 +100,7 @@ public class RebuildFromBinTest
     }
 
     [TestCase]
-    public async Task A_card_from_the_list_dropped_on_a_slot_of_another_kind_is_refused_with_the_reason_and_is_not_lost()
+    public async Task A_card_from_the_list_dropped_on_a_slot_of_another_kind_is_refused_with_the_reason_and_stays_in_the_hand()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
@@ -108,12 +109,14 @@ public class RebuildFromBinTest
         await DragToSlot(runner, "base/drive-controller/dc16", "drive_controller_card", FloppyBay, false);
         AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.WrongKind.Reason());
         AssertThat(bench.Shop.Machine.CardIn(ChassisStates.ControllerConnector)).IsNull();
-        AssertThat(bench.Shop.Box.Count).IsEqual(OnePart);
-        AssertThat(HudOf(runner).BinList.PartButtons.Count).IsEqual(OnePart);
+        AssertThat(bench.Cards.Carry.Carried).OverrideFailureMessage("the refused card is not in the hand").IsNotNull();
+        AssertThat(bench.Shop.Box.Count).IsEqual(0);
+        await ClickAt(runner, OnSlotPlaneOver(runner, ChassisStates.ControllerConnector));
+        AssertThat(bench.Shop.Machine.CardIn(ChassisStates.ControllerConnector)).OverrideFailureMessage("the card in the hand was not fitted by the next click").IsNotNull();
     }
 
     [TestCase]
-    public async Task A_card_from_the_list_dropped_on_a_connector_that_is_taken_is_refused_with_the_reason_and_is_not_lost()
+    public async Task A_card_from_the_list_dropped_on_a_connector_that_is_taken_is_refused_with_the_reason_and_stays_in_the_hand()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
@@ -122,7 +125,8 @@ public class RebuildFromBinTest
         await DragToSlot(runner, "base/drive-controller/dc16", "drive_controller_card", ChassisStates.CardConnector, false);
         AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.SlotTaken.Reason());
         AssertThat(bench.Shop.Machine.CardIn(ChassisStates.CardConnector)).IsSame(taker);
-        AssertThat(bench.Shop.Box.Count).IsEqual(OnePart);
+        AssertThat(bench.Cards.Carry.Carried).OverrideFailureMessage("the refused card is not in the hand").IsNotNull();
+        AssertThat(bench.Shop.Box.Count).IsEqual(0);
     }
 
     [TestCase]

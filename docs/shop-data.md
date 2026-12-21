@@ -84,3 +84,12 @@ the fan cannot be more than about 2.65 dB louder than `fan.wav`; a test checks t
 The shipped numbers are `volumeDb` 2.5 (`base/fan/f80`) and `noiseReductionDb` 4.5: the fan is 2.5 dB louder than `fan.wav` with the cover off and 2 dB quieter with it on. Kieron chose them by ear on 16 Dec 2026, from three samples (cover on at today's volume, at -2 dB and at -4 dB, each with the beep over it).
 
 The POST text is our own fictional BIOS: no real vendor's name, text or branding (R14).
+
+## The career's settings (change 0036, R20)
+
+`src/Game/data/career_settings.json` holds the settings of one career, a playthrough. `PcShop.Core.Config.CareerSettings` is its typed record, read and written by `System.Text.Json` (ADR 0006); a key the record does not have is an error. The project setting `pc_shop/career/settings_path` names another file (tests set it to a fixture; default `res://data/career_settings.json`). The game does not start with an invalid file.
+
+| Key | Value | Meaning |
+|---|---|---|
+| `_about` | text, optional | What the file is for, for whoever opens it. |
+| `hintLevel` | whole number from 1 to 10, optional (default 10) | How much help the player gets: 10 gives every hint, 1 none. A level outside 1 to 10 is refused with `'hintLevel' must be from 1 to 10, not N`. A refusal's reason shows at every level. Which hint starts at which level is in README, *Hints*. The player will choose the level at New game and a save will keep it with the career; until then this file holds it. |
