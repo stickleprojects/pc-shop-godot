@@ -97,6 +97,9 @@ public class RebuildFromBinTest
         AssertThat(drawn.IsVisibleInTree()).OverrideFailureMessage("the card is not drawn in the connector it was dropped in").IsTrue();
         AssertThat(bench.SlotCardAt(ChassisStates.CardConnector).Visible).OverrideFailureMessage("the card is still drawn in the connector it came from").IsFalse();
         AssertThat(bench.Turns.Of(unit)!.Value.IsEqualApprox(turned)).IsTrue();
+        // the card in a connector the job had none in comes with the chassis's bracket screw for it, drawn as a hole until it is screwed in
+        AssertThat(bench.BracketScrewAt(OtherConnector).State).IsSame(chassis.BracketScrew(OtherConnector));
+        AssertThat(bench.BracketScrewAt(OtherConnector).State.IsOut).IsTrue();
     }
 
     [TestCase]

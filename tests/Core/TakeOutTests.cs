@@ -116,17 +116,45 @@ public class TakeOutTests
     }
 
     [Fact]
-    public void A_card_moved_to_a_connector_the_machine_had_no_card_in_comes_out_again_with_no_screw_to_undo()
+    public void A_card_moved_to_a_connector_the_machine_had_no_card_in_is_not_held_until_its_new_bracket_screw_is_in_and_comes_out_only_once_that_is_undone()
     {
         var shop = Open();
         var chassis = shop.Machine.Chassis;
         shop.Machine.Unscrew();
         Assert.Null(chassis.TakeOut(Graphics, out var card));
-        Assert.Null(chassis.Fit(Free, card!));
         Assert.Throws<ArgumentException>(() => chassis.BracketScrew(FreeConnector));
+        Assert.Null(chassis.Fit(Free, card!));
+        var screw = chassis.BracketScrew(FreeConnector);
+        Assert.True(screw.IsOut);
+        Assert.Equal(ShippedBracketScrews, chassis.BracketScrewCount);
+        screw.Refit(Hold);
+        Assert.False(screw.IsOut);
+        Assert.Equal(Refusal.BracketScrewIn, chassis.TakeOut(Free, out _));
+        screw.Hold(Hold);
         Assert.Null(chassis.TakeOut(Free, out var again));
         Assert.Same(card, again);
         Assert.Null(chassis.Motherboard!.CardIn(FreeConnector));
+        Assert.Null(chassis.Fit(Free, card!));
+        Assert.Same(screw, chassis.BracketScrew(FreeConnector));
+    }
+
+    [Fact]
+    public void A_card_in_another_connector_left_unscrewed_is_left_undone_at_hand_back_and_screwed_in_is_not_and_an_empty_connector_it_left_counts_for_nothing()
+    {
+        var shop = Open();
+        var chassis = shop.Machine.Chassis;
+        var spare = Card.Working(TestMachines.NewUnit());
+        Assert.Null(chassis.Fit(Free, spare));
+        Assert.False(HandBackFacts.From(shop.Machine).CardSecure);
+        Assert.False(chassis.PartsHeld);
+        Assert.Contains(chassis.BracketScrew(FreeConnector), chassis.Screws);
+        chassis.BracketScrew(FreeConnector).Refit(Hold);
+        Assert.True(HandBackFacts.From(shop.Machine).CardSecure);
+        chassis.BracketScrew(FreeConnector).Hold(Hold);
+        Assert.Null(chassis.TakeOut(Free, out _));
+        Assert.True(HandBackFacts.From(shop.Machine).CardSecure);
+        Assert.DoesNotContain(chassis.BracketScrew(FreeConnector), chassis.Screws);
+        Assert.Equal(ShippedScrews, chassis.Screws.Count);
     }
 
     [Fact]

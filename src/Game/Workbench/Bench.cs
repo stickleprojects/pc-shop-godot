@@ -229,6 +229,7 @@ public partial class Bench : Node3D
         AddChild(boxView);
         boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardParts, _staying);
         Cards.Turns = Turns;
+        Cards.CardModelMade += (connector, node) => ScrewCardModel(connector, node, hud);
         Cards.Setup(Shop, SeatedParts, _assembly!.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud, _assembly.IsaPoints, modelId => _cardParts.TryGetValue(modelId, out var part) ? BenchProps.NewCard(part, "SlotCard") : null);
         var handView = GetNode<HandView>("HandView");
         handView.Setup(this, picker, hud, Cards);
@@ -475,6 +476,32 @@ public partial class Bench : Node3D
         }
 
         return attached;
+    }
+
+    // A model of a card made for a connector the job had no such card in gets the bracket screw of that connector, the chassis's own (change 0036, R6): a card in a connector the machine had none in
+    // comes with a screw that is out until it is screwed in. A connector whose screw already has a view (another model of card there) gets a second view that follows the state.
+    private void ScrewCardModel(string connector, Node3D node, Hud hud)
+    {
+        if (BenchProps.FitBracketScrew(node) is not { } screw)
+        {
+            return;
+        }
+
+        var state = Shop.Machine.Chassis.BracketScrew(connector);
+        ScrewView view;
+        if (_bracketScrews.TryGetValue(connector, out var first) && first.State == state)
+        {
+            view = new ScrewView { FollowsState = true };
+            screw.AddChild(view);
+            view.Setup(screw, state);
+        }
+        else
+        {
+            view = NewScrewView(screw, hud, state);
+            _bracketScrews[connector] = view;
+        }
+
+        view.Apply();
     }
 
     // A screw's view on the chassis's own screw: undoing it drops it into the tray, doing it up takes one from the tray. The cover's screws and the card's bracket screw are alike in this.

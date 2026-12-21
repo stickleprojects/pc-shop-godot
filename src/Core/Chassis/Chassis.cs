@@ -37,7 +37,8 @@ public sealed class Chassis : IChassis, IPart
     public const string DeskPoint = "desk";
 
     private readonly ScrewState[] _coverScrews;
-    private readonly Dictionary<string, ScrewState> _bracketScrews = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, BracketEntry> _bracketScrews = new(StringComparer.Ordinal);
+    private int _cardsCameWith;
     private readonly Dictionary<string, Fixing> _fixings = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IReadOnlyList<string>> _inTheWay = new(StringComparer.Ordinal);
     private readonly List<Bay> _bays = [];
@@ -149,7 +150,7 @@ public sealed class Chassis : IChassis, IPart
     public IReadOnlyList<ScrewState> CoverScrews => _coverScrews;
 
     /// <summary>Every screw of the chassis: the cover's, then the bracket screws, then those that hold a cage or a drive.</summary>
-    public IReadOnlyList<ScrewState> Screws => [.. _coverScrews, .. _bracketScrews.Values, .. _fixings.Values.SelectMany(fixing => fixing.Screws)];
+    public IReadOnlyList<ScrewState> Screws => [.. _coverScrews, .. LiveBracketScrews(), .. _fixings.Values.SelectMany(fixing => fixing.Screws)];
 
     /// <inheritdoc/>
     public bool CoverLocked => CoverScrewsIn > 0;
@@ -177,9 +178,9 @@ public sealed class Chassis : IChassis, IPart
                 }
             }
 
-            foreach (var screw in _bracketScrews.Values)
+            foreach (var (connector, bracket) in _bracketScrews)
             {
-                if (screw.IsOut)
+                if (bracket.Screw.IsOut && (bracket.CameWith || Motherboard?.CardIn(connector) is not null))
                 {
                     return false;
                 }
@@ -200,22 +201,47 @@ public sealed class Chassis : IChassis, IPart
         }
     }
 
-    /// <summary>Gives the chassis the bracket screw, in, of the card at <paramref name="connector"/>; a connector has one.</summary>
+    /// <summary>Gives the chassis the bracket screw, in, of the card the machine came with at <paramref name="connector"/>; a connector has one.</summary>
     public ScrewState AddBracketScrew(string connector)
     {
         ArgumentException.ThrowIfNullOrEmpty(connector);
         var screw = NewScrew();
-        return _bracketScrews.TryAdd(connector, screw) ? screw : throw new ArgumentException($"'{connector}' already has a bracket screw", nameof(connector));
+        if (!_bracketScrews.TryAdd(connector, new BracketEntry(screw, true)))
+        {
+            throw new ArgumentException($"'{connector}' already has a bracket screw", nameof(connector));
+        }
+
+        _cardsCameWith++;
+        return screw;
     }
 
-    /// <summary>How many bracket screws the chassis has: one for each card the machine came with.</summary>
-    public int BracketScrewCount => _bracketScrews.Count;
+    /// <summary>How many bracket screws the chassis has for the cards the machine came with: one for each.</summary>
+    public int BracketScrewCount => _cardsCameWith;
+
+    // The bracket screws that count now: those of the cards the machine came with (an empty connector is a card missing), and of a connector a card is fitted in that the machine had none in.
+    private IEnumerable<ScrewState> LiveBracketScrews() => _bracketScrews.Where(entry => entry.Value.CameWith || Motherboard?.CardIn(entry.Key) is not null).Select(entry => entry.Value.Screw);
+
+    private sealed record BracketEntry(ScrewState Screw, bool CameWith);
 
     /// <summary>
-    /// True while every card the machine came with is in its connector and held by its bracket screw (R13): a connector with a bracket screw is a card's place, so an empty one
-    /// is a card missing and a screw out is a card loose. Read from the board's connectors and the screws, no second record.
+    /// True while every card the machine came with is in its connector and every card fitted is held by its bracket screw (R13): a connector the machine had a card in is a card's place, so an empty one
+    /// is a card missing; a screw out is a card loose, in any connector (a card fitted in another connector comes with a screw that is out until it is screwed in). Read from the board's connectors and the screws, no second record.
     /// </summary>
-    public bool CardsHeld => _bracketScrews.All(entry => Motherboard?.CardIn(entry.Key) is not null && !entry.Value.IsOut);
+    public bool CardsHeld
+    {
+        get
+        {
+            foreach (var (connector, bracket) in _bracketScrews)
+            {
+                if (Motherboard?.CardIn(connector) is null ? bracket.CameWith : bracket.Screw.IsOut)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
 
     /// <summary>
     /// True while every part the machine came with that is held by screws is in its place and has all of them in (R13): the cards by their bracket screws, the cage and each drive by theirs.
@@ -261,7 +287,7 @@ public sealed class Chassis : IChassis, IPart
     public ScrewState BracketScrew(string connector)
     {
         ArgumentNullException.ThrowIfNull(connector);
-        return _bracketScrews.TryGetValue(connector, out var screw) ? screw : throw new ArgumentException($"'{connector}' has no bracket screw", nameof(connector));
+        return _bracketScrews.TryGetValue(connector, out var bracket) ? bracket.Screw : throw new ArgumentException($"'{connector}' has no bracket screw", nameof(connector));
     }
 
     /// <inheritdoc/>
@@ -523,7 +549,7 @@ public sealed class Chassis : IChassis, IPart
             return Refusal.NoMotherboard;
         }
 
-        // only a connector the machine's own card came in has a bracket screw (R13); a card put in another connector is held by nothing, as an unscrewed card is
+        // every card fitted has a bracket screw (R13), that of the card the machine came with or the one made when a card was fitted in another connector
         if (board.CardIn(place.Point) is not null && _bracketScrews.ContainsKey(place.Point) && Secure(place.Point) is null)
         {
             return Refusal.BracketScrewIn;
@@ -605,10 +631,24 @@ public sealed class Chassis : IChassis, IPart
 
         if (place.Takes == Motherboard.IsaTakes)
         {
-            return part is not IIsaCard card ? Refusal.WrongKind : Motherboard is { } board ? board.TrySeat(place.Point, card) : Refusal.NoMotherboard;
+            return part is not IIsaCard card ? Refusal.WrongKind : Motherboard is { } board ? SeatCard(board, place.Point, card) : Refusal.NoMotherboard;
         }
 
         return part is HardDisk or FloppyDrive or DriveCage ? FitDrive(place, part) : Refusal.WrongKind;
+    }
+
+    // A card fitted in a connector the machine had no card in gets a bracket screw there, out until it is screwed in (R13); one connector keeps its screw for good, so a card taken out and fitted again meets the same screw.
+    private Refusal? SeatCard(Motherboard board, string connector, IIsaCard card)
+    {
+        // made before the seating, which tells the listeners: the screw is there when they look for it, and counts for nothing while no card stands in the connector
+        if (!_bracketScrews.ContainsKey(connector))
+        {
+            var screw = NewScrew();
+            screw.Hold(_holdSeconds);
+            _bracketScrews.Add(connector, new BracketEntry(screw, false));
+        }
+
+        return board.TrySeat(connector, card);
     }
 
     // The case goes back on the desk, still with the cover as it was.

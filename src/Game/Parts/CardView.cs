@@ -57,6 +57,9 @@ public partial class CardView : Node
         Refused,
     }
 
+    /// <summary>Raised with the connector and the new model of a card made for a connector the job had no such card in, before the picker learns it (the bench gives it a bracket screw to draw).</summary>
+    public event Action<string, Node3D>? CardModelMade;
+
     /// <summary>Raised with the box's model of a card that was pulled out of its slot and has landed in the parts box (0018: the hand view picks it up).</summary>
     public event Action<Node3D>? PulledOut;
 
@@ -141,6 +144,7 @@ public partial class CardView : Node
             var node = _newCard(card.ModelId) ?? throw new InvalidOperationException($"there is no model to draw the card '{card.ModelId}' in '{connector}'");
             node.Visible = false;
             point.AddChild(node);
+            CardModelMade?.Invoke(connector, node);
             _picker?.Learn(node);
             _extra.Add(new SeatedCard(PcShop.Core.Chassis.Chassis.IsaPlace(connector), card.ModelId, node));
         }

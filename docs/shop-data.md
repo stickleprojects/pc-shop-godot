@@ -54,7 +54,7 @@ its own, such as optional criteria or points, and jobs already written need no c
 |---|---|
 | `shows-picture` | The monitor had a picture when the power-on checks last ran, with the card and its screw unchanged since. Switching off does not undo it. |
 | `boots-without-fault` | The power-on checks have passed since the card or its screw last changed. A boot that ends at "No system disk" still counts. |
-| `card-secure` | Every card is in its slot and its bracket screw is done up, working or not, and (change 0036) so is every drive and the drive cage the machine came with: in its place, with all its screws done up (the part's `screws`, `docs/model-data.md`). The check keeps its id; the shipped words are "Parts secure". |
+| `card-secure` | Every card is in its slot and its bracket screw is done up, working or not (a card fitted in another connector than the machine's own has a bracket screw too, to do up), and (change 0036) so is every drive and the drive cage the machine came with: in its place, with all its screws done up (the part's `screws`, `docs/model-data.md`). The check keeps its id; the shipped words are "Parts secure". |
 | `cover-on` | The cover is back on the case. |
 | `cover-screws-in` | Every cover screw is in (the case has five). The card's bracket screw is not a cover screw. |
 
