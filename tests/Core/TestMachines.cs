@@ -78,6 +78,13 @@ internal static class TestMachines
     /// <summary>The machine's power supply; the machines these tests build all have one.</summary>
     public static PowerSupply Supply(this Machine machine) => machine.PowerSupply ?? throw new InvalidOperationException("the machine has no power supply");
 
+    private const string MainsKey = "\"mainsPluggedIn\": true";
+    private const string StartsApartText = "\"mainsPluggedIn\": true, \"startsApart\": true";
+
+    /// <summary>A shop whose job starts taken apart (change 0036): the desk empty and every part of the machine in the bin.</summary>
+    public static Shop OpenApart() =>
+        Open(ShopData.Parse(ShopTests.ShippedText().Replace(MainsKey, StartsApartText, StringComparison.Ordinal), TestParts.Catalogue).Value);
+
     /// <summary>A shop whose chassis is the shipped one.</summary>
     public static Shop Open(ShopData data) => Shop.Open(data, CoverTravel, ShippedCoverScrews, Hold);
 

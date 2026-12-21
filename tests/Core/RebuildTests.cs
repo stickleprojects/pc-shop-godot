@@ -21,11 +21,9 @@ public class RebuildTests
     private const int SupplyScrews = 4;
     private const int BoardScrews = 6;
     private const int PartsInTheMachine = 8; // the two cards, the disk, the cage, the floppy drive, the supply, the board and the case
-    private const string MainsKey = "\"mainsPluggedIn\": true";
-    private const string StartsApartText = "\"mainsPluggedIn\": true, \"startsApart\": true";
     private const double StartUpSeconds = 5;
     private const int ShippedCardScrews = 2;
-    private const int FitCallsInCarry = 2; // the drop on the slot, and the put back of a part whose drop was refused
+    private const int FitCallsInCarry = 1; // the drop on the slot: a refused part stays in the hand, so there is no put back
     private const int DiskIndexInTheBin = 2; // taken out third: after the two cards
     private const int DriveScrews = 6; // the cage, the disk and the floppy drive, two each
     private const int AllScrews = TestMachines.ShippedCoverScrews + ShippedCardScrews + DriveScrews + SupplyScrews + BoardScrews;
@@ -47,7 +45,7 @@ public class RebuildTests
 
     private static Shop Open() => TestMachines.Open(ShopTests.Shipped());
 
-    private static Shop OpenApart() => TestMachines.Open(ShopData.Parse(ShopTests.ShippedText().Replace(MainsKey, StartsApartText, StringComparison.Ordinal), TestParts.Catalogue).Value);
+    private static Shop OpenApart() => TestMachines.OpenApart();
 
     private static IReadOnlyList<ScrewState> ScrewsAt(Chassis.Chassis chassis, Place place) =>
         place.Takes == Motherboard.IsaTakes ? [chassis.BracketScrew(place.Point)] : chassis.ScrewsOf(place);
@@ -316,20 +314,27 @@ public class RebuildTests
         CarryResult Drop(string modelId, Place place)
         {
             Assert.Null(carry.TryLiftFromBox(Find(modelId)));
-            return carry.Drop(CarryTarget.Slot, place);
+            var result = carry.Drop(CarryTarget.Slot, place);
+            if (result.Now == CarryPlace.Hand)
+            {
+                // a refused part stays in the hand: put it into the bin to take the next
+                carry.Drop(CarryTarget.Box, place);
+            }
+
+            return result;
         }
 
-        // nothing fits before the case: the board is refused, and goes back into the bin with its label
+        // nothing fits before the case: the board is refused and stays in the hand; put in the bin it keeps its label
         var board = places.Single(entry => entry.Value == Board).Key;
         var refused = Drop(board, Board);
-        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.NoCase), refused);
+        Assert.Equal(new CarryResult(CarryPlace.Hand, Refusal.NoCase), refused);
         Assert.Equal(Board, shop.Box.WasIn(Find(board)));
         Assert.Equal(new CarryResult(CarryPlace.Slot, null), Drop(chassis.ModelId, Desk));
         Assert.Equal(PartsInTheMachine - 1, shop.Box.Count);
 
         // a card dropped on the supply's slot is the wrong kind of slot
         var graphics = places.Single(entry => entry.Value == Graphics).Key;
-        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.WrongKind), Drop(graphics, Supply));
+        Assert.Equal(new CarryResult(CarryPlace.Hand, Refusal.WrongKind), Drop(graphics, Supply));
 
         // the cover is still off: the case came back as it went out. Parts go in, each where it was, in a valid order.
         foreach (var place in BuildOrder)
@@ -338,7 +343,7 @@ public class RebuildTests
             if (place == Cage)
             {
                 // the disk has no cage to go in yet
-                Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.NoHolder), Drop(places.Single(entry => entry.Value == Disk).Key, Disk));
+                Assert.Equal(new CarryResult(CarryPlace.Hand, Refusal.NoHolder), Drop(places.Single(entry => entry.Value == Disk).Key, Disk));
             }
 
             Assert.Null(Drop(model, place).Refusal);
@@ -428,7 +433,7 @@ public class RebuildTests
         Assert.Null(shop.Box.WasIn(part.Unit));
     }
 
-    // R17: nothing fits a part by itself. The only calls that fit a part are the player's drop (and the put back of a refused drop) in PartCarry, and the machine's forwarding of it.
+    // R17: nothing fits a part by itself. The only calls that fit a part are the player's drop in PartCarry, and the machine's forwarding of it.
     [Fact]
     public void No_call_path_fits_a_part_except_the_player_s_drop()
     {

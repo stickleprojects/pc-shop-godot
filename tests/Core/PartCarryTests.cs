@@ -117,7 +117,7 @@ public class PartCarryTests
     }
 
     [Fact]
-    public void Fitting_with_the_power_on_is_refused_and_the_card_goes_back_to_the_rest_spot()
+    public void Fitting_with_the_power_on_is_refused_and_the_card_stays_in_the_hand()
     {
         var (shop, carry) = Open();
         UnscrewDead(shop);
@@ -128,13 +128,14 @@ public class PartCarryTests
         shop.Machine.PowerOn();
         Lift(shop, carry, CarryOrigin.Rest);
         var result = carry.Drop(CarryTarget.Slot, SlotPlace);
-        Assert.Equal(new CarryResult(CarryPlace.Rest, Refusal.PowerMustBeOff), result);
+        Assert.Equal(new CarryResult(CarryPlace.Hand, Refusal.PowerMustBeOff), result);
         Assert.Equal(SlotState.Empty, shop.Machine.SlotState());
-        Assert.Same(bought, shop.RestPlace.Card);
+        Assert.Same(bought, carry.Carried);
+        Assert.Null(shop.RestPlace.Card);
     }
 
     [Fact]
-    public void Fitting_with_the_cover_on_is_refused_and_the_card_goes_back_to_the_rest_spot()
+    public void Fitting_with_the_cover_on_is_refused_and_the_card_stays_in_the_hand()
     {
         var (shop, carry) = Open();
         UnscrewDead(shop);
@@ -145,19 +146,20 @@ public class PartCarryTests
         shop.Machine.CloseChassis();
         Lift(shop, carry, CarryOrigin.Rest);
         Assert.Equal(Refusal.CoverMustBeOff, carry.Drop(CarryTarget.Slot, SlotPlace).Refusal);
-        Assert.Same(bought, shop.RestPlace.Card);
+        Assert.Same(bought, carry.Carried);
     }
 
     [Fact]
-    public void A_card_dropped_on_a_taken_slot_goes_back_to_the_rest_spot()
+    public void A_card_dropped_on_a_taken_slot_stays_in_the_hand()
     {
         var (shop, carry) = Open();
         var dead = shop.Machine.SlotCard();
         shop.Stock.TryTake();
         Lift(shop, carry, CarryOrigin.Rest);
         var result = carry.Drop(CarryTarget.Slot, SlotPlace);
-        Assert.Equal(new CarryResult(CarryPlace.Rest, Refusal.SlotTaken), result);
+        Assert.Equal(new CarryResult(CarryPlace.Hand, Refusal.SlotTaken), result);
         Assert.Same(dead, shop.Machine.SlotCard());
+        Assert.NotNull(carry.Carried);
     }
 
     [Fact]
@@ -241,13 +243,16 @@ public class PartCarryTests
     }
 
     [Fact]
-    public void A_card_lifted_from_the_box_goes_back_into_it_when_its_drop_on_the_slot_is_refused()
+    public void A_card_lifted_from_the_box_stays_in_the_hand_when_its_drop_on_the_slot_is_refused()
     {
         var (shop, carry) = Open();
         shop.Box.Put(Card.WorkingVga);
         Lift(shop, carry, CarryOrigin.Box);
         var result = carry.Drop(CarryTarget.Slot, SlotPlace);
-        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.SlotTaken), result);
+        Assert.Equal(new CarryResult(CarryPlace.Hand, Refusal.SlotTaken), result);
+        Assert.Same(Card.WorkingVga, carry.Carried);
+        Assert.Equal(0, shop.Box.Count);
+        Assert.Equal(new CarryResult(CarryPlace.Box, null), carry.Drop(CarryTarget.Box, SlotPlace));
         Assert.Same(Card.WorkingVga, shop.Box.At(0));
     }
 
@@ -262,14 +267,16 @@ public class PartCarryTests
     }
 
     [Fact]
-    public void A_part_that_is_not_a_card_is_carried_like_any_other_but_the_slot_refuses_it_and_the_box_takes_it_back()
+    public void A_part_that_is_not_a_card_is_carried_like_any_other_but_the_slot_refuses_it_and_it_stays_in_the_hand_until_the_box_takes_it()
     {
         var (shop, carry) = Open();
         var disk = new LooseDisk();
         shop.Box.Put(disk);
         Assert.Null(carry.TryLiftFromBox(disk.Unit));
         Assert.Same(disk, carry.Carried);
-        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.WrongKind), carry.Drop(CarryTarget.Slot, SlotPlace));
+        Assert.Equal(new CarryResult(CarryPlace.Hand, Refusal.WrongKind), carry.Drop(CarryTarget.Slot, SlotPlace));
+        Assert.Same(disk, carry.Carried);
+        Assert.Equal(CarryPlace.Box, carry.Drop(CarryTarget.Elsewhere, SlotPlace).Now);
         Assert.Same(disk, shop.Box.At(0));
     }
 
@@ -302,31 +309,50 @@ public class PartCarryTests
         Assert.Throws<ArgumentNullException>(() => new PartCarry(null!));
     }
 
-    // The slot's own guards judge the put-back too: with the cover back on, the card cannot return and goes to the box.
+    // The slot's own guards judge every drop: with the cover back on, the card is refused where it came from and stays in the hand.
     [Fact]
-    public void A_card_from_the_slot_whose_put_back_is_refused_too_goes_to_the_box()
+    public void A_card_from_the_slot_whose_put_back_is_refused_stays_in_the_hand_and_can_go_to_the_box()
     {
         var (shop, carry) = Open();
         UnscrewDead(shop);
         var dead = shop.Machine.SlotCard();
         Lift(shop, carry, CarryOrigin.Slot);
         shop.Machine.CloseChassis();
-        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.CoverMustBeOff), carry.Drop(CarryTarget.Slot, SlotPlace));
+        Assert.Equal(new CarryResult(CarryPlace.Hand, Refusal.CoverMustBeOff), carry.Drop(CarryTarget.Slot, SlotPlace));
         Assert.Null(shop.Machine.SlotCard());
+        Assert.Same(dead, carry.Carried);
+        carry.Drop(CarryTarget.Box, SlotPlace);
         Assert.Same(dead, shop.Box.At(0));
     }
 
     // AC6: a card goes back into the slot only through the machine's guarded fit.
     [Fact]
-    public void A_card_from_a_slot_taken_in_the_meantime_goes_to_the_box()
+    public void A_card_from_a_slot_taken_in_the_meantime_stays_in_the_hand()
     {
         var (shop, carry) = Open();
         UnscrewDead(shop);
         var dead = shop.Machine.SlotCard();
         Lift(shop, carry, CarryOrigin.Slot);
         Assert.Null(shop.Machine.TryFit(TestMachines.CardConnector, Card.WorkingVga));
-        Assert.Equal(new CarryResult(CarryPlace.Box, Refusal.SlotTaken), carry.Drop(CarryTarget.Slot, SlotPlace));
-        Assert.Same(dead, shop.Box.At(0));
+        Assert.Equal(new CarryResult(CarryPlace.Hand, Refusal.SlotTaken), carry.Drop(CarryTarget.Slot, SlotPlace));
+        Assert.Same(dead, carry.Carried);
+        Assert.Equal(0, shop.Box.Count);
+    }
+
+    [Fact]
+    public void A_refused_drop_announces_a_change_and_a_second_try_on_a_free_slot_fits_the_part()
+    {
+        var (shop, carry) = Open();
+        UnscrewDead(shop);
+        Lift(shop, carry, CarryOrigin.Slot);
+        shop.Machine.CloseChassis();
+        var changes = 0;
+        carry.Changed += () => changes++;
+        Assert.Equal(CarryPlace.Hand, carry.Drop(CarryTarget.Slot, SlotPlace).Now);
+        shop.Machine.OpenChassis();
+        Assert.Equal(new CarryResult(CarryPlace.Slot, null), carry.Drop(CarryTarget.Slot, SlotPlace));
+        Assert.Null(carry.Carried);
+        Assert.Equal(LiftAndDrop, changes);
     }
 
     [Fact]

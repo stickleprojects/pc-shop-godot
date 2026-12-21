@@ -160,7 +160,7 @@ public class TakeOutTests
     }
 
     [Fact]
-    public void A_card_dropped_on_a_drive_bay_is_refused_with_its_reason_and_the_bay_and_the_card_stay_as_they_were()
+    public void A_card_dropped_on_a_drive_bay_is_refused_with_its_reason_and_the_bay_is_as_it_was_and_the_card_stays_in_the_hand()
     {
         var shop = Open();
         var carry = new PartCarry(shop);
@@ -168,7 +168,8 @@ public class TakeOutTests
         Assert.Null(carry.TryLiftFromRest());
         var result = carry.Drop(CarryTarget.Slot, new Place(DriveBayTakes, DriveBay));
         Assert.Equal(Refusal.WrongKind, result.Refusal);
-        Assert.Equal(CarryPlace.Rest, result.Now);
+        Assert.Equal(CarryPlace.Hand, result.Now);
+        Assert.NotNull(carry.Carried);
         Assert.Contains("kind of slot", Refusal.WrongKind.Reason(), StringComparison.Ordinal);
         Assert.Null(shop.Machine.CardIn(FreeConnector));
     }
