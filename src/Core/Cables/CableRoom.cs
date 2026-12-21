@@ -26,10 +26,14 @@ public sealed record CableRoom(IReadOnlyList<Aabb> Parts, Aabb Bounds, float Cle
         return new CableRoom(parts, bounds, types.Select(type => type.ClearanceRadius).DefaultIfEmpty(0f).Max() + GridRouter.PartClearance, connectors);
     }
 
-    /// <summary>True when <paramref name="point"/> is inside the case, clear of every part, and clear of the run of every connector but the one at <paramref name="home"/>.</summary>
-    public bool IsClear(Vector3 point, Vector3 home)
+    /// <summary>
+    /// True when <paramref name="point"/> is inside the case, clear of every part (by <see cref="Clearance"/>, or only outside it when <paramref name="touching"/>: the router clears the cells
+    /// round a lead's first cell, so its start may touch a part), and clear of the run of every connector but the one at <paramref name="home"/>.
+    /// </summary>
+    public bool IsClear(Vector3 point, Vector3 home, bool touching = false)
     {
-        if (!Bounds.HasPoint(point) || Parts.Any(part => part.Grow(Clearance).HasPoint(point)))
+        var clearance = touching ? 0f : Clearance;
+        if (!Bounds.HasPoint(point) || Parts.Any(part => part.Grow(clearance).HasPoint(point)))
         {
             return false;
         }
