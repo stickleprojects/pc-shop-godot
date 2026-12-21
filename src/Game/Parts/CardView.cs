@@ -124,9 +124,10 @@ public partial class CardView : Node
     private static void Show(Node3D node, IPart? part)
     {
         node.Visible = part is not null;
-        if (ScorchOf(node) is { } scorch)
+        // only a card has a scorch of its own: the board's model holds the cards' (a search below it finds theirs)
+        if (part is IIsaCard card && ScorchOf(node) is { } scorch)
         {
-            scorch.Visible = part is IIsaCard { LooksBurnt: true };
+            scorch.Visible = card.LooksBurnt;
         }
 
         if (part is not null)

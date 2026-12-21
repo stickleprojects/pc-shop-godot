@@ -98,18 +98,23 @@ public static class StartAt
 
         var chassis = BenchOf(runner).Shop.Machine.Chassis;
         var carry = BenchOf(runner).Cards.Carry;
+        var before = HudOf(runner).Tray.Tray.Count;
+        var undone = 0;
         foreach (var place in places)
         {
             IReadOnlyList<ScrewState> screws = place.Takes == PcShop.Core.Parts.Motherboard.IsaTakes ? [chassis.BracketScrew(place.Point)] : chassis.ScrewedPlaces.Contains(place) ? chassis.ScrewsOf(place) : [];
             foreach (var screw in screws)
             {
                 screw.Hold(ScrewState.MaxHoldSeconds);
+                undone++;
             }
 
             Check(carry.TryLiftFromMachine(place), $"the part at '{place.Point}' could not be lifted");
             Check(carry.Drop(CarryTarget.Box, place).Refusal, $"the part at '{place.Point}' could not be put in the box");
             await runner.SimulateFrames(TestFrames.SettleFrames);
         }
+
+        await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == before + undone, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "the screws to land in the tray");
     }
 
     /// <summary>
