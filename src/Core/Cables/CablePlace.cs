@@ -31,13 +31,19 @@ public static class CablePlace
     /// first other way that is (<see cref="LooseStandOff"/> out, then <see cref="LooseLift"/> along an axis, the axis nearest the way to the cable's other ends first, as a lead falls), so that it never
     /// hangs inside a part (Kieron's playthrough of M3, 21 Dec 2026).
     /// </summary>
-    public static (Vector3 Point, Vector3 Normal)? Of(Plug plug, Func<Connector, (Vector3 Point, Vector3 Normal)> pointOf, CableRoom? room = null)
+    /// <remarks>A loose plug the player put down somewhere (<paramref name="dropped"/> gives where) lies there instead, its lead rising: the cable is laid from its plugged end to it.</remarks>
+    public static (Vector3 Point, Vector3 Normal)? Of(Plug plug, Func<Connector, (Vector3 Point, Vector3 Normal)> pointOf, CableRoom? room = null, Func<Plug, Vector3?>? dropped = null)
     {
         ArgumentNullException.ThrowIfNull(plug);
         ArgumentNullException.ThrowIfNull(pointOf);
         if (plug.In is { } connector)
         {
             return pointOf(connector);
+        }
+
+        if (dropped?.Invoke(plug) is { } down)
+        {
+            return (down, Vector3.Up);
         }
 
         if (plug.Home is not { } home)
@@ -72,13 +78,13 @@ public static class CablePlace
         room.IsClear(place.Point, home) && room.IsClear(place.Point + (place.Normal * GridRouter.PlugExitLength), home, touching: true);
 
     /// <summary>The job of laying <paramref name="cable"/> as its plugs are now (a loose one where <see cref="Of"/> hangs it in <paramref name="room"/>): a run between each two plugs along it; null when a plug has no place.</summary>
-    public static CableJob? JobFor(Cable cable, float radius, Func<Connector, (Vector3 Point, Vector3 Normal)> pointOf, CableRoom? room = null)
+    public static CableJob? JobFor(Cable cable, float radius, Func<Connector, (Vector3 Point, Vector3 Normal)> pointOf, CableRoom? room = null, Func<Plug, Vector3?>? dropped = null)
     {
         ArgumentNullException.ThrowIfNull(cable);
         var places = new List<(Vector3 Point, Vector3 Normal)>();
         foreach (var plug in cable.Plugs)
         {
-            if (Of(plug, pointOf, room) is not { } place)
+            if (Of(plug, pointOf, room, dropped) is not { } place)
             {
                 return null;
             }

@@ -74,19 +74,23 @@ def mesh_boxes(gltf: dict, nodes: dict) -> list[tuple[list[float], list[float]]]
         for world, node in placed:
             if "mesh" not in node:
                 continue
-            for primitive in gltf["meshes"][node["mesh"]]["primitives"]:
-                accessor = gltf["accessors"][primitive["attributes"]["POSITION"]]
-                low, high = accessor["min"], accessor["max"]
-                corners = np.array(
-                    [
-                        [x, y, z, 1]
-                        for x in (low[0], high[0])
-                        for y in (low[1], high[1])
-                        for z in (low[2], high[2])
-                    ]
-                )
-                moved = (world @ corners.T).T[:, :3]
-                boxes.append((moved.min(0).tolist(), moved.max(0).tolist()))
+            # one box for the whole mesh, all its surfaces, as Godot's MeshInstance3D.GetAabb gives it
+            accessors = [
+                gltf["accessors"][primitive["attributes"]["POSITION"]]
+                for primitive in gltf["meshes"][node["mesh"]]["primitives"]
+            ]
+            low = np.min([accessor["min"] for accessor in accessors], 0)
+            high = np.max([accessor["max"] for accessor in accessors], 0)
+            corners = np.array(
+                [
+                    [x, y, z, 1]
+                    for x in (low[0], high[0])
+                    for y in (low[1], high[1])
+                    for z in (low[2], high[2])
+                ]
+            )
+            moved = (world @ corners.T).T[:, :3]
+            boxes.append((moved.min(0).tolist(), moved.max(0).tolist()))
     return boxes
 
 

@@ -41,6 +41,50 @@ public sealed record CableRoom(IReadOnlyList<Aabb> Parts, Aabb Bounds, float Cle
         return Connectors.Where(connector => connector.Point != home).All(connector => FromRun(point, connector.Point, connector.Point + (connector.Normal * GridRouter.PlugExitLength)) >= Clearance * RunsEachSide);
     }
 
+    /// <summary>The farthest from a drop point a dropped plug is moved to find room, in metres.</summary>
+    public const float MostSnap = 0.1f;
+
+    /// <summary>
+    /// Where a plug dropped at <paramref name="point"/> is put down (Kieron, 21 Dec 2026: a drop on an invalid spot "snaps to the nearest safe spot"): the point itself, kept inside the case, when a
+    /// plug lying there with its lead rising (<see cref="Vector3.Up"/>) has room; else the nearest point with room on a grid of <see cref="GridRouter.CellSize"/> round it, within
+    /// <see cref="MostSnap"/>; null when there is none. <paramref name="home"/> is the plug's own connector, whose run it may lie on.
+    /// </summary>
+    public Vector3? NearestClear(Vector3 point, Vector3 home)
+    {
+        var inside = point.Clamp(Bounds.Position, Bounds.End);
+        var steps = Mathf.CeilToInt(MostSnap / GridRouter.CellSize);
+        for (var shell = 0; shell <= steps; shell++)
+        {
+            Vector3? best = null;
+            for (var x = -shell; x <= shell; x++)
+            {
+                for (var y = -shell; y <= shell; y++)
+                {
+                    for (var z = -shell; z <= shell; z++)
+                    {
+                        if (Math.Max(Math.Abs(x), Math.Max(Math.Abs(y), Math.Abs(z))) != shell)
+                        {
+                            continue;
+                        }
+
+                        var candidate = inside + (new Vector3(x, y, z) * GridRouter.CellSize);
+                        if ((best is null || candidate.DistanceTo(inside) < best.Value.DistanceTo(inside)) && IsClear(candidate, home) && IsClear(candidate + (Vector3.Up * GridRouter.PlugExitLength), home, touching: true))
+                        {
+                            best = candidate;
+                        }
+                    }
+                }
+            }
+
+            if (best is not null)
+            {
+                return best;
+            }
+        }
+
+        return null;
+    }
+
     // How far the point is from the run from a to b.
     private static float FromRun(Vector3 point, Vector3 a, Vector3 b)
     {

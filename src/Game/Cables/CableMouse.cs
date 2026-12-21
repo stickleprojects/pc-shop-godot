@@ -16,6 +16,9 @@ namespace PcShop.Game.Cables;
 /// </summary>
 public partial class CableMouse : Node
 {
+    /// <summary>What the message line says after the cable's name when its plug, let go of where there is no room, is put down at the nearest spot with room.</summary>
+    public const string MovedText = ": put down at the nearest clear spot";
+
     /// <summary>What the message line says before the cable's name while a plug of it is held.</summary>
     public const string HoldingText = "Holding ";
 
@@ -88,7 +91,18 @@ public partial class CableMouse : Node
 
         GetViewport().SetInputAsHandled();
         var camera = GetViewport().GetCamera3D();
-        Show(Drop(plug, part, camera.ProjectRayOrigin(button.Position), camera.ProjectRayNormal(button.Position)));
+        var held = plug.Held!;
+        var (origin, direction) = (camera.ProjectRayOrigin(button.Position), camera.ProjectRayNormal(button.Position));
+        var refusal = Drop(plug, part, origin, direction);
+        // a plug let go of on a part is put down there, or at the nearest spot with room, and over nothing rests by its connector (Kieron, 21 Dec 2026)
+        if (refusal is not null && !held.IsPluggedIn && _view.PutDown(held, part is null ? null : point) && part is not null)
+        {
+            LastRefusal = refusal;
+            _hud.Message.ShowText(held.Cable.Name + MovedText);
+            return;
+        }
+
+        Show(refusal);
     }
 
     // What the click that drops the held plug landed on: a connector the ray passes near, whatever is in front of it, then the part it met, then nothing.

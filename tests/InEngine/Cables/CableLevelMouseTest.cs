@@ -31,7 +31,8 @@ public class CableLevelMouseTest
     {
         await Settled(runner);
         var view = ViewOf(runner);
-        AssertThat(view.Unrouted.Count).OverrideFailureMessage($"{step}: unrouted: " + string.Join("; ", view.Unrouted.Select(entry => $"{entry.Key}: {entry.Value}"))).IsEqual(0);
+        var places = string.Join("; ", BenchOf(runner).Shop.Machine.Chassis.Cables.SelectMany(cable => cable.Plugs.Select(plug => $"{cable.Id}[{plug.Index}] {(plug.IsPluggedIn ? "in" : view.Root.GetParent<Node3D>().GlobalTransform.AffineInverse() * view.WorldPlace(plug))}")));
+        AssertThat(view.Unrouted.Count).OverrideFailureMessage($"{step}: unrouted: " + string.Join("; ", view.Unrouted.Select(entry => $"{entry.Key}: {entry.Value}")) + " | plugs: " + places).IsEqual(0);
         AssertThat(view.Laid.Count).OverrideFailureMessage($"{step}: not every cable is laid").IsEqual(BenchOf(runner).Shop.Machine.Chassis.Cables.Count);
         var report = CableCheck.Evaluate([.. view.Laid.Values], view.Space.PartBoxes(), view.Space.Bounds());
         AssertThat(report.IsClean).OverrideFailureMessage($"{step}: the cables do not check clean: {report}").IsTrue();

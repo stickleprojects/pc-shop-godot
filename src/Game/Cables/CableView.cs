@@ -81,6 +81,7 @@ public partial class CableView : Node
     private readonly Dictionary<string, string> _drawn = new();
     private readonly Dictionary<string, string> _line = new();
     private readonly Dictionary<Connector, MeshInstance3D> _marks = new();
+    private readonly Dictionary<Plug, Vector3> _dropped = new();
     private Dictionary<Connector, int> _index = new();
     private bool _requested;
     private CableRoom? _room;
@@ -183,11 +184,11 @@ public partial class CableView : Node
     public Plug PlugNear(Cable cable, Vector3 world)
     {
         var local = _frame!.GlobalTransform.AffineInverse() * world;
-        return cable.Plugs.OrderBy(plug => CablePlace.Of(plug, _space!.PointOf, _room)!.Value.Point.DistanceTo(local)).First();
+        return cable.Plugs.OrderBy(plug => CablePlace.Of(plug, _space!.PointOf, _room, DroppedAt)!.Value.Point.DistanceTo(local)).First();
     }
 
     /// <summary>Where <paramref name="plug"/> is now, in the world.</summary>
-    public Vector3 WorldPlace(Plug plug) => _frame!.GlobalTransform * CablePlace.Of(plug, _space!.PointOf, _room)!.Value.Point;
+    public Vector3 WorldPlace(Plug plug) => _frame!.GlobalTransform * CablePlace.Of(plug, _space!.PointOf, _room, DroppedAt)!.Value.Point;
 
     /// <summary>
     /// The connector a plug of <paramref name="plugKind"/> dropped by a click whose ray starts at <paramref name="origin"/> and runs along <paramref name="direction"/> (in the world) means; null when
@@ -201,8 +202,39 @@ public partial class CableView : Node
         return ConnectorPick.Choose(plugKind, _space!.Connectors.Select(connector => new ConnectorCandidate(connector, ConnectorPick.FromRay(_space.PointOf(connector).Point, from, along))));
     }
 
-    // What a cable is as it stands: which connector each plug is in, which decides whether it is laid as it is drawn.
-    private string Signature(Cable cable) => string.Join('|', cable.Plugs.Select(plug => plug.In is { } connector ? _index[connector] : -1));
+    // What a cable is as it stands: which connector each plug is in, or where a loose one was put down, which decides whether it is laid as it is drawn.
+    private string Signature(Cable cable) => string.Join('|', cable.Plugs.Select(plug => plug.In is { } connector ? _index[connector].ToString(System.Globalization.CultureInfo.InvariantCulture) : DroppedAt(plug)?.ToString() ?? "-"));
+
+    private Vector3? DroppedAt(Plug plug) => _dropped.TryGetValue(plug, out var at) ? at : null;
+
+    /// <summary>
+    /// Puts the loose <paramref name="plug"/> down where the click that let go of it met a part, at <paramref name="hit"/> (in the world), or at the nearest spot with room when that has none
+    /// (Kieron, 21 Dec 2026). Its cable is laid again from its plugged end to it. Let go of over nothing (<paramref name="hit"/> null: outside the machine) or with no room near, it rests beside its
+    /// own connector. True when it was not put down where the click met.
+    /// </summary>
+    public bool PutDown(Plug plug, Vector3? hit)
+    {
+        var home = plug.Home is { } connector ? _space!.PointOf(connector).Point : Vector3.Zero;
+        _dropped.Remove(plug);
+        if (hit is not { } met)
+        {
+            Refresh();
+            return true;
+        }
+
+        var target = _frame!.GlobalTransform.AffineInverse() * met;
+        _room ??= RoomNow();
+        var down = _room.NearestClear(target, home);
+        if (down is { } at)
+        {
+            _dropped[plug] = at;
+        }
+
+        Refresh();
+        return down is not { } placed || placed.DistanceTo(target) > GridRouter.CellSize;
+    }
+
+    private CableRoom RoomNow() => CableRoom.For(_space!.PartBoxes(), _space.Bounds(), _types, [.. _space.Connectors.Select(_space.PointOf)]);
 
     // The wiring changed: the cables' own work on the main thread (their placeholders, the request, the pump) is timed, the one cost of cables a frame can feel (the routing is on the worker).
     private void RefreshTimed()
@@ -220,8 +252,13 @@ public partial class CableView : Node
             return;
         }
 
-        // where a loose plug may hang: the parts are where they are now (a card may have been pulled or fitted since)
-        _room = CableRoom.For(_space!.PartBoxes(), _space.Bounds(), _types, [.. _space.Connectors.Select(_space.PointOf)]);
+        // where a loose plug may hang: the parts are where they are now (a card may have been pulled or fitted since); a plug put down and then plugged in is no longer down anywhere
+        _room = RoomNow();
+        foreach (var plug in _dropped.Keys.Where(plug => plug.IsPluggedIn).ToList())
+        {
+            _dropped.Remove(plug);
+        }
+
         var changed = _chassis!.Cables.Where(cable => !_drawn.TryGetValue(cable.Id, out var signature) || signature != Signature(cable)).ToList();
         foreach (var cable in changed.Where(cable => !_line.TryGetValue(cable.Id, out var signature) || signature != Signature(cable)))
         {
@@ -245,7 +282,7 @@ public partial class CableView : Node
         var jobs = new List<CableJob>();
         foreach (var cable in cables)
         {
-            if (CablePlace.JobFor(cable, TypeOf(cable).ClearanceRadius, _space!.PointOf, _room) is { } job)
+            if (CablePlace.JobFor(cable, TypeOf(cable).ClearanceRadius, _space!.PointOf, _room, DroppedAt) is { } job)
             {
                 jobs.Add(job);
                 sent.Add((cable, Signature(cable)));
@@ -305,7 +342,7 @@ public partial class CableView : Node
     // The cable's straight line, between its plugs, with the plugs: shown at once, until the route arrives.
     private void DrawLine(Cable cable)
     {
-        var places = cable.Plugs.Select(plug => CablePlace.Of(plug, _space!.PointOf, _room)).Where(place => place is not null).Select(place => place!.Value.Point).ToList();
+        var places = cable.Plugs.Select(plug => CablePlace.Of(plug, _space!.PointOf, _room, DroppedAt)).Where(place => place is not null).Select(place => place!.Value.Point).ToList();
         Draw(cable, places, Signature(cable), placeholder: true);
     }
 
@@ -352,7 +389,7 @@ public partial class CableView : Node
         var size = new Vector3(Mathf.Max((float)type.Width * PlugWidthFactor, LeastPlugWidth), Mathf.Max((float)type.Thickness * PlugThicknessFactor, LeastPlugThickness), PlugLength);
         foreach (var plug in cable.Plugs)
         {
-            if (CablePlace.Of(plug, _space!.PointOf, _room) is not { } place)
+            if (CablePlace.Of(plug, _space!.PointOf, _room, DroppedAt) is not { } place)
             {
                 continue;
             }
