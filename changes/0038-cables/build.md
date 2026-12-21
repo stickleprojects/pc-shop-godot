@@ -36,7 +36,7 @@ None.
 
 ### M2. The router and the checker
 
-- **Status:** todo
+- **Status:** done (65b9340, 245a4e0, adbb7c8, 2026-12-21; Cables, GridRouter, CableCheck and RoutingTime core suites 69 passed; `make lint` clean; coverage of the new files from a filtered instrumented run: CableCheck 100% lines and 97.5% branches, GridRouter 98% and 98%, CableReport and RouteResult 100%; the per-suite floors are for the one full run before the PR)
 - **Goal:** `ICableRouter`, `GridRouter` and `CableCheck` with named numbers, tested on the first job's machine and the stress machine, no Godot node.
 - **Plan steps:** 6–7
 - **Acceptance criteria:** AC7 (core: widths, corner limit), AC8 (core)
@@ -47,6 +47,11 @@ None.
   - the worst-case time is inside its entry in `tests/time_limits.json` (at least 1.5 times the CI measurement)
   - **automation confirmed:** the notes record that routing is tested automatically end to end (walls, neighbours, boxed-in plug, worker thread, `CableCheck` on the first job and the stress machine), and which parts of the routing cannot be automated and so go to the manual check in M3
 - **Notes:** spike code is on the local branch `spike/0038-cables`; port, never copy unnamed numbers (review rule 2).
+  - Where it lives: `src/Core/Cables` (`ICableRouter`, `GridRouter`, `CableRequest`, `LaidCable`, `RouteResult`, `CableCheck`, `CableReport`), tests in `tests/Core/Cables` (`GridRouterTests`, `CableCheckTests`, `RoutingTimeTests`), the stand-in worlds in `tests/Core/Cables/router_scenarios.json` (read by `RouterWorld`, so the tests hold no bare numbers). `CableCheck.TurnLimitDegrees` is the 30 degree limit.
+  - Changes from the spike: the failure reason is in the result (`RouteResult.Reason`), not in a static, so two routings on two threads cannot mix them up; a flood of the free cells gives up on an unreachable plug at once (a boxed-in plug took 12.6 s to give up without it, 0.2 to 0.5 s with it); a lead never sets off against its plug's direction nor arrives moving away from the plug it is going to; and the route leaves each plug for the middle of its exit cell instead of a point a few millimetres off it, which removed a 138 degree doubling back at the plug.
+  - Time limit: `cable_routing` in `tests/time_limits.json`: limit 10 s, measured 1.8 s at the slowest of three laptop runs (laying all nine cables of the stress machine 0.45 to 1.8 s; giving up on a boxed-in plug, the worst single case, 0.2 to 0.5 s); 5.5 times the slowest, for CI and coverage. `tools/tests/time_limits_test.sh` lists `RoutingTimeTests.cs` as a reader of the file (tooling path).
+  - **Automation confirmed.** Routing is tested automatically, end to end, in core (`dotnet test ... --filter FullyQualifiedName~Cables`, and the three router suites on their own): a route round a wall and never through it; a second cable beside the first; a cable that has to start or end at a point shared with a laid cable (one hole, a plug partway along a lead); laid cables unchanged when another is laid; a boxed-in plug, and a plug inside a laid cable's clearance, each with no route and its reason; the same route, reason and result for the same request on 8 worker threads at once as on the main thread (and two different failures on two threads keep their own reasons); no turn over 30 degrees between samples on the wall, the across-the-case, the first job and the stress scenarios; the worst-case time inside its limit; and `CableCheck` finds each fault it is built for (overlap, part hit, out of the case, the gap, the length, the turn) and reports the first job's machine and the stress machine clean after every cable is laid one after another.
+  - **Not automated here, so they go to M3's tests and to Kieron's manual playthrough:** (1) the machines of these tests are stand-ins (boxes with the real parts' sizes, in `router_scenarios.json`), because the real parts' places exist only in the game's scenes; M3's in-engine test routes the real first job and the real stress machine headless and runs `CableCheck` on them, as the spike's test did, and that test is automatic too; (2) that each end is on the right connector of the right part (an in-engine test in M3); (3) the drawn look: that a cable the player sees reaches both its plugs, does not pass through another cable or a component or out of the case, readable at 640 by 480, and hover and click on a thin lead; the frame test's picture goes to Kieron's eye, and the live playthrough (`make play`, zoom and orbit, first job and stress machine) is the M3 manual check; (4) no frame over 50 ms while a cable is laid (an M3 frame test, as it needs a render); (5) whether the order in which a player plugs cables by hand gives routes that look natural: the router needs room round a plug (two plugs side by side, closer than about 15 mm, close each other's exit, and the stand-in lays the nearer of two plugs first); the manual playthrough tries plugging P8 and P9 in either order.
 
 ### M3. The cables in the machine, straight pair
 
@@ -99,6 +104,8 @@ None.
 - M1: the plan says `PowerRule` reads the connection. It does not: `PowerRule` is the machine check's comparison of the fitted parts' figures with the supply's, with no plug state in it; the connection is read by the Drives stage and the board's rails. Engineer decides: no.
 - M1: a card pulled from the board with a cable still plugged in is refused (`CablesPlugged`), so a ribbon cannot be left plugged in a card that is out of the machine. Not in the spec; it keeps the plugged-in fact true. Engineer decides: yes.
 - M1: the board feeds a card by the names of the rails the card's `power.draws` gives (`Part.DrawnRails`); the amperes are still read by nothing. `PartPowerTests` still passes, and `docs/model-data.md` says so. Engineer decides: yes.
+- M2: the router's request and result records (`CableRequest`, `LaidCable`, `RouteResult`) and `ICableRouter` are in `src/Core/Cables`, not in `src/Domain` as the plan says: they hold Godot's value types and `src/Domain` has no reference to `GodotSharp` (adding one is a decision on ADR 0001's allowlist for the domain, not a detail of this change). A reason is returned in the result and not kept in a static. Engineer decides: yes.
+- M2: the first job's machine and the stress machine are stand-in boxes in the core tests, not the real parts' places (see M2's notes for what covers the real ones). Engineer decides: yes.
 - M1: `machine.unplugged` naming a cable the machine does not have is refused when the shop opens (`InvalidOperationException` naming the key), not when the job is parsed, because parsing does not know the cable types. Engineer decides: no.
 
 ## Flaky tests
@@ -108,3 +115,4 @@ None.
 ## Session log
 
 - 2026-12-21, worker: M1 done (094a16f core, data and models; ef63ef6 tests and docs).
+- 2026-12-21, worker: M2 done (65b9340 router and checker, 245a4e0 tests and time limit, adbb7c8 docs).
