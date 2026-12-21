@@ -596,7 +596,8 @@ public sealed class Chassis : IChassis, IPart
         ArgumentNullException.ThrowIfNull(part);
         if (StaysOnParent(place))
         {
-            return Refusal.StaysOnParent;
+            // a part of another kind than the socket takes is refused as that, not as "stays where it is fitted"
+            return SlotFit.Refusal(place.Takes, part.ModelId, part.Fits) is not null ? Refusal.WrongKind : Refusal.StaysOnParent;
         }
 
         if (place == DeskPlace)

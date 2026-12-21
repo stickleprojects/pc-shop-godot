@@ -237,11 +237,33 @@ public class RebuildTests
         var place = new Place(takes, point);
         Assert.Equal(Refusal.StaysOnParent, chassis.TakeOut(place, out var part));
         Assert.Null(part);
-        Assert.Equal(Refusal.StaysOnParent, chassis.Fit(place, Card.Working(TestMachines.NewUnit())));
+        Assert.Equal(Refusal.WrongKind, chassis.Fit(place, Card.Working(TestMachines.NewUnit())));
         Assert.Equal("that part stays where it is fitted", Refusal.StaysOnParent.Reason());
         Assert.NotNull(chassis.Motherboard!.PartIn("slot.cpu"));
         Assert.NotNull(chassis.Motherboard.PartIn("slot.memory.1"));
         Assert.NotNull(chassis.PowerSupply!.FanId);
+    }
+
+    [Theory]
+    [InlineData("cpu-socket", "slot.cpu")]
+    [InlineData("memory-30pin", "slot.memory.1")]
+    [InlineData("fan", "slot.fan")]
+    public void A_part_of_another_kind_let_go_on_a_socket_is_refused_as_the_wrong_kind_and_the_carry_leaves_it_in_the_hand(string takes, string point)
+    {
+        var shop = Open();
+        shop.Machine.OpenChassis();
+        var place = new Place(takes, point);
+        foreach (var from in new[] { Controller, Floppy, Disk })
+        {
+            var carry = new PartCarry(shop);
+            Unscrew(shop.Machine.Chassis, from);
+            Assert.Null(carry.TryLiftFromMachine(from));
+            var result = carry.Drop(CarryDrop.Choose(false, false, 0), place);
+            Assert.Equal(CarryPlace.Hand, result.Now);
+            Assert.Equal(Refusal.WrongKind, result.Refusal);
+            Assert.NotNull(carry.Carried);
+            Assert.Null(carry.Drop(CarryTarget.Box, place).Refusal);
+        }
     }
 
     [Theory]

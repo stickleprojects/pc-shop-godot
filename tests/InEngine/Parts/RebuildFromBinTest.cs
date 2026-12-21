@@ -119,6 +119,19 @@ public class RebuildFromBinTest
     }
 
     [TestCase]
+    public async Task A_card_from_the_list_dropped_on_the_memory_is_refused_with_the_reason_and_stays_in_the_hand()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        var bench = BenchOf(runner);
+        await StartAt.PartsInBox(runner, Controller);
+        await PickAndTurn(runner, "base/drive-controller/dc16");
+        await DragToSlot(runner, "base/drive-controller/dc16", "drive_controller_card", "slot.memory.1", false);
+        AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.WrongKind.Reason());
+        AssertThat(bench.Cards.Carry.Carried).OverrideFailureMessage("the refused card is not in the hand").IsNotNull();
+        AssertThat(bench.Shop.Box.Count).IsEqual(0);
+    }
+
+    [TestCase]
     public async Task A_card_from_the_list_dropped_on_a_connector_that_is_taken_is_refused_with_the_reason_and_stays_in_the_hand()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
