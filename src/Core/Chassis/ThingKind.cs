@@ -22,8 +22,8 @@ public sealed class ThingKind
     /// <summary>A card, in the slot, on the rest place or in the box, moved by hand.</summary>
     public static readonly ThingKind Card = new(nameof(Card), Tool.Hand);
 
-    /// <summary>The power switch: every tool works on it.</summary>
-    public static readonly ThingKind PowerSwitch = new(nameof(PowerSwitch), Enum.GetValues<Tool>());
+    /// <summary>The power switch: the hand and the screwdriver work on it; the Cable tool acts on cables only (Kieron, 21 Dec 2026).</summary>
+    public static readonly ThingKind PowerSwitch = new(nameof(PowerSwitch), [Tool.Hand, Tool.Screwdriver]);
 
     /// <summary>The mains cable, coiled on the bench or plugged in at the back, pulled and plugged by hand.</summary>
     public static readonly ThingKind MainsCable = new(nameof(MainsCable), Tool.Hand);

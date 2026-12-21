@@ -15,7 +15,7 @@ public class ToolUseTests
         [ThingKind.ScrewHole] = new[] { Tool.Screwdriver },
         [ThingKind.Cover] = new[] { Tool.Hand },
         [ThingKind.Card] = new[] { Tool.Hand },
-        [ThingKind.PowerSwitch] = Enum.GetValues<Tool>(),
+        [ThingKind.PowerSwitch] = new[] { Tool.Hand, Tool.Screwdriver },
         [ThingKind.MainsCable] = new[] { Tool.Hand },
         [ThingKind.Bin] = new[] { Tool.Hand },
         [ThingKind.PartsBox] = new[] { Tool.Hand },
@@ -61,9 +61,10 @@ public class ToolUseTests
     }
 
     [Fact]
-    public void Every_tool_works_on_the_power_switch()
+    public void The_hand_and_the_screwdriver_work_on_the_power_switch_and_the_cable_tool_does_not()
     {
-        Assert.All(Enum.GetValues<Tool>(), tool => Assert.True(ToolUse.Acts(tool, ThingKind.PowerSwitch)));
+        Assert.All(new[] { Tool.Hand, Tool.Screwdriver }, tool => Assert.True(ToolUse.Acts(tool, ThingKind.PowerSwitch)));
+        Assert.False(ToolUse.Acts(Tool.Cable, ThingKind.PowerSwitch));
     }
 
     [Fact]
