@@ -73,8 +73,9 @@ public class FirstJobLayoutTests
     // Every cable of the machine laid as its plugs are now, all together, as the view does when a cable finds no room among those laid: none left unlaid, and the check clean.
     private static void AssertAllLaidClean(Shop shop, Layout layout, string state)
     {
+        var room = CableRoom.For(layout.Parts, layout.Bounds, CableTestData.Types, [.. layout.Points.Values]);
         var cables = shop.Machine.Chassis.Cables;
-        var jobs = cables.Select(cable => CablePlace.JobFor(cable, RadiusOf(cable), connector => layout.Points[connector])!).ToList();
+        var jobs = cables.Select(cable => CablePlace.JobFor(cable, RadiusOf(cable), connector => layout.Points[connector], room)!).ToList();
         var laid = CableLaying.Lay(new GridRouter(), new CableWork(jobs, layout.Parts, [], layout.Bounds));
 
         var unlaid = laid.Where(job => !job.Found).Select(job => $"{job.CableId}: {job.Reason}").ToList();

@@ -73,6 +73,7 @@ public partial class CableView : Node
     private readonly Dictionary<string, string> _line = new();
     private Dictionary<Connector, int> _index = new();
     private bool _requested;
+    private CableRoom? _room;
 
     /// <summary>The cables' laying: its worker and its queue.</summary>
     public CableLayer Layer => _layer!;
@@ -172,11 +173,11 @@ public partial class CableView : Node
     public Plug PlugNear(Cable cable, Vector3 world)
     {
         var local = _frame!.GlobalTransform.AffineInverse() * world;
-        return cable.Plugs.OrderBy(plug => CablePlace.Of(plug, _space!.PointOf)!.Value.Point.DistanceTo(local)).First();
+        return cable.Plugs.OrderBy(plug => CablePlace.Of(plug, _space!.PointOf, _room)!.Value.Point.DistanceTo(local)).First();
     }
 
     /// <summary>Where <paramref name="plug"/> is now, in the world.</summary>
-    public Vector3 WorldPlace(Plug plug) => _frame!.GlobalTransform * CablePlace.Of(plug, _space!.PointOf)!.Value.Point;
+    public Vector3 WorldPlace(Plug plug) => _frame!.GlobalTransform * CablePlace.Of(plug, _space!.PointOf, _room)!.Value.Point;
 
     /// <summary>
     /// The connector a plug of <paramref name="plugKind"/> dropped by a click whose ray starts at <paramref name="origin"/> and runs along <paramref name="direction"/> (in the world) means; null when
@@ -209,6 +210,8 @@ public partial class CableView : Node
             return;
         }
 
+        // where a loose plug may hang: the parts are where they are now (a card may have been pulled or fitted since)
+        _room = CableRoom.For(_space!.PartBoxes(), _space.Bounds(), _types, [.. _space.Connectors.Select(_space.PointOf)]);
         var changed = _chassis!.Cables.Where(cable => !_drawn.TryGetValue(cable.Id, out var signature) || signature != Signature(cable)).ToList();
         foreach (var cable in changed.Where(cable => !_line.TryGetValue(cable.Id, out var signature) || signature != Signature(cable)))
         {
@@ -232,7 +235,7 @@ public partial class CableView : Node
         var jobs = new List<CableJob>();
         foreach (var cable in cables)
         {
-            if (CablePlace.JobFor(cable, TypeOf(cable).ClearanceRadius, _space!.PointOf) is { } job)
+            if (CablePlace.JobFor(cable, TypeOf(cable).ClearanceRadius, _space!.PointOf, _room) is { } job)
             {
                 jobs.Add(job);
                 sent.Add((cable, Signature(cable)));
@@ -292,7 +295,7 @@ public partial class CableView : Node
     // The cable's straight line, between its plugs, with the plugs: shown at once, until the route arrives.
     private void DrawLine(Cable cable)
     {
-        var places = cable.Plugs.Select(plug => CablePlace.Of(plug, _space!.PointOf)).Where(place => place is not null).Select(place => place!.Value.Point).ToList();
+        var places = cable.Plugs.Select(plug => CablePlace.Of(plug, _space!.PointOf, _room)).Where(place => place is not null).Select(place => place!.Value.Point).ToList();
         Draw(cable, places, Signature(cable), placeholder: true);
     }
 
@@ -339,7 +342,7 @@ public partial class CableView : Node
         var size = new Vector3(Mathf.Max((float)type.Width * PlugWidthFactor, LeastPlugWidth), Mathf.Max((float)type.Thickness * PlugThicknessFactor, LeastPlugThickness), PlugLength);
         foreach (var plug in cable.Plugs)
         {
-            if (CablePlace.Of(plug, _space!.PointOf) is not { } place)
+            if (CablePlace.Of(plug, _space!.PointOf, _room) is not { } place)
             {
                 continue;
             }

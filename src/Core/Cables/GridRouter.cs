@@ -14,8 +14,8 @@ public sealed class GridRouter : ICableRouter
     /// <summary>The side of a grid cell, in metres: fine enough for a thin lead to lie beside its neighbour, coarse enough for the search to stay quick across the whole case.</summary>
     public const float CellSize = 0.005f;
 
-    // Clearance from a part beyond the cable's own radius, so the drawn lead never touches the part's box.
-    private const float PartClearance = 0.002f;
+    /// <summary>Clearance from a part beyond the cable's own radius, so the drawn lead never touches the part's box.</summary>
+    public const float PartClearance = 0.002f;
 
     // Clearance between two cables beyond their radii, so a drawn pair never touch.
     private const float CableGap = 0.003f;
@@ -32,8 +32,8 @@ public sealed class GridRouter : ICableRouter
     // Climbing costs a little more than running flat: leads lie along the board, not over it.
     private const float RiseCost = 1.3f;
 
-    // The plug's straight run out of its part before the search begins, so that a lead leaves square.
-    private const float PlugExitLength = 0.025f;
+    /// <summary>The plug's straight run out of its part before the search begins, so that a lead leaves square.</summary>
+    public const float PlugExitLength = 0.025f;
 
     // How far from a corner the rounding starts; and the share of the shorter neighbouring run it may use, so two rounded corners never overlap.
     private const float CornerReach = 0.006f;
@@ -151,6 +151,17 @@ public sealed class GridRouter : ICableRouter
             return RouteResult.None("the goal is inside a laid cable's clearance");
         }
 
+        // nor is the plug's own straight run out to its first cell: a lead laid across it would be crossed (a loose plug hangs where another lead may already lie)
+        if (grid.RunMeetsCables(from, from + (request.FromNormal * PlugExitLength)))
+        {
+            return RouteResult.None("the start's run out of its plug crosses a laid cable");
+        }
+
+        if (grid.RunMeetsCables(to, to + (request.ToNormal * PlugExitLength)))
+        {
+            return RouteResult.None("the goal's run out of its plug crosses a laid cable");
+        }
+
         grid.ClearAround(start);
         grid.ClearAround(goal);
         return grid.Find(start, goal, request.FromNormal, request.ToNormal) is { } cells
@@ -262,6 +273,22 @@ public sealed class GridRouter : ICableRouter
                     }
                 }
             }
+        }
+
+        // Whether the straight run from a to b passes through a cell a laid cable needs, sampled at half a cell.
+        public bool RunMeetsCables(Vector3 a, Vector3 b)
+        {
+            var steps = Math.Max(1, Mathf.CeilToInt(a.DistanceTo(b) / (CellSize * CellCentre)));
+            for (var i = 0; i <= steps; i++)
+            {
+                var cell = CellOf(a.Lerp(b, i / (float)steps));
+                if (Inside(cell) && ByCables[Index(cell)])
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // The cells round a plug are free of parts: the plug itself stands there.
