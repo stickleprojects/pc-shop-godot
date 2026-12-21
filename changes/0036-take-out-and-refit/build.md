@@ -91,6 +91,8 @@ None.
 - A card fitted in a connector the machine had no card in gets a bracket screw there when it is fitted (the chassis's `ScrewState`, kept per connector, out until screwed in), so `CardsHeld` judges it: a hand back refuses it until screwed, and it comes out only once its screw is undone (Claude review of PR #235, spec R6, AC13). The screw is drawn on the card's model (`Bench.ScrewCardModel`, a second view that follows the state where a connector already has one); the screw is created on fit, and a spares bin to take it from is deferred to a later change. The tray has no limit now, so any screw undone goes in and any can be done up from it: Kieron, 21 Dec 2026: "get rid of the limit or make it so large we dont care, and then get rid of the limit later", and "im happy with deferring the spares bin to another time and sticking with auto screw". The screw starts out, so the bin list counts it as a loose screw until it is done up. Engineer decides: no.
 - A click with the hand on the fitted case (any wall) does nothing instead of "it must come out first", which `hand.view` on the case would otherwise say on every click on the case. Engineer decides: no.
 
+- Playtest suite (21 Dec, Kieron: "test it like i would"): `tests/InEngine/Playtest`, category Playtest, `make playtest-suite`, outside `make test` and CI. Closing the Playtest defects below needs no plan change.
+
 ## Flaky tests
 
 None.
@@ -108,3 +110,7 @@ None.
 - 2026-12-21: M4 worker: repair (refused part stays in hand) and M4 (hints, career settings) built; frame suites fixed for the list panel (see M4 notes).
 - 2026-12-21: fix worker: make check test-tools failures: 'order' renamed in Shop.TakeApart (scope guard), 0021 coverage and repeats tables point at PartCarryTests (CardCarryTests was renamed), standards_probe passes alone (see report); test-tools re-run.
 - 2026-12-21: playtest fixes worker: a part let go near the board's or supply's socket (memory, processor, fan) is a candidate place, so it is refused (WrongKind for another kind, else StaysOnParent) and stays in the hand, not sent to the box (Kieron: "dropping the drive card ... onto anywhere apart from isa ... goes straight back to the parts bin"); a seated part is drawn in its slot's own orientation, the hand-view turn no longer applies there (see Deviations).
+- 2026-12-21: playtest suite worker: `tests/InEngine/Playtest` (PartPlaytest 8, HandlingPlaytest 4, WholeMachinePlaytest 1, PlaytestPicturesTest 8 under xvfb to `reports/playtest/`), `make playtest-suite`. Defects it found and fixed (one commit each): (1) the click that drops a part left in the hand after a refused drop also opened the close view on whatever lay under the pointer (`HandView.ClickWithHand` now ignores a click while a part is carried); (2) a drive, cage, supply, board or case let go near a free ISA connector went silently to the bin instead of being refused (`CardView.SlotPoints` now offers the connectors to every part). Run: 13 headless tests 2 min 3 s, pictures 44 s, `make playtest-suite` 187 s on the laptop through heavy.
+
+## Notes
+- The suite's hands (`PlayerHands`) find a screw by turning the case, then in finer turns and tilts, as a player would; a screw the picker cannot name from any view fails the test naming it.

@@ -41,6 +41,9 @@ public class PlaytestPicturesTest
             await RefitFromBin(runner, UnitIn(bench, place), each.Body, each.RightSlot, each.Large);
         }
 
+        // the pointer is parked in a corner, so that no hover label or filtered list is drawn over the part
+        runner.SimulateMouseMove(new Vector2(TestFrames.Width - 1, TestFrames.Height - 1));
+        await runner.SimulateFrames(TestFrames.SettleFrames);
         HideJobPanels(runner);
         HideMonitor(runner);
         Directory.CreateDirectory(PicturesDir);
@@ -64,26 +67,26 @@ public class PlaytestPicturesTest
     }
 
     [TestCase]
-    public Task Picture_of_the_graphics_card_refitted() => Picture(PartKind.At(PartKind.GraphicsPlace), "graphics_card.png");
+    public async Task Picture_of_the_graphics_card_refitted() => await Picture(PartKind.At(PartKind.GraphicsPlace), "graphics_card.png");
 
     [TestCase]
-    public Task Picture_of_the_drive_controller_card_refitted() => Picture(PartKind.At(PartKind.ControllerPlace), "drive_controller_card.png");
+    public async Task Picture_of_the_drive_controller_card_refitted() => await Picture(PartKind.At(PartKind.ControllerPlace), "drive_controller_card.png");
 
     [TestCase]
-    public Task Picture_of_the_hard_disk_refitted() => Picture(PartKind.At(PartKind.DiskPlace), "hard_disk.png");
+    public async Task Picture_of_the_hard_disk_refitted() => await Picture(PartKind.At(PartKind.DiskPlace), "hard_disk.png");
 
     [TestCase]
-    public Task Picture_of_the_floppy_drive_refitted() => Picture(PartKind.At(PartKind.FloppyPlace), "floppy_drive.png");
+    public async Task Picture_of_the_floppy_drive_refitted() => await Picture(PartKind.At(PartKind.FloppyPlace), "floppy_drive.png");
 
     [TestCase]
-    public Task Picture_of_the_drive_cage_refitted() => Picture(PartKind.At(PartKind.CagePlace), "drive_cage.png");
+    public async Task Picture_of_the_drive_cage_refitted() => await Picture(PartKind.At(PartKind.CagePlace), "drive_cage.png");
 
     [TestCase]
-    public Task Picture_of_the_power_supply_refitted() => Picture(PartKind.At(PcShop.Core.Chassis.Chassis.SupplyPlace), "power_supply.png");
+    public async Task Picture_of_the_power_supply_refitted() => await Picture(PartKind.At(PcShop.Core.Chassis.Chassis.SupplyPlace), "power_supply.png");
 
     [TestCase]
-    public Task Picture_of_the_motherboard_refitted() => Picture(PartKind.At(PcShop.Core.Chassis.Chassis.BoardPlace), "motherboard.png");
+    public async Task Picture_of_the_motherboard_refitted() => await Picture(PartKind.At(PcShop.Core.Chassis.Chassis.BoardPlace), "motherboard.png");
 
     [TestCase]
-    public Task Picture_of_the_case_put_back() => Picture(PartKind.At(PcShop.Core.Chassis.Chassis.DeskPlace), "case.png");
+    public async Task Picture_of_the_case_put_back() => await Picture(PartKind.At(PcShop.Core.Chassis.Chassis.DeskPlace), "case.png");
 }
