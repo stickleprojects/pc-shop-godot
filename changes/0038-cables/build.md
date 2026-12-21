@@ -6,8 +6,8 @@
 - **Coverage:** `make coverage` (in `make check`, run once before the PR; milestones run only the filtered suites below); Domain, Core, Controller, Presentation, analyzer and tools: 90% lines, 80% branches each
 - **First demo:** after M3: with the hint level set below 5 in `cable_settings.json`, `make play` shows the first job's cables and the mouse plugs and unplugs them (M1 gives a core-only first step: a loose lead stops a drive being found)
 - **Locked tests:** none
-- **Status:** draft, awaiting approval
-- **Approved:** not yet
+- **Status:** in progress
+- **Approved:** Kieron, 2026-12-21
 
 ## Questions before approval
 
