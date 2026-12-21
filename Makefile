@@ -1,4 +1,4 @@
-.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames audio audio-repeat fps play bench coverage validate check-machines check check-pr check-docs board board-check board-token board-doctor
+.PHONY: setup fmt lint test-tools models-check blend test test-core test-game test-job frames playtest-suite audio audio-repeat fps play bench coverage validate check-machines check check-pr check-docs board board-check board-token board-doctor
 
 # The pipeline's own targets (new-change, next, sync-changes, clauses, exec-bits, ...) come from here.
 include .sdlc/sdlc.mk
@@ -121,7 +121,7 @@ FRAMES_TRX := reports/frames.trx
 # part of the suite, so it only lists the slowest and checks no limit.
 # The groups: 2 and 3 (Godot; Godot with the engine) are test-game; group 4, the first job played from start to
 # finish (tests/InEngine/FirstJob), is test-job, outside make test and its 2 minutes; make check runs both.
-GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob&TestCategory!=Audio
+GAME_FILTER := FullyQualifiedName!~PcShop.Tests.Frames&FullyQualifiedName!~PcShop.Tests.FirstJob&TestCategory!=Audio&TestCategory!=Playtest
 JOB_FILTER := FullyQualifiedName~PcShop.Tests.FirstJob
 test-game:
 	rm -f $(GAME_TRX)
@@ -149,6 +149,18 @@ frames:
 	rm -f $(FRAMES_TRX)
 	status=0; xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test $(GAME_TESTS) -c Debug --no-build --settings $(RUNSETTINGS_FRAMES) --logger "trx;LogFileName=$(abspath $(FRAMES_TRX))" --filter "FullyQualifiedName~PcShop.Tests.Frames" || status=$$?; \
 	python3 -I tools/orphan_check.py $(FRAMES_TRX) || status=1; exit $$status
+
+# The feature playtest suite (category Playtest, change 0036): the feature played as the player plays it, through the camera and the mouse, with no state set for the thing under test
+# (tests/InEngine/Playtest). The tests run headless; the pictures of PlaytestPicturesTest need a real renderer, so they run under xvfb as make frames does, and go to reports/playtest/.
+# make test leaves the category out and CI never runs it. FILTER=<filter> runs a part of it. Heavy: run it through ~/.local/bin/heavy on the laptop.
+PLAYTEST_TRX := reports/playtest.trx
+PLAYTEST_PICTURES_TRX := reports/playtest_pictures.trx
+playtest-suite:
+	dotnet build $(GAME_TESTS) -c Debug
+	rm -f $(PLAYTEST_TRX) $(PLAYTEST_PICTURES_TRX)
+	status=0; dotnet test $(GAME_TESTS) -c Debug --no-build --settings $(RUNSETTINGS) --logger "trx;LogFileName=$(abspath $(PLAYTEST_TRX))" --filter "$(if $(FILTER),$(FILTER),TestCategory=Playtest&FullyQualifiedName!~PlaytestPicturesTest)" || status=$$?; \
+	python3 -I tools/orphan_check.py $(PLAYTEST_TRX) || status=1; \
+	if [ -z "$(FILTER)" ]; then xvfb-run -a -s "$(FRAMES_DISPLAY)" dotnet test $(GAME_TESTS) -c Debug --no-build --settings $(RUNSETTINGS_FRAMES) --logger "trx;LogFileName=$(abspath $(PLAYTEST_PICTURES_TRX))" --filter "FullyQualifiedName~PlaytestPicturesTest" || status=$$?; python3 -I tools/orphan_check.py $(PLAYTEST_PICTURES_TRX) || status=1; fi; exit $$status
 
 # The real audio path (AC22): the in-engine tests of the Audio category play through a private PulseAudio daemon's null sink,
 # record it and judge the recording (tools/tests/audio_test.sh, which holds only the daemon). make test leaves them out.
