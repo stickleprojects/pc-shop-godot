@@ -27,7 +27,7 @@ public class SceneDressingTest
         AssertThat(bench.SlotCard.GetParent()).IsEqual(slot);
         AssertThat(bench.SlotCard.GlobalPosition.DistanceTo(slot.GlobalPosition)).IsLess(Tolerances.Placed);
         var screws = Nodes.InGroup<Node3D>(runner.Scene(), BenchProps.BracketScrewGroup);
-        AssertThat(screws.Count).OverrideFailureMessage("one bracket screw for each card").IsEqual(bench.BracketScrewCount);
+        AssertThat(screws.Count).OverrideFailureMessage("one bracket screw for each card").IsEqual(bench.BracketScrewCount + bench.FixingScrewCount);
         AssertThat(screws.Single(screw => screw.GetParent() == PointIn(bench.SlotCard, "screw.bracket"))).IsNotNull();
         AssertThat(bench.SlotCard.IsVisibleInTree()).IsTrue();
     }

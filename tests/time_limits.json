@@ -33,6 +33,12 @@
       "limit_seconds": 10,
       "measured_seconds": 0.6,
       "reason": "Measured: 200000 plays of the test job through the core API took 0.6 s on the laptop (EngineSpeedTests, M5). The limit leaves room for a slower CI machine and for coverlet's instrumentation of make coverage (16 times). To be tightened once CI has measured it."
+    },
+    {
+      "date": "2026-12-21",
+      "limit_seconds": 20,
+      "measured_seconds": 2.0,
+      "reason": "0036 M2: 200000 plays now take 2 s uninstrumented and 12.2 s under make coverage (the chassis builds its drive bays, the cage and the drive screws, and each play allocates unit ids). Limit is 1.5 times the instrumented time, rounded up."
     }
   ]
 }
