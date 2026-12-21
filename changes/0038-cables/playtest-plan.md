@@ -4,7 +4,7 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 
 ## Before you start
 
-1. Cables only show when the hint level is below the threshold (5). In `src/Game/data/cable_settings.json` set `"hintLevel": 1` (never commit it).
+1. Cables only show when the career's hint level is below the threshold (5, in `cable_settings.json`). In `src/Game/data/career_settings.json` set `"hintLevel": 1` (never commit it).
 2. `make play JOB=src/Game/data/first_job.json` (exclusive; ask first). That job has a seeded dead graphics card: with it, a normal boot beeps a graphics fault.
 3. Turn the power off, take the cover off.
 4. Choose the Cable tool on the toolbar (plug cursor). The rows below use it unless they say otherwise.
@@ -14,7 +14,7 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 | # | Do | You should see | Message line |
 |---|---|---|---|
 | A1 | Look inside the open case. | Five cables: P8, P9, the drive power lead, the floppy ribbon, the hard disk ribbon, each plugged in at every end, none through a part or the case. Ribbons off-white; P8 red, P9 black, the lead yellow. | empty |
-| A2 | Hover each cable. | A label naming it, the cable tinted. | the cable's name |
+| A2 | Hover each cable. | A label naming it, the cable tinted. | empty (the name is the hover label) |
 | A3 | Look at each bend of both ribbons from above and from the side. | Each bends only across its thickness, with no flat turn on its face and no purple. | empty |
 
 ## B. Remove a cable
@@ -56,8 +56,16 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 
 | # | Do | You should see |
 |---|---|---|
-| E1 | Hover an empty hard disk power connector, then the floppy's. | The marks name their kind (Molex for the disk, Berg for the floppy). |
+| E1 | Hover an empty hard disk power connector, then the floppy's. | **Not built:** a mark has no hover label; the kinds are told apart by which cable comes back and by the connector's name in the model. Not tested. |
 | E2 | Clicking either brings back the one drive lead, never a second cable. | One lead, whole. |
+
+## G. A part with a cable in it
+
+| # | Do | You should see | Message line |
+|---|---|---|---|
+| G1 | With cables on and the cover off, try to take the hard disk (or the floppy drive, the supply, the board, a card) out, with its cables in. | Refused; the part stays. Remove its cable with the Cable tool, then it comes out as before (screws first). | "unplug its cables first" |
+
+Tested in core (`PluggingTests`, G1) with the exact text; not played by mouse in the engine.
 
 ## F. Feel
 
@@ -67,7 +75,7 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 | F2 | Does any cable pass through a part, hang in the air or sit beside a connector? |
 | F3 | Anything that felt slow, odd or unfair. |
 
-Also check once at `"hintLevel": 10`: no cables at all, a fitted part counts as connected, the first job plays as before.
+Also check once at `"hintLevel": 10` (the shipped value): no cables at all, a fitted part counts as connected, the first job plays as before.
 
 ## What to send back
 

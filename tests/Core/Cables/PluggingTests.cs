@@ -115,6 +115,25 @@ public class PluggingTests
         Assert.Same(card, pulled);
     }
 
+    // The playtest plan's G1 (change 0038, a product choice kept by Kieron's PO): a part that has a cable plugged in does not come out until the cable is removed with the Cable tool.
+    [Fact]
+    public void A_drive_with_its_cables_plugged_in_is_refused_with_its_reason_and_is_not_refused_for_them_once_they_are_removed()
+    {
+        var machine = Open();
+        var chassis = machine.Chassis;
+        var place = chassis.FittedPlaces().Single(fitted => chassis.PartAt(fitted) is PcShop.Core.Parts.HardDisk);
+
+        var refusal = chassis.TakeOut(place, out var part);
+
+        Assert.Equal(Refusal.CablesPlugged, refusal);
+        Assert.Equal("unplug its cables first", Refusal.CablesPlugged.Reason());
+        Assert.Null(part);
+        Remove(machine, "drive-power");
+        Assert.Equal(Refusal.CablesPlugged, chassis.TakeOut(place, out _));
+        Remove(machine, "disk-ribbon");
+        Assert.NotEqual(Refusal.CablesPlugged, chassis.TakeOut(place, out _));
+    }
+
     [Fact]
     public void No_call_path_takes_a_cable_into_the_hand_or_the_parts_box()
     {
