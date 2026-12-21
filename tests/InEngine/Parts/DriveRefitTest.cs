@@ -59,7 +59,6 @@ public class DriveRefitTest
             }
         }
 
-        AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(Screws(runner).Count + bench.BracketScrewCount + bench.FixingScrewCount);
         await StartAt.DriveScrewsOut(runner, Floppy);
         AssertThat(chassis.ScrewsOf(Floppy).All(screw => screw.IsOut)).IsTrue();
         AssertThat(chassis.ScrewsOf(Cage).Any(screw => screw.IsOut)).IsFalse();

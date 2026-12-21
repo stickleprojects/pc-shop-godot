@@ -35,7 +35,6 @@ public class TakeOutRefitTest
         var chassis = bench.Shop.Machine.Chassis;
         AssertThat(bench.BracketScrewCount).IsEqual(TwoCards);
         AssertThat(bench.BracketScrewAt(Controller).State).IsSame(chassis.BracketScrew(Controller));
-        AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(Screws(runner).Count + bench.BracketScrewCount + bench.FixingScrewCount);
         await StartAt.CardScrewOut(runner, Controller);
         AssertThat(chassis.Secure(Controller)).IsEqual(Refusal.NotScrewedIn);
         AssertThat(chassis.Secure(Graphics)).IsNull();

@@ -71,7 +71,6 @@ public class HeavyPartsRefitTest
             }
         }
 
-        AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(Screws(runner).Count + bench.BracketScrewCount + bench.FixingScrewCount);
         await StartAt.DriveScrewsOut(runner, Supply);
         AssertThat(chassis.ScrewsOf(Supply).All(screw => screw.IsOut)).IsTrue();
         AssertThat(chassis.ScrewsOf(Board).Any(screw => screw.IsOut)).IsFalse();
