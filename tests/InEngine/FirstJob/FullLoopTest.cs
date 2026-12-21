@@ -43,8 +43,15 @@ public class FullLoopTest
     }
 
     [TestCase]
-    public async Task The_whole_loop_played_with_the_mouse_alone_ends_with_the_ticket_closed_and_the_pay_in_the_till()
+    public async Task The_whole_loop_played_with_the_mouse_alone_ends_with_the_ticket_closed_and_the_pay_in_the_till() => await PlayWholeLoop(cables: false);
+
+    // Change 0038 (AC9, M3): the same first job at a hint level that has cables: the cables are in the machine all the way through and the mouse still reaches everything else.
+    [TestCase]
+    public async Task The_whole_loop_played_at_a_cable_level_ends_with_the_ticket_closed_and_the_pay_in_the_till() => await PlayWholeLoop(cables: true);
+
+    private static async Task PlayWholeLoop(bool cables)
     {
+        using var level = cables ? CableLevel.On() : null;
         // what the game must pay, from the data file itself and not from the running game
         // the real first job, named explicitly: every other in-engine test runs on the fixed test job (0021 R5)
         using var real = ShopDataPath.Use(ShopLoader.DefaultDataPath);

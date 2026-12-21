@@ -27,6 +27,8 @@ public partial class CableView : Node
     public const string IdKey = "cable_id";
 
     // A plug is drawn as a block this much wider than its cable, this thick and this long along the way it points; it is never smaller than a lead's plug.
+    private const double MicrosecondsPerMillisecond = 1000;
+
     private const float PlugWidthFactor = 1.3f;
     private const float LeastPlugWidth = 0.012f;
     private const float PlugThicknessFactor = 3f;
@@ -93,6 +95,9 @@ public partial class CableView : Node
     /// <summary>True once every cable has its route, or the line it is left as when none was found, and nothing waits to be laid.</summary>
     public bool IsSettled => _layer is not null && !_requested && !_layer.IsBusy && _chassis!.Cables.All(cable => _drawn.TryGetValue(cable.Id, out var signature) && signature == Signature(cable));
 
+    /// <summary>The longest, in milliseconds, the cables' own work took on the main thread in one go (a wiring change or one frame's pump): the part of a frame's time the cables cost.</summary>
+    public double LongestMainThread { get; private set; }
+
     /// <summary>The cables that no route could be found for, by cable id, with the reason.</summary>
     public IReadOnlyDictionary<string, string> Unrouted { get; private set; } = new Dictionary<string, string>();
 
@@ -110,7 +115,7 @@ public partial class CableView : Node
         _layer = new CableLayer(new GridRouter());
         _root = new Node3D { Name = "Cables" };
         frame.AddChild(_root);
-        _chassis.WiringChanged += Refresh;
+        _chassis.WiringChanged += RefreshTimed;
         _plug.HeldChanged += ShowPlugs;
         Refresh();
     }
@@ -119,7 +124,7 @@ public partial class CableView : Node
     {
         if (_chassis is not null)
         {
-            _chassis.WiringChanged -= Refresh;
+            _chassis.WiringChanged -= RefreshTimed;
         }
 
         if (_plug is not null)
@@ -138,7 +143,9 @@ public partial class CableView : Node
             return;
         }
 
+        var started = Time.GetTicksUsec();
         _layer.Pump();
+        LongestMainThread = Math.Max(LongestMainThread, (Time.GetTicksUsec() - started) / MicrosecondsPerMillisecond);
         _root!.Visible = _chassis!.Cover.IsOff;
         if (!_root.Visible && _plug!.Held is not null)
         {
@@ -180,6 +187,14 @@ public partial class CableView : Node
 
     // What a cable is as it stands: which connector each plug is in, which decides whether it is laid as it is drawn.
     private string Signature(Cable cable) => string.Join('|', cable.Plugs.Select(plug => plug.In is { } connector ? _index[connector] : -1));
+
+    // The wiring changed: the cables' own work on the main thread (their placeholders, the request, the pump) is timed, the one cost of cables a frame can feel (the routing is on the worker).
+    private void RefreshTimed()
+    {
+        var started = Time.GetTicksUsec();
+        Refresh();
+        LongestMainThread = Math.Max(LongestMainThread, (Time.GetTicksUsec() - started) / MicrosecondsPerMillisecond);
+    }
 
     // The wiring changed (or the cables are new): every cable that is not as it is drawn gets its straight line now, and a request to lay it.
     private void Refresh()
