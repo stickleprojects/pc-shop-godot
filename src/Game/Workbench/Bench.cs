@@ -220,6 +220,7 @@ public partial class Bench : Node3D
         var boxView = new PartsBoxView { Name = "PartsBoxView" };
         AddChild(boxView);
         boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardParts);
+        Cards.Turns = Turns;
         Cards.Setup(Shop, [.. _assembly!.Cards, .. _assembly.Drives], _assembly.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud);
         GetNode<HandView>("HandView").Setup(this, picker, hud, Cards);
         // a card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them

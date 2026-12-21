@@ -399,6 +399,7 @@ public partial class HandView : Node
             // the part keeps the turn the player gave it, wherever it goes next (R8)
             _bench!.Turns.Keep(unit, _hold!.Orientation);
             _heldUnit = null;
+            _bench!.Cards.Refresh();
         }
 
         var back = _hold!.PutDown();

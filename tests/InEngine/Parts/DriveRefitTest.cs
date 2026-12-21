@@ -156,6 +156,7 @@ public class DriveRefitTest
         var chassis = bench.Shop.Machine.Chassis;
         await StartAt.DriveScrewsOut(runner, Floppy);
         var unit = chassis.PartAt(Floppy)!.Unit;
+        var drawn = NodeAt(bench, Floppy).Basis;
         await ShowWholeBench(runner);
         var from = await ShowPart(runner, BodyOf(NodeAt(bench, Floppy), "floppy_drive")) ?? throw new System.InvalidOperationException("the floppy drive cannot be seen");
         await DragCard(runner, from, BoxPoint(runner));
@@ -170,5 +171,6 @@ public class DriveRefitTest
         await DragFromBox(runner, "floppy_drive", OnSlotPlaneOver(runner, FloppyBay));
         AssertThat(chassis.PartAt(Floppy)?.Unit).IsEqual(unit);
         AssertThat(bench.Turns.Of(unit)!.Value.IsEqualApprox(turned)).IsTrue();
+        AssertThat(NodeAt(bench, Floppy).Basis.IsEqualApprox(turned * drawn)).OverrideFailureMessage("the floppy drive in its bay is not drawn with the turn kept for it").IsTrue();
     }
 }
