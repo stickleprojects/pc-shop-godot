@@ -349,7 +349,7 @@ public partial class Bench : Node3D
         var travel = ReadTravel(cover).Value;
 
         var hold = HoldSeconds();
-        Cabling = CableLoader.Load();
+        Cabling = CableLoader.Load(ShopLoader.LoadCareerSettings().HintLevel);
         Shop = Shop.Open(data, travel, screws.Count, hold, Cabling);
         var chassis = Shop.Machine.Chassis;
         hud.Setup(Shop);

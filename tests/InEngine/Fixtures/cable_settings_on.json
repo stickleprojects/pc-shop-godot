@@ -1,5 +1,1 @@
-{
-  "hintThreshold": 5,
-  "hintLevel": 1,
-  "routing": "straight"
-}
+{ "hintThreshold": 5, "routing": "straight" }

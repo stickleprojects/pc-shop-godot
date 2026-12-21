@@ -30,7 +30,7 @@ internal static class CableTestData
     public static CableSettings Shipped => CableSettings.Parse(Data(CableSettings.FileName)).Value;
 
     /// <summary>The shipped types, with the settings at <paramref name="level"/>.</summary>
-    public static Cabling At(int level) => new(CableSettings.Parse($$"""{"hintThreshold": {{Shipped.HintThreshold}}, "hintLevel": {{level}}, "routing": "straight"}""").Value, Types);
+    public static Cabling At(int level) => new(Shipped, Types, level);
 
     /// <summary>The first job with its card working (so that the checks reach the drives), the machine with cables at the cable level and the cables named in <paramref name="loose"/> arriving unplugged.</summary>
     public static Shop Wired(params string[] loose) => Open(CableLevel, loose);
@@ -39,7 +39,7 @@ internal static class CableTestData
     public static Shop Open(int level, params string[] loose) => Open(At(level), loose);
 
     /// <summary>The first job, wired with a drive power lead for each drive (a Molex one for the hard disk, a Berg one for the floppy, each of two plugs) in place of the shipped one lead of three.</summary>
-    public static Shop WiredWithTwoLeads(params string[] loose) => Open(new Cabling(At(CableLevel).Settings, [.. Types.SelectMany(TwoLeadsOf)]), loose);
+    public static Shop WiredWithTwoLeads(params string[] loose) => Open(new Cabling(Shipped, [.. Types.SelectMany(TwoLeadsOf)], CableLevel), loose);
 
     private static IEnumerable<CableType> TwoLeadsOf(CableType type) => type.Id != "drive-power"
         ? [type]
@@ -70,5 +70,5 @@ internal static class CableTestData
     /// <summary>The controller card, which is on the board's third connector.</summary>
     public static DriveControllerCard Controller(this Machine machine) => (DriveControllerCard)machine.Board().CardIn("slot.isa.3")!;
 
-    private static string Data(string file) => File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", file));
+    public static string Data(string file) => File.ReadAllText(Path.Combine(ShopTests.RepoRoot(), "src", "Game", "data", file));
 }

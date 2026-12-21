@@ -71,7 +71,7 @@ public sealed class Shop
             chassis.AddScrews(new Chassis.Place(plan.Takes, plan.Point, plan.Within), plan.Count);
         }
 
-        if (cabling.Settings.CablesPresent)
+        if (cabling.CablesPresent)
         {
             chassis.Wire(cabling.Types, data.Machine.LooseCables);
         }
