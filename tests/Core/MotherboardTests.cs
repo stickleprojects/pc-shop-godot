@@ -27,7 +27,7 @@ public class MotherboardTests
     private static Motherboard Shipped() => TestMachines.Open(ShopTests.Shipped()).Machine.Board();
 
     private static Motherboard Board(params (string Connector, IIsaCard Card)[] cards) =>
-        new([TestMachines.CardConnector, OtherConnector], cards.ToDictionary(entry => entry.Connector, entry => entry.Card), new Dictionary<string, string?>(), 0);
+        new([TestMachines.CardConnector, OtherConnector], cards.ToDictionary(entry => entry.Connector, entry => entry.Card), new Dictionary<string, string?>(), 0) { Unit = TestMachines.NewUnit() };
 
     private static Machine WithDeadCard() => TestMachines.Of(Card.DeadVga, startUpSeconds: StartUp);
 
@@ -60,7 +60,7 @@ public class MotherboardTests
     [Fact]
     public void An_empty_socket_has_no_part_and_a_socket_the_board_lacks_is_a_programming_error()
     {
-        var board = new Motherboard([], new Dictionary<string, IIsaCard>(), new Dictionary<string, string?> { ["slot.cpu"] = null }, 0);
+        var board = new Motherboard([], new Dictionary<string, IIsaCard>(), new Dictionary<string, string?> { ["slot.cpu"] = null }, 0) { Unit = TestMachines.NewUnit() };
 
         Assert.Null(board.PartIn("slot.cpu"));
         Assert.Throws<ArgumentException>(() => board.PartIn("slot.memory.1"));
@@ -93,13 +93,13 @@ public class MotherboardTests
         var none = new Dictionary<string, IIsaCard>();
         var noSockets = new Dictionary<string, string?>();
 
-        Assert.Throws<ArgumentException>(() => new Motherboard(["a", "a"], none, noSockets, 0));
-        Assert.Throws<ArgumentException>(() => new Motherboard(["a"], new Dictionary<string, IIsaCard> { ["b"] = Card.WorkingVga }, noSockets, 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Motherboard(["a"], none, noSockets, -1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new Motherboard(["a"], none, noSockets, double.NaN));
-        Assert.Throws<ArgumentNullException>(() => new Motherboard(null!, none, noSockets, 0));
-        Assert.Throws<ArgumentNullException>(() => new Motherboard(["a"], null!, noSockets, 0));
-        Assert.Throws<ArgumentNullException>(() => new Motherboard(["a"], none, null!, 0));
+        Assert.Throws<ArgumentException>(() => new Motherboard(["a", "a"], none, noSockets, 0) { Unit = TestMachines.NewUnit() });
+        Assert.Throws<ArgumentException>(() => new Motherboard(["a"], new Dictionary<string, IIsaCard> { ["b"] = Card.WorkingVga }, noSockets, 0) { Unit = TestMachines.NewUnit() });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Motherboard(["a"], none, noSockets, -1) { Unit = TestMachines.NewUnit() });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Motherboard(["a"], none, noSockets, double.NaN) { Unit = TestMachines.NewUnit() });
+        Assert.Throws<ArgumentNullException>(() => new Motherboard(null!, none, noSockets, 0) { Unit = TestMachines.NewUnit() });
+        Assert.Throws<ArgumentNullException>(() => new Motherboard(["a"], null!, noSockets, 0) { Unit = TestMachines.NewUnit() });
+        Assert.Throws<ArgumentNullException>(() => new Motherboard(["a"], none, null!, 0) { Unit = TestMachines.NewUnit() });
         Assert.Throws<ArgumentOutOfRangeException>(() => WithWorkingCard().Advance(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => WithWorkingCard().Advance(double.PositiveInfinity));
     }
@@ -150,9 +150,9 @@ public class MotherboardTests
     public void A_board_is_fitted_in_one_chassis_only()
     {
         var board = Board((TestMachines.CardConnector, Card.WorkingVga));
-        _ = new Chassis.Chassis(1, 0, 1, new PcShop.Core.Boot.PowerSupply(TestMachines.ShippedFanId), board, TestMachines.OneDisk);
+        _ = new Chassis.Chassis(1, 0, 1, new PcShop.Core.Boot.PowerSupply(TestMachines.ShippedFanId) { Unit = TestMachines.NewUnit() }, board, TestMachines.OneDisk) { Unit = TestMachines.NewUnit() };
 
-        Assert.Throws<InvalidOperationException>(() => new Chassis.Chassis(1, 0, 1, new PcShop.Core.Boot.PowerSupply(TestMachines.ShippedFanId), board, TestMachines.OneDisk));
+        Assert.Throws<InvalidOperationException>(() => new Chassis.Chassis(1, 0, 1, new PcShop.Core.Boot.PowerSupply(TestMachines.ShippedFanId) { Unit = TestMachines.NewUnit() }, board, TestMachines.OneDisk) { Unit = TestMachines.NewUnit() });
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class MotherboardTests
     [Fact]
     public void A_chassis_asks_nothing_of_its_parts_but_a_machine_needs_a_chassis()
     {
-        Assert.Null(new Chassis.Chassis(1, 0, 1, null, null, null).Motherboard);
+        Assert.Null(new Chassis.Chassis(1, 0, 1, null, null, null) { Unit = TestMachines.NewUnit() }.Motherboard);
         Assert.Throws<ArgumentNullException>(() => new Machine(null!));
     }
 

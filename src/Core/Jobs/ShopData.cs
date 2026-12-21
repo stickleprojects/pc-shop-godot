@@ -20,7 +20,8 @@ namespace PcShop.Core.Jobs;
 /// <param name="StartUpSeconds">How long the machine takes from switch-on to its power-on checks (0 or more).</param>
 /// <param name="CaseId">The id of the machine's case part (<c>base/case/at-desktop</c>), the root of <c>machine.build</c>.</param>
 /// <param name="MainsPluggedIn">True when the machine comes in with its mains cable plugged in.</param>
-public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, bool MainsPluggedIn);
+/// <param name="StartsApart">True when the job starts with the machine taken apart: the desk empty and every part in the bin (change 0036, R21).</param>
+public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, bool MainsPluggedIn, bool StartsApart = false);
 
 /// <summary>The parts the machine is built from: the tree the job names, and what the game takes from it.</summary>
 /// <param name="FanId">The id of the fan part in the power supply; null when the machine has no power supply or its supply has no fan.</param>
@@ -34,8 +35,11 @@ public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, s
 /// <param name="Ids">The allocator that gave the board's cards their ids; the shop takes the ids of the parts it makes later (the stock's card) from it, so no two parts of one shop share an id.</param>
 /// <param name="HasPowerSupply">True when the machine has a power supply; the machine has none otherwise.</param>
 /// <param name="Bays">The case's drive bays with what is in each (a drive, or a cage with its drives), in the order the job's tree names them, then the empty ones; the chassis is built from them (change 0036).</param>
+/// <param name="SupplyPart">The power supply's part data (its model, what it fits, its screws); null when the machine has none (change 0036).</param>
+/// <param name="BoardPart">The motherboard's part data (its screws, what is in its way); null when the machine has none.</param>
+/// <param name="CasePart">The case's part data (its model and what it fits: the desk).</param>
 /// <param name="Screws">Where the cage and the drives are held by screws, and how many each: from the parts' own data (<c>screws</c>).</param>
-public sealed record MachineParts(string? FanId, IReadOnlyList<HardDisk> Drives, Card? Card, FittedPart Build, Part? CardPart, string? CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout? Board, UnitIds Ids, bool HasPowerSupply = true, IReadOnlyList<DriveBay>? Bays = null, IReadOnlyList<ScrewPlan>? Screws = null);
+public sealed record MachineParts(string? FanId, IReadOnlyList<HardDisk> Drives, Card? Card, FittedPart Build, Part? CardPart, string? CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout? Board, UnitIds Ids, bool HasPowerSupply = true, IReadOnlyList<DriveBay>? Bays = null, IReadOnlyList<ScrewPlan>? Screws = null, Part? SupplyPart = null, Part? BoardPart = null, Part? CasePart = null);
 
 /// <summary>Where a cage or a drive is held by screws and how many: a place named by strings (the chassis builds its <see cref="Place"/> from them) and the count from the part's data.</summary>
 /// <param name="Takes">The kind of slot (<c>drive-5.25</c>).</param>
@@ -199,7 +203,7 @@ public sealed class ShopData
         RefuseOldKeys(machineJson);
         var config = MachineConfigReader.Read(machineJson.Element);
         var (parts, caseModel, fan) = ReadBuild(config.Build, "machine.build", catalogue);
-        var machine = new MachineInfo(config.Name, config.Year, config.StartUpSeconds, parts.Build.Part.Id, config.MainsPluggedIn);
+        var machine = new MachineInfo(config.Name, config.Year, config.StartUpSeconds, parts.Build.Part.Id, config.MainsPluggedIn, config.StartsApart);
         var complaint = root.Text("complaint");
         var moneyJson = root.Object("money");
         var start = moneyJson.NonNegativeWholeNumber("start");
@@ -298,7 +302,7 @@ public sealed class ShopData
         var floppies = inBays.OfType<FloppyDrive>().ToList();
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
         var fan = fanPart is null ? FanModel.None : new FanModel(fanPart.Facts[PartKinds.VolumeDb]);
-        return (new MachineParts(fanPart?.Id, drives, card, root, cardEntry?.Part, cardEntry?.Slot, floppies, layout, ids, supply is not null, bays, screws), caseModel, fan);
+        return (new MachineParts(fanPart?.Id, drives, card, root, cardEntry?.Part, cardEntry?.Slot, floppies, layout, ids, supply is not null, bays, screws, supply?.Part, board?.Part, casePart), caseModel, fan);
     }
 
     // The case's drive bays, the job's own first, then the empty ones: each with the drive, or the cage with its drives, the job puts there, and where screws hold them (R6, R9).

@@ -14,7 +14,7 @@ public class CardGuardTests
 
     private static Chassis.Chassis ChassisWithCover(bool coverOff)
     {
-        var chassis = TestMachines.BareChassis(Travel, 0, ScrewState.DefaultHoldSeconds, new PowerSupply(TestMachines.ShippedFanId));
+        var chassis = TestMachines.BareChassis(Travel, 0, ScrewState.DefaultHoldSeconds, new PowerSupply(TestMachines.ShippedFanId) { Unit = TestMachines.NewUnit() });
         if (coverOff)
         {
             chassis.DragCover(Travel);

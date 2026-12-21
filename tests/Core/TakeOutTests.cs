@@ -26,7 +26,7 @@ public class TakeOutTests
     private const int FirstId = 7;
     private const int ShippedBracketScrews = 2; // the graphics card's and the controller card's
     private const int DriveScrews = 6; // the cage's, the disk's and the floppy drive's, two each (change 0036, M2)
-    private const int ShippedScrews = ShippedBracketScrews + 5 + DriveScrews; // and the cover's five
+    private const int ShippedScrews = ShippedBracketScrews + 5 + DriveScrews + 10; // and the cover's five, the supply's 4 and the board's 6 (M3)
     private const int LinesBeyondScript = 2; // the count's line and the prompt
     private const string ControllerLine = "Drive controller ... found";
 
@@ -283,7 +283,7 @@ public class TakeOutTests
     public void Where_a_part_is_comes_from_the_chassis_and_the_board_alone_and_no_other_core_type_holds_a_place()
     {
         var holders = typeof(Chassis.Chassis).Assembly.GetTypes()
-            .Where(type => type != typeof(PartCarry) && !type.IsNested)
+            .Where(type => type != typeof(PartCarry) && type != typeof(PartsBox) && !type.IsNested) // the bin's label says where a part was, for its list; the owners say where it is
             .Where(type => type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly).Any(field => field.FieldType.IsAssignableTo(typeof(Place)) || (field.FieldType.IsGenericType && field.FieldType.GetGenericArguments().Contains(typeof(Place)))))
             .Select(type => type.Name);
         Assert.Empty(holders);

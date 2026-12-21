@@ -204,7 +204,7 @@ public sealed record PartReport(
             cards[connector] = card;
         }
 
-        var board = new Motherboard(pretend.CardConnector is { } point ? [point] : [], cards, new Dictionary<string, string?>(), 0);
+        var board = new Motherboard(pretend.CardConnector is { } point ? [point] : [], cards, new Dictionary<string, string?>(), 0) { Unit = ids.Next() };
         return PowerOnChecks.Stages.Select(stage =>
         {
             var answer = board.AnswerAt(stage);

@@ -113,6 +113,9 @@ public sealed class PartCarry
     /// <summary>The place the carried part was lifted from, when it came out of the machine: where it goes back to when its drop is refused.</summary>
     public Place? FromPlace { get; private set; }
 
+    /// <summary>Where the carried part was fitted before it came to the bin or the hand, for the bin's label when it goes back there; null when that is not known.</summary>
+    public Place? WasIn { get; private set; }
+
     /// <summary>
     /// Lifts the part out of <paramref name="place"/> of the machine: the chassis's take-out, refused with the cover on, the power on, the place empty or the part held.
     /// Refused with <see cref="Refusal.PutOtherCardDown"/> when a part is already carried.
@@ -131,7 +134,7 @@ public sealed class PartCarry
             return refusal;
         }
 
-        Lift(part!, CarryOrigin.Slot, place);
+        Lift(part!, CarryOrigin.Slot, place, place);
         return null;
     }
 
@@ -144,7 +147,7 @@ public sealed class PartCarry
             return Refusal.PutOtherCardDown;
         }
 
-        Lift(_shop.RestPlace.TryTake() ?? throw new InvalidOperationException("no card rests on the bench to lift"), CarryOrigin.Rest, null);
+        Lift(_shop.RestPlace.TryTake() ?? throw new InvalidOperationException("no card rests on the bench to lift"), CarryOrigin.Rest, null, null);
         return null;
     }
 
@@ -157,13 +160,15 @@ public sealed class PartCarry
             return Refusal.PutOtherCardDown;
         }
 
-        Lift(_shop.Box.TakeById(unit), CarryOrigin.Box, null);
+        var was = _shop.Box.WasIn(unit);
+        Lift(_shop.Box.TakeById(unit), CarryOrigin.Box, null, was);
         return null;
     }
 
-    private void Lift(IPart part, CarryOrigin origin, Place? place)
+    private void Lift(IPart part, CarryOrigin origin, Place? place, Place? wasIn)
     {
         Carried = part;
+        WasIn = wasIn;
         Origin = origin;
         FromPlace = place;
         Changed?.Invoke();
@@ -206,7 +211,7 @@ public sealed class PartCarry
 
     private CarryResult PutInBox(IPart part)
     {
-        _shop.Box.Put(part);
+        _shop.Box.Put(part, WasIn);
         return new CarryResult(CarryPlace.Box, null);
     }
 
@@ -227,7 +232,7 @@ public sealed class PartCarry
             return new CarryResult(CarryPlace.Rest, refusal);
         }
 
-        _shop.Box.Put(part);
+        _shop.Box.Put(part, WasIn);
         return new CarryResult(CarryPlace.Box, refusal);
     }
 }

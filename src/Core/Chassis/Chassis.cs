@@ -16,11 +16,30 @@ namespace PcShop.Core.Chassis;
 /// motherboard are its too: the board takes its power from the chassis and starts from its first hard disk. None of them has to be there (Kieron, 21 Dec 2026): a
 /// chassis with no power supply has no power, with no motherboard it has no connectors, no POST and no picture, and with no disk it starts from nothing.
 /// </summary>
-public sealed class Chassis : IChassis
+public sealed class Chassis : IChassis, IPart
 {
+    /// <summary>The kind of slot the case fits: the desk's (change 0036, R18).</summary>
+    public const string DeskTakes = "case";
+
+    /// <summary>The model of the case the game ships.</summary>
+    public const string ModelOfShipped = "base/case/at-desktop";
+
+    /// <summary>The point of the case's slot for the power supply, as the case's data names it.</summary>
+    public const string SupplyPoint = "slot.power_supply";
+
+    /// <summary>The point of the case's slot for the motherboard, as the case's data names it.</summary>
+    public const string BoardPoint = "slot.motherboard";
+
+    /// <summary>The point of the power supply's slot for its fan, as the supply's data names it: the fan stays on the supply (R11).</summary>
+    public const string FanPoint = "slot.fan";
+
+    /// <summary>The name of the desk's one place.</summary>
+    public const string DeskPoint = "desk";
+
     private readonly ScrewState[] _coverScrews;
     private readonly Dictionary<string, ScrewState> _bracketScrews = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Fixing> _fixings = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<string>> _inTheWay = new(StringComparer.Ordinal);
     private readonly List<Bay> _bays = [];
     private readonly double _holdSeconds;
     private readonly bool _cameWithMains;
@@ -35,6 +54,7 @@ public sealed class Chassis : IChassis
     public Chassis(double coverTravel, int coverScrews, double holdSeconds, PowerSupply? powerSupply, Motherboard? motherboard, IReadOnlyList<HardDisk>? hardDisks, IReadOnlyList<FloppyDrive>? floppyDrives = null, IReadOnlyList<DriveBay>? driveBays = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(coverScrews);
+        IsOnDesk = true;
         PowerSupply = powerSupply;
         Motherboard = motherboard;
         if (driveBays is not null)
@@ -73,13 +93,34 @@ public sealed class Chassis : IChassis
     /// <summary>Raised after the switch or the mains changes.</summary>
     public event Action? PowerChanged;
 
-    /// <summary>The power supply, with its mains inlet; null for a chassis that has none.</summary>
-    public PowerSupply? PowerSupply { get; }
+    /// <inheritdoc/>
+    public required UnitId Unit { get; init; }
+
+    /// <inheritdoc/>
+    public string ModelId { get; init; } = ModelOfShipped;
+
+    /// <inheritdoc/>
+    public string? Fits { get; init; } = DeskTakes;
+
+    /// <summary>The place of the case: the desk, which takes a case (R18).</summary>
+    public static Place DeskPlace { get; } = new(DeskTakes, DeskPoint);
+
+    /// <summary>The place of the power supply in the case.</summary>
+    public static Place SupplyPlace { get; } = new(PowerSupply.SlotKind, SupplyPoint);
+
+    /// <summary>The place of the motherboard in the case.</summary>
+    public static Place BoardPlace { get; } = new(Motherboard.SlotKind, BoardPoint);
+
+    /// <summary>True while the case stands on the desk. With it off the desk (in the bin, or in the hand), nothing can be fitted or taken out: the case goes on the desk first (R18). The desk is the case's place, so this is its own answer, not a second record.</summary>
+    public bool IsOnDesk { get; private set; }
+
+    /// <summary>The power supply, with its mains inlet; null for a chassis that has none, or while it is out.</summary>
+    public PowerSupply? PowerSupply { get; private set; }
 
     IPowerSupply? IChassis.PowerSupply => PowerSupply;
 
-    /// <summary>The motherboard, with its sockets, its ISA connectors and POST; null for a chassis that has none.</summary>
-    public Motherboard? Motherboard { get; }
+    /// <summary>The motherboard, with its sockets, its ISA connectors and POST; null for a chassis that has none, or while it is out.</summary>
+    public Motherboard? Motherboard { get; private set; }
 
     IMotherboard? IChassis.Motherboard => Motherboard;
 
@@ -123,7 +164,41 @@ public sealed class Chassis : IChassis
     public int CoverScrewCount => _coverScrews.Length;
 
     /// <inheritdoc/>
-    public bool AllScrewsIn => Screws.All(screw => !screw.IsOut);
+    public bool AllScrewsIn
+    {
+        get
+        {
+            // loops, not LINQ: every screw put back asks this, and the engine speed test plays the job many times
+            foreach (var screw in _coverScrews)
+            {
+                if (screw.IsOut)
+                {
+                    return false;
+                }
+            }
+
+            foreach (var screw in _bracketScrews.Values)
+            {
+                if (screw.IsOut)
+                {
+                    return false;
+                }
+            }
+
+            foreach (var fixing in _fixings.Values)
+            {
+                foreach (var screw in fixing.Screws)
+                {
+                    if (screw.IsOut)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+    }
 
     /// <summary>Gives the chassis the bracket screw, in, of the card at <paramref name="connector"/>; a connector has one.</summary>
     public ScrewState AddBracketScrew(string connector)
@@ -146,7 +221,7 @@ public sealed class Chassis : IChassis
     /// True while every part the machine came with that is held by screws is in its place and has all of them in (R13): the cards by their bracket screws, the cage and each drive by theirs.
     /// A place with screws is a part's place, so an empty one is a part missing and a screw out is a part loose. Read from the board, the bays and the screws, no second record.
     /// </summary>
-    public bool PartsHeld => CardsHeld && _fixings.Values.All(fixing => PartAt(fixing.Place) is not null && fixing.Screws.All(screw => !screw.IsOut));
+    public bool PartsHeld => IsOnDesk && CardsHeld && _fixings.Values.All(fixing => PartAt(fixing.Place) is not null && fixing.Screws.All(screw => !screw.IsOut));
 
     /// <summary>Gives the chassis the screws, in, that hold the part at <paramref name="place"/> (a cage or a drive: <paramref name="count"/>, one or more, from the part's data); a place has one set.</summary>
     public IReadOnlyList<ScrewState> AddScrews(Place place, int count)
@@ -169,6 +244,19 @@ public sealed class Chassis : IChassis
     /// <summary>The places with screws of their own that hold a cage or a drive, in the order they were given.</summary>
     public IReadOnlyList<Place> ScrewedPlaces => [.. _fixings.Values.Select(fixing => fixing.Place)];
 
+    /// <summary>
+    /// Says which kinds of slot hold the part at <paramref name="place"/> down by being in its way (<paramref name="takes"/>, from the part's data): while any part is fitted in a slot of
+    /// one of those kinds, the part at <paramref name="place"/> cannot be taken out (R5). A place has one list; an empty list is no list.
+    /// </summary>
+    public void AddInTheWay(Place place, IReadOnlyList<string> takes)
+    {
+        ArgumentNullException.ThrowIfNull(takes);
+        if (takes.Count > 0 && !_inTheWay.TryAdd(KeyOf(place), takes))
+        {
+            throw new ArgumentException($"'{KeyOf(place)}' already has its list of what is in the way", nameof(place));
+        }
+    }
+
     /// <summary>The bracket screw of the card at <paramref name="connector"/>.</summary>
     public ScrewState BracketScrew(string connector)
     {
@@ -190,6 +278,21 @@ public sealed class Chassis : IChassis
     public Place? PlaceOf(IPart part)
     {
         ArgumentNullException.ThrowIfNull(part);
+        if (part.Unit == Unit)
+        {
+            return IsOnDesk ? DeskPlace : null;
+        }
+
+        if (PowerSupply?.Unit == part.Unit)
+        {
+            return SupplyPlace;
+        }
+
+        if (Motherboard?.Unit == part.Unit)
+        {
+            return BoardPlace;
+        }
+
         if (Motherboard is { } board && board.IsaConnectors.FirstOrDefault(point => board.CardIn(point)?.Unit == part.Unit) is { } connector)
         {
             return IsaPlace(connector);
@@ -213,11 +316,26 @@ public sealed class Chassis : IChassis
 
     /// <summary>True when the part with the id <paramref name="unit"/> is fitted in the machine (in a connector, a bay or a cage that is in a bay).</summary>
     public bool IsFitted(UnitId unit) =>
-        _bays.Any(bay => bay.Part?.Unit == unit) || FittedDrives().Any(drive => drive.Unit == unit) || (Motherboard is { } board && board.IsaConnectors.Any(point => board.CardIn(point)?.Unit == unit));
+        (unit == Unit && IsOnDesk) || PowerSupply?.Unit == unit || Motherboard?.Unit == unit || _bays.Any(bay => bay.Part?.Unit == unit) || FittedDrives().Any(drive => drive.Unit == unit) || (Motherboard is { } board && board.IsaConnectors.Any(point => board.CardIn(point)?.Unit == unit));
 
     /// <summary>The part fitted at <paramref name="place"/>, or null when it is empty or the chassis has no such place.</summary>
     public IPart? PartAt(Place place)
     {
+        if (place == DeskPlace)
+        {
+            return IsOnDesk ? this : null;
+        }
+
+        if (place == SupplyPlace)
+        {
+            return PowerSupply;
+        }
+
+        if (place == BoardPlace)
+        {
+            return Motherboard;
+        }
+
         if (place.Takes == Motherboard.IsaTakes)
         {
             return Motherboard is { } board && board.IsaConnectors.Contains(place.Point) ? board.CardIn(place.Point) : null;
@@ -239,6 +357,16 @@ public sealed class Chassis : IChassis
     public Refusal? TakeOut(Place place, out IPart? part)
     {
         part = null;
+        if (StaysOnParent(place))
+        {
+            return Refusal.StaysOnParent;
+        }
+
+        if (place != DeskPlace && !IsOnDesk)
+        {
+            return Refusal.NoCase;
+        }
+
         if (Reach() is { } outOfReach)
         {
             return outOfReach;
@@ -249,7 +377,112 @@ public sealed class Chassis : IChassis
             return Refusal.PowerMustBeOff;
         }
 
+        if (place == DeskPlace)
+        {
+            return TakeOffDesk(out part);
+        }
+
+        if (place == SupplyPlace || place == BoardPlace)
+        {
+            return TakeOutHeavy(place, out part);
+        }
+
         return place.Takes == Motherboard.IsaTakes ? TakeOutCard(place, out part) : TakeOutDrive(place, out part);
+    }
+
+    // The processor, the memory and the fan stay on what they are fitted to (R11): their sockets are the board's and the supply's own.
+    private bool StaysOnParent(Place place) =>
+        (Motherboard?.Sockets.Contains(place.Point) ?? false) || place.Point == FanPoint;
+
+    // The case comes off the desk once nothing is fitted in it (R18): every part is in the bin first.
+    private Refusal? TakeOffDesk(out IPart? part)
+    {
+        part = null;
+        if (!IsOnDesk)
+        {
+            return Refusal.SlotEmpty;
+        }
+
+        if (PowerSupply is not null || Motherboard is not null || _bays.Any(bay => bay.Part is not null))
+        {
+            return Refusal.InTheWay;
+        }
+
+        IsOnDesk = false;
+        part = this;
+        ChangedParts();
+        return null;
+    }
+
+    // The power supply and the motherboard: held by their screws and by what is in their way (R5, R6), then out.
+    private Refusal? TakeOutHeavy(Place place, out IPart? part)
+    {
+        part = PartAt(place);
+        if (part is null)
+        {
+            return Refusal.SlotEmpty;
+        }
+
+        if (InTheWay(place))
+        {
+            part = null;
+            return Refusal.InTheWay;
+        }
+
+        if (_fixings.TryGetValue(KeyOf(place), out var fixing) && fixing.Screws.Any(screw => !screw.IsOut))
+        {
+            part = null;
+            return Refusal.ScrewIn;
+        }
+
+        if (place == SupplyPlace)
+        {
+            PowerSupply!.Changed -= OnMainsChanged;
+            PowerSupply = null;
+            IsSwitchedOn = false;
+            ChangedParts();
+            RaisePowerChanged();
+            return null;
+        }
+
+        Motherboard!.TakeOutOf();
+        Motherboard = null;
+        ChangedParts();
+        return null;
+    }
+
+    // True while a part is fitted in a slot of a kind that the part at the place lists as in its way.
+    private bool InTheWay(Place place) =>
+        _inTheWay.TryGetValue(KeyOf(place), out var takes) && FittedPlaces().Any(fitted => fitted != place && takes.Contains(fitted.Takes));
+
+    /// <summary>Every place in the machine that has a part fitted in it now: the cards, the supply, the bays and the slots of a cage in a bay, the board. Read from the owners, in no particular order.</summary>
+    public IEnumerable<Place> FittedPlaces()
+    {
+        if (Motherboard is { } board)
+        {
+            yield return BoardPlace;
+            foreach (var connector in board.IsaConnectors.Where(point => board.CardIn(point) is not null))
+            {
+                yield return IsaPlace(connector);
+            }
+        }
+
+        if (PowerSupply is not null)
+        {
+            yield return SupplyPlace;
+        }
+
+        foreach (var bay in _bays.Where(bay => bay.Part is not null))
+        {
+            yield return new Place(bay.Takes, bay.Point);
+            if (bay.Part is DriveCage cage)
+            {
+                foreach (var slot in cage.Slots.Where(slot => cage.In(slot.Point) is not null))
+                {
+                    yield return new Place(slot.Takes, slot.Point, bay.Point);
+                }
+            }
+        }
     }
 
     private Refusal? TakeOutCard(Place place, out IPart? part)
@@ -304,6 +537,21 @@ public sealed class Chassis : IChassis
     public Refusal? Fit(Place place, IPart part)
     {
         ArgumentNullException.ThrowIfNull(part);
+        if (StaysOnParent(place))
+        {
+            return Refusal.StaysOnParent;
+        }
+
+        if (place == DeskPlace)
+        {
+            return SlotFit.Refusal(place.Takes, part.ModelId, part.Fits) is not null || part.Unit != Unit ? Refusal.WrongKind : PutOnDesk();
+        }
+
+        if (!IsOnDesk)
+        {
+            return Refusal.NoCase;
+        }
+
         if (Reach() is { } outOfReach)
         {
             return outOfReach;
@@ -319,12 +567,58 @@ public sealed class Chassis : IChassis
             return Refusal.WrongKind;
         }
 
+        if (place == SupplyPlace || place == BoardPlace)
+        {
+            return FitHeavy(place, part);
+        }
+
         if (place.Takes == Motherboard.IsaTakes)
         {
             return part is not IIsaCard card ? Refusal.WrongKind : Motherboard is { } board ? board.TrySeat(place.Point, card) : Refusal.NoMotherboard;
         }
 
         return part is HardDisk or FloppyDrive or DriveCage ? FitDrive(place, part) : Refusal.WrongKind;
+    }
+
+    // The case goes back on the desk, still with the cover as it was.
+    private Refusal? PutOnDesk()
+    {
+        if (IsOnDesk)
+        {
+            return Refusal.SlotTaken;
+        }
+
+        IsOnDesk = true;
+        ChangedParts();
+        return null;
+    }
+
+    // The power supply or the motherboard goes in its slot (still to be screwed): the slot is empty, and the part is the kind the slot takes.
+    private Refusal? FitHeavy(Place place, IPart part)
+    {
+        if (PartAt(place) is not null)
+        {
+            return Refusal.SlotTaken;
+        }
+
+        if (place == SupplyPlace && part is PowerSupply supply)
+        {
+            PowerSupply = supply;
+            supply.Changed += OnMainsChanged;
+            ChangedParts();
+            RaisePowerChanged();
+            return null;
+        }
+
+        if (place == BoardPlace && part is Motherboard board)
+        {
+            Motherboard = board;
+            board.FitIn(this);
+            ChangedParts();
+            return null;
+        }
+
+        return Refusal.WrongKind;
     }
 
     private Refusal? FitDrive(Place place, IPart part)

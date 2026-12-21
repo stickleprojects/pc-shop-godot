@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using PcShop.Core.Chassis;
 using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Parts;
@@ -11,6 +12,7 @@ namespace PcShop.Core.Parts;
 public sealed class PartsBox
 {
     private readonly List<IPart> _parts = new();
+    private readonly Dictionary<UnitId, Place> _wasIn = new();
 
     /// <summary>Raised after a part is put in or taken out.</summary>
     public event Action? Changed;
@@ -37,11 +39,26 @@ public sealed class PartsBox
         return index < 0 ? throw new ArgumentException("the box does not hold that part", nameof(unit)) : TakeAt(index);
     }
 
-    /// <summary>Puts <paramref name="part"/> in, after the others. The box never refuses.</summary>
-    public void Put(IPart part)
+    /// <summary>
+    /// Where the part with the id <paramref name="unit"/> was fitted before it came to the bin, for the list's label (<c>hard disk (was in drive bay 1)</c>); null when it is not known
+    /// (it was bought, or it came from the bench). This is where it was, as the bin remembers it, not where a part is: the owners of the places answer that.
+    /// </summary>
+    public Place? WasIn(UnitId unit) => _wasIn.TryGetValue(unit, out var place) ? place : null;
+
+    /// <summary>Puts <paramref name="part"/> in, after the others, remembering the place it <paramref name="wasIn"/> when that is known. The box never refuses.</summary>
+    public void Put(IPart part, Place? wasIn = null)
     {
         ArgumentNullException.ThrowIfNull(part);
         _parts.Add(part);
+        if (wasIn is { } place)
+        {
+            _wasIn[part.Unit] = place;
+        }
+        else
+        {
+            _wasIn.Remove(part.Unit);
+        }
+
         Changed?.Invoke();
     }
 
@@ -52,6 +69,7 @@ public sealed class PartsBox
         CheckIndex(index);
         var part = _parts[index];
         _parts.RemoveAt(index);
+        _wasIn.Remove(part.Unit);
         Changed?.Invoke();
         return part;
     }

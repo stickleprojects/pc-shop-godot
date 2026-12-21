@@ -47,26 +47,26 @@ internal static class TestMachines
     public static UnitId NewUnit() => Ids.Next();
 
     /// <summary>A chassis with a power supply and a hard disk but no motherboard, its cover held by no screw.</summary>
-    public static Chassis.Chassis NoBoardChassis() => new(CoverTravel, 0, Hold, new PowerSupply(ShippedFanId, true, true), null, OneDisk);
+    public static Chassis.Chassis NoBoardChassis() => new(CoverTravel, 0, Hold, new PowerSupply(ShippedFanId, true, true) { Unit = TestMachines.NewUnit() }, null, OneDisk) { Unit = NewUnit() };
 
     /// <summary>The shipped machine's drives: one hard disk.</summary>
     public static IReadOnlyList<HardDisk> OneDisk { get; } = [new HardDisk(ShippedDiskMegabytes) { Unit = TestMachines.NewUnit() }];
 
     /// <summary>A board with <paramref name="fitted"/> on the shipped card's connector, and <paramref name="startUpSeconds"/> to start up.</summary>
     public static Motherboard BoardWith(IIsaCard fitted, double startUpSeconds = 0) =>
-        new([CardConnector], new Dictionary<string, IIsaCard> { [CardConnector] = fitted }, new Dictionary<string, string?>(), startUpSeconds);
+        new([CardConnector], new Dictionary<string, IIsaCard> { [CardConnector] = fitted }, new Dictionary<string, string?>(), startUpSeconds) { Unit = NewUnit() };
 
     /// <summary>A closed chassis with every screw in, the card's bracket screw among them, switched off, with a supply that has its cable in or not, one hard disk and <paramref name="fitted"/> on its board.</summary>
     public static Chassis.Chassis ClosedChassis(bool fanWorks = true, bool pluggedIn = true, IIsaCard? fitted = null, double startUpSeconds = 0)
     {
-        var chassis = new Chassis.Chassis(CoverTravel, ShippedCoverScrews, Hold, new PowerSupply(ShippedFanId, fanWorks, pluggedIn), BoardWith(fitted ?? Card.WorkingVga, startUpSeconds), OneDisk);
+        var chassis = new Chassis.Chassis(CoverTravel, ShippedCoverScrews, Hold, new PowerSupply(ShippedFanId, fanWorks, pluggedIn) { Unit = NewUnit() }, BoardWith(fitted ?? Card.WorkingVga, startUpSeconds), OneDisk) { Unit = TestMachines.NewUnit() };
         chassis.AddBracketScrew(CardConnector);
         return chassis;
     }
 
     /// <summary>A chassis with a working card on its board and one hard disk, for a suite that tests the chassis alone: its cover travels <paramref name="travel"/> metres, with <paramref name="coverScrews"/> screws and the given supply.</summary>
     public static Chassis.Chassis BareChassis(double travel, int coverScrews, double holdSeconds, PowerSupply supply) =>
-        new(travel, coverScrews, holdSeconds, supply, BoardWith(Card.WorkingVga), OneDisk);
+        new(travel, coverScrews, holdSeconds, supply, BoardWith(Card.WorkingVga), OneDisk) { Unit = NewUnit() };
 
     /// <summary>A machine with <paramref name="fitted"/> screwed in, one hard disk, a power supply whose fan works or not, plugged in or not, and <paramref name="startUpSeconds"/> to start up.</summary>
     public static Machine Of(IIsaCard fitted, bool fanWorks = true, double startUpSeconds = 0, bool pluggedIn = true) =>

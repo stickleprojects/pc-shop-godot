@@ -27,6 +27,8 @@ public class DriveTakeOutTests
     private const string UnknownBay = "slot.bay_525_lower";
     private const int ScrewedPartsInShippedJob = 3; // the cage, the disk and the floppy drive
     private const int ShippedCardScrews = 2;
+    private const int SupplyAndBoard = 2; // the places of the supply and of the board
+    private const int SupplyAndBoardScrews = 10; // the power supply's 4 and the motherboard's 6 (change 0036, M3)
     private const int PartsWithIds = 3;
     private const int ChangesPerMove = 1;
     private const int DiskMegabytes = 40;
@@ -84,8 +86,8 @@ public class DriveTakeOutTests
             Assert.All(chassis.ScrewsOf(place), screw => Assert.False(screw.IsOut));
         }
 
-        Assert.Equal(ScrewedPartsInShippedJob, chassis.ScrewedPlaces.Count);
-        Assert.Equal(TestMachines.ShippedCoverScrews + ShippedCardScrews + (ScrewedPartsInShippedJob * ScrewsEach), chassis.Screws.Count);
+        Assert.Equal(ScrewedPartsInShippedJob + SupplyAndBoard, chassis.ScrewedPlaces.Count);
+        Assert.Equal(TestMachines.ShippedCoverScrews + ShippedCardScrews + (ScrewedPartsInShippedJob * ScrewsEach) + SupplyAndBoardScrews, chassis.Screws.Count);
         Assert.Equal([CageBay, FloppyBay, UnknownBay], chassis.BayPoints);
         Assert.Throws<ArgumentException>(() => chassis.ScrewsOf(new Place("drive-3.5", "slot.nowhere")));
         Assert.Throws<ArgumentException>(() => chassis.AddScrews(Cage, 1));
@@ -379,11 +381,11 @@ public class DriveTakeOutTests
     {
         var disk = TestMachines.OneDisk[0];
         var floppy = new FloppyDrive(FloppyKilobytes) { Unit = TestMachines.NewUnit() };
-        var listed = new Chassis.Chassis(AnyTravel, 0, Hold, null, null, [disk], [floppy]);
+        var listed = new Chassis.Chassis(AnyTravel, 0, Hold, null, null, [disk], [floppy]) { Unit = TestMachines.NewUnit() };
         Assert.Equal(ListedBays, listed.BayPoints.Count);
         Assert.Equal(new Place("drive-3.5", listed.BayPoints[0]), listed.PlaceOf(disk));
         Assert.Same(floppy, Assert.Single(listed.FloppyDrives));
-        var bays = new Chassis.Chassis(AnyTravel, 0, Hold, null, null, null, null, [new DriveBay("drive-5.25", "slot.a", null), new DriveBay("drive-3.5", "slot.b", disk)]);
+        var bays = new Chassis.Chassis(AnyTravel, 0, Hold, null, null, null, null, [new DriveBay("drive-5.25", "slot.a", null), new DriveBay("drive-3.5", "slot.b", disk)]) { Unit = TestMachines.NewUnit() };
         Assert.Equal(["slot.a", "slot.b"], bays.BayPoints);
         Assert.Same(disk, Assert.Single(bays.HardDisks));
         bays.DragCover(bays.Cover.Travel);
@@ -396,7 +398,7 @@ public class DriveTakeOutTests
     public void A_part_with_no_screws_in_its_data_has_none_and_the_docs_describe_the_key()
     {
         var shop = TestMachines.Open(ShopTests.Alt());
-        Assert.Empty(shop.Machine.Chassis.ScrewedPlaces);
+        Assert.DoesNotContain(shop.Machine.Chassis.ScrewedPlaces, place => place.Takes.StartsWith("drive", StringComparison.Ordinal));
         Assert.All(new[] { "model-data.md", "shop-data.md" }, file => Assert.Contains("screws", System.IO.File.ReadAllText(System.IO.Path.Combine(ShopTests.RepoRoot(), "docs", file)), StringComparison.Ordinal));
     }
 

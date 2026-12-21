@@ -46,13 +46,11 @@ public sealed class Machine
     {
         ArgumentNullException.ThrowIfNull(chassis);
         Chassis = chassis;
-        chassis.PartsChanged += () => Changed?.Invoke();
-        if (chassis.Motherboard is { } board)
-        {
-            board.Changed += () => Changed?.Invoke();
-            board.Checked += result => Checked?.Invoke(result);
-        }
+        chassis.PartsChanged += OnPartsChanged;
+        Listen(chassis.Motherboard);
     }
+
+    private Motherboard? _listeningTo;
 
     /// <summary>Raised after the power or a card changes, and when the power-on checks give their result.</summary>
     public event Action? Changed;
@@ -112,4 +110,35 @@ public sealed class Machine
         ArgumentNullException.ThrowIfNull(card);
         return Chassis.Fit(Chassis.IsaPlace(connector), card);
     }
+
+    // The board can be taken out and another fitted (change 0036): the machine hears whichever board is in the chassis.
+    private void OnPartsChanged()
+    {
+        if (!ReferenceEquals(_listeningTo, Chassis.Motherboard))
+        {
+            Listen(Chassis.Motherboard);
+        }
+
+        Changed?.Invoke();
+    }
+
+    private void Listen(Motherboard? board)
+    {
+        if (_listeningTo is { } old)
+        {
+            old.Changed -= RaiseChanged;
+            old.Checked -= RaiseChecked;
+        }
+
+        _listeningTo = board;
+        if (board is not null)
+        {
+            board.Changed += RaiseChanged;
+            board.Checked += RaiseChecked;
+        }
+    }
+
+    private void RaiseChanged() => Changed?.Invoke();
+
+    private void RaiseChecked(PostResult result) => Checked?.Invoke(result);
 }
