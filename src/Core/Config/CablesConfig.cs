@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using PcShop.Core.Cables;
 using PcShop.Core.Parts;
 using PcShop.Domain.Cables;
@@ -32,10 +33,13 @@ public sealed record CableTypeConfig
 
     /// <summary>True when the plug at the source end is fixed to the part the cable comes from (a power lead at the supply); false when the key is left out.</summary>
     public bool FixedSource { get; init; }
+
+    /// <summary>The cable's colour as <c>#rrggbb</c>; left out, the game draws it in its default.</summary>
+    public string? Colour { get; init; }
 }
 
 /// <summary>What <c>data/cables.json</c> holds: the types of cable the machine can have (change 0038), in the order their cables are made.</summary>
-public sealed record CablesConfig
+public sealed partial record CablesConfig
 {
     /// <summary>The file's name, in the folder that holds the machine rules too.</summary>
     public const string FileName = "cables.json";
@@ -61,6 +65,9 @@ public sealed record CablesConfig
 
         return config?.Cables is null ? ModelDataResult<IReadOnlyList<CableType>>.Fail("the cables file has no 'cables'") : config.ToModel();
     }
+
+    [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
+    private static partial Regex ColourPattern();
 
     private ModelDataResult<IReadOnlyList<CableType>> ToModel()
     {
@@ -93,7 +100,12 @@ public sealed record CablesConfig
                 return Fail($"'{where}.thickness' must be more than 0");
             }
 
-            types.Add(new CableType(entry.Id, entry.Name, entry.PlugKind, entry.Plugs, entry.Width, entry.Thickness, entry.FixedSource));
+            if (entry.Colour is not null && !ColourPattern().IsMatch(entry.Colour))
+            {
+                return Fail($"'{where}.colour' must be a colour as #rrggbb");
+            }
+
+            types.Add(new CableType(entry.Id, entry.Name, entry.PlugKind, entry.Plugs, entry.Width, entry.Thickness, entry.FixedSource, entry.Colour));
         }
 
         return types.Count > 0 ? ModelDataResult<IReadOnlyList<CableType>>.Ok(types) : Fail("'cables' must hold at least one type");

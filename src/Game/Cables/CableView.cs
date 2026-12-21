@@ -56,16 +56,11 @@ public partial class CableView : Node
     private const float DimAlpha = 0.25f;
     private static readonly Color DimColour = new(0.5f, 0.5f, 0.55f);
 
+    // A cable whose type names no colour is this grey.
+    private const string DefaultColour = "#b3b3b8";
+
     private static readonly Color PlugColour = new(0.9f, 0.9f, 0.85f);
     private static readonly Color HeldPlugColour = new(1f, 0.78f, 0.15f);
-    private static readonly Dictionary<string, Color> Colours = new()
-    {
-        [ConnectorKinds.P8] = new Color(0.8f, 0.1f, 0.1f),
-        [ConnectorKinds.P9] = new Color(0.08f, 0.08f, 0.08f),
-        [ConnectorKinds.DrivePower] = new Color(0.9f, 0.75f, 0.1f),
-        [ConnectorKinds.FloppyRibbon] = new Color(0.7f, 0.7f, 0.72f),
-        [ConnectorKinds.DiskRibbon] = new Color(0.7f, 0.7f, 0.72f),
-    };
 
     private Core.Chassis.Chassis? _chassis;
     private Node3D? _frame;
@@ -355,7 +350,7 @@ public partial class CableView : Node
         }
 
         var type = TypeOf(cable);
-        var colour = Colours[cable.Plugs[0].Kind];
+        var colour = Color.FromHtml(type.Colour ?? DefaultColour);
         var width = (float)type.Width * (placeholder ? PlaceholderShare : 1f);
         var thickness = (float)type.Thickness * (placeholder ? PlaceholderShare : 1f);
         var material = new StandardMaterial3D { AlbedoColor = colour, Roughness = Matt };
@@ -366,7 +361,7 @@ public partial class CableView : Node
         _root!.AddChild(node);
         if (path.Count > 1)
         {
-            _shape!.Build(node, new CableDrawing(path, width, thickness, material));
+            _shape!.Build(node, new CableDrawing(path, width, thickness, material, PlugAcrossAt(cable.Plugs[0]), PlugAcrossAt(cable.Plugs[^1])));
         }
 
         AddPlugs(node, cable, type);
@@ -383,6 +378,9 @@ public partial class CableView : Node
 
         _picker?.Learn(node);
     }
+
+    // The way across the block drawn at a plug: the width its ribbon leaves lying across.
+    private Vector3 PlugAcrossAt(Plug plug) => CablePlace.Of(plug, _space!.PointOf, _room, DroppedAt) is { } place ? CablePieces.PlugAcross(place.Normal) : Vector3.Right;
 
     private void AddPlugs(Node3D node, Cable cable, CableType type)
     {

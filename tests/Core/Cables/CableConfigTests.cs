@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using PcShop.Core.Cables;
 using PcShop.Core.Config;
@@ -49,7 +50,8 @@ public class CableConfigTests
     [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004}, {"id": "a", "name": "B", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004}]}""", "cables[1].id")]
     [InlineData("""{"cables": []}""", "cables")]
     [InlineData("""{"cables": [null]}""", "cables[0]")]
-    [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004, "colour": "red"}]}""", "colour")]
+    [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004, "shade": "red"}]}""", "shade")]
+    [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004, "colour": "red"}]}""", "cables[0].colour")]
     [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004}]}""", "thickness")]
     [InlineData("""{}""", "cables")]
     [InlineData("""not json""", "not valid")]
@@ -66,5 +68,26 @@ public class CableConfigTests
     public void The_cables_file_text_must_not_be_null()
     {
         Assert.Throws<System.ArgumentNullException>(() => CablesConfig.Parse(null!));
+    }
+
+    // Chosen, not derived (Kieron's playtest, 21 Dec 2026: "ribbons should be off-white, as real ribbon cables are"): every channel of a ribbon's colour at least this, no two channels further apart than the spread, and no more blue than red (a blue or purple cast reads as the cage's colour).
+    private const int LeastChannel = 200;
+    private const int LargestSpread = 32;
+    private const int HexDigits = 2;
+    private const int Channels = 3;
+    private const int Hexadecimal = 16;
+
+    [Theory]
+    [InlineData("floppy-ribbon")]
+    [InlineData("disk-ribbon")]
+    public void A_shipped_ribbon_is_off_white_and_not_tinted_blue(string id)
+    {
+        var colour = CableTestData.Types.Single(type => type.Id == id).Colour;
+
+        Assert.NotNull(colour);
+        var channels = Enumerable.Range(0, Channels).Select(index => Convert.ToInt32(colour!.Substring(1 + (index * HexDigits), HexDigits), Hexadecimal)).ToArray();
+        Assert.All(channels, channel => Assert.True(channel >= LeastChannel, $"{id} is {colour}: too dark for off-white"));
+        Assert.True(channels.Max() - channels.Min() <= LargestSpread, $"{id} is {colour}: too tinted for off-white");
+        Assert.True(channels[^1] <= channels[0], $"{id} is {colour}: more blue than red");
     }
 }
