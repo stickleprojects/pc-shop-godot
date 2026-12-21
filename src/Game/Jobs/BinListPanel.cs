@@ -17,8 +17,11 @@ namespace PcShop.Game.Jobs;
 /// </summary>
 public partial class BinListPanel : PanelContainer
 {
+    // How much of its ink a greyed row keeps: dim enough to tell from a plain row, not so dim that its text falls under 4.5:1 against the panel (measured in PanelsFramesTest).
+    private const float GreyedAlpha = 0.7f;
+
     /// <summary>The colour a greyed row is drawn in: the same row, dimmed.</summary>
-    public static readonly Color GreyedColour = new(1f, 1f, 1f, 0.45f);
+    public static readonly Color GreyedColour = new(1f, 1f, 1f, GreyedAlpha);
 
     private Shop? _shop;
     private IReadOnlyList<HintedRow>? _rows;
