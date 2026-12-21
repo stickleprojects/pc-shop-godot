@@ -91,7 +91,7 @@ public class RebuildFromBinTest
         await DragToSlot(runner, "base/graphics-card/vga16", GraphicsBody, OtherConnector, false);
         AssertThat(chassis.Motherboard!.CardIn(OtherConnector)?.Unit).IsEqual(unit);
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
-        AssertThat(HudOf(runner).BinList.Visible).OverrideFailureMessage("the list still shows a part").IsFalse();
+        AssertThat(HudOf(runner).BinList.PartButtons.Count).OverrideFailureMessage("the list still shows a part").IsEqual(0);
         var drawn = Nodes.Find<Node3D>(bench.Assembly.IsaPoints[OtherConnector], GraphicsBody);
         AssertThat(drawn.IsVisibleInTree()).OverrideFailureMessage("the card is not drawn in the connector it was dropped in").IsTrue();
         AssertThat(bench.SlotCardAt(ChassisStates.CardConnector).Visible).OverrideFailureMessage("the card is still drawn in the connector it came from").IsFalse();
@@ -138,8 +138,10 @@ public class RebuildFromBinTest
         AssertThat(HudOf(runner).BinList.PartButtons.Count).IsEqual(BuildOrder.Length);
         foreach (var (model, body, slot, large) in BuildOrder)
         {
+            var before = bench.Shop.Box.Count;
             await DragToSlot(runner, model, body, slot, large);
             await HandViewClosed(runner);
+            AssertThat(bench.Shop.Box.Count).OverrideFailureMessage($"the {model} was not fitted: {HudOf(runner).Message.Text.Text}").IsEqual(before - 1);
         }
 
         AssertThat(bench.Shop.Box.Count).IsEqual(0);

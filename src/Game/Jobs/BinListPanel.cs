@@ -62,8 +62,9 @@ public partial class BinListPanel : PanelContainer
         Rebuilds++;
         foreach (var line in Lines.GetChildren())
         {
+            // freed at once, not queued: the rows are only ever rebuilt by a change to the bin, never from inside a row's own press
             Lines.RemoveChild(line);
-            line.QueueFree();
+            line.Free();
         }
 
         foreach (var row in rows)
@@ -78,10 +79,10 @@ public partial class BinListPanel : PanelContainer
     {
         if (row.Unit is not { } unit)
         {
-            return new Label { Text = row.Text, MouseFilter = MouseFilterEnum.Ignore };
+            return new Label { Text = row.Text, MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         }
 
-        var button = new Button { Text = row.Text, Flat = true, FocusMode = FocusModeEnum.None, Alignment = HorizontalAlignment.Left };
+        var button = new Button { Text = row.Text, Flat = true, FocusMode = FocusModeEnum.None, Alignment = HorizontalAlignment.Left, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         button.Pressed += () => PartChosen?.Invoke(unit);
         return button;
     }

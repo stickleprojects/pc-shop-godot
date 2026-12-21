@@ -98,7 +98,8 @@ public class TakeOutRefitTest
         var bench = BenchOf(runner);
         await StartAt.ControllerInBox(runner);
         var unit = bench.Shop.Box.At(FirstInBox).Unit;
-        await DragBoxCardTo(runner, FirstInBox, SlotPoint(runner, Controller));
+        await ShowWholeBench(runner); // the target is worked out in the view the drag is made in: a card goes to the connector nearest to where it is let go
+        await DragBoxCardTo(runner, FirstInBox, OnSlotPlaneOver(runner, Controller));
         AssertThat(bench.Shop.Machine.CardIn(Controller)?.Unit).IsEqual(unit);
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
         AssertThat(bench.SlotCardAt(Controller).Visible).IsTrue();
@@ -119,7 +120,8 @@ public class TakeOutRefitTest
         AssertThat(HasBody(bench.BoxView.Cards[FirstInBox], ControllerBodyName)).IsTrue();
         AssertThat(HasBody(bench.BoxView.Cards[SecondInBox], "vga_card")).IsTrue();
         var graphics = bench.Shop.Box.At(SecondInBox).Unit;
-        await DragBoxCardTo(runner, SecondInBox, SlotPoint(runner, Graphics));
+        await ShowWholeBench(runner);
+        await DragBoxCardTo(runner, SecondInBox, OnSlotPlaneOver(runner, Graphics));
         AssertThat(bench.Shop.Machine.CardIn(Graphics)?.Unit).IsEqual(graphics);
         AssertThat(bench.SlotCard.Visible).IsTrue();
         AssertThat(bench.BoxView.Cards.Count).OverrideFailureMessage("the controller card is still the one lying in the box").IsEqual(1);
