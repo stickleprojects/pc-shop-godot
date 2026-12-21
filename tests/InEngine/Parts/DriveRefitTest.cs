@@ -15,7 +15,7 @@ namespace PcShop.Tests.Parts;
 
 /// <summary>
 /// Change 0036, M2 (AC4, AC5, AC8, AC10 for the drive cage, the hard disk and the floppy drive): the mouse takes each out of the machine (screws first), refuses with the reason shown,
-/// shows each in the parts box as its own model (the cage with its disk), puts each back, and the turn given in the hand view is kept. What the rules say is tested in core
+/// shows each in the parts box as its own model (the cage with its disk), puts each back, and the turn given in the hand view is kept while it is in the box, not in the slot. What the rules say is tested in core
 /// (<c>DriveTakeOutTests</c>); here is only what the engine adds: the screws drawn at the model's points, the nodes, the box and the mouse.
 /// </summary>
 [TestSuite]
@@ -184,7 +184,7 @@ public class DriveRefitTest
     }
 
     [TestCase]
-    public async Task The_turn_given_to_a_part_in_the_hand_view_is_kept_for_it_when_it_is_put_down_and_when_it_goes_back()
+    public async Task The_turn_given_in_the_hand_view_is_kept_while_the_part_is_in_the_box_and_dropped_when_it_is_back_in_its_slot()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
@@ -205,7 +205,6 @@ public class DriveRefitTest
         AssertThat(kept!.Value.IsEqualApprox(turned)).IsTrue();
         await DragBoxPartTo(runner, FirstInBox, "floppy_drive", OnSlotPlaneOver(runner, FloppyBay));
         AssertThat(chassis.PartAt(Floppy)?.Unit).IsEqual(unit);
-        AssertThat(bench.Turns.Of(unit)!.Value.IsEqualApprox(turned)).IsTrue();
-        AssertThat(NodeAt(bench, Floppy).Basis.IsEqualApprox(turned * drawn)).OverrideFailureMessage("the floppy drive in its bay is not drawn with the turn kept for it").IsTrue();
+        AssertThat(NodeAt(bench, Floppy).Basis.IsEqualApprox(drawn)).OverrideFailureMessage("the floppy drive in its bay is not drawn as the bay draws it").IsTrue();
     }
 }

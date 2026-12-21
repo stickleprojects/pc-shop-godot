@@ -6,8 +6,8 @@ using PcShop.Domain.Parts;
 namespace PcShop.Controller;
 
 /// <summary>
-/// How the player turned each part in the hand view (change 0036, R8), kept by the part's hidden id. The turn is the part's, so it stays when the part is let go into its slot or the
-/// box, and a part never turned has none. It is a view of the player's choice and records nothing of where the part is.
+/// How the player turned each part in the hand view (change 0036, R8), kept by the part's hidden id. The turn is the part's, so it stays while the part is carried or in the box, and a part never turned has none.
+/// A part fitted in a slot is always drawn as that slot draws it: the turn is not applied there (playtest, 21 Dec: a card came back across its slot). It is a view of the player's choice and records nothing of where the part is.
 /// </summary>
 public sealed class PartTurns
 {

@@ -93,6 +93,7 @@ None.
 ## Flaky tests
 
 None.
+- AC8's second clause ("the part's turn is kept when it is dropped back into its slot") becomes "kept while carried or in the box": a part in a slot is drawn as the slot draws it. Kieron, 21 Dec playtest: "dropping the graphics card onto the isa slot results in the card landing perpendicular to the isa slots and being embedded halfway into the psu". Engineer decides: no.
 
 ## Session log
 
@@ -106,3 +107,4 @@ None.
 - 2026-12-21: M3 worker 3: game half part B (bin list panel, list to hand view, cards in any connector, staying parts in the box models, AC17, AC18, AC22 in engine); M3 done (see M3 notes).
 - 2026-12-21: M4 worker: repair (refused part stays in hand) and M4 (hints, career settings) built; frame suites fixed for the list panel (see M4 notes).
 - 2026-12-21: fix worker: make check test-tools failures: 'order' renamed in Shop.TakeApart (scope guard), 0021 coverage and repeats tables point at PartCarryTests (CardCarryTests was renamed), standards_probe passes alone (see report); test-tools re-run.
+- 2026-12-21: playtest fixes worker: a part let go near the board's or supply's socket (memory, processor, fan) is a candidate place, so it is refused (WrongKind for another kind, else StaysOnParent) and stays in the hand, not sent to the box (Kieron: "dropping the drive card ... onto anywhere apart from isa ... goes straight back to the parts bin"); a seated part is drawn in its slot's own orientation, the hand-view turn no longer applies there (see Deviations).

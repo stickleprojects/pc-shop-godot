@@ -38,7 +38,6 @@ public partial class CardView : Node
     private IReadOnlyList<(Place Place, Node3D Point)> _caseSlots = [];
     private IReadOnlyDictionary<string, Node3D> _carried = new Dictionary<string, Node3D>();
     private Node3D? _restCard;
-    private readonly Dictionary<Node3D, Basis> _restBases = new();
     private PartsBoxView? _box;
     private Node3D? _carriedCard;
     private SeatedCard? _fromCard;
@@ -62,9 +61,6 @@ public partial class CardView : Node
 
     /// <summary>Raised with the box's model of a card that was pulled out of its slot and has landed in the parts box (0018: the hand view picks it up).</summary>
     public event Action<Node3D>? PulledOut;
-
-    /// <summary>How the player turned each part in the hand view (R8): the model of a part in its slot shows its kept turn. Null shows every part as drawn.</summary>
-    public PartTurns? Turns { get; set; }
 
     /// <summary>The card being carried.</summary>
     public PartCarry Carry { get; private set; } = null!;
@@ -110,10 +106,6 @@ public partial class CardView : Node
         {
             var seated = chassis.PartAt(card.Place) is { } there && there.ModelId == card.ModelId ? there : null;
             Show(card.Node, seated);
-            if (card.Place != PcShop.Core.Chassis.Chassis.DeskPlace)
-            {
-                Turned(card.Node, seated);
-            }
         }
 
         Show(_restCard!, _shop.RestPlace.Card);
@@ -148,18 +140,6 @@ public partial class CardView : Node
             _picker?.Learn(node);
             _extra.Add(new SeatedCard(PcShop.Core.Chassis.Chassis.IsaPlace(connector), card.ModelId, node));
         }
-    }
-
-    // The part in its slot is drawn with the turn the player gave it in the hand view, on top of the way its model is drawn (R8); one never turned stays as drawn.
-    private void Turned(Node3D node, IPart? part)
-    {
-        if (!_restBases.TryGetValue(node, out var rest))
-        {
-            rest = node.Basis;
-            _restBases[node] = rest;
-        }
-
-        node.Basis = part is not null && Turns?.Of(part.Unit) is { } turn ? turn * rest : rest;
     }
 
     private static void Show(Node3D node, IPart? part)

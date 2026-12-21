@@ -227,7 +227,6 @@ public partial class Bench : Node3D
         var boxView = new PartsBoxView { Name = "PartsBoxView" };
         AddChild(boxView);
         boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardParts, _staying);
-        Cards.Turns = Turns;
         Cards.CardModelMade += (connector, node) => ScrewCardModel(connector, node, hud);
         Cards.Setup(Shop, SeatedParts, _assembly!.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud, _assembly.IsaPoints, modelId => _cardParts.TryGetValue(modelId, out var part) ? BenchProps.NewCard(part, "SlotCard") : null);
         var handView = GetNode<HandView>("HandView");
