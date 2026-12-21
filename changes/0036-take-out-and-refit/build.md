@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage`; Domain, Core, Controller, Presentation and tools: 90% lines, 80% branches each. Game code has no line coverage (change 0001 descope).
 - **First demo:** after M1: the drive controller card and the graphics card come out with the screwdriver, show in the bin, and go back.
 - **Locked tests:** none
-- **Status:** done (PR to open)
+- **Status:** PR open (#235)
 - **Approved:** Kieron, 2026-12-21 ("approved, do it")
 
 ## Questions before approval
