@@ -108,7 +108,7 @@ A part's size comes from its model, so a part with a `pieces` entry has its own 
 | `view.closed` | `case_at_desktop` | five numbers | Eye minimum, maximum and start elevation in degrees (0 <= min <= start <= max <= 90), then zoom-out and zoom-in distance in metres (0 < zoom-in < zoom-out). Today `[0, 60, 22, 1.60, 0.62]`. |
 | `label` | every hoverable part | non-empty text | The name shown while the part is hovered. |
 | `cover.travel` | `cover` | positive number | Metres the cover slides back along its rails (away from the bezel) to come off. Today `0.42`. |
-| `hand.view` | a loose part's root (0018) | three finite numbers | Marks the part viewable in the hand view (no key, not viewable); its value is the turn in degrees about X, Y and Z at which it comes up. `vga_card` carries it (`[0, -90, 0]`, the chip side to the player); so do the hard disk, the drive cage and the floppy drive (`[0, 0, 0]`, as they stand in the case; change 0036). |
+| `hand.view` | a loose part's root (0018) | three finite numbers | Marks the part viewable in the hand view (no key, not viewable); its value is the turn in degrees about X, Y and Z at which it comes up. `vga_card` carries it (`[0, -90, 0]`, the chip side to the player); so do the hard disk, the drive cage, the floppy drive, the power supply, the motherboard and the case (`[0, 0, 0]`, as they stand in the case; change 0036). |
 | `label.close` | a named child of a viewable part (0018) | non-empty text | A name shown only in the hand view, so hovering on the bench still says "VGA card" for the whole card. |
 
 Labelled parts (a child mesh of the case unless noted): Blank 5.25-inch cover (`bay_525_upper`,
@@ -152,6 +152,8 @@ Added for 0008 (the parts box):
 
 | Node (Blender name) | On | Meaning |
 |---|---|---|
+| `screw.fix.01` to `screw.fix.04` | the power supply | Where the four screws that hold the supply sit: on its top face near the corners, backing out upwards. In the part's own frame. |
+| `screw.fix.01` to `screw.fix.06` | the motherboard | Where the six screws that hold the board sit: on the plate's edges where nothing stands, backing out upwards. In the part's own frame. |
 | `screw.fix.01`, `screw.fix.02` | the drive cage and the floppy drive | Where the two screws that hold the part sit (a screw model goes there, backing out along the point's +Y axis, as `screw.bracket` does): on the cage's side plates and the floppy drive's lid. In the part's own frame. |
 | `screw.disk.01`, `screw.disk.02` | the drive cage | Where the two screws that hold the disk in the cage sit, on the cage's lip; they belong to the disk's place, not the cage's. |
 | `screw.M3.01` to `screw.M3.05` | `case_at_desktop` | Where each screw sits (the screw model's origin goes there). |
