@@ -139,6 +139,9 @@ def _keyboard_connector(b: Builder) -> None:
     b.cylinder_y((-0.19, 0.1855, TOP + 0.010), 0.0075, 0.024, 8, "case_dark")
 
 
+POWER_BLOCK_HEIGHT = 0.014  # how high the two white power blocks stand above the plate (_power_connectors)
+
+
 def _power_connectors(b: Builder) -> None:
     """Two white blocks side by side along the right edge, with their pins."""
     for i in range(2):
@@ -175,6 +178,13 @@ DETAILS = [
 ]
 
 
+def _add_connector_points(board: bpy.types.Object) -> None:
+    """The connector points of the board's part.json (`connectors`): the named empties the game places the plugs at, on the tops of the two power blocks (`_power_connectors`), not
+    turned (the cable leaves upwards). Nothing here draws."""
+    for name, row in (("connector.p8", 0), ("connector.p9", 1)):
+        add_empty(name, (0.205 - CENTRE[0], row * 0.045 - CENTRE[1], TOP + POWER_BLOCK_HEIGHT - CENTRE[2]), board)
+
+
 def build_motherboard() -> bpy.types.Object:
     """The plate and its pieces, moved from the case's frame into the part's own: origin at the middle of the plate, up axis up."""
     into_part = Matrix.Translation(Vector(CENTRE)).inverted()
@@ -198,6 +208,7 @@ def build_motherboard() -> bpy.types.Object:
     for i in range(MEMORY_COUNT):
         z = TOP + MEMORY_SOCKET[2] - MEMORY_SEAT - CENTRE[2]
         add_empty(f"slot.memory.{i + 1}", (MEMORY_X - CENTRE[0], MEMORY_Y0 + i * MEMORY_PITCH - CENTRE[1], z), board)
+    _add_connector_points(board)
     return board
 
 

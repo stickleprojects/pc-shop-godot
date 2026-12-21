@@ -22,7 +22,7 @@ from mathutils import Matrix, Vector
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 7, "tools"))
 
-from models.shared import Builder, export_glb, reset_scene  # noqa: E402
+from models.shared import Builder, add_empty, export_glb, reset_scene  # noqa: E402
 
 # The disk is first drawn in a frame of its own (x across, y front to back, z up), then turned into the part's own (the last step of build_hard_disk).
 DISK_CENTRE = (0.13, -0.10, 0.125)  # the disk's middle in the drawing frame
@@ -30,6 +30,11 @@ DISK_SIZE = (0.100, 0.146, 0.034)
 LABEL_SIZE = (0.070, 0.090)  # the paper label on the lid: width and length
 HOLE_PITCH, HOLE_RISE, HOLE_RADIUS, HOLE_DEPTH, HOLE_SEGMENTS = 0.040, 0.006, 0.0025, 0.001, 8  # the side mounting holes: spacing, height above the base, size
 OUT_OF_FRONT = math.radians(90)  # the turn about x that takes up (+Z) to out of the front (-Y): the slot point's rotation
+# Where the cables plug in (change 0038), in the part's own frame, whose up axis (+Z) is out of the front, so the rear is -Z: the middle of each plug's outer face. Each point's own
+# up axis (+Z) points the way its cable leaves: out of the rear, a half turn about x.
+RIBBON_PLUG = (-0.012, 0.0, -0.079)  # the 40-pin data header's outer face
+POWER_PLUG = (0.034, 0.0, -0.079)  # the 4-pin power plug's outer face
+OUT_OF_REAR = (math.pi, 0.0, 0.0)
 
 
 def build_hard_disk() -> bpy.types.Object:
@@ -53,7 +58,15 @@ def build_hard_disk() -> bpy.types.Object:
     # into the slot's frame: the inverse of the slot point's own transform (its location is the disk's middle)
     slot = Matrix.Translation(Vector(DISK_CENTRE)) @ Matrix.Rotation(OUT_OF_FRONT, 4, "X")
     d.turn(slot.inverted())
-    return d.finish("hard_disk", "Hard disk")
+    disk = d.finish("hard_disk", "Hard disk")
+    _add_connector_points(disk)
+    return disk
+
+
+def _add_connector_points(disk: bpy.types.Object) -> None:
+    """The connector points of the disk's part.json (`connectors`): the named empties the game places the plugs at. Nothing here draws."""
+    add_empty("connector.disk_ribbon", RIBBON_PLUG, disk, OUT_OF_REAR)
+    add_empty("connector.drive_power", POWER_PLUG, disk, OUT_OF_REAR)
 
 
 def main(out_dir: str) -> None:

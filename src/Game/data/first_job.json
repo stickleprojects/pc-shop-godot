@@ -44,6 +44,8 @@
       "Floppy drive {floppy} ... {floppyKb} KB",
       "Video ... VGA found"
     ],
+    "diskNotFound": "Fixed disk {disk} ... not found",
+    "floppyNotFound": "Floppy drive {floppy} ... not found",
     "prompt": "C:\\>"
   },
   "sounds": {

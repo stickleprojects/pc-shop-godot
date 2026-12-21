@@ -53,6 +53,10 @@ WIRE_X = 0.030  # the wire bundle's middle on the front face, from the box's mid
 WIRE_COLUMNS, WIRE_PITCH, WIRE_RADIUS, WIRE_LENGTH, WIRE_SEGMENTS = 3, 0.0042, 0.0018, 0.035, 8  # the bundle: wires per row (two rows), spacing, radius, length out of the face, sides
 WIRE_RAMPS = ("red", "gold", "chip", "silk", "cap_blue", "chip")  # red, yellow and black, then white, blue and black: the supply's lines
 PLUG_SIZE = (0.016, 0.014, 0.012)  # the white plug on the wires' ends: width (x), length (y), height (z)
+# Where the power leads plug in (change 0038): the outer face of the white plug on the wire bundle, four outlets in two rows, in the part's own frame. A point's own up axis (+Z)
+# points the way its cable leaves: out of the front (-Y), a quarter turn about x.
+OUTLET_PITCH = (0.012, 0.006)  # between the two columns (x) and the two rows (z) of outlets
+OUT_OF_FRONT = (math.radians(90), 0.0, 0.0)
 OUT_OF_SIDE = math.radians(90)  # the turn about y that takes up (+Z) to out of the right side (+x): the fan slot point's rotation
 
 
@@ -117,7 +121,15 @@ def build_power_supply() -> bpy.types.Object:
     add_empty("slot.fan", (SIZE[0] / 2, 0.0, 0.0), psu, (0.0, OUT_OF_SIDE, 0.0))
     # where the mains cable's plug goes: the middle of the shroud's outer end (the plugged cable's own origin)
     add_empty("point.mains", (INLET_X - CENTRE[0], SHROUD_END - CENTRE[1], 0.0), psu)
+    _add_connector_points(psu)
     return psu
+
+
+def _add_connector_points(psu: bpy.types.Object) -> None:
+    """The connector points of the supply's part.json (`connectors`): the named empties the game places the leads' plugs at. Nothing here draws."""
+    face = FRONT - WIRE_LENGTH - PLUG_SIZE[1] - CENTRE[1]  # the plug's outer face (y), from the box's middle
+    for name, (column, row) in (("connector.p8", (-1, 1)), ("connector.p9", (1, 1)), ("connector.drive_power_1", (-1, -1)), ("connector.drive_power_2", (1, -1))):
+        add_empty(name, (WIRE_X + column * OUTLET_PITCH[0] / 2, face, row * OUTLET_PITCH[1] / 2), psu, OUT_OF_FRONT)
 
 
 def main(out_dir: str) -> None:

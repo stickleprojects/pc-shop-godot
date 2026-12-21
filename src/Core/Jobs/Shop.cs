@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PcShop.Core.Boot;
+using PcShop.Core.Cables;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
@@ -16,7 +17,7 @@ public sealed class Shop
 {
     private readonly Dictionary<HandBackProblem, ReplyPicker> _replies;
 
-    private Shop(ShopData data, double coverTravel, int coverScrews, double holdSeconds)
+    private Shop(ShopData data, double coverTravel, int coverScrews, double holdSeconds, Cabling cabling)
     {
         Data = data;
         Wallet = new Wallet(data.StartMoney);
@@ -25,9 +26,15 @@ public sealed class Shop
         Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
         Job = new Job(data.Pay, data.Criteria);
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
-        var supply = data.Parts.HasPowerSupply ? new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn) : null;
+        var supply = data.Parts.HasPowerSupply ? new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn, connectors: data.Parts.SupplyConnectors) : null;
         var board = data.Parts.Board is null ? null : new Motherboard(data.Parts.Board, data.Machine.StartUpSeconds);
-        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, data.Parts.Drives, data.Parts.Floppies);
+        // each machine has drives of its own: what is plugged in them is its own
+        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, [.. data.Parts.Drives.Select(drive => drive.Fresh())], [.. data.Parts.Floppies.Select(drive => drive.Fresh())]);
+        if (cabling.Settings.CablesPresent)
+        {
+            chassis.Wire(cabling.Types, data.Machine.LooseCables);
+        }
+
         if (board is not null && data.Parts.CardConnector is { } connector)
         {
             chassis.AddBracketScrew(connector);
@@ -62,11 +69,12 @@ public sealed class Shop
     /// <summary>
     /// A shop in its starting state: the job on offer, the money at its start, the machine as it comes in. What the models and the project setting say about the chassis
     /// comes in from the game: the cover's travel (<paramref name="coverTravel"/>, metres), how many screw points hold it (<paramref name="coverScrews"/>)
-    /// and how long a screw is held to undo it (<paramref name="holdSeconds"/>).
+    /// and how long a screw is held to undo it (<paramref name="holdSeconds"/>). <paramref name="cabling"/> says whether the machine has cables at the hint level and which types
+    /// (change 0038); left out, it has none and a fitted part counts as connected, as before.
     /// </summary>
-    public static Shop Open(ShopData data, double coverTravel, int coverScrews, double holdSeconds)
+    public static Shop Open(ShopData data, double coverTravel, int coverScrews, double holdSeconds, Cabling? cabling = null)
     {
         ArgumentNullException.ThrowIfNull(data);
-        return new Shop(data, coverTravel, coverScrews, holdSeconds);
+        return new Shop(data, coverTravel, coverScrews, holdSeconds, cabling ?? Cabling.None);
     }
 }

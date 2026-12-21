@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using PcShop.Core.Bios;
 using PcShop.Core.Boot;
+using PcShop.Core.Cables;
 using PcShop.Core.Parts;
+using PcShop.Domain.Cables;
 using PcShop.Domain.Chassis;
 using PcShop.Domain.Parts;
 
@@ -125,6 +128,11 @@ public sealed class Machine
             return Refusal.BracketScrewIn;
         }
 
+        if (board.CardIn(connector) is IConnectorOwner { Connectors: var onCard } && onCard.Any(connector => connector.IsPluggedIn))
+        {
+            return Refusal.CablesPlugged;
+        }
+
         return board.TryRemove(connector, out card);
     }
 
@@ -144,4 +152,26 @@ public sealed class Machine
 
         return Chassis.Motherboard is { } board ? board.TrySeat(connector, card) : Refusal.NoMotherboard;
     }
+
+    /// <summary>
+    /// Plugs the loose <paramref name="plug"/> into the connector <paramref name="connector"/> it was dropped on (<see cref="Chassis.TryPlug"/>). Refuses, nothing changing, with the cover on or with the
+    /// power on, checked in that order, as for a card, and then for what the drop is (<see cref="Refusal.WrongKind"/>, <see cref="Refusal.ConnectorTaken"/>, <see cref="Refusal.NotAConnector"/>,
+    /// <see cref="Refusal.EmptySpace"/>).
+    /// </summary>
+    public Refusal? TryPlug(Plug plug, DropTarget dropped, Connector? connector = null) => Guard() ?? Chassis.TryPlug(plug, dropped, connector);
+
+    /// <summary>Pulls <paramref name="plug"/> out of its connector. Refuses with the cover on or with the power on, checked in that order; a plug that is loose already changes nothing.</summary>
+    public Refusal? TryUnplug(Plug plug)
+    {
+        if (Guard() is { } refusal)
+        {
+            return refusal;
+        }
+
+        Chassis.Unplug(plug);
+        return null;
+    }
+
+    // The inside is reached with the cover off, and nothing is plugged or unplugged with the power on.
+    private Refusal? Guard() => Chassis.Reach() ?? (IsPoweredOn ? Refusal.PowerMustBeOff : null);
 }

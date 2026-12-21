@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using PcShop.Core.Cables;
 using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Parts;
@@ -11,8 +12,8 @@ namespace PcShop.Core.Parts;
 /// </summary>
 public sealed class BoardLayout
 {
-    /// <summary>A layout with the connectors <paramref name="isaConnectors"/>, the cards <paramref name="cards"/> on some of them, and the sockets <paramref name="sockets"/> (a socket's name, and the id of the part in it or null).</summary>
-    public BoardLayout(IReadOnlyList<string> isaConnectors, IReadOnlyDictionary<string, IIsaCard> cards, IReadOnlyDictionary<string, string?> sockets)
+    /// <summary>A layout with the connectors <paramref name="isaConnectors"/>, the cards <paramref name="cards"/> on some of them, the sockets <paramref name="sockets"/> (a socket's name, and the id of the part in it or null) and the power connectors <paramref name="connectors"/>.</summary>
+    public BoardLayout(IReadOnlyList<string> isaConnectors, IReadOnlyDictionary<string, IIsaCard> cards, IReadOnlyDictionary<string, string?> sockets, IReadOnlyList<ConnectorSpec>? connectors = null)
     {
         ArgumentNullException.ThrowIfNull(isaConnectors);
         ArgumentNullException.ThrowIfNull(cards);
@@ -31,6 +32,7 @@ public sealed class BoardLayout
         Cards = new Dictionary<string, IIsaCard>(cards, StringComparer.Ordinal);
         Sockets = new Dictionary<string, string?>(sockets, StringComparer.Ordinal);
         SocketNames = [.. sockets.Keys];
+        Connectors = connectors ?? [];
     }
 
     /// <summary>The names of the ISA connectors, in the order of the board's part data.</summary>
@@ -41,6 +43,9 @@ public sealed class BoardLayout
 
     /// <summary>The id of the part in each other socket, or null when it is empty, by socket.</summary>
     public IReadOnlyDictionary<string, string?> Sockets { get; }
+
+    /// <summary>The board's power connectors (P8 and P9 on the shipped board), as its part's data gives them; none for a board that has none.</summary>
+    public IReadOnlyList<ConnectorSpec> Connectors { get; }
 
     /// <summary>The names of the other sockets, in the order of the board's part data.</summary>
     public IReadOnlyList<string> SocketNames { get; }
@@ -75,6 +80,6 @@ public sealed class BoardLayout
             }
         }
 
-        return new BoardLayout(connectors, cards, sockets);
+        return new BoardLayout(connectors, cards, sockets, board.Part.Connectors);
     }
 }

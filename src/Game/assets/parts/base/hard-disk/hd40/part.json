@@ -13,5 +13,21 @@
         "source": "Conner Peripherals CP3044 Intelligent Disk Drive Product Manual, Revision II, October 1990, section 3.5 (typical power requirements), https://files.retropc.se/drivers_1/HD/CONNER/ATID/CP3044.html: +5V, 180 mA at spin-up (idle 160 mA)"
       }
     }
-  }
+  },
+  "connectors": [
+    {
+      "id": "disk_ribbon",
+      "kind": "disk-ribbon",
+      "point": "connector.disk_ribbon"
+    },
+    {
+      "id": "drive_power",
+      "kind": "drive-power",
+      "point": "connector.drive_power",
+      "rails": [
+        "+5V",
+        "+12V"
+      ]
+    }
+  ]
 }

@@ -35,5 +35,9 @@
     {"node": "keyboard_connector", "name": "Keyboard connector", "removable": false},
     {"node": "power_connectors", "name": "Power connectors", "removable": false},
     {"node": "speaker_header", "name": "Speaker header", "removable": false}
+  ],
+  "connectors": [
+    {"id": "p8", "kind": "p8", "point": "connector.p8", "rails": ["+5V", "+12V", "-12V"]},
+    {"id": "p9", "kind": "p9", "point": "connector.p9", "rails": ["+5V", "-5V"]}
   ]
 }

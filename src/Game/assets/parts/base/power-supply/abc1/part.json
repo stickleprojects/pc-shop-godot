@@ -26,5 +26,31 @@
         "source": "IBM Personal Computer AT (5170) Technical Reference, power supply: maximum output current of each line, as quoted at https://minuszerodegrees.net/5170/psu/5170_psu_line_ratings.htm"
       }
     }
-  }
+  },
+  "connectors": [
+    {
+      "id": "p8",
+      "kind": "p8",
+      "point": "connector.p8",
+      "role": "source"
+    },
+    {
+      "id": "p9",
+      "kind": "p9",
+      "point": "connector.p9",
+      "role": "source"
+    },
+    {
+      "id": "drive_power_1",
+      "kind": "drive-power",
+      "point": "connector.drive_power_1",
+      "role": "source"
+    },
+    {
+      "id": "drive_power_2",
+      "kind": "drive-power",
+      "point": "connector.drive_power_2",
+      "role": "source"
+    }
+  ]
 }

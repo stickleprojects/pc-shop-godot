@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PcShop.Core.Bios;
 using PcShop.Domain.Bios;
+using PcShop.Domain.Cables;
 using PcShop.Domain.Chassis;
 using PcShop.Domain.Parts;
 
@@ -14,7 +15,7 @@ namespace PcShop.Core.Parts;
 /// What the checks found stays here: whether the monitor has a picture, and whether the machine has booted since a card was last pulled or fitted. The chassis
 /// holds the board, and <see cref="Machine"/> only forwards its results and events.
 /// </summary>
-public sealed class Motherboard : IMotherboard
+public sealed class Motherboard : IMotherboard, IConnectorOwner
 {
     /// <summary>The kind of slot a card goes in, as a part's data names it (<c>"takes": "isa"</c>).</summary>
     public const string IsaTakes = "isa";
@@ -48,10 +49,11 @@ public sealed class Motherboard : IMotherboard
 
         StartUpSeconds = startUpSeconds;
         _layout = layout;
+        Connectors = Cables.ConnectorSpec.MakeAll(layout.Connectors);
         _isa = new Dictionary<string, IsaSlot>(layout.IsaConnectors.Count, StringComparer.Ordinal);
         foreach (var connector in layout.IsaConnectors)
         {
-            var slot = layout.Cards.TryGetValue(connector, out var card) ? IsaSlot.WithFitted(card) : new IsaSlot();
+            var slot = layout.Cards.TryGetValue(connector, out var card) ? IsaSlot.WithFitted(card.Fresh()) : new IsaSlot();
             slot.Changed += OnCardChanged;
             _isa.Add(connector, slot);
         }
@@ -68,6 +70,30 @@ public sealed class Motherboard : IMotherboard
 
     /// <inheritdoc/>
     public IReadOnlyList<string> Sockets => _layout.SocketNames;
+
+    /// <summary>The board's power connectors, P8 and P9 on the shipped board, where the supply's leads plug in (change 0038).</summary>
+    public IReadOnlyList<Connector> Connectors { get; }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Rails
+    {
+        get
+        {
+            var power = Connectors.Where(connector => connector.Rails.Count > 0).ToList();
+            return power.Count == 0 ? PartPower.Rails : Connector.LiveRails(power);
+        }
+    }
+
+    /// <summary>The cards on the board's connectors, in the order of the connectors.</summary>
+    public IEnumerable<IIsaCard> Cards => _isa.Values.Select(slot => slot.Card).OfType<IIsaCard>();
+
+    /// <inheritdoc/>
+    public bool Feeds(IIsaCard card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        var rails = Rails;
+        return card.Rails.All(rails.Contains);
+    }
 
     /// <summary>How long the board takes from switch-on to its power-on checks, in seconds.</summary>
     public double StartUpSeconds { get; }
@@ -115,12 +141,18 @@ public sealed class Motherboard : IMotherboard
             throw new ArgumentOutOfRangeException(nameof(stage), stage, "a stage the board does not know");
         }
 
+        // a board fed with no rail at all does not start, whatever is on it; a card the board does not feed with every rail it draws gives no answer (R5)
+        if (stage == PostStage.Power && Rails.Count == 0)
+        {
+            return StageAnswer.Dead;
+        }
+
         var any = false;
         var passes = true;
         var shows = false;
         foreach (var slot in _isa.Values)
         {
-            if (slot.Card?.AnswerAt(stage) is { } answer)
+            if (slot.Card is { } card && Feeds(card) && card.AnswerAt(stage) is { } answer)
             {
                 any = true;
                 passes &= answer.Passes;
@@ -196,6 +228,9 @@ public sealed class Motherboard : IMotherboard
 
     /// <summary>Lifts the card off <paramref name="connector"/>; refuses with <see cref="Refusal.SlotEmpty"/> when it holds none.</summary>
     internal Refusal? TryRemove(string connector, out IIsaCard? card) => SlotAt(connector).TryRemove(out card);
+
+    /// <summary>A cable was plugged in or pulled out: what the machine has booted with is not what it has now, as when a card is pulled or fitted.</summary>
+    internal void OnWiringChanged() => OnCardChanged();
 
     private IsaSlot SlotAt(string connector)
     {

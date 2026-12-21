@@ -27,7 +27,7 @@ public static class CardKinds
         return fitted.Part.Kind switch
         {
             GraphicsCardKindId => CardFrom(fitted.Part, fitted.Faults),
-            DriveControllerCard.KindId => new DriveControllerCard(),
+            DriveControllerCard.KindId => new DriveControllerCard(fitted.Part.Connectors, fitted.Part.DrawnRails),
             _ => null,
         };
     }
@@ -36,6 +36,6 @@ public static class CardKinds
     public static Card? CardFrom(Part part, IReadOnlyList<CardFault> faults)
     {
         ArgumentNullException.ThrowIfNull(part);
-        return part.TextFacts.TryGetValue(PartKinds.CardKindFact, out var id) && FromId(id) is { } kind ? new Card(kind, faults) : null;
+        return part.TextFacts.TryGetValue(PartKinds.CardKindFact, out var id) && FromId(id) is { } kind ? new Card(kind, faults, part.DrawnRails) : null;
     }
 }

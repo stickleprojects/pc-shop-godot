@@ -15,7 +15,8 @@ public enum CardKind
 /// <summary>An expansion card, healthy or with faults (the one fault of the first job is a dead video card). The card decides how it answers.</summary>
 /// <param name="Kind">What the card is.</param>
 /// <param name="Faults">What is wrong with it; empty for a working card.</param>
-public sealed record Card(CardKind Kind, IReadOnlyList<CardFault> Faults) : IIsaCard
+/// <param name="Draws">The power rails the card draws from the board, as its part's data gives them; none when it gives none.</param>
+public sealed record Card(CardKind Kind, IReadOnlyList<CardFault> Faults, IReadOnlyList<string>? Draws = null) : IIsaCard
 {
     /// <summary>A video card that works.</summary>
     public static Card WorkingVga { get; } = new(CardKind.Vga, []);
@@ -25,6 +26,12 @@ public sealed record Card(CardKind Kind, IReadOnlyList<CardFault> Faults) : IIsa
 
     /// <summary>True when the card passes its stage: worked out from <see cref="Answer"/>, never stored.</summary>
     public bool IsWorking => Answer().Passes;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Rails => Draws ?? [];
+
+    /// <inheritdoc/>
+    public IIsaCard Fresh() => this;
 
     /// <inheritdoc/>
     public bool LooksBurnt => Faults.Any(fault => fault.LooksBurnt);

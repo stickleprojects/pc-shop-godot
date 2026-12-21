@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using PcShop.Core.Cables;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Jobs;
@@ -186,7 +187,9 @@ public sealed class MachineAssembly
         ArgumentNullException.ThrowIfNull(model);
         var slots = part.Slots.Select(slot => slot.Point).ToList();
         var points = PointNames(model).ToList();
-        return SlotPoints.MissingFromModel(part.Id, slots, points) ?? SlotPoints.MissingFromData(part.Id, slots, points);
+        var connectors = part.Connectors.Select(connector => connector.Point).ToList();
+        return SlotPoints.MissingFromModel(part.Id, slots, points) ?? SlotPoints.MissingFromData(part.Id, slots, points)
+            ?? ConnectorPoints.MissingFromModel(part.Id, connectors, points) ?? ConnectorPoints.MissingFromData(part.Id, connectors, points);
     }
 
     // The names of the named points under a model: the empties, which come into Godot as plain Node3D nodes. A mesh is never a point, even one whose name

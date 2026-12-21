@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PcShop.Core.Boot;
+using PcShop.Core.Cables;
 using PcShop.Core.Parts;
 using PcShop.Domain.Boot;
+using PcShop.Domain.Cables;
 using PcShop.Domain.Chassis;
 using PcShop.Domain.Parts;
 
@@ -50,6 +52,21 @@ public sealed class Chassis : IChassis
     /// <summary>Raised after the switch or the mains changes.</summary>
     public event Action? PowerChanged;
 
+    /// <summary>Raised after a cable is plugged in or pulled out (change 0038).</summary>
+    public event Action? WiringChanged;
+
+    /// <summary>The machine's cables, in the order of their types; none until <see cref="Wire"/> gives it some, and none in a machine at a hint level without cables.</summary>
+    public IReadOnlyList<Cable> Cables { get; private set; } = [];
+
+    /// <summary>Every part of the chassis that owns connectors, in the order the cables are shared out: the supply, the board, the cards on it, the hard disks, the floppy drives.</summary>
+    public IReadOnlyList<IConnectorOwner> ConnectorOwners =>
+    [
+        .. PowerSupply is null ? [] : new[] { PowerSupply },
+        .. Motherboard is null ? [] : new IConnectorOwner[] { Motherboard }.Concat(Motherboard.Cards.OfType<IConnectorOwner>()),
+        .. HardDisks,
+        .. FloppyDrives,
+    ];
+
     /// <summary>The power supply, with its mains inlet; null for a chassis that has none.</summary>
     public PowerSupply? PowerSupply { get; }
 
@@ -95,6 +112,70 @@ public sealed class Chassis : IChassis
 
     /// <inheritdoc/>
     public bool AllScrewsIn => Screws.All(screw => !screw.IsOut);
+
+    /// <summary>
+    /// Gives the machine the cables its parts' connectors call for (<see cref="MachineWiring.Build"/>), the ones <paramref name="loose"/> names with every plug out and the rest plugged in;
+    /// from then every connector needs its plug. A chassis is wired once, and a chassis never wired has no cables and needs none: a fitted part counts as connected, as before.
+    /// </summary>
+    public void Wire(IReadOnlyList<CableType> types, IReadOnlyCollection<string> loose)
+    {
+        if (Cables.Count > 0)
+        {
+            throw new InvalidOperationException("the chassis is wired already");
+        }
+
+        Cables = MachineWiring.Build(ConnectorOwners, types, loose);
+    }
+
+    /// <summary>
+    /// Plugs the loose <paramref name="plug"/> into <paramref name="connector"/> (change 0038): refuses, nothing changing, with <see cref="Refusal.WrongKind"/> for a connector of another kind and
+    /// <see cref="Refusal.ConnectorTaken"/> for one that holds a plug; dropped on something that is not a connector, with <see cref="Refusal.NotAConnector"/>, and on empty space, with
+    /// <see cref="Refusal.EmptySpace"/>. <paramref name="connector"/> is read only when <paramref name="dropped"/> is <see cref="DropTarget.Connector"/>.
+    /// </summary>
+    public Refusal? TryPlug(Plug plug, DropTarget dropped, Connector? connector = null)
+    {
+        ArgumentNullException.ThrowIfNull(plug);
+        Own(plug);
+        Refusal? refusal = dropped switch
+        {
+            DropTarget.Space => Refusal.EmptySpace,
+            DropTarget.Part => Refusal.NotAConnector,
+            _ => plug.TryPlugIn(connector ?? throw new ArgumentNullException(nameof(connector), "a drop on a connector names it")),
+        };
+        if (refusal is null)
+        {
+            RaiseWiringChanged();
+        }
+
+        return refusal;
+    }
+
+    /// <summary>Pulls <paramref name="plug"/> out of its connector (change 0038). A plug that is loose already: nothing changes.</summary>
+    public void Unplug(Plug plug)
+    {
+        ArgumentNullException.ThrowIfNull(plug);
+        Own(plug);
+        if (plug.IsPluggedIn)
+        {
+            plug.Unplug();
+            RaiseWiringChanged();
+        }
+    }
+
+    private void Own(Plug plug)
+    {
+        if (!Cables.Contains(plug.Cable))
+        {
+            throw new ArgumentException($"the cable '{plug.Cable.Id}' is not in this chassis", nameof(plug));
+        }
+    }
+
+    // The board hears first, as it does of power, so that whoever listens to the chassis finds the board in step.
+    private void RaiseWiringChanged()
+    {
+        Motherboard?.OnWiringChanged();
+        WiringChanged?.Invoke();
+    }
 
     /// <summary>Gives the chassis the bracket screw, in, of the card at <paramref name="connector"/>; a connector has one.</summary>
     public ScrewState AddBracketScrew(string connector)

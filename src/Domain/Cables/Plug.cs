@@ -1,0 +1,65 @@
+using System;
+using PcShop.Domain.Chassis;
+
+namespace PcShop.Domain.Cables;
+
+/// <summary>One end of a cable, or a plug partway along it: it is in a connector or loose, and goes only in a connector of its own kind.</summary>
+public sealed class Plug
+{
+    internal Plug(Cable cable, int index, string kind)
+    {
+        Cable = cable;
+        Index = index;
+        Kind = kind;
+    }
+
+    /// <summary>The cable the plug is on.</summary>
+    public Cable Cable { get; }
+
+    /// <summary>Where the plug is on its cable: 0 is the source end, then the plugs in order along the cable.</summary>
+    public int Index { get; }
+
+    /// <summary>The kind of connector the plug fits.</summary>
+    public string Kind { get; }
+
+    /// <summary>The connector the plug is in, or null when it is loose. Set only through <see cref="TryPlugIn"/> and <see cref="Unplug"/>.</summary>
+    public Connector? In { get; private set; }
+
+    /// <summary>True while the plug is in a connector.</summary>
+    public bool IsPluggedIn => In is not null;
+
+    /// <summary>Puts the loose plug in <paramref name="connector"/>. Refuses, nothing changing, with <see cref="Refusal.WrongKind"/> when the connector is of another kind and <see cref="Refusal.ConnectorTaken"/> when it holds a plug.</summary>
+    /// <exception cref="InvalidOperationException">The plug is in a connector already: it has to be unplugged first.</exception>
+    public Refusal? TryPlugIn(Connector connector)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        if (In is not null)
+        {
+            throw new InvalidOperationException("the plug is in a connector: unplug it first");
+        }
+
+        if (connector.Kind != Kind)
+        {
+            return Refusal.WrongKind;
+        }
+
+        if (connector.Held is not null)
+        {
+            return Refusal.ConnectorTaken;
+        }
+
+        connector.Held = this;
+        In = connector;
+        return null;
+    }
+
+    /// <summary>Pulls the plug out of its connector. Already loose: nothing changes.</summary>
+    public void Unplug()
+    {
+        if (In is { } connector)
+        {
+            connector.Held = null;
+            In = null;
+        }
+    }
+}

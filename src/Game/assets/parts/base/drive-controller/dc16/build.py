@@ -12,6 +12,7 @@ This file only runs inside Blender.
 
 from __future__ import annotations
 
+import math
 import os
 import sys
 
@@ -20,7 +21,7 @@ import bpy
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 7, "tools"))
 
-from models.shared import Builder, export_glb, reset_scene  # noqa: E402
+from models.shared import Builder, add_empty, export_glb, reset_scene  # noqa: E402
 
 BOARD_BACK = 0.1125  # the board's back end (y), where the bracket plate stands: the same as the graphics card's (vga16)
 BOARD_LENGTH = 0.165  # a short card (6.5 in), about three quarters of the longest ISA card
@@ -35,6 +36,11 @@ BRACKET_THICK = 0.006
 FINGERS = 18  # gold edge fingers on each face, in two runs with the ISA gap between
 FINGER_REACH = 0.010
 FINGER_PITCH = 0.0042
+# Where the ribbons plug in (change 0038): the middle of each header's outer face. A point's own up axis (+Z) points the way its cable leaves: out of the card's component face, +x,
+# a quarter turn about y.
+DISK_HEADER = (0.0098, -0.012, 0.075)
+FLOPPY_HEADER = (0.0098, 0.030, 0.052)
+OUT_OF_FACE = (0.0, math.pi / 2, 0.0)
 
 
 def build_controller() -> bpy.types.Object:
@@ -78,7 +84,14 @@ def build_controller() -> bpy.types.Object:
     card = b.finish("drive_controller_card", "Drive controller card")
     bracket = br.finish("controller_bracket")
     bracket.parent = card
+    _add_connector_points(card)
     return card
+
+
+def _add_connector_points(card: bpy.types.Object) -> None:
+    """The connector points of the card's part.json (`connectors`): the named empties the game places the plugs at. Nothing here draws."""
+    add_empty("connector.disk_ribbon", DISK_HEADER, card, OUT_OF_FACE)
+    add_empty("connector.floppy_ribbon", FLOPPY_HEADER, card, OUT_OF_FACE)
 
 
 def main(out_dir: str) -> None:

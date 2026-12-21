@@ -47,6 +47,11 @@ internal static partial class MachineConfigReader
             throw new ShopDataException($"'{Root}.startUpSeconds' must be a number, 0 or more");
         }
 
+        foreach (var (id, index) in (config.Unplugged ?? []).Select((id, index) => (id, index)))
+        {
+            NotBlank(id, $"{Root}.unplugged[{index}]");
+        }
+
         Check(config.Build, $"{Root}.build");
         RefuseRepeatedSlots(machine.GetProperty("build"), $"{Root}.build");
         return config;

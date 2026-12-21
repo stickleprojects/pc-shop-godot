@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using PcShop.Core.Cables;
 
 namespace PcShop.Core.Parts;
 
@@ -11,10 +12,17 @@ namespace PcShop.Core.Parts;
 /// <param name="Slots">The slots the part itself has, where other parts go in it; none for most parts.</param>
 /// <param name="Price">What the part costs in pounds, when it can be bought; null otherwise.</param>
 /// <param name="Words">The texts its kind requires, by name: a graphics card's <c>cardKind</c>.</param>
-/// <param name="Power">What the part draws or supplies on each rail, with the source of each figure; null when it gives none. Nothing in play reads it yet.</param>
+/// <param name="Power">What the part draws or supplies on each rail, with the source of each figure; null when it gives none. In play only the names of the rails it draws are read (<see cref="DrawnRails"/>), never the amperes.</param>
 /// <param name="PieceList">The pieces the part holds in its own folder (<see cref="PartPiece"/>); null when it has none. The slots of its pieces are in <paramref name="Slots"/> too, so that whatever asks what a point takes has one list.</param>
-public sealed record Part(string Id, string Name, string? Fits, IReadOnlyDictionary<string, double> Facts, IReadOnlyList<PartSlot> Slots, int? Price = null, IReadOnlyDictionary<string, string>? Words = null, PartPower? Power = null, IReadOnlyList<PartPiece>? PieceList = null)
+/// <param name="ConnectorList">The connectors the part has, where cables plug in; null when it has none.</param>
+public sealed record Part(string Id, string Name, string? Fits, IReadOnlyDictionary<string, double> Facts, IReadOnlyList<PartSlot> Slots, int? Price = null, IReadOnlyDictionary<string, string>? Words = null, PartPower? Power = null, IReadOnlyList<PartPiece>? PieceList = null, IReadOnlyList<ConnectorSpec>? ConnectorList = null)
 {
+    /// <summary>The connectors the part has, where cables plug in (<c>connectors</c> in its <c>part.json</c>); empty for most parts.</summary>
+    public IReadOnlyList<ConnectorSpec> Connectors => ConnectorList ?? [];
+
+    /// <summary>The power rails the part draws from (<c>+5V</c>), as its figures name them; none when it gives none. Which rails, not how many amperes: the board feeds a card with the rails it draws (change 0038).</summary>
+    public IReadOnlyList<string> DrawnRails => [.. Power?.Draws.Keys ?? []];
+
     /// <summary>The pieces the part holds in its own folder, each a part of the tree with no id of its own; empty for most parts.</summary>
     public IReadOnlyList<PartPiece> Pieces => PieceList ?? [];
 

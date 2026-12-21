@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Godot;
+using PcShop.Core.Cables;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 
@@ -100,6 +101,8 @@ internal static class LibraryChecks
             var declared = part.Slots.Select(slot => slot.Point).ToList();
             var points = glb.PointNames().Select(ModelNames.ToGodotName).ToList();
             problems.AddRange(new[] { SlotPoints.MissingFromModel(id, declared, points), SlotPoints.MissingFromData(id, declared, points) }.OfType<string>());
+            var connectors = part.Connectors.Select(connector => connector.Point).ToList();
+            problems.AddRange(new[] { ConnectorPoints.MissingFromModel(id, connectors, points), ConnectorPoints.MissingFromData(id, connectors, points) }.OfType<string>());
             foreach (var slot in part.Slots.Where(slot => glb.PointNames().Contains(slot.Point)))
             {
                 var direction = Direction(id, slot, glb.UpAxis(slot.Point), part.Kind == CaseModel.KindId);

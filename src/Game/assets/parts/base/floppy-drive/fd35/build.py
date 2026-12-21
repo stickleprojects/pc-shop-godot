@@ -21,13 +21,18 @@ from mathutils import Matrix, Vector
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 7, "tools"))
 
-from models.shared import Builder, export_glb, reset_scene  # noqa: E402
+from models.shared import Builder, add_empty, export_glb, reset_scene  # noqa: E402
 
 # The drive is first drawn in a frame of its own (x across, y front to back, z up), then turned into the part's own (the last step of build_floppy).
 WIDTH, HEIGHT, DEPTH = 0.1016, 0.0254, 0.145  # 4.00 in, 1.00 in, 145 mm: the body, without its bezel (README)
 BEZEL_DEPTH = 0.009  # how far the bezel stands in front of the body
 CENTRE = (-0.02, -0.147, 0.125)  # the body's middle in the drawing frame
 OUT_OF_FRONT = math.radians(90)  # the turn about x that takes up (+Z) to out of the front (-Y): the slot point's rotation
+# Where the cables plug in (change 0038), in the part's own frame, whose up axis (+Z) is out of the front, so the rear is -Z: the middle of each plug's outer face. Each point's own
+# up axis (+Z) points the way its cable leaves: out of the rear, a half turn about x.
+RIBBON_PLUG = (-0.012, 0.0, -0.0785)  # the 34-pin header's outer face
+POWER_PLUG = (0.030, 0.0, -0.0785)  # the small power plug's outer face
+OUT_OF_REAR = (math.pi, 0.0, 0.0)
 SLOT_SIZE = (0.064, 0.0035)  # the disk slot's width and height
 SLOT_X, SLOT_Z = -0.008, 0.0045  # its middle from the bezel's middle: left of centre, in the upper half
 BUTTON_SIZE = (0.0090, 0.0045)  # the eject button
@@ -68,7 +73,15 @@ def build_floppy() -> bpy.types.Object:
     # into the slot's frame: the inverse of the slot point's own transform (its location is the body's middle)
     slot = Matrix.Translation(Vector(CENTRE)) @ Matrix.Rotation(OUT_OF_FRONT, 4, "X")
     d.turn(slot.inverted())
-    return d.finish("floppy_drive", "Floppy drive")
+    drive = d.finish("floppy_drive", "Floppy drive")
+    _add_connector_points(drive)
+    return drive
+
+
+def _add_connector_points(drive: bpy.types.Object) -> None:
+    """The connector points of the drive's part.json (`connectors`): the named empties the game places the plugs at. Nothing here draws."""
+    add_empty("connector.floppy_ribbon", RIBBON_PLUG, drive, OUT_OF_REAR)
+    add_empty("connector.drive_power", POWER_PLUG, drive, OUT_OF_REAR)
 
 
 def main(out_dir: str) -> None:

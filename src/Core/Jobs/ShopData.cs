@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using PcShop.Core.Audio;
 using PcShop.Core.Bios;
+using PcShop.Core.Cables;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Config;
@@ -19,7 +20,12 @@ namespace PcShop.Core.Jobs;
 /// <param name="StartUpSeconds">How long the machine takes from switch-on to its power-on checks (0 or more).</param>
 /// <param name="CaseId">The id of the machine's case part (<c>base/case/at-desktop</c>), the root of <c>machine.build</c>.</param>
 /// <param name="MainsPluggedIn">True when the machine comes in with its mains cable plugged in.</param>
-public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, bool MainsPluggedIn);
+/// <param name="Unplugged">The ids of the cables that arrive loose when the machine has cables (<c>machine.unplugged</c>); none when every cable arrives plugged in.</param>
+public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, bool MainsPluggedIn, IReadOnlyList<string>? Unplugged = null)
+{
+    /// <summary>The cables that arrive loose, by id; none for a machine whose job names none.</summary>
+    public IReadOnlyList<string> LooseCables => Unplugged ?? [];
+}
 
 /// <summary>The parts the machine is built from: the tree the job names, and what the game takes from it.</summary>
 /// <param name="FanId">The id of the fan part in the power supply; null when the machine has no power supply or its supply has no fan.</param>
@@ -31,7 +37,8 @@ public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, s
 /// <param name="Floppies">The floppy drives, in the order of the job's tree.</param>
 /// <param name="Board">What the motherboard has, read from the job's board with the parts fitted in it: the machine's board is built from it; null when the machine has no motherboard.</param>
 /// <param name="HasPowerSupply">True when the machine has a power supply; the machine has none otherwise.</param>
-public sealed record MachineParts(string? FanId, IReadOnlyList<HardDisk> Drives, Card? Card, FittedPart Build, Part? CardPart, string? CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout? Board, bool HasPowerSupply = true);
+/// <param name="SupplyConnectors">The outlets the power supply's part has, where the power leads plug in; none for a machine with no supply or a supply with none.</param>
+public sealed record MachineParts(string? FanId, IReadOnlyList<HardDisk> Drives, Card? Card, FittedPart Build, Part? CardPart, string? CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout? Board, bool HasPowerSupply = true, IReadOnlyList<ConnectorSpec>? SupplyConnectors = null);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -182,7 +189,7 @@ public sealed class ShopData
         RefuseOldKeys(machineJson);
         var config = MachineConfigReader.Read(machineJson.Element);
         var (parts, caseModel, fan) = ReadBuild(config.Build, "machine.build", catalogue);
-        var machine = new MachineInfo(config.Name, config.Year, config.StartUpSeconds, parts.Build.Part.Id, config.MainsPluggedIn);
+        var machine = new MachineInfo(config.Name, config.Year, config.StartUpSeconds, parts.Build.Part.Id, config.MainsPluggedIn, config.Unplugged.Count > 0 ? config.Unplugged : null);
         var complaint = root.Text("complaint");
         var moneyJson = root.Object("money");
         var start = moneyJson.NonNegativeWholeNumber("start");
@@ -255,7 +262,7 @@ public sealed class ShopData
         // a machine may have none of these parts (the model does not need them); one power supply, one motherboard and one graphics card is as many as it takes
         var supply = AtMostOne(all, PowerSupply.KindId, "power supply");
         var fanPart = supply?.Parts.Select(f => f.Part).FirstOrDefault(p => p.Kind == FanModel.KindId);
-        var drives = all.Where(f => f.Part.Kind == HardDisk.KindId).Select(f => new HardDisk((int)f.Part.Facts[PartKinds.Megabytes])).ToList();
+        var drives = all.Where(f => f.Part.Kind == HardDisk.KindId).Select(f => new HardDisk((int)f.Part.Facts[PartKinds.Megabytes], f.Part.Connectors)).ToList();
         var cardEntry = AtMostOne(all, CardKinds.GraphicsCardKindId, "graphics card");
         var card = cardEntry is null ? null : CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults);
         var board = AtMostOne(all, PartKinds.MotherboardKindId, "motherboard");
@@ -267,10 +274,10 @@ public sealed class ShopData
             }
         }
 
-        var floppies = all.Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes])).ToList();
+        var floppies = all.Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes], f.Part.Connectors)).ToList();
         var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
         var fan = fanPart is null ? FanModel.None : new FanModel(fanPart.Facts[PartKinds.VolumeDb]);
-        return (new MachineParts(fanPart?.Id, drives, card, root, cardEntry?.Part, cardEntry?.Slot, floppies, board is null ? null : BoardLayout.From(board), supply is not null), caseModel, fan);
+        return (new MachineParts(fanPart?.Id, drives, card, root, cardEntry?.Part, cardEntry?.Slot, floppies, board is null ? null : BoardLayout.From(board), supply is not null, supply?.Part.Connectors), caseModel, fan);
     }
 
     private static Dictionary<string, string> SlotTakes(Part part) => part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);
@@ -423,17 +430,29 @@ public sealed class ShopData
             throw new ShopDataException($"'post.memoryLine' must contain {PostScreen.KbPlaceholder}, where the count goes");
         }
 
-        var lines = WithDriveLines(post.Texts("lines"), drives, floppies, out var diskLine);
+        var diskNotFound = post.Has("diskNotFound") ? post.Text("diskNotFound") : PostScreen.DefaultDiskNotFound;
+        var floppyNotFound = post.Has("floppyNotFound") ? post.Text("floppyNotFound") : PostScreen.DefaultFloppyNotFound;
+        if (!diskNotFound.Contains(PostScreen.DiskPlaceholder, StringComparison.Ordinal))
+        {
+            throw new ShopDataException($"'post.diskNotFound' must contain {PostScreen.DiskPlaceholder}, where the drive's number goes");
+        }
+
+        if (!floppyNotFound.Contains(PostScreen.FloppyPlaceholder, StringComparison.Ordinal))
+        {
+            throw new ShopDataException($"'post.floppyNotFound' must contain {PostScreen.FloppyPlaceholder}, where the drive's number goes");
+        }
+
+        var lines = WithDriveLines(post.Texts("lines"), drives, floppies, (diskNotFound, floppyNotFound), out var diskLine, out var driveLines);
         var prompt = post.Text("prompt");
         post.End();
-        return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt, diskLine);
+        return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt, diskLine, driveLines);
     }
 
     // The one line that holds both placeholders is the disk line; it is written once for every drive in the list, in the list's order.
     // diskLine is where the first drive's line lands in the result, or null when there is no drive.
     // The floppy line is written the same way, with its own two placeholders: it appears once for each floppy drive and not at all when there is none.
     // The data may leave it out only when the machine has no floppy drive.
-    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, out int? diskLine)
+    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, (string Disk, string Floppy) notFound, out int? diskLine, out List<DriveLine> driveLines)
     {
         var floppyLines = lines.Count(PostScreen.IsFloppyLine);
         if (floppyLines > 1 || (floppyLines == 0 && floppies.Count > 0))
@@ -450,16 +469,19 @@ public sealed class ShopData
         }
 
         diskLine = null;
+        driveLines = [];
         var result = new List<string>();
         foreach (var line in lines)
         {
             if (PostScreen.IsDiskLine(line))
             {
                 diskLine = drives.Count > 0 ? result.Count : null;
+                driveLines.AddRange(drives.Select((_, index) => new DriveLine(result.Count + index, false, index, PostScreen.DiskNotFoundLine(notFound.Disk, index))));
                 result.AddRange(drives.Select((drive, index) => PostScreen.DriveLine(line, index, drive)));
             }
             else if (PostScreen.IsFloppyLine(line))
             {
+                driveLines.AddRange(floppies.Select((_, index) => new DriveLine(result.Count + index, true, index, PostScreen.FloppyNotFoundLine(notFound.Floppy, index))));
                 result.AddRange(floppies.Select((drive, index) => PostScreen.FloppyLine(line, index, drive)));
             }
             else

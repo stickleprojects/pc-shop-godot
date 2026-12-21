@@ -1,16 +1,22 @@
 using System;
+using System.Collections.Generic;
+using PcShop.Core.Cables;
 using PcShop.Domain.Boot;
+using PcShop.Domain.Cables;
 
 namespace PcShop.Core.Boot;
 
 /// <summary>The machine's power supply (change 0032): it has the mains inlet, gives power while the cable is in it, and its fan turns or does not.</summary>
-public sealed class PowerSupply : IPowerSupply
+public sealed class PowerSupply : IPowerSupply, IConnectorOwner
 {
     /// <summary>The kind of part that is a power supply, as the part ids name it (<c>base/power-supply/abc1</c>).</summary>
     public const string KindId = "power-supply";
 
-    /// <summary>A supply with the fan part <paramref name="fanId"/> in it (<c>base/fan/f80</c>; null for a supply with no fan, whose fan never turns), its cable in (<paramref name="pluggedIn"/>) or not.</summary>
-    public PowerSupply(string? fanId, bool fanWorks = true, bool pluggedIn = true)
+    /// <summary>
+    /// A supply with the fan part <paramref name="fanId"/> in it (<c>base/fan/f80</c>; null for a supply with no fan, whose fan never turns), its cable in (<paramref name="pluggedIn"/>) or not,
+    /// and the outlets <paramref name="connectors"/> its part has, where the board's and the drives' power leads plug in (change 0038); none for a supply with none.
+    /// </summary>
+    public PowerSupply(string? fanId, bool fanWorks = true, bool pluggedIn = true, IReadOnlyList<ConnectorSpec>? connectors = null)
     {
         if (fanId is not null)
         {
@@ -20,6 +26,7 @@ public sealed class PowerSupply : IPowerSupply
         FanId = fanId;
         FanWorks = fanId is not null && fanWorks;
         IsPluggedIn = pluggedIn;
+        Connectors = ConnectorSpec.MakeAll(connectors);
     }
 
     /// <summary>Raised after the cable goes in or comes out.</summary>
@@ -30,6 +37,9 @@ public sealed class PowerSupply : IPowerSupply
 
     /// <summary>True when the fan turns. Always true in the shop's machine for now; nothing breaks it yet.</summary>
     public bool FanWorks { get; }
+
+    /// <summary>The outlets of the supply, where the power leads plug in; none for a supply that has none.</summary>
+    public IReadOnlyList<Connector> Connectors { get; }
 
     /// <inheritdoc/>
     public bool IsPluggedIn { get; private set; }

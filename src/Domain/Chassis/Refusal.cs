@@ -46,6 +46,21 @@ public enum Refusal
 
     /// <summary>The chassis has no motherboard, so there is no connector to work on.</summary>
     NoMotherboard,
+
+    /// <summary>The plug goes in a connector of another kind (P8 on P9's connector).</summary>
+    WrongKind,
+
+    /// <summary>The connector already holds a plug.</summary>
+    ConnectorTaken,
+
+    /// <summary>What the plug was dropped on is a part, but not a connector.</summary>
+    NotAConnector,
+
+    /// <summary>The plug was dropped on empty space.</summary>
+    EmptySpace,
+
+    /// <summary>The card still has a cable plugged in, and has to have it unplugged before it is pulled.</summary>
+    CablesPlugged,
 }
 
 /// <summary>The words the message line shows for a <see cref="Refusal"/>.</summary>
@@ -68,6 +83,11 @@ public static class Refusals
         Refusal.MustComeOutFirst => "it has to come out first",
         Refusal.NotScrewedIn => "that's not screwed in",
         Refusal.NoMotherboard => "there is no motherboard",
+        Refusal.WrongKind => "that plug does not fit this connector",
+        Refusal.ConnectorTaken => "the connector already has a plug in it",
+        Refusal.NotAConnector => "that is not a connector",
+        Refusal.EmptySpace => "there is nothing to plug it in to",
+        Refusal.CablesPlugged => "unplug its cables first",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),
     };
 }

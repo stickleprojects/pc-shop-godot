@@ -21,6 +21,12 @@ public interface IMotherboard
     /// <summary>The card on <paramref name="connector"/>, or null when it is empty. A connector the board does not have is a programming error.</summary>
     IIsaCard? CardIn(string connector);
 
+    /// <summary>The power rails the board is fed with (<c>+5V</c>), which it passes to its slots: those the live P8 and P9 carry. A board with no power connectors has every rail.</summary>
+    IReadOnlyList<string> Rails { get; }
+
+    /// <summary>True when the board feeds <paramref name="card"/> with every rail the card draws.</summary>
+    bool Feeds(IIsaCard card);
+
     /// <summary>True while the board has power: the chassis it is in supplies it. Worked out when asked.</summary>
     bool HasPower { get; }
 
