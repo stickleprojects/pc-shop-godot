@@ -1,67 +1,70 @@
-# 0038 cables: playtest plan
+# 0038 cables: playtest plan (click to remove, click to add)
 
-For Kieron. Every step says what to do and what you should see. If what you see differs, note the step number and what happened. I have not played these in a real window: the tests and pictures were made by software rendering and scripts.
+For Kieron, and for the developer before every hand-back. Every row says what to do, what you should see (including the message line's exact text, or that it is empty) and gives a scenario name; each row has a mouse test of the same name in `tests/InEngine/Cables/`. A row with no test says "not tested". Amended 21 Dec 2026: a cable is connected or removed, never held (Kieron: "we dont need a new intent, we keep the cables the only bit we drop is the user's ability to manipulate them").
 
 ## Before you start
 
-1. Cables only show when the hint level is below the threshold (5). The shipped level is 10, which means no cables. In `src/Game/data/cable_settings.json` set `"hintLevel": 1`. The working copy already has this edit, uncommitted, and the PR does not include it. Put it back to 10 afterwards.
-2. Start the game: `make play JOB=src/Game/data/first_job.json` (needs the CPU lock; the session starts it for you when you say so).
-3. Open the case (undo the screws, take the cover off) so you can see the board, drives and cables.
+1. Cables only show when the hint level is below the threshold (5). In `src/Game/data/cable_settings.json` set `"hintLevel": 1` (never commit it).
+2. `make play JOB=src/Game/data/first_job.json` (exclusive; ask first). That job has a seeded dead graphics card: with it, a normal boot beeps a graphics fault.
+3. Turn the power off, take the cover off.
 
-## A. What the machine shows at the start
+## A. What the machine shows
+
+| # | Do | You should see | Message line |
+|---|---|---|---|
+| A1 | Look inside the open case. | Five cables: P8, P9, the drive power lead, the floppy ribbon, the hard disk ribbon, each plugged in at every end, none through a part or the case. Ribbons off-white; P8 red, P9 black, the lead yellow. | empty |
+| A2 | Hover each cable. | A label naming it, the cable tinted. | the cable's name |
+| A3 | Look at each bend of both ribbons from above and from the side. | Each bends only across its thickness, with no flat turn on its face and no purple. | empty |
+
+## B. Remove a cable
+
+| # | Do | You should see | Message line |
+|---|---|---|---|
+| B1 | Click P8 (power off). | P8 vanishes whole, supply end too. Its board block is empty and shows a mark. | empty |
+| B2 | Click P9. Click the drive lead. Click each ribbon. | Each vanishes whole. Nothing is left hanging or floating. | empty |
+| B3 | Power on with the power plug on (try to click a cable). | The click is refused; the cable stays. | the power-must-be-off reason |
+| B4 | Cover back on (try to click a cable). | Cables are not shown, nothing to click. | empty |
+
+## C. Add a cable
+
+| # | Do | You should see | Message line |
+|---|---|---|---|
+| C1 | Click the empty P8 block. | P8 appears plugged in at both ends, routed round the parts. | empty |
+| C2 | Click the empty P9 block. | P9 appears, plugged in at both ends. | empty |
+| C3 | Click the empty hard disk power connector (Molex). | The drive lead appears, plugged in at every end (the hard disk's and the floppy's). | empty |
+| C4 | Remove the drive lead, then click the empty floppy power connector (Berg). | The same drive lead appears at every end. | empty |
+| C5 | Click an empty ribbon connector on a drive, then on the card. | The ribbon of that drive appears whole. | empty |
+| C6 | Click an empty connector no cable belongs to (the supply's spare drive outlet). | Nothing changes. | "no cable goes here" |
+| C7 | Click the board (not a connector) or empty space. | Nothing changes. | empty |
+
+## D. What a missing cable does
+
+| # | Do | You should see | Message line |
+|---|---|---|---|
+| D1 | Remove P8, power on. | Black monitor, no POST text, no beeps; the supply's fan still spins. | empty |
+| D2 | Add P8, remove P9, power on. | The same: black, no text, no beeps, fan on. | empty |
+| D3 | Both in, power on, first job with its seeded dead card. | The graphics fault beeps (the card, not the cable). | empty |
+| D4 | Remove the hard disk's ribbon, then the floppy's, power on (job with a working card). | "Fixed disk 0 ... not found" / "Floppy drive 0 ... not found", then the picture; the machine starts. | empty |
+| D5 | Remove the drive lead, power on. | Both drives not found; the machine starts. | empty |
+| D6 | Add everything back, power on. | Normal boot. | empty |
+
+## E. The connectors and kinds
 
 | # | Do | You should see |
 |---|---|---|
-| A1 | Look inside the open case. | Five thin cables: the board's two power plugs (P8, P9), the drive power lead, and two ribbons (hard disk, floppy). |
-| A2 | Hover each cable and each plug. | A hover label naming it. The cable tints orange. |
-| A3 | Judge the colours. | Known doubt: P8 and the ribbons are pale grey-blue, close to the cage colour. Is each cable easy to tell from the case and from each other? |
+| E1 | Hover an empty hard disk power connector, then the floppy's. | The marks name their kind (Molex for the disk, Berg for the floppy). |
+| E2 | Clicking either brings back the one drive lead, never a second cable. | One lead, whole. |
 
-## B. Power plugs P8 and P9
-
-| # | Do | You should see |
-|---|---|---|
-| B1 | Click P9's plug (power off). | It comes out and is held. The message line says "Holding P9: click a connector...". |
-| B2 | Click empty space or a part that is not a connector. | The plug is put down. "there is nothing to plug it in to" (empty) or "put down at the nearest clear spot" (on a part). The "Holding" line goes at once. |
-| B3 | Look at the put-down plug. | Known doubt: it rests close to its block and may look almost plugged in. Can you tell it is out? |
-| B4 | Pick P9 up again and click its own block. | It plugs in. The line clears. |
-| B5 | Pull both P8 and P9 out, drop them. Then plug P8 into P9's block, and P9 into P8's block. | Each is refused with "that plug does not fit this connector", and the plug rests beside its own block, not beside the other. |
-| B6 | Plug each into its own block, P8 first then P9, then the other way round. | Both go in in either order. Nothing crosses. No stale "Holding" line. |
-| B7 | Pull a plug, then power the PC on. | With the power on a plug is not pulled (refused with a reason). |
-
-## C. Drive power lead
-
-| # | Do | You should see |
-|---|---|---|
-| C1 | Click the plug at the supply end of the lead. | It does not come out: "that end is fixed to the supply and does not come out". Same for P8 and P9's supply ends. |
-| C2 | Pull the hard disk plug and the floppy plug of the lead. | Each comes out. The lead stays drawn from the supply. |
-| C3 | Drop one on a bare part inside the case (for example the board). | "put down at the nearest clear spot". The plug rests inside the case, not on the monitor or through a part. |
-| C4 | Drop it on the other drive's connector. | Refused with its reason (wrong kind). |
-| C5 | Put the plugs back in either order. | Both go in. The lead is drawn without crossing a part. |
-| C6 | Look at the motherboard hover tint when a plug is put down on it. | Known doubt: the tint can hide the put-down plug. Is the plug still findable? |
-
-## D. Ribbons
-
-| # | Do | You should see |
-|---|---|---|
-| D1 | Pull each end of each ribbon out and drop it. | The ribbon hangs from its other end. It is not drawn through a part. |
-| D2 | Plug each end back. | It goes in. The ribbon is drawn again. |
-| D3 | Pull both ribbons, power on, look at the monitor. | "Fixed disk 0 ... not found", "Floppy drive 0 ... not found", then "Video ... VGA found" and the prompt. |
-| D4 | Plug both ribbons back and power on. | The drives are found and the machine boots as before. |
-
-## E. Feel and anything else
+## F. Feel
 
 | # | Question |
 |---|---|
-| E1 | Does the message line ever stay on after the plug is in or let go of? (It should clear at once.) |
-| E2 | Can you always tell, at a glance, which plugs are in and which are out? |
-| E3 | Does any cable pass through a part, hang in the air, vanish, or leave a plug beside its connector? |
-| E4 | Is it easy to pick up the plug you mean (no mis-clicks on a neighbour)? |
-| E5 | Anything that felt slow, odd or unfair. |
+| F1 | Can you always tell at a glance which connectors are empty? |
+| F2 | Does any cable pass through a part, hang in the air or sit beside a connector? |
+| F3 | Anything that felt slow, odd or unfair. |
 
-## Also check once, hint level 10
-
-Set `"hintLevel": 10` and start the game. There should be no cables at all, a fitted part counts as connected, and the first job plays as before.
+Also check once at `"hintLevel": 10`: no cables at all, a fitted part counts as connected, the first job plays as before.
 
 ## What to send back
 
-The step number and what you saw for anything that differs, and your answer to A3, B3, C6 and E2, which are looks rather than faults.
+The row number and what you saw for any difference, and your answer to F1.

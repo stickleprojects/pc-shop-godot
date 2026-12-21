@@ -19,6 +19,15 @@ The inside of the machine is real, but nothing is wired. A fitted part counts as
 - **The board has its own power rails** (Kieron, 17 Dec 2026: "add the board power rails with the cables change"). The board receives the rails from P8/P9 and passes them to its slots, so a board with no power starves what sits on it while the drives still spin.
 - **The first job still plays from ticket to payment,** with its machine already wired.
 
+## Amendment, 21 Dec 2026 (Kieron, after the first playtest failed)
+
+Kieron, 21 Dec 2026: "we dont need a new intent, we keep the cables the only bit we drop is the user's ability to manipulate them"
+
+A cable is **connected or removed, never held or loose** (Kieron, 21 Dec 2026). A click on a plugged cable removes the whole cable at once: it vanishes and the part it served is then not connected. A click on an empty connector makes the cable that belongs there appear, plugged in at every end. Nothing is held, dropped or left floating, and there is nothing for the player to get wrong in how a cable goes in (no wrong-way mistakes, no swapped P8 and P9).
+
+- **Kept:** the cables and their connectors; the board's rails, now with a base requirement that both P8 and P9 are in (Kieron: "I'm fine for us to add a base requirement on the mobo to have both rails powered"): with either out the machine is dead, black monitor, no POST text, no beeps, the supply's fan still spinning; separate Berg (floppy) and Molex (hard disk) connector kinds ("split them into separate kinds"), a connector takes its own cable only; off-white ribbons; the routing of plugged cables; no cable through a part or the case; the fixed supply ends; nothing changes with the power on.
+- **Dropped:** holding a plug, dropping it, floating ends, the "Holding" line and the drop messages, and the wrong-way symptoms above (they were already a future enhancement).
+
 ## Decided
 
 - Cables in: power (P8/P9, drive power leads) and the drive ribbons (floppy, hard disk). The front-panel, speaker, keyboard and monitor leads are left for later (Kieron, 21 Dec 2026).

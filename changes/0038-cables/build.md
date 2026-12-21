@@ -55,7 +55,12 @@ None.
 
 ### M3. The cables in the machine, straight pair
 
-- **Status:** reopened (Kieron's playthrough, 21 Dec 2026): until the cable-level mouse test below passes
+- **Status:** reopened (Kieron's playtest of 21 Dec 2026 failed, twelve findings; he then set a new scope: "we dont need a new intent, we keep the cables the only bit we drop is the user's ability to manipulate them"). **New scope:** a cable is connected or removed, never held: click a plugged cable and it vanishes whole; click an empty connector and its cable appears, plugged in at every end. Kept: the cables, the both-rails rule (P8 and P9 both needed, else the machine is dead), the Berg/Molex kinds, off-white ribbons, the plugged-in routing, no cable through a part or the case, the fixed supply ends, the power-on refusal. Order of work: 1 the paperwork, 2 remove the held-plug machinery, 3 the click rules and the both-rails rule (core, failing tests first), 4 the findings that still apply (ribbon shapes, the lead through the hard disk and the case, colours), 5 scenario mouse tests from `playtest-plan.md`, then the player's real-window play with a screenshot per row.
+- **Descope: needs approval** (Kieron to approve each; these were in the spec and are no longer delivered):
+  - R3 / AC3: plug-then-connector holding, dropping on a connector, a part or space, and the refusals of those drops (wrong kind on a drop, connector taken, not a connector, nothing to plug it in to).
+  - The "Holding <cable>" message line, the held plug's yellow colour and cursor, and the put-down messages.
+  - A plug left loose or floating (`CablePlace.LooseLift`), and the job key `machine.unplugged` (a cable arrives plugged, or is removed by the player).
+  - The wrong-way-round mistakes were already future work (spec, Out of scope).
 - **Goal:** the cables are drawn and plugged by mouse at a cable level; none at level 10.
 - **Plan steps:** 8–9
 - **Acceptance criteria:** AC3, AC4, AC7 (engine, frame test), AC8 (frame test, no frame over 50 ms), AC9 (engine), AC11
@@ -98,6 +103,8 @@ None.
 
 ### M4. The machine check and the part bench
 
+- **Amended 21 Dec 2026:** holds what it held (an unplugged, that is removed, cable is a machine-check error; the part bench lists a part's cables and state). Not started.
+
 - **Status:** todo
 - **Goal:** an unplugged cable is a machine-check error at a cable level, and the part bench report lists a part's cables and state.
 - **Plan steps:** 10
@@ -110,6 +117,8 @@ None.
   - the part bench report tests (`tools/part_bench` tests)
 
 ### M5. The curved pair, with its gate; finish
+
+- **Amended 21 Dec 2026:** holds what it held (the curved pair, the gate, `make fps`, the one full `make check`, the verifier, the PR text with its `## Assumptions`). Not started; M3 must pass the new playtest first.
 
 - **Status:** todo
 - **Goal:** `SmoothedRouter` and `TubeShape` behind the `routing` switch, the gate run, the default chosen, the docs finished and the PR opened.

@@ -27,6 +27,15 @@ Today a fitted part counts as connected (`docs/pc-architecture.md`, *connection 
 - **Picking and the look (R7).** A cable is a plain `Node3D` of `MeshInstance3D` pieces: no body, area or joint. Hover and click reach it the way they reach every part, through `PartPicker`'s ray test against mesh faces, so the invisible fatter pick shape on a thin lead is one more mesh (no collision shape). "Readable at 640×480" has a number as well as the eye: a frame test counts the pixels each cable covers in the machine view, and each must reach a minimum set from the spike's pictures (about 1 to 2 pixels wide for a power lead, so the count is a floor on run length drawn, not a width).
 - **Build or adopt (tech lead verdict, subagent `opus` following `docs/tech-lead.md`, 21 Dec 2026): write the A*, adopt the rest.** Godot's `AStar3D` is an engine object, barred from `src/Domain` and `src/Core` by PCS0005 and ADR 0001 and not runnable under xUnit; it prices edges only, so it cannot charge per bend (the bend cost needs the entry direction in the search state, as the spike's seven-direction state does). A NuGet grid pathfinder (Roy-T.AStar) has no bend cost and, by the tech lead's belief, no release in over two years, so it fails ADR 0006's package check (to be confirmed against NuGet before the build quotes it). The A* (about 200 lines) is written on the BCL's `PriorityQueue` (ADR 0006, step 5). `SmoothedRouter` is not a new router: it is the spike's corner rounding with a radius parameter. `TubeShape` uses Godot's `CSGPolygon3D` in path mode on a `Curve3D`, baked once to a mesh, unless milestone 5 names a measured reason against it. Config through `System.Text.Json`.
 
+## Amendment, 21 Dec 2026: connect or remove, never hold
+
+Kieron: "we dont need a new intent, we keep the cables the only bit we drop is the user's ability to manipulate them".
+- **Controller.** `CablePlug` loses its held state, its drop targets and the put-down logic. It becomes `CableConnect`: `ClickCable(cable)` removes every plug of the cable at once (refused with the cover on, the power on, or for a cable with no loose-able end, with the existing reasons); `ClickConnector(connector)` plugs in, at every end, the cable the connector belongs to (the cable of the connector's kind that has no plug in it; none: no change and a message). The machine rule: cover off and power off, as for a card.
+- **Game.** `CableView` draws a cable only while it is plugged (a removed cable is not drawn); an empty connector shows a mark the player can click; `CablePlace.LooseLift`, `CableView.PutDown`, `ShowHeld`, the held-plug cursor and the loose placement go. `PartPicker` keeps the depth-limited connector pick.
+- **Rules.** The board runs only with both P8 and P9 in (the dead-board path); Berg and Molex kinds; the either-hit tooltip rule for P8 and P9 stays.
+- **Assumptions** (decided without Kieron; listed in the PR): a click on any part of a cable removes it, a power lead's supply end goes and comes with it; an empty connector shows a small dim mark so it can be clicked; a click on an empty connector no cable belongs to says "no cable goes here"; with the power on a click is refused with "the power must be off" as before.
+- **M4 and M5 are unchanged:** M4 the machine check and part bench (an unplugged cable is an error), M5 the curved pair and the gate, with the finish; the machine check and bench rows describe a removed cable instead of a loose plug.
+
 ## Steps
 
 One PR per milestone; each leaves the first job playing at the default level. Plain file moves into 0031's layout come first, in their own commits, for any file a milestone edits.
@@ -46,7 +55,7 @@ One PR per milestone; each leaves the first job playing at the default level. Pl
 
 ### Milestone 3: the cables in the machine, straight pair
 
-8. `CableLayer`, `CablePlug` (Controller); `BoxRunShape`, the cable nodes with hover labels, pick shapes and the P8/P9 either-hit rule; click plug-then-connector with the refusal shown on screen. (R3, R4, R7)
+8. `CableLayer`, `CablePlug` (Controller); `BoxRunShape`, the cable nodes with hover labels, pick shapes and the P8/P9 either-hit rule; click plug-then-connector with the refusal shown on screen. (R3, R4, R7) **Amended 21 Dec 2026 (Kieron, after the first playtest failed):** the plug-then-connector click is replaced by click-to-remove and click-to-add (below); the cables are drawn by `CablePieces`/`BoxRunShape` (a piece for each straight stretch, ribbons bending only across their thickness).
 9. `src/Game`: the cables of the first job drawn at a cable level, none at level 10; no pick stealing; `make test-job` at both levels. (R9, R11)
 
 ### Milestone 4: the machine check and the part bench
@@ -94,5 +103,7 @@ New tests go in `tests/Core/Cables` and `tests/InEngine/Cables`; any new time li
 - Architecture decision needed: the first worker thread (no ADR). Tech lead verdict: no ADR now, rules recorded here. The worker stays inside `CableLayer` (`src/Controller`): request and result are immutable value records; one request at a time; results are applied on the main thread only; no Godot node or engine object is touched off the main thread; a pending result is dropped when the machine changes. A second area needing a thread gets an ADR first. ADR 0001: no trigger met (no Godot type added), provided the routing tests keep `make test` inside its limit. ADR 0004's trigger "a second device on one kind of connection" is met in part, since a lead or ribbon serves two drives through its middle plug: the plan follows ADR 0004 rules 1 and 3 (no branching on a part's kind; plugs match by connector kind) and adds no `IIdeDevice` until the migration change.
 
 ## Descopes
+
+- **Amended 21 Dec 2026 (Kieron):** holding, dropping, floating plug ends, the "Holding" line, the drop messages and the wrong-way symptoms are dropped from this change (see build.md, Descope: needs approval).
 
 - Human check: look at the frame test's picture of the cables at 640×480 (attached to the code PR) and judge whether they are readable, for both pairs, because "readable" is a judgement of the look that no test can make. Approved: Kieron, 21 Dec 2026 (spec: "chose 'numbers plus your eye' for the cable look").
