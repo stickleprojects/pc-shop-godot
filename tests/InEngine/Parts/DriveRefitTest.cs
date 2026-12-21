@@ -115,6 +115,34 @@ public class DriveRefitTest
     }
 
     [TestCase]
+    public async Task The_hard_disk_dragged_out_of_its_cage_lies_in_the_box_with_the_cage_still_fitted_and_dragged_back_is_fitted_again()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        var bench = BenchOf(runner);
+        var chassis = bench.Shop.Machine.Chassis;
+        await StartAt.DriveScrewsOut(runner, Disk);
+        var disk = chassis.PartAt(Disk)!;
+        var cage = chassis.PartAt(Cage);
+        await ShowWholeBench(runner);
+        var from = await ShowPart(runner, BodyOf(NodeAt(bench, Disk), "hard_disk")) ?? throw new System.InvalidOperationException("the hard disk cannot be seen");
+        await DragCard(runner, from, BoxPoint(runner));
+        AssertThat(chassis.PartAt(Disk)).IsNull();
+        AssertThat(chassis.PartAt(Cage)).IsSame(cage);
+        AssertThat(NodeAt(bench, Disk).Visible).OverrideFailureMessage("the disk is still drawn in the machine").IsFalse();
+        AssertThat(bench.Shop.Box.Count).IsEqual(OnePart);
+        AssertThat(bench.BoxView.Cards.Count).IsEqual(OnePart);
+        if (HandViewOf(runner).IsOpen)
+        {
+            await PutDownHeldPart(runner);
+        }
+
+        await DragBoxPartTo(runner, FirstInBox, "hard_disk", OnSlotPlaneOver(runner, DiskSlot));
+        AssertThat(chassis.PartAt(Disk)).IsSame(disk);
+        AssertThat(NodeAt(bench, Disk).Visible).IsTrue();
+        AssertThat(bench.Shop.Box.Count).IsEqual(0);
+    }
+
+    [TestCase]
     public async Task The_cage_lies_in_the_box_with_its_disk_in_it_and_goes_back_with_the_disk_still_fitted()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
