@@ -101,6 +101,7 @@ Kieron, 20 Dec 2026: "we also want to be sure that we can have whatever csproj s
 - The game's files are mounted from a resource pack, so they have no path on disk: read them through Godot (`FileAccess`), and repository files through `Support/RepoFiles.cs`.
 - Settings Godot reads at engine start come from the test project's `project.godot`, which repeats the game's `display`, `rendering` and `pc_shop` sections (`tests/Core/GameProjectTests.cs`).
 - Run its suites through `make test-game` (`FILTER=` for one), `make test-job`, `make frames` or `make audio`.
+- A suite of the feature playtest carries `[TestCategory("Playtest")]`, sits in `tests/InEngine/Playtest/` and runs only through `make playtest-suite`; it may play every way to a state and name the shipped first job.
 - A suite that plays sound carries `[TestCategory("Audio")]`, sits in `tests/InEngine/Audio/` and runs only through `make audio`, on a private sound server.
 - A suite that measures a real duration is listed in `tests/InEngine/kept_at_normal_clock.txt`.
 
@@ -150,6 +151,7 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Tests.Bios` | `tests/InEngine/Bios` | in-engine suites for whatever of the BIOS's side is left once the monitor moves out |
 | `PcShop.Tests.Peripherals` | `tests/InEngine/Peripherals` | in-engine suites for the monitor, its screen and its light |
 | `PcShop.Tests.Jobs` | `tests/InEngine/Jobs` | in-engine suites for the ticket, shop, stock and money panels |
+| `PcShop.Tests.Playtest` | `tests/InEngine/Playtest` | the feature playtest suite: a change played through the camera and the mouse as the player plays it (category `Playtest`, run by `make playtest-suite`, outside `make test` and CI) |
 | `PcShop.Tests.Workbench` | `tests/InEngine/Workbench` | in-engine suites for the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera, and the screw tray |
 | `PcShop.Tests.Display` | `tests/InEngine/Display` | in-engine suites for views, look, window, labels and frame rate, wired to the presentation |
 | `PcShop.Tests.Support` | `tests/InEngine/Support` | the in-engine suites' shared helpers, scenes and drivers |
