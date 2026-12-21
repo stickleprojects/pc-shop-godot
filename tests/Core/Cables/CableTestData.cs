@@ -46,9 +46,17 @@ internal static class CableTestData
         : [type with { Plugs = PlugsOfALeadForOneDrive, FarPlugKinds = [type.FarKinds[0]] }, type with { Id = "drive-power-floppy", Name = "Floppy power lead", Plugs = PlugsOfALeadForOneDrive, FarPlugKinds = [type.FarKinds[^1]] }];
 
     /// <summary>The first job with its card working, opened with <paramref name="cabling"/>.</summary>
-    public static Shop Open(Cabling cabling, params string[] loose)
+    public static Shop Open(Cabling cabling, params string[] loose) => Open(cabling, deadCard: false, loose);
+
+    /// <summary>The first job as it ships, with its seeded dead card when <paramref name="deadCard"/> (the job to fix), or with the card working, opened with <paramref name="cabling"/>.</summary>
+    public static Shop Open(Cabling cabling, bool deadCard, params string[] loose)
     {
-        var text = ShopTests.ShippedText().Replace("\"faults\": [\"dead-card\"]", "\"faults\": []", System.StringComparison.Ordinal);
+        var text = ShopTests.ShippedText();
+        if (!deadCard)
+        {
+            text = text.Replace("\"faults\": [\"dead-card\"]", "\"faults\": []", System.StringComparison.Ordinal);
+        }
+
         if (loose.Length > 0)
         {
             text = text.Replace("\"mainsPluggedIn\": true,", $"\"mainsPluggedIn\": true, \"unplugged\": [{string.Join(", ", loose.Select(id => $"\"{id}\""))}],", System.StringComparison.Ordinal);

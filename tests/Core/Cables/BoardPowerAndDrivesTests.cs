@@ -276,4 +276,24 @@ public class BoardPowerAndDrivesTests
 
         Assert.Equal(Enum.GetValues<PostStage>(), asked);
     }
+
+    // Kieron's playtest, B7 (21 Dec 2026): "beeps" with a lead out. The first job as it ships has a dead graphics card, and a dead card beeps its video fault (1 long, 2 short) whenever the board starts:
+    // that is the job, not the cables. With a lead out the board no longer starts, so nothing beeps and nothing is shown.
+    [Fact]
+    public void The_first_job_as_it_ships_beeps_its_dead_card_s_video_fault_with_both_leads_in_and_is_silent_with_either_out()
+    {
+        var inBoth = CableTestData.Open(CableTestData.At(CableTestData.CableLevel), deadCard: true);
+        Assert.Equal(BeepKind.VideoFault, inBoth.Machine.Board().Post().Beep);
+        Assert.False(inBoth.Machine.Board().Post().ShowsPicture);
+
+        foreach (var lead in new[] { "p8", "p9" })
+        {
+            var shop = CableTestData.Open(CableTestData.At(CableTestData.CableLevel), deadCard: true);
+            shop.Machine.TryRemoveCable(shop.Machine.CableOf(lead));
+            var result = shop.Machine.Board().Post();
+            Assert.Null(result.Beep);
+            Assert.False(result.ShowsPicture);
+            Assert.Equal(PostStage.Power, result.StoppedAt);
+        }
+    }
 }
