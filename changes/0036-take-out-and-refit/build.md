@@ -42,7 +42,7 @@ None.
 
 ### M3. Power supply, motherboard, case, rebuild from the bin
 
-- **Status:** in progress (core half done 2026-12-21, efed938 and afcc308; game half not started, split recommended)
+- **Status:** in progress (core half done 2026-12-21, efed938 and afcc308; game half part A done, part B left; the split-out option was not approved, so the game half is built here in two sessions)
 - **Goal:** supply, board and case come out; the bin list panel; a whole machine rebuilt from an empty desk; a job can start taken apart.
 - **Plan steps:** 9 to 11
 - **Acceptance criteria:** AC4, AC5, AC6, AC7, AC10, AC11, AC12, AC13, AC17, AC18, AC19, AC22
@@ -54,6 +54,9 @@ None.
 - **Notes:** if this grows, split items 10 and 11 into their own change (plan, Risks).
   Core half done (plan items 9, 10 and the BinList part of 11): `PowerSupply`, `Motherboard`, `Chassis` are `IPart`s; `Chassis.SupplyPlace/BoardPlace/DeskPlace`, `IsOnDesk`, `AddInTheWay` (part data `inTheWay`), supply 4 and board 6 screws (part data), refusals `InTheWay`, `StaysOnParent`, `NoCase`; CPU/memory/fan refused; `PartsBox.WasIn`; `machine.startsApart` + `Shop.TakeApart`; `BinList` rows; `MachineTree` (the chassis read as a tree for the machine check, AC19). New `RebuildTests` (16). PO-approved runs: `make coverage` green (Core 98.72/95.63, Presentation 97.05/90.41, every library over 90/80), `make lint`, `check-machines`, `validate`; in-engine 21 suites, 186 passed (no failures). `engine_speed` limit 12 to 20 s (measured 12.2 to 13.8 s under coverage, 23 screws a play instead of 13; the PR must give CI's time). Supply and board screws are added by `Shop`, not in the plan the game draws from, so the bench draws none of them yet.
   Not done (game half, plan item 11): the supply, board and case are not pickable (models have no `screw.fix` or `hand.view` points; the case needs a carried model and the machine view must hide and redraw with the case, board and supply), no bin list panel, no mouse take from the list, cards drawn in any ISA connector (M1 deviation 4), the in-engine tests of AC4, AC10, AC17 and AC18 for these parts. Recommended: its own change.
+
+  Game half part A (2026-12-21): `screw.fix.NN` (supply 4, board 6) and `hand.view` (supply, board, case) in the three `build.py`, `.glb` regenerated, `build_parts.sh --check` of the three folders ok. `MachineAssembly.FixedParts` (supply, board) and `OnDesk` (the case, place `DeskPlace`, node the whole case model); `Bench` draws the supply's and board's screws like the drives' (`FixingScrewCount` now 16, the tray counts them), makes a carried model for each, and passes them to `CardView`, which shows each from `Chassis.PartAt(place)` (a part out is hidden with all under it, drawn again when it is back); the cage's disk is drawn only for a cage (it used to be drawn in any part with a slot). `PartsBoxView` draws a part wider or deeper than the box shrunk to 90% of the floor (board, case). Case and board lift with a longer pull (`CardLift.LargePartThreshold`, 4 times the wobble) and do not take the press from the camera's turn (a left-drag on them also orbits), only on plain case or board (not the cover, a screw, the switch); a refused pull goes back to turning. `HandView` ignores a click on the fitted case (it would say "must come out first" on every wall). New `HeavyPartsRefitTest` (8 tests, in engine), `StartAt.PartsInBox`, `CardHelpers.DragBoxPartTo`/`largePart`. Docs: README, `docs/pc-architecture.md`, `docs/model-data.md`, `start-states.md`.
+  Part B left: the bin list panel (rows from `BinList`, AC17 in engine), picking from the list into the hand view, cards drawn in any ISA connector (M1 deviation 4), AC18 in engine (a part from the bin turned and dropped on a right, wrong-kind and blocked slot, rebuild from the taken-apart job), AC22 start-up from a taken-apart job in engine; the box models of the board and case do not draw the CPU, memory or fan that stay on them.
 
 ### M4. Hints and the career setting; finish
 
@@ -78,6 +81,9 @@ None.
 - Disk screws are drawn on the cage model's lip (`screw.disk.NN`); the cage's and floppy's own are `screw.fix.NN`. Engineer decides: no.
 - `PartShape` does not store a cage's `Fits` (a constant is used). Engineer decides: no.
 
+- Board and case lift with a pull of four times the click wobble, not the card's one wobble, and a plain press on them is not taken from the camera: a left-drag on them also turns the case, and an ordinary pull would lift them whenever the view is tilted. A product choice for Kieron to confirm (the alternative is a modifier key or a handle). Engineer decides: no.
+- A click with the hand on the fitted case (any wall) does nothing instead of "it must come out first", which `hand.view` on the case would otherwise say on every click on the case. Engineer decides: no.
+
 ## Flaky tests
 
 None.
@@ -90,3 +96,4 @@ None.
 - 2026-12-21: M2 worker: M2 complete (see M2 notes).
 - 2026-12-21: M2 worker 2: AC8 turn drawn on the slot model; engine_speed profiled (no single hot spot: board 0.14 s, chassis with bays and screws 0.36 s, rest of the shop 0.4 s per 200000 plays; LINQ in the Chassis constructor and AddScrews replaced by loops), 12.2 s to 8 s under coverage, limit 12 s (1.5 times). Runs: EngineSpeed, 250 core tests (chassis, drives, carry, hand back, shop data), 65 in-engine (DriveRefit, CardRemoval, CardFit, HandView, PartsBox), lint, check-machines, validate: all pass.
 - 2026-12-21: M3 worker: core half done and pushed, game half left (see M3 notes).
+- 2026-12-21: M3 worker 2: game half part A (models, machine view, mouse for supply, board and case); part B left (see M3 notes).
