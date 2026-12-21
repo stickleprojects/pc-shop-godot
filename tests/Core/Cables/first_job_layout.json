@@ -662,7 +662,7 @@
     2.2178161500622376e-07,
     -0.9999999999999754
    ],
-   "kind": "drive-power"
+   "kind": "drive-power-molex"
   },
   "base/floppy-drive/fd35/floppy_ribbon": {
    "point": [
@@ -688,7 +688,7 @@
     2.2178161500622376e-07,
     -0.9999999999999754
    ],
-   "kind": "drive-power"
+   "kind": "drive-power-berg"
   }
  }
 }

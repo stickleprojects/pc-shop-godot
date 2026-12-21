@@ -30,7 +30,7 @@ public static class MachineWiring
         }
 
         var connectors = owners.SelectMany(owner => owner.Connectors).ToList();
-        if (connectors.FirstOrDefault(connector => types.All(type => type.PlugKind != connector.Kind)) is { } unserved)
+        if (connectors.FirstOrDefault(connector => types.All(type => type.PlugKind != connector.Kind && !type.FarKinds.Contains(connector.Kind))) is { } unserved)
         {
             throw new InvalidOperationException($"no cable type has plugs of the kind '{unserved.Kind}' that the connector '{unserved.Id}' takes");
         }
@@ -39,19 +39,26 @@ public static class MachineWiring
         var fedFrom = new HashSet<Connector>();
         foreach (var type in types)
         {
-            var sources = connectors.Where(connector => connector.Kind == type.PlugKind && connector.IsSource).ToList();
-            var sinks = connectors.Where(connector => connector.Kind == type.PlugKind && !connector.IsSource).ToList();
-            var count = (sinks.Count + type.Serves - 1) / type.Serves;
+            var sources = connectors.Where(connector => connector.Kind == type.PlugKind && connector.IsSource && !fedFrom.Contains(connector)).ToList();
+            var sinks = type.FarKinds.Distinct().ToDictionary(kind => kind, kind => connectors.Where(connector => connector.Kind == kind && !connector.IsSource).ToList());
+            var perCable = type.FarKinds.GroupBy(kind => kind).ToDictionary(group => group.Key, group => group.Count());
+            var count = sinks.Max(entry => (entry.Value.Count + perCable[entry.Key] - 1) / perCable[entry.Key]);
             if (count > sources.Count)
             {
-                throw new InvalidOperationException($"{sinks.Count.ToString(CultureInfo.InvariantCulture)} connectors of the kind '{type.PlugKind}' need {count.ToString(CultureInfo.InvariantCulture)} cables, and the machine has {sources.Count.ToString(CultureInfo.InvariantCulture)} connectors to feed them");
+                throw new InvalidOperationException($"the connectors of the kinds {string.Join(", ", sinks.Keys.Select(kind => $"'{kind}'"))} need {count.ToString(CultureInfo.InvariantCulture)} cables of the type '{type.Id}', and the machine has {sources.Count.ToString(CultureInfo.InvariantCulture)} connectors of the kind '{type.PlugKind}' to feed them");
             }
 
+            var next = sinks.Keys.ToDictionary(kind => kind, _ => 0);
             for (var index = 0; index < count; index++)
             {
-                var served = sinks.Skip(index * type.Serves).Take(type.Serves).ToList();
+                var served = new List<Connector>();
+                foreach (var kind in type.FarKinds.Where(kind => next[kind] < sinks[kind].Count))
+                {
+                    served.Add(sinks[kind][next[kind]++]);
+                }
+
                 var id = index == 0 ? type.Id : $"{type.Id}.{(index + 1).ToString(CultureInfo.InvariantCulture)}";
-                var cable = new Cable(id, type.Name, Enumerable.Repeat(type.PlugKind, 1 + served.Count).ToList(), type.FixedSource);
+                var cable = new Cable(id, type.Name, [type.PlugKind, .. served.Select(connector => connector.Kind)], type.FixedSource);
                 cables.Add(cable);
                 fedFrom.Add(sources[index]);
                 List<Connector> ends = [sources[index], .. served];

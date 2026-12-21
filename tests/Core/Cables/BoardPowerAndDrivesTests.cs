@@ -120,7 +120,7 @@ public class BoardPowerAndDrivesTests
         Assert.False(machine.Disk().IsFound);
         Assert.True(machine.Floppy().IsFound);
 
-        machine.TryPlug(lead.Plugs[1], PcShop.Core.Cables.DropTarget.Connector, machine.Disk().Connectors.Single(connector => connector.Kind == ConnectorKinds.DrivePower));
+        machine.TryPlug(lead.Plugs[1], PcShop.Core.Cables.DropTarget.Connector, machine.Disk().Connectors.Single(connector => connector.Kind == ConnectorKinds.DrivePowerMolex));
         machine.TryUnplug(lead.Plugs[^1]);
         Assert.True(machine.Disk().IsFound);
         Assert.False(machine.Floppy().IsFound);

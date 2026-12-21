@@ -34,6 +34,9 @@ public sealed record CableTypeConfig
     /// <summary>True when the plug at the source end is fixed to the part the cable comes from (a power lead at the supply); false when the key is left out.</summary>
     public bool FixedSource { get; init; }
 
+    /// <summary>The kinds of the plugs after the source end when they differ from <c>plugKind</c>: as many as the cable has plugs, less one.</summary>
+    public List<string>? FarPlugKinds { get; init; }
+
     /// <summary>The cable's colour as <c>#rrggbb</c>; left out, the game draws it in its default.</summary>
     public string? Colour { get; init; }
 }
@@ -105,7 +108,12 @@ public sealed partial record CablesConfig
                 return Fail($"'{where}.colour' must be a colour as #rrggbb");
             }
 
-            types.Add(new CableType(entry.Id, entry.Name, entry.PlugKind, entry.Plugs, entry.Width, entry.Thickness, entry.FixedSource, entry.Colour));
+            if (entry.FarPlugKinds is not null && (entry.FarPlugKinds.Count != entry.Plugs - 1 || entry.FarPlugKinds.Any(string.IsNullOrWhiteSpace)))
+            {
+                return Fail($"'{where}.farPlugKinds' must name a kind for each plug after the source end: {entry.Plugs - 1}");
+            }
+
+            types.Add(new CableType(entry.Id, entry.Name, entry.PlugKind, entry.Plugs, entry.Width, entry.Thickness, entry.FixedSource, entry.Colour, entry.FarPlugKinds));
         }
 
         return types.Count > 0 ? ModelDataResult<IReadOnlyList<CableType>>.Ok(types) : Fail("'cables' must hold at least one type");

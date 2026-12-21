@@ -102,7 +102,7 @@ public class CableRoutingTest
         var space = view.Space;
         var chassis = bench.Shop.Machine.Chassis;
         var supply = chassis.PowerSupply!.Connectors.Where(connector => connector.Kind == ConnectorKinds.DrivePower).ToList();
-        var diskPower = chassis.HardDisks[0].Connectors.Single(connector => connector.Kind == ConnectorKinds.DrivePower);
+        var diskPower = chassis.HardDisks[0].Connectors.Single(connector => connector.Kind == ConnectorKinds.DrivePowerMolex);
         var diskRibbon = chassis.HardDisks[0].Connectors.Single(connector => connector.Kind == ConnectorKinds.DiskRibbon);
         var header = chassis.Motherboard!.Cards.OfType<IConnectorOwner>().Single().Connectors.First(connector => connector.Kind == ConnectorKinds.DiskRibbon);
         var parts = space.PartBoxes().ToList();

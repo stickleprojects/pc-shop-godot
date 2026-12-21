@@ -22,8 +22,8 @@ public class ConnectorBindingTests
     [Fact]
     public void Each_part_with_connectors_takes_the_owner_that_has_them_and_a_part_without_gets_minus_one()
     {
-        var disk = new[] { Spec("ribbon", ConnectorKinds.DiskRibbon), Spec("power", ConnectorKinds.DrivePower) };
-        var floppy = new[] { Spec("ribbon", ConnectorKinds.FloppyRibbon), Spec("power", ConnectorKinds.DrivePower) };
+        var disk = new[] { Spec("ribbon", ConnectorKinds.DiskRibbon), Spec("power", ConnectorKinds.DrivePowerMolex) };
+        var floppy = new[] { Spec("ribbon", ConnectorKinds.FloppyRibbon), Spec("power", ConnectorKinds.DrivePowerBerg) };
         var owners = new IConnectorOwner[] { OwnerOf(floppy), OwnerOf(disk) };
 
         var claimed = ConnectorBinding.Claim(owners, [[], disk, floppy]);

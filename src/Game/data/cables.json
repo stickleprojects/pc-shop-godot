@@ -2,7 +2,7 @@
   "cables": [
     {"id": "p8", "name": "P8 board power lead", "plugKind": "p8", "plugs": 2, "width": 0.004, "thickness": 0.004, "fixedSource": true, "colour": "#cc1a1a"},
     {"id": "p9", "name": "P9 board power lead", "plugKind": "p9", "plugs": 2, "width": 0.004, "thickness": 0.004, "fixedSource": true, "colour": "#141414"},
-    {"id": "drive-power", "name": "Drive power lead", "plugKind": "drive-power", "plugs": 3, "width": 0.003, "thickness": 0.003, "fixedSource": true, "colour": "#e6bf1a"},
+    {"id": "drive-power", "name": "Drive power lead", "plugKind": "drive-power", "farPlugKinds": ["drive-power-molex", "drive-power-berg"], "plugs": 3, "width": 0.003, "thickness": 0.003, "fixedSource": true, "colour": "#e6bf1a"},
     {"id": "floppy-ribbon", "name": "Floppy ribbon", "plugKind": "floppy-ribbon", "plugs": 2, "width": 0.018, "thickness": 0.001, "colour": "#ece8dc"},
     {"id": "disk-ribbon", "name": "Hard disk ribbon", "plugKind": "disk-ribbon", "plugs": 2, "width": 0.018, "thickness": 0.001, "colour": "#ece8dc"}
   ]

@@ -46,8 +46,8 @@ public class WiringTests
         var lead = machine.CableOf("drive-power");
 
         Assert.Same(machine.Chassis.PowerSupply!.Connectors.First(connector => connector.Kind == ConnectorKinds.DrivePower), lead.Plugs[0].In);
-        Assert.Same(machine.Disk().Connectors.Single(connector => connector.Kind == ConnectorKinds.DrivePower), lead.Plugs[1].In);
-        Assert.Same(machine.Floppy().Connectors.Single(connector => connector.Kind == ConnectorKinds.DrivePower), lead.Plugs[^1].In);
+        Assert.Same(machine.Disk().Connectors.Single(connector => connector.Kind == ConnectorKinds.DrivePowerMolex), lead.Plugs[1].In);
+        Assert.Same(machine.Floppy().Connectors.Single(connector => connector.Kind == ConnectorKinds.DrivePowerBerg), lead.Plugs[^1].In);
     }
 
     [Fact]

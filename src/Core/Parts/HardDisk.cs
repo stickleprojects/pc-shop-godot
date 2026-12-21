@@ -20,7 +20,7 @@ public sealed record HardDisk(int Megabytes, IReadOnlyList<ConnectorSpec>? Specs
     public IReadOnlyList<Connector> Connectors { get; } = ConnectorSpec.MakeAll(Specs);
 
     /// <summary>True while the disk's power lead is plugged in (or no cables are in the machine): it spins whatever the board is fed with.</summary>
-    public bool IsPowered => Connectors.Where(connector => connector.Kind == ConnectorKinds.DrivePower).All(connector => connector.IsLive);
+    public bool IsPowered => Connectors.Where(connector => connector.Kind == ConnectorKinds.DrivePowerMolex).All(connector => connector.IsLive);
 
     /// <summary>True when the machine finds the disk at start-up: every connector it has is live, its power lead and its ribbon.</summary>
     public bool IsFound => ((IConnectorOwner)this).IsPluggedIn;

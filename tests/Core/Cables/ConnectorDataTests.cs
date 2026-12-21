@@ -42,13 +42,13 @@ public class ConnectorDataTests
     }
 
     [Theory]
-    [InlineData("base/hard-disk/hd40", ConnectorKinds.DiskRibbon)]
-    [InlineData("base/floppy-drive/fd35", ConnectorKinds.FloppyRibbon)]
-    public void A_drive_has_its_ribbon_and_its_power_connector_and_feeds_neither(string id, string ribbon)
+    [InlineData("base/hard-disk/hd40", ConnectorKinds.DiskRibbon, ConnectorKinds.DrivePowerMolex)]
+    [InlineData("base/floppy-drive/fd35", ConnectorKinds.FloppyRibbon, ConnectorKinds.DrivePowerBerg)]
+    public void A_drive_has_its_ribbon_and_its_power_connector_and_feeds_neither(string id, string ribbon, string power)
     {
         var connectors = Shipped(id).Connectors;
 
-        Assert.Equal([ribbon, ConnectorKinds.DrivePower], connectors.Select(connector => connector.Kind));
+        Assert.Equal([ribbon, power], connectors.Select(connector => connector.Kind));
         Assert.All(connectors, connector => Assert.False(connector.IsSource));
     }
 
@@ -75,7 +75,7 @@ public class ConnectorDataTests
         var shipped = PartLibrary.FromFolders([TestParts.Shipped]);
         var kinds = shipped.Ids.SelectMany(id => shipped.Catalogue.Find(id).Value.Connectors).Select(connector => connector.Kind).Distinct();
 
-        Assert.All(kinds, kind => Assert.Contains(kind, CableTestData.Types.Select(type => type.PlugKind)));
+        Assert.All(kinds, kind => Assert.Contains(kind, CableTestData.Types.SelectMany(type => type.FarKinds.Prepend(type.PlugKind))));
     }
 
     [Fact]

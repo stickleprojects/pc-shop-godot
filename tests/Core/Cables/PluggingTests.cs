@@ -174,14 +174,13 @@ public class PluggingTests
         Assert.Equal(Refusal.WrongKind, machine.TryPlug(ribbon, DropTarget.Connector, power));
     }
 
-    // Kieron's playtest, 21 Dec 2026 (step C, finding 10): "can connect drive power to itself at the psu end". The supply's spare outlet is of the lead's own kind and free; a lead's loose plug is never
-    // for an outlet: the outlets feed leads, whose supply ends are fixed to them.
+    // Kieron's playtest, 21 Dec 2026 (step C, finding 10): "can connect drive power to itself at the psu end". The supply's spare outlet is free; no loose far end of a lead goes in an outlet.
     [Fact]
     public void A_drive_lead_s_loose_plug_dropped_on_a_free_outlet_of_the_supply_is_refused_with_a_reason()
     {
         var machine = Open();
         var loose = PullOut(machine, "drive-power", 1);
-        var outlets = machine.Chassis.ConnectorOwners.SelectMany(owner => owner.Connectors).Where(connector => connector.IsSource && connector.Kind == loose.Kind && !connector.IsPluggedIn).ToList();
+        var outlets = machine.Chassis.ConnectorOwners.SelectMany(owner => owner.Connectors).Where(connector => connector.IsSource && !connector.IsPluggedIn).ToList();
         Assert.NotEmpty(outlets);
 
         foreach (var outlet in outlets)
@@ -193,6 +192,19 @@ public class PluggingTests
             Assert.False(outlet.IsPluggedIn);
             Assert.False(string.IsNullOrWhiteSpace(refusal!.Value.Reason()));
         }
+    }
+
+    // A ribbon's far end dropped on the card's own free header, which is of its kind, is refused for being the wrong end.
+    [Fact]
+    public void A_ribbon_s_far_end_dropped_on_the_card_s_free_header_of_its_own_kind_is_refused_as_the_wrong_end()
+    {
+        var machine = Open();
+        var header = ConnectorOf(machine, "disk-ribbon", 0);
+        PullOut(machine, "disk-ribbon", 0);
+        var far = PullOut(machine, "disk-ribbon", 1);
+
+        Assert.Equal(Refusal.WrongEnd, machine.TryPlug(far, DropTarget.Connector, header));
+        Assert.False(far.IsPluggedIn);
     }
 
     // Kieron, 21 Dec 2026 (finding 8): "split them into separate kinds": a hard disk takes the Molex plug of the drive lead and a floppy the Berg one, and neither fits the other's connector.

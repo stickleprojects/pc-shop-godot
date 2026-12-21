@@ -38,8 +38,12 @@ internal static class CableTestData
     /// <summary>The first job with its card working, opened at the hint level <paramref name="level"/>.</summary>
     public static Shop Open(int level, params string[] loose) => Open(At(level), loose);
 
-    /// <summary>The first job, wired with a drive power lead of two plugs (one lead for each drive) in place of the shipped three.</summary>
-    public static Shop WiredWithTwoLeads(params string[] loose) => Open(new Cabling(At(CableLevel).Settings, [.. Types.Select(type => type.Id == "drive-power" ? type with { Plugs = PlugsOfALeadForOneDrive } : type)]), loose);
+    /// <summary>The first job, wired with a drive power lead for each drive (a Molex one for the hard disk, a Berg one for the floppy, each of two plugs) in place of the shipped one lead of three.</summary>
+    public static Shop WiredWithTwoLeads(params string[] loose) => Open(new Cabling(At(CableLevel).Settings, [.. Types.SelectMany(TwoLeadsOf)]), loose);
+
+    private static IEnumerable<CableType> TwoLeadsOf(CableType type) => type.Id != "drive-power"
+        ? [type]
+        : [type with { Plugs = PlugsOfALeadForOneDrive, FarPlugKinds = [type.FarKinds[0]] }, type with { Id = "drive-power-floppy", Name = "Floppy power lead", Plugs = PlugsOfALeadForOneDrive, FarPlugKinds = [type.FarKinds[^1]] }];
 
     /// <summary>The first job with its card working, opened with <paramref name="cabling"/>.</summary>
     public static Shop Open(Cabling cabling, params string[] loose)

@@ -18,7 +18,7 @@
     },
     {
       "id": "drive_power",
-      "kind": "drive-power",
+      "kind": "drive-power-berg",
       "point": "connector.drive_power",
       "rails": [
         "+5V",

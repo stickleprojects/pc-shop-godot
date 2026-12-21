@@ -22,7 +22,7 @@
     },
     {
       "id": "drive_power",
-      "kind": "drive-power",
+      "kind": "drive-power-molex",
       "point": "connector.drive_power",
       "rails": [
         "+5V",
