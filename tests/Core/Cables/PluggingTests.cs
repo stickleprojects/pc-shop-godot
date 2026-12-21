@@ -174,6 +174,27 @@ public class PluggingTests
         Assert.Equal(Refusal.WrongKind, machine.TryPlug(ribbon, DropTarget.Connector, power));
     }
 
+    // Kieron's playtest, 21 Dec 2026 (step C, finding 10): "can connect drive power to itself at the psu end". The supply's spare outlet is of the lead's own kind and free; a lead's loose plug is never
+    // for an outlet: the outlets feed leads, whose supply ends are fixed to them.
+    [Fact]
+    public void A_drive_lead_s_loose_plug_dropped_on_a_free_outlet_of_the_supply_is_refused_with_a_reason()
+    {
+        var machine = Open();
+        var loose = PullOut(machine, "drive-power", 1);
+        var outlets = machine.Chassis.ConnectorOwners.SelectMany(owner => owner.Connectors).Where(connector => connector.IsSource && connector.Kind == loose.Kind && !connector.IsPluggedIn).ToList();
+        Assert.NotEmpty(outlets);
+
+        foreach (var outlet in outlets)
+        {
+            var refusal = machine.TryPlug(loose, DropTarget.Connector, outlet);
+
+            Assert.NotNull(refusal);
+            Assert.False(loose.IsPluggedIn);
+            Assert.False(outlet.IsPluggedIn);
+            Assert.False(string.IsNullOrWhiteSpace(refusal!.Value.Reason()));
+        }
+    }
+
     [Fact]
     public void A_plug_dropped_on_a_connector_that_holds_a_plug_is_refused()
     {
