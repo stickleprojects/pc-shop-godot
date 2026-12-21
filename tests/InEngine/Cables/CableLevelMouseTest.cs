@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using PcShop.Core.Bios;
 using PcShop.Core.Cables;
 using PcShop.Core.Jobs;
 using PcShop.Domain.Cables;
@@ -86,6 +87,9 @@ public class CableLevelMouseTest
     }
 
     // How near, in metres, a plug that is plugged in is drawn to its connector's point.
+    // The first job has a hard disk and a floppy drive.
+    private const int DrivesOfTheFirstJob = 2;
+
     private const float AtTheConnector = 0.005f;
 
     // How far, in metres, a plug that is let go of rests from its own connector at most: the loose lift, and a little more.
@@ -112,9 +116,8 @@ public class CableLevelMouseTest
 
     // Kieron's playthrough, 21 Dec 2026: the board's two power plugs pulled and let go of, then each dropped on the other's block (refused, with its reason, resting by its own connector, never
     // "plugged" beside the block), then put in the right block, in either order: each ends at its connector.
-    [TestCase]
-    [TestCaseParameters(false)]
-    [TestCaseParameters(true)]
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task The_board_s_power_plugs_dropped_on_each_other_s_block_are_refused_and_rest_by_their_own_and_go_into_their_own_in_either_order(bool p9First)
     {
         using var level = CableLevel.On();
@@ -171,12 +174,39 @@ public class CableLevelMouseTest
             await ClickPlug(runner, other);
             AssertThat(plug.IsPluggedIn).IsFalse();
             await AssertLaidClean(runner, $"drive lead plug {plug.Index} let go on a part");
-            AssertThat(ViewOf(runner).Nodes[lead.Id].GetNodeOrNull<MeshInstance3D>($"Plug_{plug.Index}") is not null).OverrideFailureMessage($"drive lead plug {plug.Index} is not drawn").IsTrue();
+            AssertThat(PcShop.Tests.Support.Nodes.Find<MeshInstance3D>(ViewOf(runner).Nodes[lead.Id], $"Plug_{plug.Index}")).OverrideFailureMessage($"drive lead plug {plug.Index} is not drawn").IsNotNull();
 
             await ClickPlug(runner, plug);
             await ClickConnector(runner, home);
             AssertThat(plug.In).OverrideFailureMessage($"drive lead plug {plug.Index} did not go back: {BenchOf(runner).CableClicks!.LastRefusal}").IsEqual(home);
             await AssertLaidClean(runner, $"drive lead plug {plug.Index} put back");
+        }
+    }
+
+    // Kieron: "it should still post and report those as failing": both drives' ribbons pulled with the mouse, the machine started, and the monitor shows the rest of POST with each drive's own not-found line.
+    [TestCase]
+    public async Task With_both_drives_ribbons_pulled_the_machine_still_posts_and_the_monitor_shows_each_drive_as_not_found()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await CablesShown(runner);
+        await StartAt.CardSwapped(runner);
+        foreach (var id in new[] { "floppy-ribbon", "disk-ribbon" })
+        {
+            await ClickPlug(runner, CableById(runner, id).Plugs[^1]);
+            await ClickAt(runner, BenchPoints.EmptyBench);
+        }
+
+        await StartAt.PoweredOn(runner);
+        var bench = BenchOf(runner);
+        var post = bench.Shop.Data.Post;
+        await Wait.Until(runner, () => bench.MonitorDisplay.Text.EndsWith(post.Prompt, System.StringComparison.Ordinal), TestTimings.Beyond(post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds)), "the prompt");
+
+        var shown = post.For(bench.Shop.Machine.Chassis.HardDisks, bench.Shop.Machine.Chassis.FloppyDrives).DriveLines!;
+        AssertThat(shown.Count).IsEqual(DrivesOfTheFirstJob);
+        foreach (var line in post.DriveLines!)
+        {
+            AssertThat(bench.MonitorDisplay.Text.Contains(line.NotFound.Replace(PostScreen.DiskPlaceholder, line.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)).Replace(PostScreen.FloppyPlaceholder, line.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)), System.StringComparison.Ordinal)).OverrideFailureMessage(bench.MonitorDisplay.Text).IsTrue();
         }
     }
 
