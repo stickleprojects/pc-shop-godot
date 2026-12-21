@@ -17,7 +17,7 @@ None.
 
 ### M1. Connectors and the plugged-in fact
 
-- **Status:** todo
+- **Status:** done (094a16f, ef63ef6, 2026-12-21; Core suite 1619 passed, the model and assembly in-engine suites 36 passed, `make models-check` 22 parts ok; coverage: in the one full run before the PR, a filtered instrumented run left only unreachable throws and lines already uncovered before this change)
 - **Goal:** parts have connectors, the machine has its cables, a loose cable makes a part not connected, and the board feeds its slots from P8/P9, all in core with no drawing.
 - **Plan steps:** 1–5
 - **Acceptance criteria:** AC1, AC2, AC3 (core part), AC4 (core part), AC5, AC6, AC9 (core part), AC11 (core part), AC13
@@ -28,6 +28,11 @@ None.
   - the existing power, drive and first-job core suites still pass (filtered by the PO-approved list)
   - `~/.local/bin/heavy make models-check` (the regenerated `.glb`s)
 - **Notes:** read 0039's state first (it redraws parts); keep each connector empty in its `build.py` apart from the drawing code.
+  - 0039 is an intent and spec only (no branch, no build): nothing to merge with. Each `build.py` has its connector empties in one function, `_add_connector_points`, with named constants beside the part's other constants; the drawing code is unchanged and the five `.glb` are regenerated (the others stay byte for byte).
+  - Where it lives: `src/Domain/Cables` (`Connector`, `Plug`, `Cable`, `IConnectorOwner`, `PowerRails`), `src/Core/Cables` (`ConnectorSpec`, `ConnectorKinds`, `ConnectorPoints`, `CableType`, `Cabling`, `MachineWiring`, `DropTarget`), `src/Core/Config` (`CablesConfig`, `CableSettings`), data in `src/Game/data/cables.json` and `cable_settings.json`, tests in `tests/Core/Cables`.
+  - The rule for a live connector: a connector that takes what a cable carries is live when its plug is in and the cable's source end is in its connector; a source connector is live when it holds a plug; a connector the machine has no cable for needs none (no cables at level 10). A spare outlet of the supply that no cable starts from needs no plug.
+  - Left for M3 (the game does not read the settings or draw a cable yet): reading `cable_settings.json` and passing `Cabling` to `Shop.Open` in `Bench.cs`; giving the monitor and the lights `PostScript.For(chassis.HardDisks, chassis.FloppyDrives)` at boot, so a drive that is not found has its own line on screen (the core answer and its tests are done); the click-one-end-then-a-connector state (`CablePlug`), which calls `Machine.TryPlug` and `Machine.TryUnplug`.
+  - `Refusal` has the five new values (`WrongKind`, `ConnectorTaken`, `NotAConnector`, `EmptySpace`, `CablesPlugged`) with their reasons; `DropTarget` says what a drop landed on, so the controller of M3 only maps its hit.
 
 ### M2. The router and the checker
 
@@ -90,9 +95,16 @@ None.
 
 - Questions answered by Kieron, 21 Dec 2026: 1. agreed, filtered suites per milestone and one full `make check` at the end; 2. one PR, with routing checks in Done when (M2, M3, M5).
 - Plan says one PR per milestone; this build opens one PR at the end of M5 (skill rule). Kieron, 21 Dec 2026. Engineer decides: no.
+- M1: plugging and unplugging go through `Machine`, which refuses with the cover on (`CoverMustBeOff`) or the power on (`PowerMustBeOff`), as for a card. The spec is silent on both; this follows the card guards and costs nothing to drop. Engineer decides: yes.
+- M1: the plan says `PowerRule` reads the connection. It does not: `PowerRule` is the machine check's comparison of the fitted parts' figures with the supply's, with no plug state in it; the connection is read by the Drives stage and the board's rails. Engineer decides: no.
+- M1: a card pulled from the board with a cable still plugged in is refused (`CablesPlugged`), so a ribbon cannot be left plugged in a card that is out of the machine. Not in the spec; it keeps the plugged-in fact true. Engineer decides: yes.
+- M1: the board feeds a card by the names of the rails the card's `power.draws` gives (`Part.DrawnRails`); the amperes are still read by nothing. `PartPowerTests` still passes, and `docs/model-data.md` says so. Engineer decides: yes.
+- M1: `machine.unplugged` naming a cable the machine does not have is refused when the shop opens (`InvalidOperationException` naming the key), not when the job is parsed, because parsing does not know the cable types. Engineer decides: no.
 
 ## Flaky tests
 
 None.
 
 ## Session log
+
+- 2026-12-21, worker: M1 done (094a16f core, data and models; ef63ef6 tests and docs).
