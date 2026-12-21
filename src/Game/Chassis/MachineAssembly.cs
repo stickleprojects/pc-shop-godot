@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using PcShop.Core.Boot;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Jobs;
@@ -35,7 +36,7 @@ public sealed class MachineAssembly
     /// <summary>The cover's model file, in the case's folder.</summary>
     public const string CoverFile = "cover.glb";
 
-    private MachineAssembly(Node3D caseModel, Node3D cover, IReadOnlyList<Node3D> parts, Node3D card, IReadOnlyList<SeatedCard> cards, IReadOnlyList<(ChassisPlace Place, Node3D Point)> caseSlots, IReadOnlyList<SeatedCard> drives)
+    private MachineAssembly(Node3D caseModel, Node3D cover, IReadOnlyList<Node3D> parts, Node3D card, IReadOnlyList<SeatedCard> cards, IReadOnlyList<(ChassisPlace Place, Node3D Point)> caseSlots, IReadOnlyList<SeatedCard> drives, IReadOnlyList<SeatedCard> fixedParts, SeatedCard onDesk)
     {
         CaseModel = caseModel;
         Cover = cover;
@@ -44,6 +45,8 @@ public sealed class MachineAssembly
         Cards = cards;
         CaseSlots = caseSlots;
         Drives = drives;
+        FixedParts = fixedParts;
+        OnDesk = onDesk;
     }
 
     /// <summary>The case model's scene root, which stands on the turntable.</summary>
@@ -66,6 +69,12 @@ public sealed class MachineAssembly
 
     /// <summary>The drive cage and the drives the job fits (the cage in its bay, the disk in the cage's slot, the floppy drive in its bay), each with its place and model.</summary>
     public IReadOnlyList<SeatedCard> Drives { get; }
+
+    /// <summary>The power supply and the motherboard the job fits, each with its place and model: the parts the screwdriver takes out of the case itself, with four and six screws (change 0036).</summary>
+    public IReadOnlyList<SeatedCard> FixedParts { get; }
+
+    /// <summary>The case on the desk: its place is the desk, its node is the whole case model, which hides when the case is lifted off and shows again when it goes back.</summary>
+    public SeatedCard OnDesk { get; }
 
     /// <summary>The case's own slots (the motherboard's, the supply's, the drive bays), each as a place with its point in the case's model.</summary>
     public IReadOnlyList<(ChassisPlace Place, Node3D Point)> CaseSlots { get; }
@@ -114,15 +123,16 @@ public sealed class MachineAssembly
         var placed = new List<Node3D>();
         var seated = new List<SeatedCard>();
         var drives = new List<SeatedCard>();
+        var fixedParts = new List<SeatedCard>();
         var caseTakes = casePart.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);
         var casePoints = PointsOf(caseModel);
         var caseSlots = casePart.Slots.Select(slot => (new ChassisPlace(slot.Takes, slot.Point), casePoints[ModelNames.ToGodotName(slot.Point)])).ToList();
-        Fit(caseModel, caseTakes, data.Parts.Build.Parts, placed, seated, drives, null);
+        Fit(caseModel, caseTakes, data.Parts.Build.Parts, placed, seated, drives, fixedParts, null);
         var cover = Load(CoverPath(casePart.Id), casePart.Id);
         cover.Name = "Cover";
         BodyOf(caseModel).AddChild(cover);
         var cardPath = ModelPath(cardPart.Id);
-        return new MachineAssembly(caseModel, cover, placed, placed.Single(node => node.SceneFilePath == cardPath), seated, caseSlots, drives);
+        return new MachineAssembly(caseModel, cover, placed, placed.Single(node => node.SceneFilePath == cardPath), seated, caseSlots, drives, fixedParts, new SeatedCard(PcShop.Core.Chassis.Chassis.DeskPlace, casePart.Id, caseModel));
     }
 
     /// <summary>
@@ -159,7 +169,7 @@ public sealed class MachineAssembly
 
     // The one place a part is put in a slot: asks SlotFit whether the slot takes it, loads its model, checks the model against the part's data and stands it at
     // the slot's point; then does the same for the parts in the part's own slots, with the part's node as the owner.
-    private static void Fit(Node3D owner, Dictionary<string, string> takes, IEnumerable<FittedPart> parts, List<Node3D> placed, List<SeatedCard> seated, List<SeatedCard> drives, string? holder)
+    private static void Fit(Node3D owner, Dictionary<string, string> takes, IEnumerable<FittedPart> parts, List<Node3D> placed, List<SeatedCard> seated, List<SeatedCard> drives, List<SeatedCard> fixedParts, string? holder)
     {
         // the owner's own points, taken before any part hangs under it: a part's model can have a point named like one of the owner's, and a search made later would find that one first
         var points = PointsOf(owner);
@@ -183,7 +193,12 @@ public sealed class MachineAssembly
                 drives.Add(new SeatedCard(new ChassisPlace(takes[fitted.Slot], fitted.Slot, holder), part.Id, node));
             }
 
-            Fit(node, part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes), fitted.Parts, placed, seated, drives, fitted.Slot);
+            else if (holder is null && part.Kind is PowerSupply.KindId or PartKinds.MotherboardKindId)
+            {
+                fixedParts.Add(new SeatedCard(new ChassisPlace(takes[fitted.Slot], fitted.Slot), part.Id, node));
+            }
+
+            Fit(node, part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes), fitted.Parts, placed, seated, drives, fixedParts, fitted.Slot);
         }
     }
 

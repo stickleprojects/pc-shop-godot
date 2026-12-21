@@ -142,7 +142,10 @@ public partial class Bench : Node3D
     /// <summary>The view of the screws that hold the part at <paramref name="place"/> (the cage, the disk in it, the floppy drive), in the order of the chassis's screws of that place.</summary>
     public IReadOnlyList<ScrewView> FixingScrewsAt(ChassisPlace place) => _fixingScrews[PcShop.Core.Chassis.Chassis.KeyOf(place)];
 
-    /// <summary>How many screws hold the cage and the drives: the parts' own <c>screws</c>. The tray counts them with the cover's and the brackets'.</summary>
+    // Every part the player can lift out of the machine: the cards, the drives and the cage, the supply and the board, and the case itself.
+    private IReadOnlyList<SeatedCard> SeatedParts => [.. _assembly!.Cards, .. _assembly.Drives, .. _assembly.FixedParts, _assembly.OnDesk];
+
+    /// <summary>How many screws hold the cage, the drives, the supply and the board: the parts' own <c>screws</c>. The tray counts them with the cover's and the brackets'.</summary>
     public int FixingScrewCount => _fixingScrewCount;
 
     /// <summary>How the player turned each part in the hand view, kept by the part's id (change 0036, R8).</summary>
@@ -175,8 +178,8 @@ public partial class Bench : Node3D
         _assembly = MachineAssembly.Place(_turntable, data);
         _fittedParts = _assembly.Parts;
         _cardPart = data.Parts.CardPart; // the assembly above has refused a job without one
-        _cardParts = CardPartsOf(data, [.. _assembly.Cards, .. _assembly.Drives]);
-        _fixingScrewCount = data.Parts.Screws?.Sum(plan => plan.Count) ?? 0;
+        _cardParts = CardPartsOf(data, SeatedParts);
+        _fixingScrewCount = FixingScrewsOf(data);
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
@@ -221,10 +224,10 @@ public partial class Bench : Node3D
         AddChild(boxView);
         boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardParts);
         Cards.Turns = Turns;
-        Cards.Setup(Shop, [.. _assembly!.Cards, .. _assembly.Drives], _assembly.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud);
+        Cards.Setup(Shop, SeatedParts, _assembly!.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud);
         GetNode<HandView>("HandView").Setup(this, picker, hud, Cards);
         // a card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
-        screwdriver.Reach = part => CardGuard.Reach(_assembly.Cards.Concat(_assembly.Drives).Any(card => card.Node.Visible && (part == card.Node || card.Node.IsAncestorOf(part))), Shop.Machine.Chassis);
+        screwdriver.Reach = part => CardGuard.Reach(_assembly.Cards.Concat(_assembly.Drives).Concat(_assembly.FixedParts).Any(card => card.Node.Visible && (part == card.Node || card.Node.IsAncestorOf(part))), Shop.Machine.Chassis);
     }
 
     // The part of each card model the job fits (and the one the stock sells): what a model of a card in the box or in the hand is made from.
@@ -248,11 +251,17 @@ public partial class Bench : Node3D
         return parts;
     }
 
-    // The screws that hold the cage, the disk in it and the floppy drive: one screw model at each of the part's own points, on the chassis's screw of its place. The model must have as many
+    // How many screws hold the parts the data lists (the cage, the drives, the supply and the board): what the tray has to count.
+    private static int FixingScrewsOf(ShopData data) =>
+        (data.Parts.Screws?.Sum(plan => plan.Count) ?? 0)
+        + (data.Parts.HasPowerSupply ? data.Parts.SupplyPart?.Screws ?? 0 : 0)
+        + (data.Parts.Board is not null ? data.Parts.BoardPart?.Screws ?? 0 : 0);
+
+    // The screws that hold the supply, the board, the cage, the disk in it and the floppy drive: one screw model at each of the part's own points, on the chassis's screw of its place. The model must have as many
     // points as the part's data has screws, else the game stops here and says so.
     private void SetUpFixingScrews(Hud hud, PcShop.Core.Chassis.Chassis chassis)
     {
-        foreach (var drive in _assembly!.Drives)
+        foreach (var drive in _assembly!.Drives.Concat(_assembly.FixedParts))
         {
             if (!chassis.ScrewedPlaces.Contains(drive.Place))
             {
@@ -283,11 +292,11 @@ public partial class Bench : Node3D
         var chassis = Shop.Machine.Chassis;
         hud.Setup(Shop);
         _slotCard = _assembly!.Card;
-        foreach (var card in _assembly.Cards.Concat(_assembly.Drives))
+        foreach (var card in SeatedParts)
         {
-            // each card and drive model has a model of itself to carry about, made here with the rest, before the picker reads every mesh's triangles; a cage is carried with its disk
+            // each part model has a model of itself to carry about, made here with the rest, before the picker reads every mesh's triangles; a cage is carried with its disk
             var part = _cardParts[card.ModelId];
-            var inside = part.Slots.Count > 0 ? _cardParts.Values.FirstOrDefault(other => other.Kind == HardDisk.KindId) : null;
+            var inside = part.Kind == DriveCage.KindId ? _cardParts.Values.FirstOrDefault(other => other.Kind == HardDisk.KindId) : null;
             _carriedCards[card.ModelId] = BenchProps.PlaceCarriedCard(_stage!, part, inside);
         }
 

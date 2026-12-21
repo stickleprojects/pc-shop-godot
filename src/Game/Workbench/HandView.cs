@@ -218,7 +218,14 @@ public partial class HandView : Node
             return;
         }
 
-        Take(part, PlaceOf(part));
+        // the case in its place is not a part to pick up for a look: a click on any of its walls (the cover, the front) is not told "it must come out first"
+        var place = PlaceOf(part);
+        if (place == PartPlace.Fitted && ViewableAt(part) == _bench!.CaseBody)
+        {
+            return;
+        }
+
+        Take(part, place);
     }
 
     private bool WhileHeld(InputEvent @event)

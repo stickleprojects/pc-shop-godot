@@ -39,6 +39,7 @@ public partial class CardView : Node
     private PartsBoxView? _box;
     private Node3D? _carriedCard;
     private SeatedCard? _fromCard;
+    private bool _large;
     private int _fromIndex;
     private CarryOrigin _origin;
     private float _pressY;
@@ -95,7 +96,10 @@ public partial class CardView : Node
         {
             var seated = chassis.PartAt(card.Place) is { } there && there.ModelId == card.ModelId ? there : null;
             Show(card.Node, seated);
-            Turned(card.Node, seated);
+            if (card.Place != PcShop.Core.Chassis.Chassis.DeskPlace)
+            {
+                Turned(card.Node, seated);
+            }
         }
 
         Show(_restCard!, _shop.RestPlace.Card);
@@ -152,8 +156,12 @@ public partial class CardView : Node
 
                 break;
             case InputEventMouseMotion motion when _state != PressState.Idle:
-                OnMotion(motion.Position);
-                GetViewport().SetInputAsHandled();
+                // a pull on a large part is still the view's turn until it has lifted it
+                if (OnMotion(motion.Position))
+                {
+                    GetViewport().SetInputAsHandled();
+                }
+
                 break;
         }
     }
@@ -172,6 +180,8 @@ public partial class CardView : Node
             return;
         }
 
+        _large = false;
+
         var inBox = _box!.IndexOf(part);
         // a cage holds its disk's model as a child of its own: the part clicked is the innermost one that holds the picked node
         var onPart = _cards.Where(card => IsOn(card.Node, part)).ToList();
@@ -179,6 +189,12 @@ public partial class CardView : Node
         if (_fromCard is not null)
         {
             _origin = CarryOrigin.Slot;
+            // the case and the board fill the view: only plain case or board (no cover, screw, switch or card) is lifted by, and the press is left to the view's turn until the pull is clear
+            _large = _fromCard.Place == PcShop.Core.Chassis.Chassis.DeskPlace || _fromCard.Place == PcShop.Core.Chassis.Chassis.BoardPlace;
+            if (_large && Things.KindOf(part) != ThingKind.Dressing)
+            {
+                return;
+            }
         }
         else if (IsOn(_restCard!, part))
         {
@@ -198,7 +214,7 @@ public partial class CardView : Node
         var tool = _hud!.Toolbar.State.Selected;
         if (!ToolUse.Acts(tool, ThingKind.Card))
         {
-            if (CardGuard.GuardPress(_origin, tool, _shop!.Machine.Chassis) is { } refusal)
+            if (!_large && CardGuard.GuardPress(_origin, tool, _shop!.Machine.Chassis) is { } refusal)
             {
                 _hud.Message.ShowRefusal(refusal);
             }
@@ -208,7 +224,10 @@ public partial class CardView : Node
 
         _state = PressState.Pressed;
         _pressY = at.Y;
-        GetViewport().SetInputAsHandled();
+        if (!_large)
+        {
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     private Refusal? TryLift() => _origin switch
@@ -220,15 +239,18 @@ public partial class CardView : Node
 
     private static bool IsOn(Node3D card, Node part) => card.Visible && (card == part || card.IsAncestorOf(part));
 
-    private void OnMotion(Vector2 at)
+    // Returns true when the view's own handling of the motion is to be stopped (the part is being lifted or carried).
+    private bool OnMotion(Vector2 at)
     {
-        if (_state == PressState.Pressed && CardLift.Lifts(_pressY - at.Y))
+        var up = _pressY - at.Y;
+        if (_state == PressState.Pressed && (_large ? CardLift.LiftsLargePart(up) : CardLift.Lifts(up)))
         {
             if (TryLift() is { } refusal)
             {
                 _hud!.Message.ShowRefusal(refusal);
-                _state = PressState.Refused;
-                return;
+                // a refused pull on a large part goes back to turning the view
+                _state = _large ? PressState.Idle : PressState.Refused;
+                return !_large;
             }
 
             _state = PressState.Carrying;
@@ -240,6 +262,8 @@ public partial class CardView : Node
         {
             Follow(at);
         }
+
+        return !(_large && _state == PressState.Pressed);
     }
 
     // The carried card stands where the pointer's ray meets the slots' plane (level with the slots), turned as a card is in its slot.

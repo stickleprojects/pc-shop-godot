@@ -20,10 +20,14 @@ public partial class PartsBoxView : Node
     /// <summary>The name of the floor mesh in the box model: the inside's footprint.</summary>
     public const string FloorName = "parts_box_floor";
 
+    /// <summary>The share of the box's floor a part wider or deeper than the box is shrunk to, so a motherboard or a case lies in it whole (change 0036).</summary>
+    public const float LargePartShare = 0.9f;
+
     // Every model made, with the model id it is of; the first of them are the ones lying in the box now.
     private readonly List<(string ModelId, Node3D Node)> _made = new();
     private readonly List<Node3D> _lying = new();
     private readonly Dictionary<string, Aabb> _partBoxes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, float> _shrinks = new(StringComparer.Ordinal);
     private PartsBox? _contents;
     private Node3D? _box;
     private PartPicker? _picker;
@@ -115,7 +119,10 @@ public partial class PartsBoxView : Node
         {
             var model = _lying[i];
             model.Visible = true;
-            model.Transform = new Transform3D(_cardBasis, PartsBoxLayout.Place(i, count, _inside, PartBox(_contents.At(i).ModelId, model)));
+            var modelId = _contents.At(i).ModelId;
+            var lying = PartBox(modelId, model);
+            var shrink = _shrinks[modelId];
+            model.Transform = new Transform3D(_cardBasis.Scaled(Vector3.One * shrink), PartsBoxLayout.Place(i, count, _inside, new Aabb(lying.Position * shrink, lying.Size * shrink)));
             if (CardView.ScorchOf(model) is { } scorch)
             {
                 scorch.Visible = _contents.At(i) is IIsaCard { LooksBurnt: true };
@@ -128,14 +135,14 @@ public partial class PartsBoxView : Node
     private Node3D NewModel(string modelId)
     {
         var part = _partsByModel.TryGetValue(modelId, out var known) ? known : throw new InvalidOperationException($"the parts box cannot show a part of the model '{modelId}'");
-        var inside = part.Slots.Count > 0 ? _partsByModel.Values.FirstOrDefault(other => other.Kind == HardDisk.KindId) : null;
+        var inside = part.Kind == DriveCage.KindId ? _partsByModel.Values.FirstOrDefault(other => other.Kind == HardDisk.KindId) : null;
         var model = BenchProps.NewCard(part, $"BoxPart{_made.Count + 1}", inside);
         _box!.AddChild(model);
         model.Visible = false;
         return model;
     }
 
-    // The box a model fills, lying as it does in the box and with its origin at the box's origin: the same for every part of one model.
+    // The box a model fills, lying as it does in the box, full size, and with its origin at the box's origin: the same for every part of one model; a part larger than the box's floor is drawn shrunk (_shrinks).
     private Aabb PartBox(string modelId, Node3D model)
     {
         if (_partBoxes.TryGetValue(modelId, out var known))
@@ -147,6 +154,7 @@ public partial class PartsBoxView : Node
         var meshes = model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToList();
         var box = meshes.Select(InBoxFrame).Aggregate((all, next) => all.Merge(next));
         _partBoxes[modelId] = box;
+        _shrinks[modelId] = Math.Min(1f, LargePartShare * Math.Min(_inside.Size.X / box.Size.X, _inside.Size.Z / box.Size.Z));
         return box;
     }
 
