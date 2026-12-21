@@ -20,6 +20,9 @@ public sealed class ShopDataPath : IDisposable
     /// <summary>The test job with the mains cable unplugged (0032).</summary>
     public const string UnpluggedJob = "res://Fixtures/unplugged_job.json";
 
+    /// <summary>The test job that starts taken apart (change 0036, R21): the desk empty and every part in the bin, with no fault in it, so that the machine rebuilt from the bin starts up.</summary>
+    public const string ApartJob = "res://Fixtures/apart_job.json";
+
     private readonly bool _had;
     private readonly Variant _before;
 

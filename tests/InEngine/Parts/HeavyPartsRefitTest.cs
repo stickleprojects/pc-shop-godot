@@ -55,15 +55,6 @@ public class HeavyPartsRefitTest
         }
     }
 
-    // A frame position right over where the case stands on the bench, at the level of the card slots: where the carried case lands when it is let go "at home".
-    private static Vector2 OverTheDesk(ISceneRunner runner)
-    {
-        var bench = BenchOf(runner);
-        var level = Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName(ChassisStates.CardConnector)).GlobalPosition.Y;
-        var at = bench.Turntable.GlobalPosition;
-        return CameraOf(runner).UnprojectPosition(new Vector3(at.X, level, at.Z));
-    }
-
     [TestCase]
     public async Task The_supply_and_the_board_have_their_screws_of_the_chassis_drawn_at_the_models_points_and_the_tray_counts_them()
     {

@@ -135,6 +135,15 @@ public static class CardHelpers
         return CameraOf(runner).UnprojectPosition(new Vector3(at.X, level, at.Z));
     }
 
+    /// <summary>A frame position right over where the case stands on the bench, at the level of the card slots: where a carried case lands when it is let go "at home".</summary>
+    public static Vector2 OverTheDesk(ISceneRunner runner)
+    {
+        var bench = BenchOf(runner);
+        var level = Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName(ChassisStates.CardConnector)).GlobalPosition.Y;
+        var at = bench.Turntable.GlobalPosition;
+        return CameraOf(runner).UnprojectPosition(new Vector3(at.X, level, at.Z));
+    }
+
     /// <summary>The frame position of the middle of the bin panel.</summary>
     public static Vector2 BinPoint(ISceneRunner runner) => HudOf(runner).Bin.GetGlobalRect().GetCenter();
 
