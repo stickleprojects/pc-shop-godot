@@ -15,6 +15,7 @@ This file only runs inside Blender.
 
 from __future__ import annotations
 
+import math
 import os
 import sys
 
@@ -140,12 +141,14 @@ def _keyboard_connector(b: Builder) -> None:
 
 
 POWER_BLOCK_HEIGHT = 0.014  # how high the two white power blocks stand above the plate (_power_connectors)
+POWER_BLOCK_X = 0.205  # the middle of the two blocks, along the right edge
+POWER_BLOCK_WIDTH = 0.012  # across a block (x)
 
 
 def _power_connectors(b: Builder) -> None:
     """Two white blocks side by side along the right edge, with their pins."""
     for i in range(2):
-        b.box((0.205, 0.00 + i * 0.045, TOP + 0.007), (0.012, 0.040, 0.014), "silk", ("-z",))
+        b.box((POWER_BLOCK_X, 0.00 + i * 0.045, TOP + POWER_BLOCK_HEIGHT / 2), (POWER_BLOCK_WIDTH, 0.040, POWER_BLOCK_HEIGHT), "silk", ("-z",))
         for j in range(6):
             b.box((0.205, -0.015 + i * 0.045 + j * 0.006, TOP + 0.0145), (0.003, 0.003, 0.003), "gold", ("-z",))
 
@@ -178,11 +181,16 @@ DETAILS = [
 ]
 
 
+# The turn about y that takes up (+Z) to the board's inside (-X): the plug goes into the side of its block, facing the board's middle. The blocks stand under the power supply's
+# edge, so a plug facing up would meet the supply's underside (the second block lies wholly under it).
+INTO_THE_BOARD = (0.0, -math.pi / 2, 0.0)
+
+
 def _add_connector_points(board: bpy.types.Object) -> None:
-    """The connector points of the board's part.json (`connectors`): the named empties the game places the plugs at, on the tops of the two power blocks (`_power_connectors`), not
-    turned (the cable leaves upwards). Nothing here draws."""
+    """The connector points of the board's part.json (`connectors`): the named empties the game places the plugs at, in the middle of the inner side of each of the two power blocks
+    (`_power_connectors`), turned to face the board's middle (the cable leaves sideways: the blocks stand under the power supply). Nothing here draws."""
     for name, row in (("connector.p8", 0), ("connector.p9", 1)):
-        add_empty(name, (0.205 - CENTRE[0], row * 0.045 - CENTRE[1], TOP + POWER_BLOCK_HEIGHT - CENTRE[2]), board)
+        add_empty(name, (POWER_BLOCK_X - POWER_BLOCK_WIDTH / 2 - CENTRE[0], row * 0.045 - CENTRE[1], TOP + POWER_BLOCK_HEIGHT / 2 - CENTRE[2]), board, INTO_THE_BOARD)
 
 
 def build_motherboard() -> bpy.types.Object:
