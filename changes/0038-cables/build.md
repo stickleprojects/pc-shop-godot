@@ -55,8 +55,8 @@ None. (Answered by Kieron, 21 Dec 2026: 1. agreed, filtered suites per milestone
   - `make test-game FILTER=Cables` (through `~/.local/bin/heavy`)
   - the frame tests for the cables (`make frames`, through `~/.local/bin/heavy`)
   - `make test-job` at level 10 and at a cable level
-  - **manual check of the routing (Kieron):** `make play` at a cable level with the first job and with the stress machine (second hard disk, graphics card with two leads): each cable runs round the parts, none through another cable or a part, none out of the case. The session posts the pictures and Kieron says it is correct (window needs his OK first)
-- **Notes:** the frame test's picture is for Kieron's by-eye check (plan, Descopes); attach it to the PR.
+  - **manual check of the routing (Kieron plays it himself):** a live playthrough of `make play` at a cable level, on the first job and on the stress machine (second hard disk, graphics card with two leads). He zooms in and orbits to check that each cable reaches both its endpoints, and that none passes through another cable or through a component or out of the case. Pictures are not enough for this. The session tells him when it is ready and which command to run; he says whether it is correct (his OK for the window first, and the CPU quiet marker while he plays)
+- **Notes:** the frame test's picture is for Kieron's by-eye check of the look (plan, Descopes); attach it to the PR. The routing check is the playthrough above, not the picture.
 
 ### M4. The machine check and the part bench
 
