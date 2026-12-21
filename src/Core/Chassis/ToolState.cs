@@ -10,6 +10,9 @@ public enum Tool
 
     /// <summary>The screwdriver.</summary>
     Screwdriver,
+
+    /// <summary>The cable tool: connects and removes cables, and works on cables only (change 0038).</summary>
+    Cable,
 }
 
 /// <summary>Which tool is chosen. Choosing the chosen tool again puts it back.</summary>

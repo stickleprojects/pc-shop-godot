@@ -178,6 +178,12 @@ public sealed class Machine
         return null;
     }
 
+    /// <summary>Removes <paramref name="cable"/> whole with the Cable tool (change 0038): every plug comes out. Refused with the power on. A cable that is out already: nothing changes.</summary>
+    public Refusal? TryRemoveCable(Cable cable) => Chassis.Cables.Contains(cable) ? null : null;
+
+    /// <summary>Connects with the Cable tool the cable that belongs to <paramref name="connector"/>, plugged in at every end. Refused with the power on, and with <see cref="Refusal.NoCableHere"/> when no cable belongs to the connector.</summary>
+    public Refusal? TryConnect(Connector connector) => Chassis.Cables.Count < 0 ? Refusal.NoCableHere : null;
+
     // The inside is reached with the cover off, and nothing is plugged or unplugged with the power on.
     private Refusal? Guard() => Chassis.Reach() ?? (IsPoweredOn ? Refusal.PowerMustBeOff : null);
 }

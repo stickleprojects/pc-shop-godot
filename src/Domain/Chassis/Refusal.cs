@@ -62,6 +62,9 @@ public enum Refusal
     /// <summary>The plug was dropped on empty space.</summary>
     EmptySpace,
 
+    /// <summary>No cable goes in this connector (the supply's spare outlet).</summary>
+    NoCableHere,
+
     /// <summary>The card still has a cable plugged in, and has to have it unplugged before it is pulled.</summary>
     CablesPlugged,
 
@@ -94,6 +97,7 @@ public static class Refusals
         Refusal.ConnectorTaken => "the connector already has a plug in it",
         Refusal.NotAConnector => "that is not a connector",
         Refusal.EmptySpace => "there is nothing to plug it in to",
+        Refusal.NoCableHere => "no cable goes here",
         Refusal.CablesPlugged => "unplug its cables first",
         Refusal.PlugFixed => "that end is fixed to the supply and does not come out",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),

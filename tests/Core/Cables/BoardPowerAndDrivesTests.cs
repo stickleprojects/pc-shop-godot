@@ -55,15 +55,39 @@ public class BoardPowerAndDrivesTests
         Assert.True(board.Feeds(Card.WorkingVga), "the card the board holds draws +5V, which both leads give");
     }
 
+    // Kieron, 21 Dec 2026: "I'm fine for us to add a base requirement on the mobo to have both rails powered". With either lead out, or both, no BIOS runs: the first stage (power) is dead, with no beep
+    // and no picture, as for a board with no power at all. With both in the machine starts as before.
     [Theory]
     [InlineData("p8")]
     [InlineData("p9")]
-    public void With_only_one_of_the_two_board_leads_off_the_first_job_s_card_is_still_fed_and_shows_its_picture(string loose)
+    [InlineData("p8", "p9")]
+    public void With_either_board_lead_out_or_both_the_board_is_dead_no_picture_and_no_beep(params string[] removed)
     {
-        var result = Open(loose).Board().Post();
+        var result = Open(removed).Board().Post();
 
-        Assert.Null(result.StoppedAt);
+        Assert.Equal(PostStage.Power, result.StoppedAt);
+        Assert.False(result.ShowsPicture);
+        Assert.Null(result.Beep);
+    }
+
+    [Fact]
+    public void With_both_board_leads_in_the_machine_starts_with_its_picture()
+    {
+        var result = Open().Board().Post();
+
+        Assert.True(result.Boots);
         Assert.True(result.ShowsPicture);
+        Assert.Equal(BeepKind.GoodBoot, result.Beep);
+    }
+
+    [Theory]
+    [InlineData("p8")]
+    [InlineData("p9")]
+    public void With_one_board_lead_out_the_drives_on_their_own_lead_still_spin(string removed)
+    {
+        var machine = Open(removed);
+
+        Assert.True(machine.Disk().IsPowered);
     }
 
     [Fact]
