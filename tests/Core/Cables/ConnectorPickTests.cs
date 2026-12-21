@@ -63,4 +63,18 @@ public class ConnectorPickTests
         Assert.Throws<ArgumentNullException>(() => ConnectorPick.Choose(ConnectorKinds.P8, null!));
         Assert.Throws<ArgumentException>(() => ConnectorPick.Choose("", []));
     }
+
+    // The board's power blocks (mb386 build.py, _power_connectors): 40 mm long and 12 mm across, the connector point in the middle of the inner side. A player who sees the block from the
+    // front of the case clicks its front face: the middle of that face is half the block's length along it and half its width across from the point.
+    private const float PowerBlockHalfLength = 0.020f;
+    private const float PowerBlockHalfWidth = 0.006f;
+
+    [Fact]
+    public void A_click_on_the_face_of_the_boards_power_block_that_the_player_sees_means_its_connector()
+    {
+        var p9 = Of(ConnectorKinds.P9, taken: false);
+        var frontFaceMiddle = MathF.Sqrt((PowerBlockHalfLength * PowerBlockHalfLength) + (PowerBlockHalfWidth * PowerBlockHalfWidth));
+
+        Assert.Same(p9, ConnectorPick.Choose(ConnectorKinds.P9, [new ConnectorCandidate(p9, frontFaceMiddle)]));
+    }
 }

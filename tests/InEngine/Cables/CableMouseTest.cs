@@ -39,16 +39,16 @@ public class CableMouseTest
         AssertThat(ViewOf(runner).Plug.Held is null).OverrideFailureMessage("a plug is still held after dropping it").IsTrue();
     }
 
-    // Takes the loose end of the cable and drops it on the connector it came from.
+    // Takes the loose end of the cable and drops it on the connector it came from, aiming at the connector as a player does: where it is drawn, whatever lies in front of it.
     private static async Task PlugBack(ISceneRunner runner, Cable cable)
     {
         var plug = BoardEnd(cable);
         var home = plug.Home ?? throw new System.InvalidOperationException("the plug has no home");
         var at = await ShowFrom(runner, () => PointOnPlug(runner, plug)) ?? throw new System.InvalidOperationException($"no view shows the loose end of {cable.Id}");
         await ClickAt(runner, at);
-        var onto = await ShowFrom(runner, () => PointOnConnector(runner, home)) ?? throw new System.InvalidOperationException($"no view shows the connector of {cable.Id}");
+        var onto = await ShowFrom(runner, () => PointAtConnector(runner, home)) ?? throw new System.InvalidOperationException($"no view shows the connector of {cable.Id}");
         await ClickAt(runner, onto);
-        AssertThat(plug.In).OverrideFailureMessage($"{cable.Id} did not plug back in").IsEqual(home);
+        AssertThat(plug.In).OverrideFailureMessage($"{cable.Id} did not plug back in: {BenchOf(runner).CableClicks!.LastRefusal}").IsEqual(home);
     }
 
     private static async Task AssertLaidClean(ISceneRunner runner)

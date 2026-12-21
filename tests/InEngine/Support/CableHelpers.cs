@@ -82,6 +82,15 @@ public static class CableHelpers
         return null;
     }
 
+    /// <summary>The frame position <paramref name="connector"/> itself is drawn at, where a player aims (no search for a pixel that happens to work), or null when it is off the screen in this view.</summary>
+    public static Vector2? PointAtConnector(ISceneRunner runner, Connector connector)
+    {
+        var camera = CameraOf(runner);
+        var world = WorldPoint(runner, connector);
+        var at = camera.UnprojectPosition(world);
+        return OnScreen(runner, camera, world, at) ? at : null;
+    }
+
     /// <summary>Looks at the open case from each of a few views in turn, and returns the first point <paramref name="find"/> gives; the eye is left on the view it was found from. Null when no view shows it.</summary>
     public static async Task<Vector2?> ShowFrom(ISceneRunner runner, Func<Vector2?> find)
     {
