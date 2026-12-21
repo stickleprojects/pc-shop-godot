@@ -50,8 +50,11 @@ public sealed class GridRouter : ICableRouter
     // Laid cables farther than this beyond the search box cannot matter to it.
     private const float LaidCableReach = 0.05f;
 
-    // Two ends are the same hole when they are this close, far below a cell.
-    private const float SameEndTolerance = 0.002f;
+    /// <summary>
+    /// Two ends are in the same plug block when they are this close, in metres: the width of the supply's plug block, where its outlets stand side by side (a few millimetres apart, closer than the room
+    /// two cables need beside each other). Cables that start in one block leave together, and part within <c>SharedStartReach</c>.
+    /// </summary>
+    public const float PlugBlockReach = 0.016f;
 
     // The direction of a corner is a corner when the unit vectors on its two sides differ by more than this: grid runs are exactly axis-aligned, so it only shields from rounding in the sums.
     private const float DirectionTolerance = 0.01f;
@@ -156,7 +159,7 @@ public sealed class GridRouter : ICableRouter
     }
 
     /// <summary>True when a laid cable starts or ends at <paramref name="point"/>: a cable that leaves by the same hole, or a plug partway along a lead.</summary>
-    private static bool SharesEnd(IReadOnlyList<Vector3> path, Vector3 point) => path[0].DistanceTo(point) < SameEndTolerance || path[^1].DistanceTo(point) < SameEndTolerance;
+    private static bool SharesEnd(IReadOnlyList<Vector3> path, Vector3 point) => path[0].DistanceTo(point) < PlugBlockReach || path[^1].DistanceTo(point) < PlugBlockReach;
 
     // The corner points of the cell path: the plug at one end, the centre of the cell the plug's exit falls in, each turn of the cell path, the centre of the cell at the other exit, and the other plug.
     // The path leaves a plug for the middle of its exit cell, a few degrees off the plug's own direction, so that the first and last runs never double back on the exit.

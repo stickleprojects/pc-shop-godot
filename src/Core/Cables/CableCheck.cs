@@ -21,8 +21,6 @@ public static class CableCheck
     // Near a start that two cables share (the supply's one hole), they may touch. The leads leave together and part within about a hand's width.
     private const float SharedReach = 0.08f;
 
-    // Two ends are the same hole when they are this close: far below a grid cell, so no two different holes count.
-    private const float SameEndTolerance = 0.002f;
 
     // A sample inside a part's box by less than this is on its skin, not through it (the box edges are rounded off by the sampling).
     private const float PartSkin = 0.001f;
@@ -124,7 +122,7 @@ public static class CableCheck
         var shared = new List<Vector3>();
         foreach (var end in new[] { a[0], a[^1] })
         {
-            if (b[0].DistanceTo(end) < SameEndTolerance || b[^1].DistanceTo(end) < SameEndTolerance)
+            if (b[0].DistanceTo(end) < GridRouter.PlugBlockReach || b[^1].DistanceTo(end) < GridRouter.PlugBlockReach)
             {
                 shared.Add(end);
             }

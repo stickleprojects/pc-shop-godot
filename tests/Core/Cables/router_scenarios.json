@@ -67,7 +67,7 @@
       "parts": [ { "position": [0.1, 0, 0.05], "size": [0.2, 0.01, 0.2] } ],
       "cables": [
         { "name": "far plug", "from": [0.2, 0.012, 0.15], "fromNormal": [0, 1, 0], "to": [0.45, 0.1, 0.15], "toNormal": [-1, 0, 0], "radius": 0.003 },
-        { "name": "near plug", "from": [0.216, 0.012, 0.15], "fromNormal": [0, 1, 0], "to": [0.45, 0.1, 0.165], "toNormal": [-1, 0, 0], "radius": 0.003 }
+        { "name": "near plug", "from": [0.218, 0.012, 0.15], "fromNormal": [0, 1, 0], "to": [0.45, 0.1, 0.165], "toNormal": [-1, 0, 0], "radius": 0.003 }
       ]
     },
     "first-job": {

@@ -12,34 +12,45 @@ namespace PcShop.Core.Cables;
 /// </summary>
 public static class CableLaying
 {
+    /// <summary>The most orders tried before the best layout found is given: each costs a laying of every cable.</summary>
+    public const int MostOrders = 12;
+
     /// <summary>The results for the jobs of <paramref name="work"/>, in the order of its jobs.</summary>
     public static IReadOnlyList<LaidJob> Lay(ICableRouter router, CableWork work)
     {
         ArgumentNullException.ThrowIfNull(router);
         ArgumentNullException.ThrowIfNull(work);
-        var order = Enumerable.Range(0, work.Jobs.Count).ToList();
-        var best = Attempt(router, work, order);
-        var promoted = new HashSet<int>();
-        while (best.Any(job => !job.Found))
+        var first = Enumerable.Range(0, work.Jobs.Count).ToList();
+        var waiting = new Queue<List<int>>();
+        var seen = new HashSet<string> { string.Join(',', first) };
+        waiting.Enqueue(first);
+        List<LaidJob>? best = null;
+        for (var tried = 0; tried < MostOrders && waiting.Count > 0; tried++)
         {
-            var failed = work.Jobs.Select((job, index) => (job, index)).First(entry => !best[entry.index].Found).index;
-            if (!promoted.Add(failed))
+            var order = waiting.Dequeue();
+            var results = Attempt(router, work, order);
+            if (best is null || results.Count(job => job.Found) > best.Count(job => job.Found))
+            {
+                best = results;
+            }
+
+            if (results.All(job => job.Found))
             {
                 break;
             }
 
-            order.Remove(failed);
-            order.Insert(0, failed);
-            var next = Attempt(router, work, order);
-            if (next.Count(job => job.Found) <= best.Count(job => job.Found))
+            // each cable that found no room is tried first, ahead of the others in the order just tried
+            foreach (var failed in Enumerable.Range(0, results.Count).Where(index => !results[index].Found))
             {
-                break;
+                var next = order.Where(index => index != failed).Prepend(failed).ToList();
+                if (seen.Add(string.Join(',', next)))
+                {
+                    waiting.Enqueue(next);
+                }
             }
-
-            best = next;
         }
 
-        return best;
+        return best ?? [];
     }
 
     private static List<LaidJob> Attempt(ICableRouter router, CableWork work, IReadOnlyList<int> order)
