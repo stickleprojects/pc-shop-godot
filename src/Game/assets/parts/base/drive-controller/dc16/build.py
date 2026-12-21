@@ -42,6 +42,12 @@ DISK_HEADER = (0.0098, -0.012, 0.075)
 FLOPPY_HEADER = (0.0098, 0.030, 0.052)
 OUT_OF_FACE = (0.0, math.pi / 2, 0.0)
 
+SCREW_Z = 0.080  # the bracket screw's height above the card origin, near the bracket's top: the same as the graphics card's (vga16)
+
+
+# hand.view: the Godot-space turn (degrees about x, y, z) the card comes up with.
+CARD_HAND_VIEW = [0.0, -90.0, 0.0]
+
 
 def build_controller() -> bpy.types.Object:
     """The board with its fingers, two cable headers, the controller chip, small chips, jumpers and capacitors, and the bracket."""
@@ -76,7 +82,7 @@ def build_controller() -> bpy.types.Object:
         b.cylinder_x((top + 0.004, y, z), 0.0030, 0.008, 10, "cap_blue", ("-x",))
     # silkscreen: a line along the bracket end
     b.box((top + 0.0001, 0.088 - 0.0, 0.045), (0.0002, 0.0004, 0.060), "silk", ("-x",))
-    # the bracket: a plain steel plate (the card has no screw point: it cannot be taken out)
+    # the bracket: a plain steel plate, with the bracket screw's point `screw.bracket` on its outer face (the card is taken out with its screw)
     bx = (BRACKET_X0 + BRACKET_X1) / 2
     bz = (BRACKET_Z0 + BRACKET_Z1) / 2
     br = Builder()
@@ -85,6 +91,10 @@ def build_controller() -> bpy.types.Object:
     bracket = br.finish("controller_bracket")
     bracket.parent = card
     _add_connector_points(card)
+    add_empty("screw.bracket", (bx, BRACKET_FACE, SCREW_Z), card)
+    # viewable in the hand view (a part taken from the bin's list comes up there), chip side (+x) to the player, a quarter turn about the upright axis like the graphics card
+    card["hand.view"] = CARD_HAND_VIEW
+    card["label.close"] = "Drive controller card"
     return card
 
 

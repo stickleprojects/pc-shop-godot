@@ -9,14 +9,16 @@ public sealed class Stock
 {
     private readonly Wallet _wallet;
     private readonly RestPlace _restPlace;
+    private readonly UnitIds _ids;
 
-    /// <summary>A stock of one working VGA card named <paramref name="name"/>, priced <paramref name="price"/> pounds, paid from <paramref name="wallet"/> and put down on <paramref name="restPlace"/>.</summary>
-    public Stock(string name, int price, Wallet wallet, RestPlace restPlace)
+    /// <summary>A stock of one working VGA card named <paramref name="name"/>, priced <paramref name="price"/> pounds, paid from <paramref name="wallet"/> and put down on <paramref name="restPlace"/>; the card gets an id from <paramref name="ids"/>.</summary>
+    public Stock(string name, int price, Wallet wallet, RestPlace restPlace, UnitIds ids)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentOutOfRangeException.ThrowIfNegative(price);
         _wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
         _restPlace = restPlace ?? throw new ArgumentNullException(nameof(restPlace));
+        _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         Name = name;
         Price = price;
     }
@@ -44,6 +46,6 @@ public sealed class Stock
             return refusal;
         }
 
-        return _restPlace.TryPlace(Card.WorkingVga);
+        return _restPlace.TryPlace(Card.Working(_ids.Next()));
     }
 }

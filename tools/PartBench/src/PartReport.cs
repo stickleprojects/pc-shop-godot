@@ -196,14 +196,15 @@ public sealed record PartReport(
     // The pretend machine with the part in it: the job's board with a card that has no fault unless the part is the card, so that the answers are the part's and not the job's dead card's; a graphics card replaces the job's card, with the faults the job gives it. The checks' answers look at no cover, screw, power or drive.
     private static List<StageFact> AnswersOf(FittedPart node, MachineParts pretend)
     {
-        var own = CardKinds.CardFrom(node.Part, node.Faults);
+        var ids = new UnitIds();
+        var own = CardKinds.CardFrom(node.Part, node.Faults, ids.Next());
         var cards = new Dictionary<string, IIsaCard>();
-        if (pretend.CardConnector is { } connector && (own ?? (pretend.Card is { } fitted ? new Card(fitted.Kind, []) : null)) is { } card)
+        if (pretend.CardConnector is { } connector && (own ?? (pretend.Card is { } fitted ? new Card(fitted.Kind, []) { Unit = ids.Next() } : null)) is { } card)
         {
             cards[connector] = card;
         }
 
-        var board = new Motherboard(pretend.CardConnector is { } point ? [point] : [], cards, new Dictionary<string, string?>(), 0);
+        var board = new Motherboard(pretend.CardConnector is { } point ? [point] : [], cards, new Dictionary<string, string?>(), 0) { Unit = ids.Next() };
         return PowerOnChecks.Stages.Select(stage =>
         {
             var answer = board.AnswerAt(stage);

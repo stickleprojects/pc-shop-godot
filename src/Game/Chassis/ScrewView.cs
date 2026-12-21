@@ -44,6 +44,9 @@ public partial class ScrewView : Node
     private readonly ScrewDrop _drop = new();
     private Vector3 _dropFrom;
 
+    /// <summary>True for a second view on a screw that another view drives (a card of another model in the same connector): it shows the state every frame and takes no part in the tray.</summary>
+    public bool FollowsState { get; init; }
+
     /// <summary>How far the screw is undone.</summary>
     public ScrewState State { get; private set; } = null!;
 
@@ -94,6 +97,12 @@ public partial class ScrewView : Node
 
     public override void _Process(double delta)
     {
+        if (FollowsState)
+        {
+            Apply();
+            return;
+        }
+
         ShowHole();
         if (!_drop.IsFalling)
         {

@@ -22,7 +22,7 @@ namespace PcShop.Tests.Workbench;
 /// <summary>
 /// 0018 M3, picking up and putting down (AC2, AC3, AC10, AC11, AC12, AC14, AC16), and M4, turning and nearness (AC5, AC7, AC10): a click with the hand on a loose card holds it up in the hand view, a click on the
 /// background or Esc puts it back unchanged, the bench waits while it is held and the machine runs on, a card pulled from its slot into the parts box is
-/// held at once, and a card still in its slot says it has to come out first; a left-drag and Q/E turn the held card so that each of its sides faces the camera, and the wheel, + and - and a right-drag bring it nearer and further. The card's model carries its own <c>hand.view</c> and close names (M5). Each case of the pick-up rules is in the Core tests (PickUpTests, CardCarryTests); each test here is one path from the mouse or keys to the screen.
+/// held at once, and a card still in its slot says it has to come out first; a left-drag and Q/E turn the held card so that each of its sides faces the camera, and the wheel, + and - and a right-drag bring it nearer and further. The card's model carries its own <c>hand.view</c> and close names (M5). Each case of the pick-up rules is in the Core tests (PickUpTests, PartCarryTests); each test here is one path from the mouse or keys to the screen.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]

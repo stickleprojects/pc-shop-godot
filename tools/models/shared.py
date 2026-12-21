@@ -520,6 +520,20 @@ def add_empty(
     return empty
 
 
+def add_screw_point(
+    name: str,
+    location: tuple[float, float, float],
+    outward: tuple[float, float, float],
+    frame: Matrix,
+    parent: bpy.types.Object,
+) -> bpy.types.Object:
+    """A screw's point (an empty) at `location`, the screw backing out along `outward` (both drawn in the frame the part was drawn in); `frame` is the matrix that took that drawing
+    into the part's own frame, so the point stands where the drawn screw was. The empty's +Y axis points the way the screw backs out, as the game's screw model expects."""
+    away = frame.to_3x3() @ Vector(outward)
+    rotation = Vector((0.0, 1.0, 0.0)).rotation_difference(away).to_euler()
+    return add_empty(name, tuple(frame @ Vector(location)), parent, (rotation.x, rotation.y, rotation.z))
+
+
 def export_glb(root: bpy.types.Object, path: str) -> None:
     """Writes `root` and its children as one .glb for Godot, with the options every model of the game is exported with (extras on, modifiers applied).
     Godot's importer turns Blender's Z-up into its own Y-up. The object is put in a scene first if it is in none."""

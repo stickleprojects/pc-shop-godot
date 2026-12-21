@@ -16,7 +16,7 @@ public class ChassisTests
     private const int CoverScrews = 3;
     private const string Connector = "slot.isa.1";
 
-    private static PowerSupply Supply() => new(TestMachines.ShippedFanId);
+    private static PowerSupply Supply() => new(TestMachines.ShippedFanId) { Unit = TestMachines.NewUnit() };
 
     private static Chassis.Chassis WithBracket()
     {
@@ -154,7 +154,7 @@ public class ChassisTests
         Assert.Throws<ArgumentException>(() => chassis.AddBracketScrew(Connector));
         Assert.Throws<ArgumentException>(() => chassis.BracketScrew("slot.isa.3"));
         Assert.Throws<ArgumentException>(() => chassis.Secure("slot.isa.3"));
-        Assert.Throws<ArgumentException>(() => new PowerSupply(string.Empty));
+        Assert.Throws<ArgumentException>(() => new PowerSupply(string.Empty) { Unit = TestMachines.NewUnit() });
         Assert.Throws<ArgumentOutOfRangeException>(() => TestMachines.BareChassis(Travel, -1, Hold, Supply()));
         Assert.Throws<ArgumentOutOfRangeException>(() => TestMachines.BareChassis(0, CoverScrews, Hold, Supply()));
     }

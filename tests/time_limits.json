@@ -33,6 +33,18 @@
       "limit_seconds": 10,
       "measured_seconds": 0.6,
       "reason": "Measured: 200000 plays of the test job through the core API took 0.6 s on the laptop (EngineSpeedTests, M5). The limit leaves room for a slower CI machine and for coverlet's instrumentation of make coverage (16 times). To be tightened once CI has measured it."
+    },
+    {
+      "date": "2026-12-21",
+      "limit_seconds": 12,
+      "measured_seconds": 8,
+      "reason": "0036 M2: a play now builds the case's drive bays, the cage and three sets of fixing screws, and gives its cards ids: 200000 plays take 1.8 s uninstrumented and 8 s under make coverage (laptop, through heavy; profiled: the board 0.14 s, the chassis with bays and screws 0.36 s, the rest of the shop 0.4 s, boot and hand back 0.7 s; no single hot spot, the loops in Chassis replaced LINQ and took 12.2 s to 8 s). Limit is 1.5 times the instrumented time."
+    },
+    {
+      "date": "2026-12-21",
+      "limit_seconds": 20,
+      "measured_seconds": 13,
+      "reason": "0036 M3: a play now also gives the power supply (4) and the board (6) their screws and lists what is in the board's way, and the case and the board are parts with ids: 23 screws a play instead of 13. 200000 plays took 12.2 to 13.8 s under make coverage (laptop, through heavy, load average about 6 from other sessions), against 8 s before M3. The loops in Chassis.AllScrewsIn replace LINQ. Limit is 1.5 times the instrumented time."
     }
   ],
   "cable_routing": [

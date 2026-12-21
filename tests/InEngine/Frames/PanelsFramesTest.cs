@@ -60,6 +60,34 @@ public class PanelsFramesTest
 
     }
 
+    // Change 0036, definition of done (UI): the bin's list of parts is as legible as the other panels, a greyed row (dimmed, a part that fits nowhere yet) included.
+    [TestCase]
+    public async Task The_bin_lists_rows_are_legible_at_640x480_the_greyed_ones_too()
+    {
+        using var apart = ShopDataPath.Use(ShopDataPath.ApartJob);
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        var list = HudOf(runner).BinList;
+        runner.SimulateMouseMove(BenchPoints.EmptyBench);
+        var frame = await Capture(runner);
+        Save(frame, "panels_bin_list.png");
+        AssertThat(list.Visible).IsTrue();
+        // the main scene has the job accepted, so the ticket is at its full height: the list overlaps no other panel and stays inside the frame
+        var hud = HudOf(runner);
+        var rect = list.GetGlobalRect();
+        AssertThat(rect.End.X <= TestFrames.Width && rect.End.Y <= TestFrames.Height).OverrideFailureMessage("the bin list is not inside the frame").IsTrue();
+        foreach (var (panel, what) in new (Control, string)[] { (hud.Ticket, "the ticket"), (hud.Money, "the money"), (hud.Stock, "the stock"), (hud.Bin, "the bin") })
+        {
+            AssertThat(rect.Intersects(panel.GetGlobalRect())).OverrideFailureMessage($"the bin list covers {what}").IsFalse();
+        }
+
+        AssertThat(list.Greyed.Contains(true)).OverrideFailureMessage("no row is greyed, so the dimmed colour is not measured").IsTrue();
+        AssertThat(list.Greyed.Contains(false)).OverrideFailureMessage("every row is greyed, so the plain colour is not measured").IsTrue();
+        for (var index = 0; index < list.PartButtons.Count; index++)
+        {
+            CheckText(frame, list.PartButtons[index], $"the bin list's row {index} ({(list.Greyed[index] ? "greyed" : "plain")})");
+        }
+    }
+
     // A non-text contrast: the hovered bin's border against the panel's own colour, as drawn (after the colour limit), at least 3:1.
     private const double MinimumBorderContrast = 3.0;
 

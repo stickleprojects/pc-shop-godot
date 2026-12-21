@@ -47,13 +47,13 @@ public static class FrameHelpers
     public static readonly string ReportsDir = RepoFiles.At("reports/frames");
 
     /// <summary>
-    /// Hides the job's panels (ticket, money, stock, bin): a check on how the scene looks then measures the scene, not a panel
+    /// Hides the job's panels (ticket, money, stock, bin, the bin's list): a check on how the scene looks then measures the scene, not a panel
     /// drawn over it. Checks on the panels themselves (<c>PanelsFramesTest</c>) leave them shown.
     /// </summary>
     public static void HideJobPanels(ISceneRunner runner)
     {
         var hud = BenchHelpers.HudOf(runner);
-        foreach (Control panel in new Control[] { hud.Ticket, hud.Money, hud.Stock, hud.Bin })
+        foreach (Control panel in new Control[] { hud.Ticket, hud.Money, hud.Stock, hud.Bin, hud.BinList })
         {
             panel.Visible = false;
         }

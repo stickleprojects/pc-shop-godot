@@ -31,7 +31,7 @@ public class IsaCardTests
     [Fact]
     public void A_drive_controller_card_answers_no_stage_and_does_not_look_burnt()
     {
-        var card = new DriveControllerCard();
+        var card = new DriveControllerCard { Unit = TestMachines.NewUnit() };
 
         Assert.All(AnswersOf(card), entry => Assert.Null(entry.Value));
         Assert.False(card.LooksBurnt);
@@ -40,9 +40,9 @@ public class IsaCardTests
     [Fact]
     public void The_card_a_part_is_comes_from_its_kind_in_the_one_place_that_makes_cards()
     {
-        Assert.IsType<DriveControllerCard>(CardKinds.IsaCardFrom(Fitted(DriveControllerCard.KindId)));
-        Assert.Null(CardKinds.IsaCardFrom(Fitted("sound-card")));
-        Assert.Throws<System.ArgumentNullException>(() => CardKinds.IsaCardFrom(null!));
+        Assert.IsType<DriveControllerCard>(CardKinds.IsaCardFrom(Fitted(DriveControllerCard.KindId), new UnitIds()));
+        Assert.Null(CardKinds.IsaCardFrom(Fitted("sound-card"), new UnitIds()));
+        Assert.Throws<System.ArgumentNullException>(() => CardKinds.IsaCardFrom(null!, new UnitIds()));
     }
 
     // What the card says at each stage, asked through the connection's interface.

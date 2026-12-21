@@ -22,7 +22,7 @@ from mathutils import Matrix, Vector
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 7, "tools"))
 
-from models.shared import INLET_CHAMFER, INLET_SIZE, INLET_WALL, Builder, add_empty, c14_outline, export_glb, reset_scene  # noqa: E402
+from models.shared import INLET_CHAMFER, INLET_SIZE, INLET_WALL, Builder, add_empty, add_screw_point, c14_outline, export_glb, reset_scene  # noqa: E402
 
 # The box is first drawn in a frame of its own (x across, y front to back, z up), then turned so its origin is its middle (the last step of build_power_supply).
 BACK_FACE, FRONT_FACE = 0.2025, 0.062  # the box's back and front faces (y) in that drawing frame: the box is 0.1405 m deep
@@ -57,6 +57,8 @@ PLUG_SIZE = (0.016, 0.014, 0.012)  # the white plug on the wires' ends: width (x
 # points the way its cable leaves: out of the front (-Y), a quarter turn about x.
 OUTLET_PITCH = (0.012, 0.006)  # between the two columns (x) and the two rows (z) of outlets
 OUT_OF_FRONT = (math.radians(90), 0.0, 0.0)
+HAND_VIEW = [0.0, 0.0, 0.0]  # hand.view: the Godot-space turn in degrees the supply comes up with in the hand view (as it stands in the case)
+FIX_SCREW_X, FIX_SCREW_Y = 0.078, 0.060  # the four screws that hold it, on the top face near its corners: from the box's middle (x and y), clear of the label and the vents (change 0036)
 OUT_OF_SIDE = math.radians(90)  # the turn about y that takes up (+Z) to out of the right side (+x): the fan slot point's rotation
 
 
@@ -115,13 +117,18 @@ def build_power_supply() -> bpy.types.Object:
         p.box((INLET_X + pin_x, BACK_FACE + PIN_SIZE[1] / 2, CENTRE[2] + pin_z), PIN_SIZE, "gold", ("-y",))
     _recognisable_features(p)
     # into the slot's frame: the inverse of the slot point's own transform (its location is the box's middle, and it is not turned)
-    p.turn(Matrix.Translation(Vector(CENTRE)).inverted())
+    into_part = Matrix.Translation(Vector(CENTRE)).inverted()
+    p.turn(into_part)
     psu = p.finish("power_supply", "Power supply")
+    psu["hand.view"] = HAND_VIEW
     # the fan's slot: the middle of the right side face, its up axis out of the side
     add_empty("slot.fan", (SIZE[0] / 2, 0.0, 0.0), psu, (0.0, OUT_OF_SIDE, 0.0))
     # where the mains cable's plug goes: the middle of the shroud's outer end (the plugged cable's own origin)
     add_empty("point.mains", (INLET_X - CENTRE[0], SHROUD_END - CENTRE[1], 0.0), psu)
     _add_connector_points(psu)
+    # the screws that hold the supply: the points the game draws a screw at, on the top face, each backing out upwards
+    for index, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)), start=1):
+        add_screw_point(f"screw.fix.{index:02d}", (CENTRE[0] + sx * FIX_SCREW_X, CENTRE[1] + sy * FIX_SCREW_Y, TOP), (0.0, 0.0, 1.0), into_part, psu)
     return psu
 
 

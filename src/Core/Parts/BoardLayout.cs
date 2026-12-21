@@ -50,11 +50,12 @@ public sealed class BoardLayout
     /// <summary>The names of the other sockets, in the order of the board's part data.</summary>
     public IReadOnlyList<string> SocketNames { get; }
 
-    /// <summary>The layout of the job's board <paramref name="board"/> with the parts fitted in it: its ISA connectors (the slots that take a card), the card in each, and its other sockets with their parts.</summary>
+    /// <summary>The layout of the job's board <paramref name="board"/> with the parts fitted in it, each card with a new id from <paramref name="ids"/>: its ISA connectors (the slots that take a card), the card in each, and its other sockets with their parts.</summary>
     /// <exception cref="InvalidOperationException">A part sits on a connector and is not a card the game knows.</exception>
-    public static BoardLayout From(FittedPart board)
+    public static BoardLayout From(FittedPart board, UnitIds ids)
     {
         ArgumentNullException.ThrowIfNull(board);
+        ArgumentNullException.ThrowIfNull(ids);
         var fittedIn = new Dictionary<string, FittedPart>(StringComparer.Ordinal);
         foreach (var fitted in board.Parts)
         {
@@ -76,7 +77,7 @@ public sealed class BoardLayout
             connectors.Add(slot.Point);
             if (held is not null)
             {
-                cards.Add(slot.Point, CardKinds.IsaCardFrom(held) ?? throw new InvalidOperationException($"{held.Part.Id} is not a card the game knows"));
+                cards.Add(slot.Point, CardKinds.IsaCardFrom(held, ids) ?? throw new InvalidOperationException($"{held.Part.Id} is not a card the game knows"));
             }
         }
 

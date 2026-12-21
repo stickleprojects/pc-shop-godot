@@ -11,6 +11,7 @@ using PcShop.Core.Chassis;
 using PcShop.Core.Config;
 using PcShop.Core.Parts;
 using PcShop.Domain.Chassis;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Core.Jobs;
 
@@ -20,10 +21,11 @@ namespace PcShop.Core.Jobs;
 /// <param name="StartUpSeconds">How long the machine takes from switch-on to its power-on checks (0 or more).</param>
 /// <param name="CaseId">The id of the machine's case part (<c>base/case/at-desktop</c>), the root of <c>machine.build</c>.</param>
 /// <param name="MainsPluggedIn">True when the machine comes in with its mains cable plugged in.</param>
-/// <param name="Unplugged">The ids of the cables that arrive loose when the machine has cables (<c>machine.unplugged</c>); none when every cable arrives plugged in.</param>
-public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, bool MainsPluggedIn, IReadOnlyList<string>? Unplugged = null)
+/// <param name="Unplugged">The ids of the cables that arrive removed when the machine has cables (<c>machine.unplugged</c>); none when every cable arrives plugged in.</param>
+/// <param name="StartsApart">True when the job starts with the machine taken apart: the desk empty and every part in the bin (change 0036, R21).</param>
+public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, string CaseId, bool MainsPluggedIn, bool StartsApart = false, IReadOnlyList<string>? Unplugged = null)
 {
-    /// <summary>The cables that arrive loose, by id; none for a machine whose job names none.</summary>
+    /// <summary>The cables that arrive removed, by id; none for a machine whose job names none.</summary>
     public IReadOnlyList<string> LooseCables => Unplugged ?? [];
 }
 
@@ -36,9 +38,22 @@ public sealed record MachineInfo(string Name, int Year, double StartUpSeconds, s
 /// <param name="CardConnector">The name of the connector (the motherboard's slot point) the card is fitted in; null when the machine has no graphics card.</param>
 /// <param name="Floppies">The floppy drives, in the order of the job's tree.</param>
 /// <param name="Board">What the motherboard has, read from the job's board with the parts fitted in it: the machine's board is built from it; null when the machine has no motherboard.</param>
+/// <param name="Ids">The allocator that gave the board's cards their ids; the shop takes the ids of the parts it makes later (the stock's card) from it, so no two parts of one shop share an id.</param>
 /// <param name="HasPowerSupply">True when the machine has a power supply; the machine has none otherwise.</param>
 /// <param name="SupplyConnectors">The outlets the power supply's part has, where the power leads plug in; none for a machine with no supply or a supply with none.</param>
-public sealed record MachineParts(string? FanId, IReadOnlyList<HardDisk> Drives, Card? Card, FittedPart Build, Part? CardPart, string? CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout? Board, bool HasPowerSupply = true, IReadOnlyList<ConnectorSpec>? SupplyConnectors = null);
+/// <param name="Bays">The case's drive bays with what is in each (a drive, or a cage with its drives), in the order the job's tree names them, then the empty ones; the chassis is built from them (change 0036).</param>
+/// <param name="SupplyPart">The power supply's part data (its model, what it fits, its screws); null when the machine has none (change 0036).</param>
+/// <param name="BoardPart">The motherboard's part data (its screws, what is in its way); null when the machine has none.</param>
+/// <param name="CasePart">The case's part data (its model and what it fits: the desk).</param>
+/// <param name="Screws">Where the cage and the drives are held by screws, and how many each: from the parts' own data (<c>screws</c>).</param>
+public sealed record MachineParts(string? FanId, IReadOnlyList<HardDisk> Drives, Card? Card, FittedPart Build, Part? CardPart, string? CardConnector, IReadOnlyList<FloppyDrive> Floppies, BoardLayout? Board, UnitIds Ids, bool HasPowerSupply = true, IReadOnlyList<DriveBay>? Bays = null, IReadOnlyList<ScrewPlan>? Screws = null, Part? SupplyPart = null, Part? BoardPart = null, Part? CasePart = null, IReadOnlyList<ConnectorSpec>? SupplyConnectors = null);
+
+/// <summary>Where a cage or a drive is held by screws and how many: a place named by strings (the chassis builds its <see cref="Place"/> from them) and the count from the part's data.</summary>
+/// <param name="Takes">The kind of slot (<c>drive-5.25</c>).</param>
+/// <param name="Point">The slot's point.</param>
+/// <param name="Within">The point of the bay of the cage the slot is in, or null for a slot of the case's own.</param>
+/// <param name="Count">How many screws hold it.</param>
+public sealed record ScrewPlan(string Takes, string Point, string? Within, int Count);
 
 /// <summary>The one item on the stock panel.</summary>
 /// <param name="Name">What the panel calls it.</param>
@@ -71,6 +86,12 @@ public sealed class ShopData
     private const string PartKey = "part";
     private const string FaultsKey = "faults";
     private const string OldMemoryKey = "memoryKb";
+
+    // The optional line of the drive controller card in the start-up text (R12): it is shown only while the machine has the card.
+    private const string ControllerLineKey = "controllerLine";
+
+    // The kind of every drive bay and cage slot a drive goes in: the case's slots that take one are its drive bays.
+    private const string DriveSlotPrefix = "drive-";
 
     // The keys the machine used to have before it was a tree of parts: each is refused by name.
     private static readonly string[] OldMachineKeys = ["case", "powerSupply", "drives", "card", "fan"];
@@ -189,7 +210,7 @@ public sealed class ShopData
         RefuseOldKeys(machineJson);
         var config = MachineConfigReader.Read(machineJson.Element);
         var (parts, caseModel, fan) = ReadBuild(config.Build, "machine.build", catalogue);
-        var machine = new MachineInfo(config.Name, config.Year, config.StartUpSeconds, parts.Build.Part.Id, config.MainsPluggedIn, config.Unplugged.Count > 0 ? config.Unplugged : null);
+        var machine = new MachineInfo(config.Name, config.Year, config.StartUpSeconds, parts.Build.Part.Id, config.MainsPluggedIn, config.StartsApart, config.Unplugged.Count > 0 ? config.Unplugged : null);
         var complaint = root.Text("complaint");
         var moneyJson = root.Object("money");
         var start = moneyJson.NonNegativeWholeNumber("start");
@@ -262,22 +283,116 @@ public sealed class ShopData
         // a machine may have none of these parts (the model does not need them); one power supply, one motherboard and one graphics card is as many as it takes
         var supply = AtMostOne(all, PowerSupply.KindId, "power supply");
         var fanPart = supply?.Parts.Select(f => f.Part).FirstOrDefault(p => p.Kind == FanModel.KindId);
-        var drives = all.Where(f => f.Part.Kind == HardDisk.KindId).Select(f => new HardDisk((int)f.Part.Facts[PartKinds.Megabytes], f.Part.Connectors)).ToList();
         var cardEntry = AtMostOne(all, CardKinds.GraphicsCardKindId, "graphics card");
-        var card = cardEntry is null ? null : CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults);
         var board = AtMostOne(all, PartKinds.MotherboardKindId, "motherboard");
-        foreach (var fitted in board?.Parts.Where(fitted => board.Part.Slots.Any(slot => slot.Point == fitted.Slot && slot.Takes == Motherboard.IsaTakes)) ?? [])
+        var ids = new UnitIds();
+        BoardLayout? layout = null;
+        if (board is not null)
         {
-            if (CardKinds.IsaCardFrom(fitted) is null)
+            foreach (var fitted in board.Parts.Where(fitted => board.Part.Slots.Any(slot => slot.Point == fitted.Slot && slot.Takes == Motherboard.IsaTakes)))
             {
-                throw new ShopDataException($"{fitted.Part.Id}: it is in the ISA connector '{fitted.Slot}' of the motherboard, and is a {fitted.Part.Kind}, which is not a card the game knows");
+                if (CardKinds.IsaCardFrom(fitted, new UnitIds()) is null)
+                {
+                    throw new ShopDataException($"{fitted.Part.Id}: it is in the ISA connector '{fitted.Slot}' of the motherboard, and is a {fitted.Part.Kind}, which is not a card the game knows");
+                }
+            }
+
+            layout = BoardLayout.From(board, ids);
+        }
+
+        // the graphics card is the one the board holds on its connector, so it has one id wherever it is looked at
+        var card = cardEntry is null ? null : (layout?.Cards.GetValueOrDefault(cardEntry.Slot) as Card ?? CardKinds.CardFrom(cardEntry.Part, cardEntry.Faults, ids.Next()));
+
+        var (bays, screws) = DriveBays(root, casePart, ids);
+        var inBays = bays.SelectMany(bay => bay.Part is DriveCage cage ? cage.Held : bay.Part is null ? [] : [bay.Part]).ToList();
+        var drives = inBays.OfType<HardDisk>().ToList();
+        var floppies = inBays.OfType<FloppyDrive>().ToList();
+        var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
+        var fan = fanPart is null ? FanModel.None : new FanModel(fanPart.Facts[PartKinds.VolumeDb]);
+        return (new MachineParts(fanPart?.Id, drives, card, root, cardEntry?.Part, cardEntry?.Slot, floppies, layout, ids, supply is not null, bays, screws, supply?.Part, board?.Part, casePart, supply?.Part.Connectors), caseModel, fan);
+    }
+
+    // The case's drive bays, the job's own first, then the empty ones: each with the drive, or the cage with its drives, the job puts there, and where screws hold them (R6, R9).
+    // A drive the job puts in a slot that is neither the case's nor a cage's is kept in a bay of its own with a made-up point, so that no part the job names is lost.
+    private static (List<DriveBay> Bays, List<ScrewPlan> Screws) DriveBays(FittedPart root, Part casePart, UnitIds ids)
+    {
+        var bays = new List<DriveBay>();
+        var screws = new List<ScrewPlan>();
+        var driveSlots = casePart.Slots.Where(slot => slot.Takes.StartsWith(DriveSlotPrefix, StringComparison.Ordinal)).ToDictionary(slot => slot.Point, slot => slot.Takes);
+        var stray = 0;
+        void Place(FittedPart fitted, string takes, string point)
+        {
+            if (MakeDrive(fitted, ids, screws, takes, point) is { } made)
+            {
+                bays.Add(new DriveBay(takes, point, made));
             }
         }
 
-        var floppies = all.Where(f => f.Part.Kind == FloppyDrive.KindId).Select(f => new FloppyDrive((int)f.Part.Facts[PartKinds.Kilobytes], f.Part.Connectors)).ToList();
-        var caseModel = new CaseModel(casePart.Facts[PartKinds.NoiseReductionDb], SlotTakes(casePart));
-        var fan = fanPart is null ? FanModel.None : new FanModel(fanPart.Facts[PartKinds.VolumeDb]);
-        return (new MachineParts(fanPart?.Id, drives, card, root, cardEntry?.Part, cardEntry?.Slot, floppies, board is null ? null : BoardLayout.From(board), supply is not null, supply?.Part.Connectors), caseModel, fan);
+        foreach (var fitted in Walk(root))
+        {
+            var kind = fitted.Part.Kind;
+            if (kind is not (HardDisk.KindId or FloppyDrive.KindId or DriveCage.KindId))
+            {
+                continue;
+            }
+
+            if (root.Parts.Any(top => ReferenceEquals(top, fitted)) && driveSlots.TryGetValue(fitted.Slot, out var takes))
+            {
+                Place(fitted, takes, fitted.Slot);
+            }
+            else if (!InCage(root, fitted))
+            {
+                stray++;
+                Place(fitted, fitted.Part.Fits ?? HardDisk.SmallDriveFits, $"slot.drive.{stray.ToString(CultureInfo.InvariantCulture)}");
+            }
+        }
+
+        foreach (var (point, takes) in driveSlots.Where(slot => bays.All(bay => bay.Point != slot.Key)))
+        {
+            bays.Add(new DriveBay(takes, point, null));
+        }
+
+        return (bays, screws);
+    }
+
+    // True when the part sits in a slot of a cage in the tree: the cage holds it, and the walk need not place it again.
+    private static bool InCage(FittedPart root, FittedPart fitted) =>
+        Walk(root).Any(parent => parent.Part.Kind == DriveCage.KindId && parent.Parts.Any(inside => ReferenceEquals(inside, fitted)));
+
+    // The drive, or the cage with its drives, a fitted part is; null for a kind the game does not know as a drive. Each gets an id, the cage first, and its screws are planned.
+    private static IPart? MakeDrive(FittedPart fitted, UnitIds ids, List<ScrewPlan> screws, string takes, string point, string? within = null)
+    {
+        var part = fitted.Part;
+        IPart? made = part.Kind switch
+        {
+            HardDisk.KindId => new HardDisk((int)part.Facts[PartKinds.Megabytes], part.Connectors) { Unit = ids.Next(), ModelId = part.Id, Fits = part.Fits },
+            FloppyDrive.KindId => new FloppyDrive((int)part.Facts[PartKinds.Kilobytes], part.Connectors) { Unit = ids.Next(), ModelId = part.Id, Fits = part.Fits },
+            DriveCage.KindId => new DriveCage(ids.Next(), part.Id, part.Fits, part.Slots),
+            _ => null,
+        };
+        if (made is null)
+        {
+            return null;
+        }
+
+        if (part.Screws > 0)
+        {
+            screws.Add(new ScrewPlan(takes, point, within, part.Screws));
+        }
+
+        if (made is DriveCage cage)
+        {
+            foreach (var inside in fitted.Parts)
+            {
+                var takesInside = part.Slots.First(slot => slot.Point == inside.Slot).Takes;
+                if (MakeDrive(inside, ids, screws, takesInside, inside.Slot, point) is { } held)
+                {
+                    cage.TryHold(inside.Slot, held);
+                }
+            }
+        }
+
+        return made;
     }
 
     private static Dictionary<string, string> SlotTakes(Part part) => part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);
@@ -442,17 +557,19 @@ public sealed class ShopData
             throw new ShopDataException($"'post.floppyNotFound' must contain {PostScreen.FloppyPlaceholder}, where the drive's number goes");
         }
 
-        var lines = WithDriveLines(post.Texts("lines"), drives, floppies, (diskNotFound, floppyNotFound), out var diskLine, out var driveLines);
+        var controllerText = post.Has(ControllerLineKey) ? post.Text(ControllerLineKey) : null;
+        var lines = WithDriveLines(post.Texts("lines"), drives, floppies, controllerText, (diskNotFound, floppyNotFound), out var diskLine, out var controllerLine, out var owners, out var driveLines);
         var prompt = post.Text("prompt");
         post.End();
-        return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt, diskLine, driveLines);
+        return new PostScript(memoryKb, countSeconds, lineSeconds, memoryLine, lines, prompt, diskLine, controllerLine, owners, drives.Count, driveLines);
     }
 
     // The one line that holds both placeholders is the disk line; it is written once for every drive in the list, in the list's order.
     // diskLine is where the first drive's line lands in the result, or null when there is no drive.
     // The floppy line is written the same way, with its own two placeholders: it appears once for each floppy drive and not at all when there is none.
     // The data may leave it out only when the machine has no floppy drive.
-    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, (string Disk, string Floppy) notFound, out int? diskLine, out List<DriveLine> driveLines)
+    // The controller card's line, when the data has one, goes in front of the first drive line (the card comes up before the drives it runs), or at the end when no drive has one.
+    private static List<string> WithDriveLines(IReadOnlyList<string> lines, IReadOnlyList<HardDisk> drives, IReadOnlyList<FloppyDrive> floppies, string? controllerText, (string Disk, string Floppy) notFound, out int? diskLine, out int? controllerLine, out List<UnitId?> owners, out List<DriveLine> driveLines)
     {
         var floppyLines = lines.Count(PostScreen.IsFloppyLine);
         if (floppyLines > 1 || (floppyLines == 0 && floppies.Count > 0))
@@ -469,27 +586,55 @@ public sealed class ShopData
         }
 
         diskLine = null;
+        int? controllerAt = null;
         driveLines = [];
         var result = new List<string>();
+        var lineOwners = new List<UnitId?>();
+        void Add(string line, UnitId? owner)
+        {
+            result.Add(line);
+            lineOwners.Add(owner);
+        }
+
+        void ControllerFirst(bool driveLine)
+        {
+            if (driveLine && controllerText is not null && controllerAt is null)
+            {
+                controllerAt = result.Count;
+                Add(controllerText, null);
+            }
+        }
+
         foreach (var line in lines)
         {
             if (PostScreen.IsDiskLine(line))
             {
+                ControllerFirst(drives.Count > 0);
                 diskLine = drives.Count > 0 ? result.Count : null;
-                driveLines.AddRange(drives.Select((_, index) => new DriveLine(result.Count + index, false, index, PostScreen.DiskNotFoundLine(notFound.Disk, index))));
-                result.AddRange(drives.Select((drive, index) => PostScreen.DriveLine(line, index, drive)));
+                foreach (var (drive, index) in drives.Select((drive, index) => (drive, index)))
+                {
+                    driveLines.Add(new DriveLine(result.Count, false, drive.Unit, PostScreen.DiskNotFoundLine(notFound.Disk, index)));
+                    Add(PostScreen.DriveLine(line, index, drive), drive.Unit);
+                }
             }
             else if (PostScreen.IsFloppyLine(line))
             {
-                driveLines.AddRange(floppies.Select((_, index) => new DriveLine(result.Count + index, true, index, PostScreen.FloppyNotFoundLine(notFound.Floppy, index))));
-                result.AddRange(floppies.Select((drive, index) => PostScreen.FloppyLine(line, index, drive)));
+                ControllerFirst(floppies.Count > 0);
+                foreach (var (drive, index) in floppies.Select((drive, index) => (drive, index)))
+                {
+                    driveLines.Add(new DriveLine(result.Count, true, drive.Unit, PostScreen.FloppyNotFoundLine(notFound.Floppy, index)));
+                    Add(PostScreen.FloppyLine(line, index, drive), drive.Unit);
+                }
             }
             else
             {
-                result.Add(line);
+                Add(line, null);
             }
         }
 
+        ControllerFirst(driveLine: true);
+        controllerLine = controllerAt;
+        owners = lineOwners;
         return result;
     }
 

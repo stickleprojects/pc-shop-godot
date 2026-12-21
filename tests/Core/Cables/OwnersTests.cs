@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using PcShop.Core.Boot;
 using PcShop.Core.Cables;
 using PcShop.Core.Parts;
 using PcShop.Domain.Cables;
+using PcShop.Domain.Parts;
 using Xunit;
 
 namespace PcShop.Core.Tests;
@@ -13,28 +15,35 @@ public class OwnersTests
     private const int Kilobytes = 1440;
     private static readonly ConnectorSpec[] Specs = [new("header", "k", "connector.header", true, [])];
 
-    [Fact]
-    public void A_disk_is_its_size_and_a_floppy_what_its_disk_holds_whatever_is_plugged_in()
-    {
-        var disk = new HardDisk(Megabytes, Specs);
-        var floppy = new FloppyDrive(Kilobytes, Specs);
+    private static HardDisk Disk(IReadOnlyList<ConnectorSpec>? specs = null, int megabytes = Megabytes, UnitId? unit = null) => new(megabytes, specs) { Unit = unit ?? Own };
 
-        Assert.Equal(disk, new HardDisk(Megabytes));
-        Assert.Equal(disk.GetHashCode(), new HardDisk(Megabytes).GetHashCode());
-        Assert.NotEqual(disk, new HardDisk(Megabytes + 1));
-        Assert.False(disk.Equals(null));
-        Assert.Equal(floppy, new FloppyDrive(Kilobytes));
-        Assert.Equal(floppy.GetHashCode(), new FloppyDrive(Kilobytes).GetHashCode());
-        Assert.NotEqual(floppy, new FloppyDrive(Kilobytes + 1));
-        Assert.False(floppy.Equals(null));
+    private static FloppyDrive Floppy(IReadOnlyList<ConnectorSpec>? specs = null, int kilobytes = Kilobytes, UnitId? unit = null) => new(kilobytes, specs) { Unit = unit ?? Own };
+
+    private static DriveControllerCard Controller(IReadOnlyList<ConnectorSpec>? specs = null, IReadOnlyList<string>? draws = null) => new(specs, draws) { Unit = Own };
+
+    private static readonly UnitId Own = TestMachines.NewUnit();
+
+    [Fact]
+    public void A_disk_is_its_part_and_its_size_and_a_floppy_what_its_disk_holds_whatever_is_plugged_in()
+    {
+        Assert.Equal(Disk(Specs), Disk());
+        Assert.NotEqual(Disk(), Disk(unit: TestMachines.NewUnit()));
+        Assert.NotEqual(Floppy(), Floppy(unit: TestMachines.NewUnit()));
+        Assert.Equal(Disk(Specs).GetHashCode(), Disk().GetHashCode());
+        Assert.NotEqual(Disk(), Disk(megabytes: Megabytes + 1));
+        Assert.False(Disk().Equals(null));
+        Assert.Equal(Floppy(Specs), Floppy());
+        Assert.Equal(Floppy(Specs).GetHashCode(), Floppy().GetHashCode());
+        Assert.NotEqual(Floppy(), Floppy(kilobytes: Kilobytes + 1));
+        Assert.False(Floppy().Equals(null));
     }
 
     [Fact]
     public void A_fresh_copy_has_connectors_of_its_own_that_are_empty()
     {
-        var disk = new HardDisk(Megabytes, Specs);
-        var floppy = new FloppyDrive(Kilobytes, Specs);
-        var card = new DriveControllerCard(Specs, ["+5V"]);
+        var disk = Disk(Specs);
+        var floppy = Floppy(Specs);
+        var card = Controller(Specs, ["+5V"]);
 
         Assert.NotSame(disk.Connectors[0], disk.Fresh().Connectors[0]);
         Assert.NotSame(floppy.Connectors[0], floppy.Fresh().Connectors[0]);
@@ -42,16 +51,17 @@ public class OwnersTests
         Assert.NotSame(card.Connectors[0], copy.Connectors[0]);
         Assert.Equal(["+5V"], copy.Rails);
         Assert.Same(Card.WorkingVga, Card.WorkingVga.Fresh());
+        Assert.Equal(disk, disk.Fresh());
     }
 
     [Fact]
-    public void Every_controller_card_is_equal_to_another_and_a_part_with_no_connectors_is_always_plugged_in()
+    public void The_same_controller_card_is_equal_to_itself_and_a_part_with_no_connectors_is_always_plugged_in()
     {
-        Assert.Equal(new DriveControllerCard(), new DriveControllerCard(Specs));
-        Assert.Equal(new DriveControllerCard().GetHashCode(), new DriveControllerCard(Specs).GetHashCode());
-        Assert.False(new DriveControllerCard().Equals(null));
-        Assert.True(((IConnectorOwner)new HardDisk(Megabytes)).IsPluggedIn);
-        Assert.True(new PowerSupply(null).Connectors.Count == 0);
-        Assert.Single(new PowerSupply(null, connectors: Specs).Connectors);
+        Assert.Equal(Controller(), Controller(Specs));
+        Assert.Equal(Controller().GetHashCode(), Controller(Specs).GetHashCode());
+        Assert.False(Controller().Equals(null));
+        Assert.True(((IConnectorOwner)Disk()).IsPluggedIn);
+        Assert.True(new PowerSupply(null) { Unit = Own }.Connectors.Count == 0);
+        Assert.Single(new PowerSupply(null, connectors: Specs) { Unit = Own }.Connectors);
     }
 }

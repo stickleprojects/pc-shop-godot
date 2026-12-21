@@ -49,12 +49,11 @@ public sealed class Machine
     {
         ArgumentNullException.ThrowIfNull(chassis);
         Chassis = chassis;
-        if (chassis.Motherboard is { } board)
-        {
-            board.Changed += () => Changed?.Invoke();
-            board.Checked += result => Checked?.Invoke(result);
-        }
+        chassis.PartsChanged += OnPartsChanged;
+        Listen(chassis.Motherboard);
     }
+
+    private Motherboard? _listeningTo;
 
     /// <summary>Raised after the power or a card changes, and when the power-on checks give their result.</summary>
     public event Action? Changed;
@@ -98,60 +97,54 @@ public sealed class Machine
     /// <summary>Switches off at the chassis, dropping a start-up delay that was under way. Whether it booted since the last change is kept.</summary>
     public void PowerOff() => Chassis.SwitchOff();
 
-    /// <summary>How many bracket screws the machine has: one, for its one ISA slot.</summary>
-    public const int BracketScrews = 1;
-
     /// <summary>
-    /// Pulls the card off <paramref name="connector"/>. Refuses, nothing changing, with the cover on, with the power on, with the connector empty, or with the screw still in,
-    /// checked in that order; <paramref name="card"/> is the card on success, else null.
+    /// Pulls the card off <paramref name="connector"/>: <see cref="Chassis.TakeOut"/> at that connector's place, with its refusals; <paramref name="card"/> is the card on success, else null.
     /// </summary>
     public Refusal? TryPull(string connector, out IIsaCard? card)
     {
         card = null;
-        if (Chassis.Reach() is { } outOfReach)
-        {
-            return outOfReach;
-        }
-
-        if (IsPoweredOn)
-        {
-            return Refusal.PowerMustBeOff;
-        }
-
-        if (Chassis.Motherboard is not { } board)
-        {
-            return Refusal.NoMotherboard;
-        }
-
-        if (board.CardIn(connector) is not null && Chassis.Secure(connector) is null)
-        {
-            return Refusal.BracketScrewIn;
-        }
-
-        if (board.CardIn(connector) is IConnectorOwner { Connectors: var onCard } && onCard.Any(connector => connector.IsPluggedIn))
-        {
-            return Refusal.CablesPlugged;
-        }
-
-        return board.TryRemove(connector, out card);
+        var refusal = Chassis.TakeOut(Chassis.IsaPlace(connector), out var part);
+        card = part as IIsaCard;
+        return refusal;
     }
 
-    /// <summary>Seats a card on <paramref name="connector"/> (still to be screwed). Refuses with the cover on, with the power on, or with the connector taken, checked in that order.</summary>
+    /// <summary>Seats a card on <paramref name="connector"/> (still to be screwed): <see cref="Chassis.Fit"/> at that connector's place, with its refusals.</summary>
     public Refusal? TryFit(string connector, IIsaCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        if (Chassis.Reach() is { } outOfReach)
-        {
-            return outOfReach;
-        }
-
-        if (IsPoweredOn)
-        {
-            return Refusal.PowerMustBeOff;
-        }
-
-        return Chassis.Motherboard is { } board ? board.TrySeat(connector, card) : Refusal.NoMotherboard;
+        return Chassis.Fit(Chassis.IsaPlace(connector), card);
     }
+
+    // The board can be taken out and another fitted (change 0036): the machine hears whichever board is in the chassis.
+    private void OnPartsChanged()
+    {
+        if (!ReferenceEquals(_listeningTo, Chassis.Motherboard))
+        {
+            Listen(Chassis.Motherboard);
+        }
+
+        Changed?.Invoke();
+    }
+
+    private void Listen(Motherboard? board)
+    {
+        if (_listeningTo is { } old)
+        {
+            old.Changed -= RaiseChanged;
+            old.Checked -= RaiseChecked;
+        }
+
+        _listeningTo = board;
+        if (board is not null)
+        {
+            board.Changed += RaiseChanged;
+            board.Checked += RaiseChecked;
+        }
+    }
+
+    private void RaiseChanged() => Changed?.Invoke();
+
+    private void RaiseChecked(PostResult result) => Checked?.Invoke(result);
 
     /// <summary>Removes <paramref name="cable"/> whole with the Cable tool (change 0038): every plug comes out. Refused with the power on. A cable that is out already: nothing changes.</summary>
     public Refusal? TryRemoveCable(Cable cable)
@@ -168,5 +161,4 @@ public sealed class Machine
 
     /// <summary>Connects with the Cable tool the cable that belongs to <paramref name="connector"/>, plugged in at every end. Refused with the power on, and with <see cref="Refusal.NoCableHere"/> when no cable belongs to the connector.</summary>
     public Refusal? TryConnect(Connector connector) => IsPoweredOn ? Refusal.PowerMustBeOff : Chassis.Connect(connector);
-
 }

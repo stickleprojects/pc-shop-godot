@@ -76,10 +76,10 @@ public class PluggingTests
         var (diskConnector, floppyConnector) = (lead.Plugs[1].In!, lead.Plugs[^1].In!);
         Remove(machine, "drive-power");
 
-        Assert.Equal(Refusal.WrongKind, lead.Plugs[^1].TryPlugIn(diskConnector));
-        Assert.Equal(Refusal.WrongKind, lead.Plugs[1].TryPlugIn(floppyConnector));
+        Assert.Equal(Refusal.PlugWrongKind, lead.Plugs[^1].TryPlugIn(diskConnector));
+        Assert.Equal(Refusal.PlugWrongKind, lead.Plugs[1].TryPlugIn(floppyConnector));
         Assert.Null(lead.Plugs[1].TryPlugIn(diskConnector));
-        Assert.Equal("that plug does not fit this connector", Refusal.WrongKind.Reason());
+        Assert.Equal("that plug does not fit this connector", Refusal.PlugWrongKind.Reason());
         Assert.False(lead.Plugs[^1].IsPluggedIn);
     }
 
@@ -102,7 +102,7 @@ public class PluggingTests
     [Fact]
     public void A_card_with_a_cable_plugged_in_is_not_pulled_until_the_cable_is_out()
     {
-        var machine = TestMachines.Of(new PcShop.Core.Parts.DriveControllerCard([new ConnectorSpec("header", "k", "connector.header", true, [])]));
+        var machine = TestMachines.Of(new PcShop.Core.Parts.DriveControllerCard([new ConnectorSpec("header", "k", "connector.header", true, [])]) { Unit = TestMachines.NewUnit() });
         machine.Unscrew();
         var card = (PcShop.Core.Parts.DriveControllerCard)machine.SlotCard()!; // the board holds its own copy of the card, with connectors of its own
         var plug = new Cable("c", "C", ["k", "k"]).SourcePlug;
@@ -119,7 +119,7 @@ public class PluggingTests
     public void No_call_path_takes_a_cable_into_the_hand_or_the_parts_box()
     {
         var cableTypes = new[] { typeof(Cable), typeof(Plug), typeof(Connector) };
-        var handlers = new[] { typeof(PcShop.Controller.HandHold), typeof(PcShop.Core.Parts.PartsBox), typeof(PcShop.Core.Parts.CardCarry), typeof(PcShop.Controller.PickUp), typeof(PcShop.Controller.CardLift) };
+        var handlers = new[] { typeof(PcShop.Controller.HandHold), typeof(PcShop.Core.Parts.PartsBox), typeof(PcShop.Controller.PickUp), typeof(PcShop.Controller.CardLift) };
 
         Assert.All(cableTypes, type => Assert.False(typeof(PcShop.Domain.Parts.IPart).IsAssignableFrom(type)));
         var parameters = handlers.SelectMany(handler => handler.GetMethods().Cast<System.Reflection.MethodBase>().Concat(handler.GetConstructors()))

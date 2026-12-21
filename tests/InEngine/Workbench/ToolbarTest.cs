@@ -168,15 +168,6 @@ public class ToolbarTest
         }
 
         AssertThat(string.Join(",", seen)).IsEqual(string.Join(",", Enumerable.Range(0, screws.Count + 1).Select(n => $"Tray: {n}")));
-        // the tray has room for the card's bracket screw too, and then one more would not fit
-        AssertThat(tray.Tray.Capacity).IsEqual(screws.Count + Machine.BracketScrews);
-        for (var n = 0; n < Machine.BracketScrews; n++)
-        {
-            AssertThat(tray.Tray.Add()).IsTrue();
-        }
-
-        AssertThat(tray.Tray.Add()).IsFalse();
-        AssertThat(tray.Text.Text).IsEqual($"Tray: {tray.Tray.Capacity}");
     }
 
     // Kieron, playtesting M5 (15 Dec 2026): "change the mouse icon to a screwdriver and add another button to deselect the screwdriver (perhaps an empty hand)".

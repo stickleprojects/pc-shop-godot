@@ -20,22 +20,25 @@ public static class CardKinds
         return id == VgaId ? CardKind.Vga : null;
     }
 
-    /// <summary>The card in <paramref name="fitted"/>, with its faults, or null when it is not a card the game knows. The one place a card is made from a part (ADR 0004): the kind of part decides which class.</summary>
-    public static IIsaCard? IsaCardFrom(FittedPart fitted)
+    /// <summary>The card in <paramref name="fitted"/>, with its faults and a new id from <paramref name="ids"/>, or null when it is not a card the game knows. The one place a card is made from a part (ADR 0004): the kind of part decides which class.</summary>
+    public static IIsaCard? IsaCardFrom(FittedPart fitted, UnitIds ids)
     {
         ArgumentNullException.ThrowIfNull(fitted);
+        ArgumentNullException.ThrowIfNull(ids);
         return fitted.Part.Kind switch
         {
-            GraphicsCardKindId => CardFrom(fitted.Part, fitted.Faults),
-            DriveControllerCard.KindId => new DriveControllerCard(fitted.Part.Connectors, fitted.Part.DrawnRails),
+            GraphicsCardKindId => CardFrom(fitted.Part, fitted.Faults, ids.Next()),
+            DriveControllerCard.KindId => new DriveControllerCard(fitted.Part.Connectors, fitted.Part.DrawnRails) { Unit = ids.Next(), ModelId = fitted.Part.Id, Fits = fitted.Part.Fits },
             _ => null,
         };
     }
 
-    /// <summary>The card <paramref name="part"/> is, with <paramref name="faults"/>, or null when it is not a card the game knows. The one place a card is made from a part (ADR 0004).</summary>
-    public static Card? CardFrom(Part part, IReadOnlyList<CardFault> faults)
+    /// <summary>The card <paramref name="part"/> is, with <paramref name="faults"/> and the id <paramref name="unit"/>, or null when it is not a card the game knows. The one place a card is made from a part (ADR 0004).</summary>
+    public static Card? CardFrom(Part part, IReadOnlyList<CardFault> faults, UnitId unit)
     {
         ArgumentNullException.ThrowIfNull(part);
-        return part.TextFacts.TryGetValue(PartKinds.CardKindFact, out var id) && FromId(id) is { } kind ? new Card(kind, faults, part.DrawnRails) : null;
+        return part.TextFacts.TryGetValue(PartKinds.CardKindFact, out var id) && FromId(id) is { } kind
+            ? new Card(kind, faults, part.DrawnRails) { Unit = unit, ModelId = part.Id, Fits = part.Fits }
+            : null;
     }
 }

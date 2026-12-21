@@ -7,16 +7,21 @@ namespace PcShop.Core.Parts;
 /// <summary>A part's facts, as its <c>part.json</c> gives them (docs/model-data.md): what the player sees, what it fits, what its kind needs and what slots it has.</summary>
 /// <param name="Id">The part's id, <c>&lt;library&gt;/&lt;kind&gt;/&lt;model&gt;</c> (<see cref="PartId"/>).</param>
 /// <param name="Name">What the player sees: the hover name.</param>
-/// <param name="Fits">The kind of slot the part goes in (<c>drive-5.25</c>); null for a case, which is not fitted in anything.</param>
+/// <param name="Fits">The kind of slot the part goes in (<c>drive-5.25</c>); null for a case, which is not fitted in anything (it goes on the desk, whose kind the chassis names).</param>
 /// <param name="Facts">The numbers its kind requires, by name (<see cref="PartKinds"/>): a hard disk's <c>megabytes</c>, a fan's <c>volumeDb</c>, a case's <c>noiseReductionDb</c>.</param>
 /// <param name="Slots">The slots the part itself has, where other parts go in it; none for most parts.</param>
 /// <param name="Price">What the part costs in pounds, when it can be bought; null otherwise.</param>
 /// <param name="Words">The texts its kind requires, by name: a graphics card's <c>cardKind</c>.</param>
 /// <param name="Power">What the part draws or supplies on each rail, with the source of each figure; null when it gives none. In play only the names of the rails it draws are read (<see cref="DrawnRails"/>), never the amperes.</param>
+/// <param name="Screws">How many screws hold the part in the machine (0 or more; none for a part that is not held by screws); change 0036.</param>
+/// <param name="InTheWay">The kinds of slot whose parts must be out before this part can be taken out (<c>isa</c>, <c>power-supply</c>): what holds it down by being in its way; null for most parts (change 0036).</param>
 /// <param name="PieceList">The pieces the part holds in its own folder (<see cref="PartPiece"/>); null when it has none. The slots of its pieces are in <paramref name="Slots"/> too, so that whatever asks what a point takes has one list.</param>
 /// <param name="ConnectorList">The connectors the part has, where cables plug in; null when it has none.</param>
-public sealed record Part(string Id, string Name, string? Fits, IReadOnlyDictionary<string, double> Facts, IReadOnlyList<PartSlot> Slots, int? Price = null, IReadOnlyDictionary<string, string>? Words = null, PartPower? Power = null, IReadOnlyList<PartPiece>? PieceList = null, IReadOnlyList<ConnectorSpec>? ConnectorList = null)
+public sealed record Part(string Id, string Name, string? Fits, IReadOnlyDictionary<string, double> Facts, IReadOnlyList<PartSlot> Slots, int? Price = null, IReadOnlyDictionary<string, string>? Words = null, PartPower? Power = null, IReadOnlyList<PartPiece>? PieceList = null, int Screws = 0, IReadOnlyList<string>? InTheWay = null, IReadOnlyList<ConnectorSpec>? ConnectorList = null)
 {
+    /// <summary>The kinds of slot whose parts are in this part's way (see <c>InTheWay</c>); empty for most parts.</summary>
+    public IReadOnlyList<string> WayKinds => InTheWay ?? [];
+
     /// <summary>The connectors the part has, where cables plug in (<c>connectors</c> in its <c>part.json</c>); empty for most parts.</summary>
     public IReadOnlyList<ConnectorSpec> Connectors => ConnectorList ?? [];
 

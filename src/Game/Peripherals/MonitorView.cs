@@ -51,7 +51,7 @@ public partial class MonitorView : Node
         ArgumentNullException.ThrowIfNull(monitor);
         _machine = machine ?? throw new ArgumentNullException(nameof(machine));
         _script = script;
-        _post = new PostScreen(Wide(script));
+        _post = ScreenOf(machine, Wide(script));
         var font = GD.Load<Font>(FontPath);
         var cell = font.GetStringSize("W");
         Screen = monitor.FindChild(ScreenName, true, false) as MeshInstance3D
@@ -121,7 +121,7 @@ public partial class MonitorView : Node
     private void ShowChecks(PostResult result)
     {
         // each start-up says which drives the machine finds now: one with its cable out has its own line (change 0038)
-        _post = new PostScreen(_script!.For(_machine!.Chassis.HardDisks, _machine.Chassis.FloppyDrives));
+        _post = ScreenOf(_machine!, _script!.For(_machine!.Chassis.HardDisks, _machine.Chassis.FloppyDrives));
         _booted = result.Boots;
         _seconds = 0;
         Refresh();
@@ -143,4 +143,8 @@ public partial class MonitorView : Node
             _text.Text = _booted ? _post.TextAt(_seconds) : string.Empty;
         }
     }
+
+    // The screen of the script for the machine: a card or drive that is not fitted has no line (change 0036).
+    private static PostScreen ScreenOf(Machine machine, PostScript script) =>
+        new(script, () => machine.Chassis.Motherboard?.HasDriveController ?? false, machine.Chassis.IsFitted);
 }

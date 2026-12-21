@@ -48,7 +48,7 @@ public enum Refusal
     NoMotherboard,
 
     /// <summary>The plug goes in a connector of another kind (P8 on P9's connector).</summary>
-    WrongKind,
+    PlugWrongKind,
 
     /// <summary>The connector already holds a plug.</summary>
     ConnectorTaken,
@@ -59,6 +59,23 @@ public enum Refusal
     /// <summary>The card still has a cable plugged in, and has to have it unplugged before it is pulled.</summary>
     CablesPlugged,
 
+    /// <summary>The slot is of another kind than the part fits (<c>SlotFit</c> says so).</summary>
+    WrongKind,
+
+    /// <summary>A screw that holds the part is still in.</summary>
+    ScrewIn,
+
+    /// <summary>The part whose slot this is, which holds the part, is not fitted (a drive has no cage to go in).</summary>
+    NoHolder,
+
+    /// <summary>Another part, fitted and holding this one down, has to come out first (the board is held by every other part in the machine for now).</summary>
+    InTheWay,
+
+    /// <summary>The part stays on what it is fitted to: the processor, the memory and the fan do not come out.</summary>
+    StaysOnParent,
+
+    /// <summary>There is no case on the desk, so there is nothing to fit a part in; the case goes on the desk first.</summary>
+    NoCase,
 }
 
 /// <summary>The words the message line shows for a <see cref="Refusal"/>.</summary>
@@ -81,10 +98,16 @@ public static class Refusals
         Refusal.MustComeOutFirst => "it has to come out first",
         Refusal.NotScrewedIn => "that's not screwed in",
         Refusal.NoMotherboard => "there is no motherboard",
-        Refusal.WrongKind => "that plug does not fit this connector",
+        Refusal.PlugWrongKind => "that plug does not fit this connector",
         Refusal.ConnectorTaken => "the connector already has a plug in it",
         Refusal.NoCableHere => "no cable goes here",
         Refusal.CablesPlugged => "unplug its cables first",
+        Refusal.WrongKind => "that part does not fit that kind of slot",
+        Refusal.ScrewIn => "a screw is still in",
+        Refusal.NoHolder => "there is nothing to hold it there",
+        Refusal.InTheWay => "another part is in the way: take it out first",
+        Refusal.StaysOnParent => "that part stays where it is fitted",
+        Refusal.NoCase => "there is no case on the desk: put the case on it first",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),
     };
 }

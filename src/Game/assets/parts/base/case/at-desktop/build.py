@@ -55,6 +55,7 @@ BAY_525_UPPER_TURN = (math.radians(90), 0.0, 0.0)
 BAY_525_LOWER = (0.13, -0.10, 0.065)  # under the upper bay, a bay cover's height (0.06) lower
 BAY_35 = (-0.02, -0.147, 0.125)  # the 3.5-inch bay, front left: the floppy drive's body (0.145 m deep) ends 0.0005 m behind the front face (y = -0.22) and its bezel stands out of it
 MOTHERBOARD_CENTRE = (0.0, MOTHERBOARD_Y, BASE_TOP + MOTHERBOARD_THICK / 2)
+HAND_VIEW = [0.0, 0.0, 0.0]  # hand.view: the Godot-space turn in degrees the case comes up with in the hand view (as it stands on the bench; change 0036)
 COVER_TRAVEL = 0.42  # how far the cover slides back along its rails to come off (metres)
 
 
@@ -340,6 +341,7 @@ def main(out_dir: str) -> None:
     add_empty("slot.bay_525_upper", BAY_525_UPPER, case, BAY_525_UPPER_TURN)
     # Where the power supply's origin goes: its middle. Its up axis is the case's (up), so it is not turned.
     add_empty("slot.power_supply", PSU_CENTRE, case)
+    case["hand.view"] = HAND_VIEW
     # The cover's screws: one point per screw on the lip's outer face (the screw model's origin goes there). The game finds them by these names, `screw.M3.<nn>`.
     for n, x in enumerate(SCREW_XS, start=1):
         add_empty(f"screw.M3.{n:02d}", (x, PANEL_OUT, SCREW_Z), case)

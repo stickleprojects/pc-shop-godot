@@ -310,6 +310,20 @@ public class InsidePartsTest
         }
     }
 
+    // A screw drawn on a part (the bracket screw, a cage screw) is the screw prop's own model, one for each screw, with the one Mesh resource: it is not part of the part.
+    private static bool InScrew(Node node)
+    {
+        for (var up = node; up is not null; up = up.GetParent())
+        {
+            if (up.IsInGroup(BenchProps.BracketScrewGroup))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // 0026 (AC18): every new part's meshes are inside its own node, each part has its own label, and no Mesh resource is used by two parts.
     [TestCase]
     public async Task Every_part_has_its_own_label_and_its_own_mesh_resources()
@@ -321,7 +335,7 @@ public class InsidePartsTest
         foreach (var model in bench.FittedParts)
         {
             // the meshes that belong to this model and not to a part fitted in one of its slots
-            var own = Nodes.FindAll<MeshInstance3D>(model, "*", atLeast: 1).Where(m => bench.FittedParts.All(other => other == model || !other.IsAncestorOf(m) || !model.IsAncestorOf(other))).ToList();
+            var own = Nodes.FindAll<MeshInstance3D>(model, "*", atLeast: 1).Where(m => bench.FittedParts.All(other => other == model || !other.IsAncestorOf(m) || !model.IsAncestorOf(other))).Where(m => !InScrew(m)).ToList();
             AssertThat(own.Any(m => ModelData.ParseLabel(ModelExtras.Of(m)).IsValid)).OverrideFailureMessage($"{model.Name}: no mesh carries a label").IsTrue();
             foreach (var mesh in own)
             {

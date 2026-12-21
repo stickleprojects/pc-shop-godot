@@ -25,7 +25,7 @@ from mathutils import Matrix, Vector
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 7, "tools"))
 
-from models.shared import Builder, add_empty, export_glb, reset_scene  # noqa: E402
+from models.shared import Builder, add_empty, add_screw_point, export_glb, reset_scene  # noqa: E402
 
 # The plate is first drawn in the frame it stands in, in the case (x across, y front to back, z up), as it was when the case's model held it.
 # These are the case's own numbers (the case's build.py).
@@ -56,6 +56,9 @@ MEMORY_Y0 = -0.14  # the front socket's middle along y
 MEMORY_PITCH = 0.020
 MEMORY_SOCKET = (0.092, 0.008, 0.010)  # a module is 88.9 mm long (the memory part's README): the socket is a little longer
 MEMORY_SEAT = 0.003  # how far the module's lower edge stands down in its socket
+HAND_VIEW = [0.0, 0.0, 0.0]  # hand.view: the Godot-space turn in degrees the board comes up with in the hand view (as it stands in the case)
+# The six screws that hold the board to the case (change 0036), on the plate's edges where nothing stands: x and y in the frame the plate is drawn in, each backing out upwards.
+FIX_SCREWS = ((-0.205, -0.145), (0.205, -0.145), (0.205, 0.185), (-0.205, 0.0), (0.0, -0.145), (0.10, 0.195))
 
 
 def _chip_dip(b: Builder, centre: tuple[float, float], size: tuple[float, float], label: bool = True) -> None:
@@ -200,6 +203,7 @@ def build_motherboard() -> bpy.types.Object:
     plate.box(CENTRE, SIZE, "pcb", ("-z",))
     plate.turn(into_part)
     board = plate.finish("motherboard", "Motherboard")
+    board["hand.view"] = HAND_VIEW
 
     def piece(node: str, label: str, draw) -> None:
         builder = Builder()
@@ -217,6 +221,8 @@ def build_motherboard() -> bpy.types.Object:
         z = TOP + MEMORY_SOCKET[2] - MEMORY_SEAT - CENTRE[2]
         add_empty(f"slot.memory.{i + 1}", (MEMORY_X - CENTRE[0], MEMORY_Y0 + i * MEMORY_PITCH - CENTRE[1], z), board)
     _add_connector_points(board)
+    for index, (x, y) in enumerate(FIX_SCREWS, start=1):
+        add_screw_point(f"screw.fix.{index:02d}", (x, y, TOP), (0.0, 0.0, 1.0), into_part, board)
     return board
 
 

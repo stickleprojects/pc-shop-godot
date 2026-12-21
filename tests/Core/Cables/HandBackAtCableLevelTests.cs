@@ -10,7 +10,7 @@ public class HandBackAtCableLevelTests
     // The first job's machine starts up in this many seconds (machine.startUpSeconds).
     private const double StartUp = 1;
 
-    private static HandBackResult HandBack(Shop shop) => shop.Job.TryHandBack(HandBackFacts.From(shop.Machine, shop.Data.Parts.CardConnector!), shop.Wallet);
+    private static HandBackResult HandBack(Shop shop) => shop.Job.TryHandBack(HandBackFacts.From(shop.Machine), shop.Wallet);
 
     [Theory]
     [InlineData(CableTestData.CableLevel)]

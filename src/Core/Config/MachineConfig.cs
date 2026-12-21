@@ -17,8 +17,11 @@ public sealed record MachineConfig
     /// <summary>True when the machine comes in with its mains cable plugged in.</summary>
     public required bool MainsPluggedIn { get; init; }
 
-    /// <summary>The ids of the cables that arrive loose at a hint level that has cables (<c>drive-power</c>); empty when every cable arrives plugged in, as in the first job.</summary>
+    /// <summary>The ids of the cables that arrive removed at a hint level that has cables (<c>drive-power</c>); empty when every cable arrives plugged in, as in the first job.</summary>
     public List<string> Unplugged { get; init; } = [];
+
+    /// <summary>True when the job starts with the machine taken apart: the desk empty and every part in the bin (change 0036, R21). Left out, the machine comes in whole.</summary>
+    public bool StartsApart { get; init; }
 
     /// <summary>The case and every part in it.</summary>
     public required FittedPartConfig Build { get; init; }

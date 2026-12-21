@@ -10,6 +10,7 @@ public class PartCatalogueTests
 {
     private const string DiskId = "test/hard-disk/d1";
     private const string ShippedDiskId = "base/hard-disk/hd40";
+    private const int ShippedScrews = 2; // each of the cage, the disk and the floppy drive (0036)
     private const int ShippedMegabytes = 40; // today's disk, written out here and not read from the file (0019 AC3)
 
     private const string PowerSupplyId = "test/power-supply/p1";
@@ -37,6 +38,20 @@ public class PartCatalogueTests
         Assert.Equal("Hard disk", part.Name);
         Assert.Equal("drive-3.5", part.Fits);
         Assert.Equal(ShippedMegabytes, part.Facts[PartKinds.Megabytes]);
+    }
+
+    [Fact]
+    public void A_part_may_say_how_many_screws_hold_it_a_whole_number_of_one_or_more_and_has_none_otherwise()
+    {
+        Assert.Equal(0, Of(Disk()).Find(DiskId).Value.Screws);
+        Assert.Equal(ShippedScrews, Of(Disk("\"megabytes\": 40, \"screws\": 2")).Find(DiskId).Value.Screws);
+        Assert.Equal(ShippedScrews, TestParts.Catalogue.Find(ShippedDiskId).Value.Screws);
+        foreach (var bad in new[] { "0", "-1", "1.5", "\"two\"" })
+        {
+            var found = Of(Disk($"\"megabytes\": 40, \"screws\": {bad}")).Find(DiskId);
+            Assert.False(found.IsValid);
+            Assert.Contains("screws", found.Error, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

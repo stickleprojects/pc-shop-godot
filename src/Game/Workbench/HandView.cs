@@ -7,6 +7,7 @@ using PcShop.Core.Parts;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Parts;
+using PcShop.Domain.Parts;
 
 namespace PcShop.Game.Workbench;
 
@@ -51,6 +52,7 @@ public partial class HandView : Node
     private Vector2? _pressAt;
     private bool _wandered;
     private bool _pressedOnPart;
+    private UnitId? _heldUnit;
 
     // What is held down while a part is held: the buttons that turn (left) and zoom (right), and the keys that roll (Q counterclockwise, E clockwise).
     private readonly HeldControls _controls = new();
@@ -199,7 +201,8 @@ public partial class HandView : Node
 
     private void ClickWithHand(Vector2 at)
     {
-        if (GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
+        // a click that drops the part in the hand (after a refused drop) is not a click on whatever lies under it
+        if (GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null || _bench!.Cards.Carry.Carried is not null)
         {
             return;
         }
@@ -222,7 +225,36 @@ public partial class HandView : Node
             return;
         }
 
-        Take(part, PlaceOf(part));
+        // the case in its place is not a part to pick up for a look: a click on any of its walls (the cover, the front) is not told "it must come out first"
+        var place = PlaceOf(part);
+        if (place == PartPlace.Fitted && ViewableAt(part) == _bench!.CaseBody)
+        {
+            return;
+        }
+
+        Take(part, place);
+    }
+
+    /// <summary>
+    /// Takes the part with the hidden id <paramref name="unit"/> out of the bin's list into the hand view, as a click on its model in the parts box does: with the hand, when no part is held
+    /// and the game is not paused. A part that is not in the box is ignored.
+    /// </summary>
+    public void TakeFromBin(UnitId unit)
+    {
+        if (_bench is null || IsOpen || GetTree().Paused || !ToolUse.Acts(_hud!.Toolbar.State.Selected, ThingKind.Card))
+        {
+            return;
+        }
+
+        var box = _bench.Shop.Box;
+        for (var index = 0; index < box.Count; index++)
+        {
+            if (box.At(index).Unit == unit)
+            {
+                Take(_bench.BoxView.Cards[index], PartPlace.Box);
+                return;
+            }
+        }
     }
 
     private bool WhileHeld(InputEvent @event)
@@ -398,6 +430,14 @@ public partial class HandView : Node
 
         _pressAt = null;
         _controls.Release();
+        if (_heldUnit is { } unit)
+        {
+            // the part keeps the turn the player gave it, wherever it goes next (R8)
+            _bench!.Turns.Keep(unit, _hold!.Orientation);
+            _heldUnit = null;
+            _bench!.Cards.Refresh();
+        }
+
         var back = _hold!.PutDown();
         _hold = null;
         return back;
@@ -497,6 +537,8 @@ public partial class HandView : Node
         if (outcome == PickUpOutcome.Holds)
         {
             TakeUp(viewable!, place);
+            var inBox = place == PartPlace.Box ? _bench!.BoxView.IndexOf(at) : -1;
+            _heldUnit = inBox >= 0 ? _bench!.Shop.Box.At(inBox).Unit : null;
         }
     }
 
