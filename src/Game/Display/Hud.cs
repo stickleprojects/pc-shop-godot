@@ -62,12 +62,25 @@ public partial class Hud : CanvasLayer
     /// <summary>True while the hover label is shown.</summary>
     public bool LabelVisible => LabelPanel.Visible;
 
+    private const float BinListGap = 4; // pixels between the ticket's bottom edge and the bin's list
+
     /// <summary>Gives the panels the shop they show.</summary>
     public void Setup(Shop shop)
     {
         Money.Setup(shop.Wallet);
         Ticket.Setup(shop, Message);
         Stock.Setup(shop, Message);
+        // the bin's list goes just below the ticket, which grows with the job (accepted, ticked, handed back), so it never covers it
+        Ticket.Resized += PlaceBinList;
+        BinList.Resized += PlaceBinList;
+        BinList.VisibilityChanged += PlaceBinList;
+        PlaceBinList();
+    }
+
+    private void PlaceBinList()
+    {
+        var ticket = Ticket;
+        BinList.Position = new Vector2(ticket.Position.X, ticket.Position.Y + ticket.Size.Y + BinListGap);
     }
 
     /// <summary>Shows <paramref name="text"/> beside the pointer at <paramref name="cursor"/>, kept inside the frame.</summary>
