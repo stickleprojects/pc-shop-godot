@@ -1,4 +1,5 @@
 using System;
+using Godot;
 using PcShop.Core.Cables;
 using PcShop.Domain.Cables;
 using Xunit;
@@ -11,7 +12,8 @@ public class ConnectorPickTests
     // Distances in metres from the click: well inside the reach, a few millimetres further, and beyond it.
     private const float Close = 0.002f;
     private const float Further = 0.006f;
-    private const float Far = 0.02f;
+    private const float JustBeyond = 0.001f;
+    private const float Far = ConnectorPick.Reach + JustBeyond;
 
     private static Connector Of(string kind, bool taken)
     {
@@ -76,5 +78,22 @@ public class ConnectorPickTests
         var frontFaceMiddle = MathF.Sqrt((PowerBlockHalfLength * PowerBlockHalfLength) + (PowerBlockHalfWidth * PowerBlockHalfWidth));
 
         Assert.Same(p9, ConnectorPick.Choose(ConnectorKinds.P9, [new ConnectorCandidate(p9, frontFaceMiddle)]));
+    }
+
+    // A ray down the z axis from 1 m out; a point 5 mm off it.
+    private const float Off = 0.005f;
+    private const float Out = 1f;
+
+    // Decimal places the distances agree to: far finer than a millimetre.
+    private const int Places = 5;
+
+    [Fact]
+    public void The_distance_from_a_ray_is_across_it_and_from_its_origin_for_a_point_behind_it()
+    {
+        var origin = new Vector3(0, 0, Out);
+
+        Assert.Equal(Off, ConnectorPick.FromRay(new Vector3(Off, 0, 0), origin, Vector3.Forward * Out), Places);
+        Assert.Equal(0f, ConnectorPick.FromRay(Vector3.Zero, origin, Vector3.Forward), Places);
+        Assert.Equal(Out, ConnectorPick.FromRay(new Vector3(0, 0, Out + Out), origin, Vector3.Forward), Places);
     }
 }

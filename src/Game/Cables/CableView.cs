@@ -178,11 +178,16 @@ public partial class CableView : Node
     /// <summary>Where <paramref name="plug"/> is now, in the world.</summary>
     public Vector3 WorldPlace(Plug plug) => _frame!.GlobalTransform * CablePlace.Of(plug, _space!.PointOf)!.Value.Point;
 
-    /// <summary>The connector nearest the world point <paramref name="world"/> that a plug of <paramref name="plugKind"/> dropped there means; null when none is in reach.</summary>
-    public Connector? ConnectorAt(string plugKind, Vector3 world)
+    /// <summary>
+    /// The connector a plug of <paramref name="plugKind"/> dropped by a click whose ray starts at <paramref name="origin"/> and runs along <paramref name="direction"/> (in the world) means; null when
+    /// the ray passes none within reach. Whatever the ray meets first, a lead or a plug in front of the connector included, does not hide it.
+    /// </summary>
+    public Connector? ConnectorAt(string plugKind, Vector3 origin, Vector3 direction)
     {
-        var local = _frame!.GlobalTransform.AffineInverse() * world;
-        return ConnectorPick.Choose(plugKind, _space!.Connectors.Select(connector => new ConnectorCandidate(connector, _space.PointOf(connector).Point.DistanceTo(local))));
+        var inverse = _frame!.GlobalTransform.AffineInverse();
+        var from = inverse * origin;
+        var along = inverse.Basis * direction;
+        return ConnectorPick.Choose(plugKind, _space!.Connectors.Select(connector => new ConnectorCandidate(connector, ConnectorPick.FromRay(_space.PointOf(connector).Point, from, along))));
     }
 
     // What a cable is as it stands: which connector each plug is in, which decides whether it is laid as it is drawn.

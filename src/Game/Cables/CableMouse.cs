@@ -84,25 +84,19 @@ public partial class CableMouse : Node
         }
 
         GetViewport().SetInputAsHandled();
-        Show(Drop(plug, part, point));
+        var camera = GetViewport().GetCamera3D();
+        Show(Drop(plug, part, camera.ProjectRayOrigin(button.Position), camera.ProjectRayNormal(button.Position)));
     }
 
-    // What the click that drops the held plug landed on.
-    private Refusal? Drop(CablePlug plug, Node3D? part, Vector3 point)
+    // What the click that drops the held plug landed on: a connector the ray passes near, whatever is in front of it, then the part it met, then nothing.
+    private Refusal? Drop(CablePlug plug, Node3D? part, Vector3 origin, Vector3 direction)
     {
-        if (part is null)
+        if (_view!.ConnectorAt(plug.Held!.Kind, origin, direction) is { } connector)
         {
-            return plug.ClickElsewhere(DropTarget.Space);
+            return plug.ClickElsewhere(DropTarget.Connector, connector);
         }
 
-        if (_view!.CableOf(part) is not null)
-        {
-            return plug.ClickElsewhere(DropTarget.Part);
-        }
-
-        return _view.ConnectorAt(plug.Held!.Kind, point) is { } connector
-            ? plug.ClickElsewhere(DropTarget.Connector, connector)
-            : plug.ClickElsewhere(DropTarget.Part);
+        return plug.ClickElsewhere(part is null ? DropTarget.Space : DropTarget.Part);
     }
 
     private void Show(Refusal? refusal)

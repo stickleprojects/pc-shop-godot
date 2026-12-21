@@ -72,7 +72,7 @@ public static class CableHelpers
         {
             foreach (var at in Ring(middle, reach))
             {
-                if (OnScreen(runner, camera, world, at) && picker.PickAt(at, out _, out var hit) is { } part && view.CableOf(part) is null && view.ConnectorAt(connector.Kind, hit) == connector)
+                if (OnScreen(runner, camera, world, at) && picker.PickAt(at, out _) is { } part && view.CableOf(part) is null && view.ConnectorAt(connector.Kind, camera.ProjectRayOrigin(at), camera.ProjectRayNormal(at)) == connector)
                 {
                     return at;
                 }
