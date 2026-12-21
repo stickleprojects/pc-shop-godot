@@ -87,6 +87,13 @@ public static class CardHelpers
         await runner.AwaitInputProcessed();
     }
 
+    /// <summary>A click at <paramref name="at"/>: press and release, as lets go of a part still in the hand after a refused drop.</summary>
+    public static async Task ClickAt(ISceneRunner runner, Vector2 at)
+    {
+        await PressAt(runner, at);
+        await Release(runner);
+    }
+
     /// <summary>Lets go of the left button.</summary>
     public static async Task Release(ISceneRunner runner)
     {

@@ -130,7 +130,7 @@ public class TakeOutRefitTest
     }
 
     [TestCase]
-    public async Task A_card_let_go_over_a_drive_bay_is_refused_with_the_reason_and_stays_where_it_came_from()
+    public async Task A_card_let_go_over_a_drive_bay_is_refused_with_the_reason_and_stays_in_the_hand_until_a_click_fits_it_back()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
@@ -138,8 +138,14 @@ public class TakeOutRefitTest
         var from = await ShowController(runner, bench.SlotCardAt(Controller)) ?? throw new System.InvalidOperationException("the controller card cannot be seen");
         await DragCard(runner, from, OnSlotPlaneOver(runner, DriveBay));
         AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.WrongKind.Reason());
-        AssertThat(bench.Shop.Machine.CardIn(Controller)).IsNotNull();
+        AssertThat(bench.Cards.Carry.Carried).OverrideFailureMessage("the refused card is not in the hand").IsNotNull();
+        AssertThat(bench.Shop.Machine.CardIn(Controller)).IsNull();
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
+        AssertThat(bench.SlotCardAt(Controller).Visible).IsFalse();
+        AssertThat(bench.CarriedCardOf(ControllerModel).Visible).OverrideFailureMessage("the card in the hand is not drawn").IsTrue();
+        await ClickAt(runner, OnSlotPlaneOver(runner, Controller));
+        AssertThat(bench.Cards.Carry.Carried).IsNull();
+        AssertThat(bench.Shop.Machine.CardIn(Controller)).IsNotNull();
         AssertThat(bench.SlotCardAt(Controller).Visible).IsTrue();
         AssertThat(bench.CarriedCardOf(ControllerModel).Visible).IsFalse();
     }

@@ -18,7 +18,7 @@ namespace PcShop.Game.Parts;
 /// The cards on the bench (R6, R8): those in their slots (the graphics card and the drive controller card), the one resting on the bench, those lying in the parts box, and the one the player has lifted. A left-drag
 /// up past <see cref="CardLift.Threshold"/> pixels on a card lifts it; it then follows the pointer on the slot's plane, and letting go
 /// over the bin panel bins it, over a slot fits it there (a slot that does not take it, such as a drive bay, refuses with the reason), over the parts box puts it in the box, and anywhere else puts a card from a slot or the box in the box and a card from the rest place back on it. Every action goes through
-/// <see cref="PartCarry"/> and the machine's guards first; a refusal goes to the message line and the card goes back where it was.
+/// <see cref="PartCarry"/> and the machine's guards first; a refusal goes to the message line and the card stays in the hand, following the pointer until the next click lets it go again.
 /// The dead card shows its scorch patch and the working card does not (the card's own state decides). A card let go in any ISA connector is drawn there: the model for a connector
 /// the job did not fit a card in is made the first time a card stands in it (change 0036, R17).
 /// </summary>
@@ -65,6 +65,9 @@ public partial class CardView : Node
 
     /// <summary>The card being carried.</summary>
     public PartCarry Carry { get; private set; } = null!;
+
+    /// <summary>The model that is drawn for the part in the hand, or null when none is drawn for its model.</summary>
+    public Node3D? CarriedModelOf(IPart part) => _carried.GetValueOrDefault(part.ModelId);
 
     /// <summary>The scorch patch of the card on <paramref name="card"/>'s model, or null when the model has none.</summary>
     public static Node3D? ScorchOf(Node3D card) => card.FindChild(ScorchName, true, false) as Node3D;
@@ -203,6 +206,13 @@ public partial class CardView : Node
 
     private void OnPress(Vector2 at)
     {
+        // a part whose drop was refused is still in the hand, following the pointer: the next click drops it again
+        if (_state == PressState.Carrying && Carry.Carried is not null)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         _state = PressState.Idle;
         if (GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null || _picker!.PickAt(at, out _) is not { } part)
         {
@@ -321,17 +331,26 @@ public partial class CardView : Node
     // The level a carried part follows: the plane of the card slots, whatever part is carried, so a drive floats over the case as a card does.
     private float PlaneLevel => ((Node3D)_cards[0].Node.GetParent()).GlobalPosition.Y;
 
+    /// <summary>
+    /// The slots a part let go could be drawn in or refused at, each with its point: for a card, every ISA connector, for any other part the places its own model was drawn in, and the case's own slots.
+    /// With no part named (<paramref name="carried"/> null), every connector and the case's slots: the slots a pointer over an empty one can name.
+    /// </summary>
+    public IReadOnlyList<(Place Place, Node3D Point)> SlotPoints(IPart? carried)
+    {
+        var connectors = _isaPoints.Select(connector => (PcShop.Core.Chassis.Chassis.IsaPlace(connector.Key), connector.Value));
+        // a card goes in any ISA connector; any other part in the place its own model was drawn in
+        var own = carried is null || carried is IIsaCard
+            ? connectors
+            : _cards.Where(card => card.ModelId == carried.ModelId).Select(card => (card.Place, (Node3D)card.Node.GetParent()));
+        return [.. own.Concat(_caseSlots)];
+    }
+
     // The slot a card let go at (flat, in the world) is nearest to, among the slots it can be drawn in or refused at: its own model's slots and the case's own;
     // the distance to it in metres.
     private (Place Place, double Metres) NearestSlot(IPart carried)
     {
-        // a card goes in any ISA connector; any other part in the place its own model was drawn in
-        var own = carried is IIsaCard
-            ? _isaPoints.Select(connector => (PcShop.Core.Chassis.Chassis.IsaPlace(connector.Key), connector.Value))
-            : _cards.Where(card => card.ModelId == carried.ModelId).Select(card => (card.Place, (Node3D)card.Node.GetParent()));
-        var candidates = own.Concat(_caseSlots);
         var best = (Place: default(Place), Metres: double.MaxValue);
-        foreach (var (place, point) in candidates)
+        foreach (var (place, point) in SlotPoints(carried))
         {
             var flat = new Vector3(_carriedAt.X - point.GlobalPosition.X, 0, _carriedAt.Z - point.GlobalPosition.Z).Length();
             if (flat < best.Metres)
@@ -361,6 +380,13 @@ public partial class CardView : Node
         if (result.Refusal is { } refusal)
         {
             _hud.Message.ShowRefusal(refusal);
+        }
+
+        // a refused drop leaves the part in the hand (AC18): it keeps following the pointer until a click drops it somewhere that takes it
+        if (result.Now == CarryPlace.Hand)
+        {
+            _state = PressState.Carrying;
+            _picker.Carried = _carriedCard;
         }
 
         // the card just put in the box is the last model there; whoever listens decides what to do with it (the hand view, for a part it can pick up)
