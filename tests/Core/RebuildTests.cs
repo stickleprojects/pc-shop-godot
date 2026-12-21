@@ -244,6 +244,55 @@ public class RebuildTests
         Assert.NotNull(chassis.PowerSupply!.FanId);
     }
 
+    [Theory]
+    [InlineData(0)] // the power supply
+    [InlineData(1)] // the motherboard
+    public void A_machine_handed_back_with_the_supply_or_the_board_loose_or_missing_is_left_undone_and_with_it_held_is_not(int which)
+    {
+        var shop = Open();
+        var chassis = shop.Machine.Chassis;
+        var place = which == 0 ? Supply : Board;
+        Assert.True(HandBackFacts.From(shop.Machine).CardSecure);
+        ScrewsAt(chassis, place)[0].Hold(Hold);
+        Assert.False(HandBackFacts.From(shop.Machine).CardSecure);
+        ScrewsAt(chassis, place)[0].Refit(Hold);
+        Assert.True(HandBackFacts.From(shop.Machine).CardSecure);
+        var stripped = StripOrder.Take(Array.IndexOf(StripOrder, place) + 1).ToArray();
+        shop.Machine.OpenChassis();
+        var taken = stripped.ToDictionary(each => each, each => Out(shop, each));
+        Assert.False(HandBackFacts.From(shop.Machine).CardSecure);
+        Assert.Equal(HandBackProblem.LeftUndone, CriterionCheck.CardSecure.Problem());
+        foreach (var each in BuildOrder.Where(taken.ContainsKey))
+        {
+            Assert.Null(chassis.Fit(each, taken[each]));
+            Assert.False(HandBackFacts.From(shop.Machine).CardSecure);
+            Screw(chassis, each);
+        }
+
+        Assert.True(HandBackFacts.From(shop.Machine).CardSecure);
+    }
+
+    [Fact]
+    public void A_machine_handed_back_with_the_case_off_the_desk_is_left_undone_until_it_is_back_with_its_parts()
+    {
+        var shop = Open();
+        var chassis = shop.Machine.Chassis;
+        var taken = TakeEverythingOut(shop);
+        Assert.Null(chassis.TakeOut(Desk, out _));
+        Assert.False(chassis.IsOnDesk);
+        Assert.False(HandBackFacts.From(shop.Machine).CardSecure);
+        Assert.Equal(HandBackProblem.LeftUndone, CriterionCheck.CardSecure.Problem());
+        Assert.Null(chassis.Fit(Desk, chassis));
+        Assert.False(HandBackFacts.From(shop.Machine).CardSecure);
+        foreach (var place in BuildOrder)
+        {
+            Assert.Null(chassis.Fit(place, taken[place]));
+            Screw(chassis, place);
+        }
+
+        Assert.True(HandBackFacts.From(shop.Machine).CardSecure);
+    }
+
     [Fact]
     public void The_case_comes_off_the_desk_only_when_empty_and_nothing_fits_before_it_is_back()
     {

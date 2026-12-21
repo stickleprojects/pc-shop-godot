@@ -82,6 +82,40 @@ public class TakeOutTests
     }
 
     [Fact]
+    public void Two_parts_of_one_model_with_different_faults_keep_each_their_own_when_moved_in_turn_between_slots()
+    {
+        var shop = Open();
+        var chassis = shop.Machine.Chassis;
+        var dead = Assert.IsType<Card>(chassis.Motherboard!.CardIn(TestMachines.CardConnector));
+        var other = new Card(CardKind.Vga, [new OtherFault()]) { Unit = TestMachines.NewUnit() };
+        Assert.Equal(dead.ModelId, other.ModelId);
+        Assert.Null(chassis.Fit(Free, other));
+        shop.Machine.Unscrew();
+        Assert.Null(chassis.TakeOut(Graphics, out var first));
+        Assert.Null(chassis.TakeOut(Free, out var second));
+        Assert.Null(chassis.Fit(Free, first!));
+        Assert.Null(chassis.Fit(Graphics, second!));
+        AssertHolds(shop, Free, dead);
+        AssertHolds(shop, Graphics, other);
+        Assert.Null(chassis.TakeOut(Free, out first));
+        Assert.Null(chassis.TakeOut(Graphics, out second));
+        Assert.Null(chassis.Fit(Graphics, first!));
+        Assert.Null(chassis.Fit(Free, second!));
+        AssertHolds(shop, Graphics, dead);
+        AssertHolds(shop, Free, other);
+    }
+
+    // The part at the place is the very one, found by its id, with its own faults.
+    private static void AssertHolds(Shop shop, Place place, Card expected)
+    {
+        var found = Assert.IsType<Card>(shop.Machine.Chassis.PartAt(place));
+        Assert.Equal(expected.Unit, found.Unit);
+        Assert.Same(expected, found);
+        Assert.Equal(expected.Faults, found.Faults);
+        Assert.Equal(place, shop.Machine.Chassis.PlaceOf(found));
+    }
+
+    [Fact]
     public void A_card_moved_to_a_connector_the_machine_had_no_card_in_comes_out_again_with_no_screw_to_undo()
     {
         var shop = Open();
