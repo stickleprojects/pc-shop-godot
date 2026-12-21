@@ -61,7 +61,7 @@ None.
 
 ### M4. Hints and the career setting; finish
 
-- **Status:** in progress (build done, 2026-12-21; the verifier and the PR are the orchestrator's)
+- **Status:** done (2026-12-21; c463a84 and fixes b16bf11, frames limit; make check, make models-check, make fps green; coverage Core 98.7% lines, 95.6% branches)
 - **Goal:** `CareerSettings`, `Hints` at levels 1 to 10, highlight, sort, grey and filter in the bin; docs; verifier; PR.
 - **Plan steps:** 12, 13
 - **Acceptance criteria:** AC20, AC21; AC15 (`make test-job`, `make fps` with Kieron's OK for the window)
