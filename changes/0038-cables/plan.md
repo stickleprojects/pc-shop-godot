@@ -1,0 +1,97 @@
+# Plan: cables (0038, M3)
+
+Spec: ./spec.md
+
+## Context
+
+Today a fitted part counts as connected (`docs/pc-architecture.md`, *connection state*), the Drives stage never fails, and the board has no rails of its own. The code has no connector model, no routing and no threads. The spike (`spike/0038-cables`, local, never merged: `CableRouter`, `CableCheck`, `SpikeCables`, pictures and hit rates under `changes/0038-cables/spike/`) showed the router, the checker and the look work. This plan builds them properly: named numbers, tests, the seams below, and the data.
+
+## Approach
+
+**Connectors are data, the plugged-in fact is the part's, the cable list is the machine's.**
+
+- **Connectors (R1, R2).** Each part's `part.json` gets a `connectors` key (id, kind, and a point named in its `.glb`: a named empty added in its `build.py`, read by `GlbBounds.Point`). Kinds: `p8`, `p9`, `drive-power`, `floppy-ribbon`, `disk-ribbon`. `docs/model-data.md` gets the key. A connector holds a plug or not; the owning part answers it (`IsPluggedIn`), as the power supply already answers its mains plug. No second record of what is fitted where: the cable only says which connectors it joins.
+- **Cables (R1).** `data/cables.json` gives each cable type: id, name, plug kinds in order (two or three), radius or width. A machine has the cables its fitted parts' connectors call for; a job lists `machine.unplugged` (cable ids that arrive loose; none for the first job). One lead or ribbon serves two drives through its middle plug.
+- **Connected (R2, R5, R6, R13).** `Connection` = fitted and every connector the part needs is plugged. `PowerRule` and the Drives stage read it: a drive with its lead or ribbon off is not found (its own start-up line, machine still starts); the board's rails come from P8/P9 and pass to its slots (`Motherboard`), so the card starves while a drive on its own lead still spins. Faults stay in the part (`FittedPart.Problems`), rails stay per rail, stage order unchanged.
+- **Plugging (R3, R4).** A `CablePlug` controller (`src/Controller`) holds the click-one-end-then-a-connector state, with refusals through `SlotFit`-style matching on kind (new `Refusal` values: wrong kind, connector taken, not a connector, empty space; text in `Refusals.Reason`). No cable enters `HandHold` or the bin (core test on call paths).
+- **Routing (R7, R8).** Two seams, so the curved look is a switch (Kieron: "in case the curved one is too expensive"):
+  - `ICableRouter` (`src/Domain/Cables`): `CableRequest` in, centre line out. Plain data, Godot value types only, so it runs on a worker thread. `GridRouter` (the spike's incremental 3D A*, 5 mm cells, bend cost, bundling, widening search; each cable routed round the parts and cables already laid, which never move) is the straight pair. `SmoothedRouter` wraps it with a larger minimum bend radius, checks the rounded line against the same clearance and falls back to the sharp corner where it fails.
+  - `ICableShape` (`src/Game/Cables`): centre line in, mesh out. `BoxRunShape` (spike: about 12 boxes a cable, invisible fatter pick shape on thin leads, within the outline's 16-box cap) and `TubeShape` (a ring swept along the line; a ribbon is a flat strip).
+  - Config `routing`: `straight` (GridRouter + BoxRunShape) or `curved` (SmoothedRouter + TubeShape). The default is whichever passes the fps gate in milestone 5.
+  - `CableCheck` (`src/Core/Cables`) judges any router's output: overlaps, part hits, out of bounds, smallest gap, lengths. It serves the tests, the machine check and a log line when a cable is laid.
+  - **Corner limit (AC7):** the line is sampled about every 6 mm and no two consecutive segments turn more than 30°. `GridRouter` already rounds its 90° corners (the spike's quadratic, six steps) to meet it; `SmoothedRouter` adds a bend radius of at least 3 cable radii (15 mm for a power lead), set at the curved review in milestone 5.
+  - **Off the main thread (R8):** `CableLayer` (`src/Controller`) queues requests one at a time (each depends on the cables before it) onto a worker (`Task.Run`), shows the cable when the line comes back, and applies it on the main thread. Routing code holds no node. The worst case is a time limit from the spike's numbers (10 to 67 ms on the main thread for the stress cables); the limit is set from the CI measurement, at least 1.5 times it, in `tests/time_limits.json`.
+- **Hint level (R9).** `data/cable_settings.json`: `hintThreshold` (cables when the level is below it; 5), `hintLevel` (1 to 10; 10, today's game) and `routing`. Read by a typed record in `src/Core/Config` with `System.Text.Json` (a bad key or a level out of range is refused naming the key). Kieron chose this over waiting for 0036's `CareerSettings`; when 0036 M4 lands the level moves there in a one-line change and `cable_settings.json` keeps threshold and routing.
+- **First job (R11).** Arrives wired; `make test-job` runs at level 10 (no cables) and at a cable level.
+- **Machine check and bench (R10).** A new `CableRule : IMachineRule` in `MachineConditions.Standard` reports an unplugged cable as an error at a cable level; `PartReport` gets a `CableFact` list and `PartReportText` a section.
+- **Build or adopt.** Godot's `AStar3D` and `Path3D` exist, but `src/Domain` and `src/Core` may use only Godot's value types (PCS0005, ADR 0001), and the router must run off the main thread with no node. The A* is therefore written (about 200 lines) on `System.Collections.Generic.PriorityQueue`, and the spike showed it routes the stress case in under 70 ms. Config through `System.Text.Json`; no other library.
+
+## Steps
+
+One PR per milestone; each leaves the first job playing at the default level. Plain file moves into 0031's layout come first, in their own commits, for any file a milestone edits.
+
+### Milestone 1: connectors and the plugged-in fact (MVP, no drawing yet)
+
+1. `connectors` key in `part.json` for the power supply, board, hard disk, floppy drive and drive controller card; named connector points added to their `build.py` and the `.glb`s regenerated (`make models-check` through `~/.local/bin/heavy`); `PartCatalogue` reads them; `docs/model-data.md`. (R1)
+2. `cables.json`, `CableType`, the machine's cable list from its parts, `machine.unplugged` in the job; `first_job.json` stays fully wired. (R1, R11)
+3. Plugged-in fact on the owning part; `Connection` = fitted and plugged; `Chassis`/`Machine` plug and unplug with refusals. (R2, R3 core)
+4. Board rails from P8/P9 passed to its slots; `PowerRule` and the Drives stage read the connection: drive not found with its own start-up line, machine still starts. (R5, R6, R13)
+5. `cable_settings.json` and its record; at or above the threshold nothing is unplugged-able and a fitted part counts as connected. (R9)
+
+### Milestone 2: the router and the checker
+
+6. `ICableRouter`, `CableRequest`, `LaidCable` (Domain); `GridRouter` and `CableCheck` ported from the spike with named numbers (Core). (R8)
+7. Core tests for the router, the checker and the first job's machine plus a second hard disk and a graphics card with two power leads; the corner limit; the worker-thread equivalence; the worst-case time. (R7, R8)
+
+### Milestone 3: the cables in the machine, straight pair
+
+8. `CableLayer`, `CablePlug` (Controller); `BoxRunShape`, the cable nodes with hover labels, pick shapes and the P8/P9 either-hit rule; click plug-then-connector with the refusal shown on screen. (R3, R4, R7)
+9. `src/Game`: the cables of the first job drawn at a cable level, none at level 10; no pick stealing; `make test-job` at both levels. (R9, R11)
+
+### Milestone 4: the machine check and the part bench
+
+10. `CableRule` in the machine check, an error for an unplugged cable at a cable level; `PartReport` lists a part's cables and state. (R10)
+
+### Milestone 5: the curved pair, with its gate
+
+11. `SmoothedRouter` and `TubeShape`, the bend radius set from a review of pictures of the routes; `routing` config. (R7, R8)
+12. **Gate:** `make fps` with every cable in place for both pairs, run on the laptop by a session (Kieron's OK for the window first). `curved` becomes the default only at 60 or better; otherwise the default stays `straight` and the curved pair stays behind the switch. (R12)
+
+Each milestone ends with updates to README, `docs/pc-architecture.md` (connection state), `docs/model-data.md` and `docs/shop-data.md` for what it adds.
+
+## Verification
+
+- **Definition of done:** Any code, UI, Data or schema
+
+Local runs are small filtered suites approved by a `po` agent, through `~/.local/bin/heavy`; CI runs the full check. `core` = `dotnet test tests/Core --filter ...`; `engine` = `make test-game FILTER=...` (in-engine tests start at their state with `StartAt.*` and run at `TestClock.Fast`, and repeat no core rule).
+
+| Criteria | Milestone | Test, and what it shows |
+|---|---|---|
+| AC1 | 1 | core: shipped parts data has the connectors for the board, drives, card and supply; first job's machine lists P8, P9, one drive lead with a middle plug, both ribbons, two or three plugs each |
+| AC2 | 1 | core: fitted with lead unplugged, plugged at both ends, plugged at one end only, for leads and both ribbons; plugged-in answered by the owning part; no second fitted-where record (diff review) |
+| AC3 | 1, 3 | core: wrong kind (P8 on P9), connector taken, non-connector, empty space each refused with a reason; engine: mouse plugs and unplugs, reason shown on screen |
+| AC4 | 1, 3 | core: no call path from a cable into the hand or bin; engine: a click on a cable never opens the hand view |
+| AC5 | 1 | core: board with P8/P9 off starves its slots while a drive on its own lead spins; with them on the rails reach the slots; shipped data holds the board's rails |
+| AC6 | 1 | core: each drive's lead, then its ribbon, off in turn: machine starts, that drive not found with its own line, others unchanged |
+| AC7 | 2, 3, 5 | core: widths (power lead at most 4 mm, ribbon at most 18 mm wide and 1 mm thick), no turn over 30° between samples, for both routers; engine: node between its plugs' connectors with no body or joint, hover label names the cable, a click within a few pixels of a thin lead acts, P8/P9 either hit counts when the label names the one picked; frame test at 640×480 |
+| AC8 | 2, 3 | core: route round a wall, second cable beside the first, laid cables unchanged, boxed-in plug gives no route and a reason, same route on a worker thread; checker finds each fault it is built to find and a clean layout clean; first job and the stress machine check clean; worst-case time within its limit; frame test: no frame over 50 ms while a cable is laid |
+| AC9 | 1, 3 | core: levels 1 to 10 against the threshold, bad key or level refused naming the key; engine: cables drawn at a cable level, none at the default |
+| AC10 | 4 | core: machine check error for an unplugged cable, clean when wired; `make check-machines` exits 0; bench report lists a part's cables and state |
+| AC11 | 1, 3 | core: first job's machine all plugged in; `make test-job` ends in payment within `tests/time_limits.json` at level 10 and at a cable level |
+| AC12 | 5 | `make fps`, 60 or better in the machine view with every cable in place, for both pairs |
+| AC13 | 1 | core: cable faults answered only through the owning part, stages in order, per rail; diff review that no outside code reads a part's fault |
+
+New tests go in `tests/Core/Cables` and `tests/InEngine/Cables`; any new time limit gets an entry and its measurement in `tests/time_limits.json`.
+
+## Risks
+
+- Large: five PRs. The part models change (named connector points, regenerated `.glb`s): 0039 also redraws parts, so milestone 1 reads 0039's state first and keeps the connector empties in each `build.py` apart from its drawing code.
+- Cables take pick area from the parts (the spike: the motherboard kept 77% to 91% of its area). Milestone 3 tests that a part's pick area is not lowered below a set share and that cables take no click from a part's own connector.
+- Tubes cost frame rate; the curved pair is a switch and ships by default only after the milestone 5 gate. The straight pair is the fallback and the test reference.
+- A worker thread is new to this repo. The router holds no node and `CableLayer` applies results on the main thread; the equivalence test (same route on a worker as on the main thread) guards it.
+- Hint level: `cable_settings.json` holds the level until 0036 M4 builds `CareerSettings`; two places must not both hold it, so the move is part of whichever lands second.
+- Architecture decision needed: none (no ADR trigger met; ADR 0004 and 0006 followed). Hand-written A* explained in *Build or adopt*.
+
+## Descopes
+
+- Human check: look at the frame test's picture of the cables at 640×480 (attached to the code PR) and judge whether they are readable, for both pairs, because "readable" is a judgement of the look that no test can make. Approved: Kieron, 21 Dec 2026 (spec: "chose 'numbers plus your eye' for the cable look").
