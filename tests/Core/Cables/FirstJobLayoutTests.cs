@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -191,5 +192,33 @@ public class FirstJobLayoutTests
         }
 
         AssertAllLaidClean(shop, layout, $"{id} with every plug out");
+    }
+
+    // In the game, with P8's supply end pulled, the board lead P9 was laid across the run out of P8's board plug, and P8 found no way out ("the goal is inside a laid cable's clearance"),
+    // while the layout file's state laid clean: Godot's boxes and points differ from the file's by a fraction of a millimetre, which moves where the grid cells fall. The game's state, as the
+    // view handed it to the router (p8_pulled_in_game.txt: "B" the bounds, "P" a part's box, each a position and a size; "L" a run of a cable: id, radius, from, its normal, to, its normal).
+    // A plug's run out is now kept clear for its cable while the others are laid, so the laying no longer depends on where the cells fall.
+    [Fact]
+    public void P8_pulled_at_the_supply_in_the_game_s_own_state_is_laid_clean()
+    {
+        var lines = File.ReadAllLines(Path.Combine(ShopTests.RepoRoot(), "tests", "Core", "Cables", "p8_pulled_in_game.txt"));
+        static float[] Numbers(IEnumerable<string> words) => [.. words.Select(word => float.Parse(word, CultureInfo.InvariantCulture))];
+        // a vector is three numbers, x, y, z; a run's line is "L", the cable's id, its radius, then the numbers
+        const int ZAfterX = 2;
+        const int RadiusWord = 2;
+        static Vector3 At(float[] numbers, int first) => new(numbers[first], numbers[first + 1], numbers[first + ZAfterX]);
+        const int SizeAt = 3;
+        const int ToAt = 6;
+        const int ToNormalAt = 9;
+        var bounds = Numbers(lines.Single(line => line.StartsWith('B')).Split(' ').Skip(1));
+        var parts = lines.Where(line => line.StartsWith('P')).Select(line => Numbers(line.Split(' ').Skip(1))).Select(box => new Aabb(At(box, 0), At(box, SizeAt))).ToList();
+        var jobs = lines.Where(line => line.StartsWith('L')).Select(line => line.Split(' ')).GroupBy(words => words[1])
+            .Select(cable => new CableJob(cable.Key, [.. cable.Select(words => Numbers(words.Skip(SizeAt))).Select(run => new CableLeg(At(run, 0), At(run, SizeAt), At(run, ToAt), At(run, ToNormalAt)))], Numbers([cable.First()[RadiusWord]])[0]))
+            .ToList();
+
+        var laid = CableLaying.Lay(new GridRouter(), new CableWork(jobs, parts, [], new Aabb(At(bounds, 0), At(bounds, SizeAt))));
+
+        Assert.All(laid, job => Assert.True(job.Found, $"{job.CableId}: {job.Reason}"));
+        Assert.True(CableCheck.Evaluate([.. laid.Select(job => new LaidCable(job.Path!, job.Radius))], parts, new Aabb(At(bounds, 0), At(bounds, SizeAt))).IsClean);
     }
 }
