@@ -110,6 +110,46 @@ public class FirstJobLayoutTests
         AssertAllLaidClean(shop, Load(shop), "all plugged in");
     }
 
+    // Chosen, not derived: how far along a drawn piece the samples are taken to look for it inside a part, in metres; and how far inside a part's skin a sample must be to count (as the check's own skin).
+    private const float PieceStep = 0.002f;
+    private const float PartSkinDepth = 0.001f;
+
+    // Chosen, not derived: near a plug the lead enters its part, so a piece sample that close to an end of the cable is no hit (the check's own reach).
+    private const float PlugReach = 0.03f;
+
+    // How many of the hits the failure message names.
+    private const int FirstFew = 3;
+
+    // Kieron's playtest, 21 Dec 2026: "the floppy power lead goes through the hard disk and through the case". The lead as DRAWN (the pieces the game makes boxes of), not only as laid, stays out of the parts.
+    [Theory]
+    [InlineData("drive-power")]
+    [InlineData("p8")]
+    [InlineData("p9")]
+    public void A_lead_as_drawn_never_goes_through_a_part(string id)
+    {
+        var shop = CableTestData.Wired();
+        var layout = Load(shop);
+        var room = RoomOf(layout);
+        var jobs = shop.Machine.Chassis.Cables.Select(cable => CablePlace.JobFor(cable, RadiusOf(cable), connector => layout.Points[connector], room)!).ToList();
+        var laid = CableLaying.Lay(new GridRouter(), new CableWork(jobs, layout.Parts, [], layout.Bounds)).Single(job => job.CableId == id).Path!;
+
+        var inside = new List<string>();
+        foreach (var piece in CablePieces.Lead(laid))
+        {
+            var length = piece.From.DistanceTo(piece.To);
+            for (var along = 0f; along <= length; along += PieceStep)
+            {
+                var point = piece.From.Lerp(piece.To, along / length);
+                if (point.DistanceTo(laid[0]) > PlugReach && point.DistanceTo(laid[^1]) > PlugReach && layout.Parts.Any(part => part.Grow(-PartSkinDepth).HasPoint(point)))
+                {
+                    inside.Add($"({point.X:0.000}, {point.Y:0.000}, {point.Z:0.000})");
+                }
+            }
+        }
+
+        Assert.True(inside.Count == 0, $"{id} is drawn through a part at {string.Join(' ', inside.Take(FirstFew))} ({inside.Count} samples)");
+    }
+
     [Theory]
     [InlineData("p8")]
     [InlineData("p9")]
