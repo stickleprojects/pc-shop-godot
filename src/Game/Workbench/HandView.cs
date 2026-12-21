@@ -201,7 +201,8 @@ public partial class HandView : Node
 
     private void ClickWithHand(Vector2 at)
     {
-        if (GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
+        // a click that drops the part in the hand (after a refused drop) is not a click on whatever lies under it
+        if (GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null || _bench!.Cards.Carry.Carried is not null)
         {
             return;
         }
