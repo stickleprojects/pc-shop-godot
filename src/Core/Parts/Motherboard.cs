@@ -80,7 +80,7 @@ public sealed class Motherboard : IMotherboard, IConnectorOwner
         get
         {
             var power = Connectors.Where(connector => connector.Rails.Count > 0).ToList();
-            return power.Count == 0 ? PartPower.Rails : Connector.LiveRails(power);
+            return power.Count == 0 ? PowerRails.All : Connector.LiveRails(power);
         }
     }
 

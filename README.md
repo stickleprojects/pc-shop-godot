@@ -135,6 +135,10 @@ The three steps are: the chassis owns the cover and its screws (built); the powe
 
 With the screwdriver chosen, a drag on empty space still turns the view. A drag that starts on the cover or on a screw is theirs, not the view's.
 
+### Cables (change 0038, in progress)
+
+Cables are an advanced feature switched by the hint level (`src/Game/data/cable_settings.json`: below its threshold the machine has cables, at the default level it has none and a fitted part counts as connected, as before). The machine has the cables its parts' connectors call for: the P8 and P9 board power leads, a drive power lead (a plug partway along it serves a second drive), the floppy ribbon and the hard disk ribbon (`src/Game/data/cables.json`; connectors in each part's `part.json`, `docs/model-data.md`). A part owns its connectors and answers whether it is plugged in; a cable plugged at one end only gives nothing. The board is fed with the rails its live P8 and P9 carry and passes them to its slots, so a card starves without them while a drive on its own lead still spins; a drive whose lead or ribbon is off is not found at start-up, has its own start-up line, and the machine still starts. A plug goes only in a connector of its own kind, and a drop on anything else is refused with its reason. What is built so far is the core of this (connectors, cables, the plugged-in fact, the board's rails and the drives not found); drawing, routing and plugging by mouse follow in the later milestones of the change, so the game does not read the settings yet.
+
 ### Diagnostic equipment
 
 | Tool | Use |

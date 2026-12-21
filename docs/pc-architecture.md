@@ -65,7 +65,9 @@ Step 1's rules, answered by the chassis (the last one is step 2's):
 
 A piece (the motherboard's ISA slot) is a part of the tree with no id of its own: it is held in its parent's folder and is checked like any part, with a box of its own.
 
-Every part has a connection state (fitted or not, connected or not) as well as its faults. For now a fitted part counts as connected, until the cables change (M3) adds a plugged-in fact for each connection.
+Every part has a connection state (fitted or not, connected or not) as well as its faults. Cables (change 0038, milestone 1 so far) add the plugged-in fact: a part with connectors owns them (`connectors` in its `part.json`; `PcShop.Domain.Cables.Connector`), each holds a plug or not, and the part answers whether it is plugged in (`IConnectorOwner.IsPluggedIn`): a connector that takes what a cable carries does its work when a plug is in it and the cable's source end is in its own connector too, so a cable plugged at one end only gives nothing, and a connector the machine has no cable for (no cables at the game's high hint levels) needs no plug. The cable records no state: it only says which connectors its plugs go in. The machine has the cables its parts' connectors call for (`MachineWiring`); one drive lead serves two drives through a plug partway along it.
+
+The board is fed with the rails its live P8 and P9 carry, and passes them to its slots: a card that draws a rail the board lacks gives no answer (so no picture), and a board with no rail at all does not start (the first stage of the checks, power, is dead). A hard disk or a floppy drive whose lead or ribbon is off is not found at start-up, with its own start-up line, and the machine still starts (from the next disk found, or from none); a drive on its own lead keeps spinning whatever the board is fed with. Each part answers for itself: nothing outside the part reads its fault, and the stages stay in their order.
 
 ## Problems and notes: worked out when asked
 
