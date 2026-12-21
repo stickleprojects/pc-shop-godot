@@ -73,7 +73,7 @@ public partial class SlotHints : Node
         }
 
         var inverse = model.GlobalTransform.AffineInverse();
-        var extent = PartPicker.OwnMeshes(model).Select(mesh => (inverse * mesh.GlobalTransform) * mesh.GetAabb()).ToList();
+        var extent = model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().Select(mesh => (inverse * mesh.GlobalTransform) * mesh.GetAabb()).ToList();
         if (extent.Count == 0)
         {
             return [];

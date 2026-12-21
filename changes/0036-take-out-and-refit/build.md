@@ -61,7 +61,7 @@ None.
 
 ### M4. Hints and the career setting; finish
 
-- **Status:** todo
+- **Status:** in progress (build done, 2026-12-21; the verifier and the PR are the orchestrator's)
 - **Goal:** `CareerSettings`, `Hints` at levels 1 to 10, highlight, sort, grey and filter in the bin; docs; verifier; PR.
 - **Plan steps:** 12, 13
 - **Acceptance criteria:** AC20, AC21; AC15 (`make test-job`, `make fps` with Kieron's OK for the window)
@@ -70,6 +70,9 @@ None.
   - `make lint` and `make coverage`
   - filtered suites for the M4 rows, one full `make check` if the PO agrees, then the `sdlc-verifier` and the PR
 - **Notes:** README, `docs/pc-architecture.md`, `docs/shop-data.md`, `docs/model-data.md` updated at the end of every milestone.
+  Repair (2026-12-21): a refused drop keeps the part in the hand (`PartCarry.Drop` returns `CarryPlace.Hand` and leaves `Carried` set; `FromPlace` and the put-back are gone); `CardView` keeps the part following the pointer and the next click drops it again. Core tests changed (`PartCarryTests`, `TakeOutTests`, `RebuildTests`, one new test), engine tests adapted (`CardFitTest`, `TakeOutRefitTest`, `RebuildFromBinTest`).
+  M4 (2026-12-21): `CareerSettings` (`src/Core/Config`, `System.Text.Json`, `hintLevel` 1 to 10, default 10, refused naming the key, round-trip), `data/career_settings.json`, `ShopLoader.LoadCareerSettings` (project setting `pc_shop/career/settings_path` for tests); `Chassis.Places()`; `Hints` presenter (lowest levels: sort and grey 4, light slots 6, filter 8, my choice, README says them; level 1 gives none; `ShowsRefusal` true at every level). Game: `Outlines.SetSlots` and a world-box loop in `outline.gdshader` (the existing pass, no new geometry), `SlotHints` node (lights the carried part's fitting slots, finds the empty slot under the pointer), `BinListPanel` draws `Hints.Rows` (sorted, greyed by dimming, filtered; drawn again only when the hinted rows differ; also on `Chassis.PartsChanged`), `CardView.SlotPoints`. Docs: README, `docs/pc-architecture.md`, `docs/shop-data.md`, `src/Core/Config/README.md`. New: `CareerSettingsTests` (core), `HintsTests` (core, 15), `HintsTest` (engine, 4), `SlotHintsFramesTest` (frame, lit and unlit pictures in `reports/frames/`, looked at by eye: yellow edges at the empty connectors). Fixes found by the frame run (left to CI by M3): the bin's list shows again after a screw is out, so `UnchangedLookFramesTest` and `LidOffFramesTest` hide the job panels after the screws are out (`HideJobPanels` hides the list too). PO-approved runs: `make lint`, `make coverage` (1595 core tests; Core 98.69% lines, 95.56% branches; every library over 90/80), engine 12 suites filtered (first run 3 failures: a CardFit test expected the old go-back, a lit-box search used the unlabelled model's meshes, a UnitId list compare; fixed, HintsTest and CardFitTest re-run 8 passed), `make frames` (82 passed after the two frame fixes), `make validate`, `make check-machines`. Not run: audio, test-job, engine_speed, the full `make check`, `make fps` (the orchestrator, AC15).
+  Detail: the milestone looks finished: AC20 and AC21 have core tests (hint matrix, settings) and engine tests (highlight, sort, grey, filter, level 1, refusal at level 1). Hover filter picks the empty slot whose point is within 18 px of the pointer and holds the last one while the pointer is over a panel.
 
 ## Deviations from the plan
 
@@ -83,7 +86,7 @@ None.
 - `PartShape` does not store a cage's `Fits` (a constant is used). Engineer decides: no.
 
 - Board and case lift with a pull of four times the click wobble, not the card's one wobble, and a plain press on them is not taken from the camera: a left-drag on them also turns the case, and an ordinary pull would lift them whenever the view is tilted. A product choice for Kieron to confirm (the alternative is a modifier key or a handle). Engineer decides: no.
-- A drop on a slot of another kind or a taken one is refused with its reason and the part goes back to the bin (`PartCarry`'s existing rule: a refused part goes back where it came from), where AC18 says it "stays in hand". Reading it that way avoids a new rule in the carry; keeping the part in the hand after a refusal needs a change to `PartCarry` and its tests. Engineer decides: yes.
+- Closed in M4 (repair): a drop on a slot of another kind or a taken one is refused with its reason and the part stays in the hand (`CarryPlace.Hand`; `PartCarry` no longer puts it back; the next click drops it again), as AC18 says. Engineer decides: no.
 - A card in a connector the machine had no card in is held by no screw (the chassis keeps bracket screws only for the cards the machine came with, `CardsHeld` judges only those), so it comes out with nothing to undo and a hand back needs the machine's own cards in their own connectors. Engineer decides: yes.
 - A click with the hand on the fitted case (any wall) does nothing instead of "it must come out first", which `hand.view` on the case would otherwise say on every click on the case. Engineer decides: no.
 
@@ -101,3 +104,4 @@ None.
 - 2026-12-21: M3 worker: core half done and pushed, game half left (see M3 notes).
 - 2026-12-21: M3 worker 2: game half part A (models, machine view, mouse for supply, board and case); part B left (see M3 notes).
 - 2026-12-21: M3 worker 3: game half part B (bin list panel, list to hand view, cards in any connector, staying parts in the box models, AC17, AC18, AC22 in engine); M3 done (see M3 notes).
+- 2026-12-21: M4 worker: repair (refused part stays in hand) and M4 (hints, career settings) built; frame suites fixed for the list panel (see M4 notes).

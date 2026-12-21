@@ -103,14 +103,22 @@ public class HintsTest
         await StartAt.PartsInBox(runner, Controller, Floppy);
         var list = HudOf(runner).BinList;
         AssertThat(list.Greyed.Any(grey => grey)).OverrideFailureMessage("a row is greyed at level 1").IsFalse();
-        AssertThat(list.Rows.Select(row => row.Row.Unit).Take(TwoParts)).IsEqual(Enumerable.Range(0, TwoParts).Select(index => (PcShop.Domain.Parts.UnitId?)bench.Shop.Box.At(index).Unit));
+        var shown = list.Rows.Select(row => row.Row.Unit).Take(TwoParts).ToList();
+        for (var index = 0; index < TwoParts; index++)
+        {
+            AssertThat(shown[index] == bench.Shop.Box.At(index).Unit).OverrideFailureMessage("the list is not in the bin's order").IsTrue();
+        }
+
         runner.SimulateMouseMove(SlotPoint(runner, OtherConnector));
         await runner.SimulateFrames(TestFrames.SettleFrames);
         AssertThat(bench.SlotHints.Hovered).IsNull();
         AssertThat(list.PartButtons.Count).IsEqual(TwoParts);
-        await DragBoxPartTo(runner, 0, "drive_controller_card", OnSlotPlaneOver(runner, FloppyBay));
+        // the view is put right before the target is worked out: the target depends on where the camera is
+        await ShowWholeBench(runner);
+        var from = await ShowPart(runner, Nodes.Find<Node3D>(bench.BoxView.Cards[0], "drive_controller_card")) ?? throw new System.InvalidOperationException("the card in the box cannot be seen");
+        await DragCard(runner, from, OnSlotPlaneOver(runner, FloppyBay));
+        AssertThat(bench.Cards.Carry.Carried).OverrideFailureMessage("the card was not lifted and carried to the drive bay").IsNotNull();
         AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.WrongKind.Reason());
-        AssertThat(bench.Cards.Carry.Carried).IsNotNull();
         AssertThat(Nodes.Find<PcShop.Game.Display.Outlines>(runner, "Outlines").SlotBoxes.Count).OverrideFailureMessage("a slot is lit at level 1").IsEqual(0);
     }
 }

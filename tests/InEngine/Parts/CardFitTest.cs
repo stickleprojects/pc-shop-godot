@@ -59,6 +59,10 @@ public class CardFitTest
         await DragCard(runner, from, CameraOf(runner).UnprojectPosition(bay.GlobalPosition));
         AssertThat(bench.Shop.Machine.SlotState()).OverrideFailureMessage("a card dropped on a drive bay was fitted").IsEqual(SlotState.Empty);
         AssertThat(bench.SlotCard.Visible).IsFalse();
+        AssertThat(bench.Cards.Carry.Carried).OverrideFailureMessage("the refused card is not still in the hand").IsNotNull();
+        // a click away from every slot lets it go, and it lies where a missed drop leaves it
+        await ClickAt(runner, from);
+        AssertThat(bench.Cards.Carry.Carried).IsNull();
         AssertThat(bench.Shop.RestPlace.Card).OverrideFailureMessage("the card did not stay where a missed drop leaves it").IsNotNull();
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
