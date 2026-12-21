@@ -105,4 +105,35 @@ public class ConnectorPickTests
         Assert.False(ConnectorPick.Fits(ConnectorKinds.P8, Of(ConnectorKinds.P9, taken: false)));
         Assert.Throws<ArgumentNullException>(() => ConnectorPick.Fits(ConnectorKinds.P8, null!));
     }
+
+    // Chosen, not derived: a ray straight down from 0.3 m above the board, and a surface it meets 0.25 m along it; a connector 0.1 m past that surface, directly under the click.
+    private const float Height = 0.3f;
+    private const float SurfaceDistance = 0.25f;
+    private const float PastTheSurface = 0.1f;
+    private const int Decimals = 4;
+    private const float HalfTheReach = 0.5f;
+
+    // Kieron's playtest, 21 Dec 2026 (finding 5): a plug dropped on the board next to the drive cage plugged into the supply's outlet that lay behind the click's surface.
+    [Fact]
+    public void A_connector_deeper_along_the_ray_than_the_surface_the_click_met_is_not_meant()
+    {
+        var origin = new Vector3(0, Height, 0);
+        var down = Vector3.Down;
+        var behind = origin + (down * (SurfaceDistance + PastTheSurface));
+        var onTheSurface = origin + (down * SurfaceDistance);
+
+        Assert.True(float.IsPositiveInfinity(ConnectorPick.FromRay(behind, origin, down, SurfaceDistance)));
+        Assert.Equal(0f, ConnectorPick.FromRay(onTheSurface, origin, down, SurfaceDistance), Decimals);
+        Assert.Equal(0f, ConnectorPick.FromRay(behind, origin, down, null), Decimals);
+        Assert.Equal(0f, ConnectorPick.FromRay(behind, origin, down), Decimals);
+    }
+
+    [Fact]
+    public void A_connector_a_little_past_the_surface_is_still_meant_so_that_a_block_whose_point_lies_inside_it_is_found()
+    {
+        var origin = new Vector3(0, Height, 0);
+        var inside = origin + (Vector3.Down * (SurfaceDistance + (ConnectorPick.Reach * HalfTheReach)));
+
+        Assert.Equal(0f, ConnectorPick.FromRay(inside, origin, Vector3.Down, SurfaceDistance), Decimals);
+    }
 }

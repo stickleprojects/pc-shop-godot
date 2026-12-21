@@ -46,7 +46,13 @@ public static class ConnectorPick
     /// How far <paramref name="point"/> is from the ray that starts at <paramref name="origin"/> and runs along <paramref name="direction"/>: from the nearest point of the ray, which is the
     /// origin for a point behind it.
     /// </summary>
-    public static float FromRay(Vector3 point, Vector3 origin, Vector3 direction)
+    public static float FromRay(Vector3 point, Vector3 origin, Vector3 direction) => FromRay(point, origin, direction, null);
+
+    /// <summary>
+    /// As the three-argument form, but a point deeper along the ray than <paramref name="surface"/> (the distance from the origin to the first part the ray meets, cables aside) by more than
+    /// <see cref="Reach"/> is behind what the click met and is no connector it meant: infinite. Null for a ray that meets nothing: no limit.
+    /// </summary>
+    public static float FromRay(Vector3 point, Vector3 origin, Vector3 direction, float? surface)
     {
         var along = direction.Normalized();
         var offset = point - origin;
