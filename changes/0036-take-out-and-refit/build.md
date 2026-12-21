@@ -105,3 +105,4 @@ None.
 - 2026-12-21: M3 worker 2: game half part A (models, machine view, mouse for supply, board and case); part B left (see M3 notes).
 - 2026-12-21: M3 worker 3: game half part B (bin list panel, list to hand view, cards in any connector, staying parts in the box models, AC17, AC18, AC22 in engine); M3 done (see M3 notes).
 - 2026-12-21: M4 worker: repair (refused part stays in hand) and M4 (hints, career settings) built; frame suites fixed for the list panel (see M4 notes).
+- 2026-12-21: fix worker: make check test-tools failures: 'order' renamed in Shop.TakeApart (scope guard), 0021 coverage and repeats tables point at PartCarryTests (CardCarryTests was renamed), standards_probe passes alone (see report); test-tools re-run.

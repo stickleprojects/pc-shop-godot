@@ -75,7 +75,7 @@ public sealed class Shop
         }
     }
 
-    // A job that starts taken apart (R21): every part comes out through the chassis, in an order it allows (the cards, what is in the cage, the drives and the cage, the supply, the board,
+    // A job that starts taken apart (R21): every part comes out through the chassis, in a sequence it allows (the cards, what is in the cage, the drives and the cage, the supply, the board,
     // the case), with its screws undone first, and goes into the bin with the place it was in. The cover is off first. The same take-out the player does, so no part is fitted or lost another way.
     private void TakeApart(double holdSeconds)
     {
@@ -87,13 +87,13 @@ public sealed class Shop
 
         chassis.DragCover(chassis.Cover.Travel);
         var fitted = chassis.FittedPlaces().ToList();
-        var order = fitted.Where(place => place.Takes == Motherboard.IsaTakes)
+        var takeOutSequence = fitted.Where(place => place.Takes == Motherboard.IsaTakes)
             .Concat(fitted.Where(place => place.Within is not null))
             .Concat(fitted.Where(place => place.Within is null && place.Takes.StartsWith("drive", StringComparison.Ordinal)))
             .Concat(fitted.Where(place => place == Chassis.Chassis.SupplyPlace))
             .Concat(fitted.Where(place => place == Chassis.Chassis.BoardPlace))
             .Append(Chassis.Chassis.DeskPlace);
-        foreach (var place in order)
+        foreach (var place in takeOutSequence)
         {
             foreach (var screw in ScrewsOf(chassis, place))
             {
