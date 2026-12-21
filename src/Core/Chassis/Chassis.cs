@@ -493,7 +493,8 @@ public sealed class Chassis : IChassis, IPart
             return Refusal.NoMotherboard;
         }
 
-        if (board.CardIn(place.Point) is not null && Secure(place.Point) is null)
+        // only a connector the machine's own card came in has a bracket screw (R13); a card put in another connector is held by nothing, as an unscrewed card is
+        if (board.CardIn(place.Point) is not null && _bracketScrews.ContainsKey(place.Point) && Secure(place.Point) is null)
         {
             return Refusal.BracketScrewIn;
         }

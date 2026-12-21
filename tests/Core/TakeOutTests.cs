@@ -82,6 +82,20 @@ public class TakeOutTests
     }
 
     [Fact]
+    public void A_card_moved_to_a_connector_the_machine_had_no_card_in_comes_out_again_with_no_screw_to_undo()
+    {
+        var shop = Open();
+        var chassis = shop.Machine.Chassis;
+        shop.Machine.Unscrew();
+        Assert.Null(chassis.TakeOut(Graphics, out var card));
+        Assert.Null(chassis.Fit(Free, card!));
+        Assert.Throws<ArgumentException>(() => chassis.BracketScrew(FreeConnector));
+        Assert.Null(chassis.TakeOut(Free, out var again));
+        Assert.Same(card, again);
+        Assert.Null(chassis.Motherboard!.CardIn(FreeConnector));
+    }
+
+    [Fact]
     public void The_saved_shape_of_a_part_gives_back_its_id_and_faults_through_the_serialiser()
     {
         var shop = Open();
