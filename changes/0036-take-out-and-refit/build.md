@@ -42,7 +42,7 @@ None.
 
 ### M3. Power supply, motherboard, case, rebuild from the bin
 
-- **Status:** todo
+- **Status:** in progress (core half done 2026-12-21, efed938 and afcc308; game half not started, split recommended)
 - **Goal:** supply, board and case come out; the bin list panel; a whole machine rebuilt from an empty desk; a job can start taken apart.
 - **Plan steps:** 9 to 11
 - **Acceptance criteria:** AC4, AC5, AC6, AC7, AC10, AC11, AC12, AC13, AC17, AC18, AC19, AC22
@@ -52,6 +52,8 @@ None.
   - filtered core and in-engine suites for the M3 rows (PO-approved list)
   - `make models-check` if any `.glb` or `build.py` changes
 - **Notes:** if this grows, split items 10 and 11 into their own change (plan, Risks).
+  Core half done (plan items 9, 10 and the BinList part of 11): `PowerSupply`, `Motherboard`, `Chassis` are `IPart`s; `Chassis.SupplyPlace/BoardPlace/DeskPlace`, `IsOnDesk`, `AddInTheWay` (part data `inTheWay`), supply 4 and board 6 screws (part data), refusals `InTheWay`, `StaysOnParent`, `NoCase`; CPU/memory/fan refused; `PartsBox.WasIn`; `machine.startsApart` + `Shop.TakeApart`; `BinList` rows; `MachineTree` (the chassis read as a tree for the machine check, AC19). New `RebuildTests` (16). PO-approved runs: `make coverage` green (Core 98.72/95.63, Presentation 97.05/90.41, every library over 90/80), `make lint`, `check-machines`, `validate`; in-engine 21 suites, 186 passed (no failures). `engine_speed` limit 12 to 20 s (measured 12.2 to 13.8 s under coverage, 23 screws a play instead of 13; the PR must give CI's time). Supply and board screws are added by `Shop`, not in the plan the game draws from, so the bench draws none of them yet.
+  Not done (game half, plan item 11): the supply, board and case are not pickable (models have no `screw.fix` or `hand.view` points; the case needs a carried model and the machine view must hide and redraw with the case, board and supply), no bin list panel, no mouse take from the list, cards drawn in any ISA connector (M1 deviation 4), the in-engine tests of AC4, AC10, AC17 and AC18 for these parts. Recommended: its own change.
 
 ### M4. Hints and the career setting; finish
 
@@ -87,3 +89,4 @@ None.
 - 2026-12-21: M1 worker 2: game half done, M1 complete (see M1 notes).
 - 2026-12-21: M2 worker: M2 complete (see M2 notes).
 - 2026-12-21: M2 worker 2: AC8 turn drawn on the slot model; engine_speed profiled (no single hot spot: board 0.14 s, chassis with bays and screws 0.36 s, rest of the shop 0.4 s per 200000 plays; LINQ in the Chassis constructor and AddScrews replaced by loops), 12.2 s to 8 s under coverage, limit 12 s (1.5 times). Runs: EngineSpeed, 250 core tests (chassis, drives, carry, hand back, shop data), 65 in-engine (DriveRefit, CardRemoval, CardFit, HandView, PartsBox), lint, check-machines, validate: all pass.
+- 2026-12-21: M3 worker: core half done and pushed, game half left (see M3 notes).
