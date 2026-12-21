@@ -36,9 +36,9 @@
     },
     {
       "date": "2026-12-21",
-      "limit_seconds": 20,
-      "measured_seconds": 2.0,
-      "reason": "0036 M2: 200000 plays now take 2 s uninstrumented and 12.2 s under make coverage (the chassis builds its drive bays, the cage and the drive screws, and each play allocates unit ids). Limit is 1.5 times the instrumented time, rounded up."
+      "limit_seconds": 12,
+      "measured_seconds": 8,
+      "reason": "0036 M2: a play now builds the case's drive bays, the cage and three sets of fixing screws, and gives its cards ids: 200000 plays take 1.8 s uninstrumented and 8 s under make coverage (laptop, through heavy; profiled: the board 0.14 s, the chassis with bays and screws 0.36 s, the rest of the shop 0.4 s, boot and hand back 0.7 s; no single hot spot, the loops in Chassis replaced LINQ and took 12.2 s to 8 s). Limit is 1.5 times the instrumented time."
     }
   ]
 }

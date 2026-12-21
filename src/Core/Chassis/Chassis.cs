@@ -39,7 +39,10 @@ public sealed class Chassis : IChassis
         Motherboard = motherboard;
         if (driveBays is not null)
         {
-            _bays.AddRange(driveBays.Select(bay => new Bay(bay.Takes, bay.Point) { Part = bay.Part }));
+            foreach (var bay in driveBays)
+            {
+                _bays.Add(new Bay(bay.Takes, bay.Point) { Part = bay.Part });
+            }
         }
         else
         {
@@ -60,7 +63,11 @@ public sealed class Chassis : IChassis
 
         Cover = new CoverState(coverTravel);
         _holdSeconds = holdSeconds;
-        _coverScrews = Enumerable.Range(0, coverScrews).Select(_ => NewScrew()).ToArray();
+        _coverScrews = new ScrewState[coverScrews];
+        for (var index = 0; index < coverScrews; index++)
+        {
+            _coverScrews[index] = NewScrew();
+        }
     }
 
     /// <summary>Raised after the switch or the mains changes.</summary>
@@ -146,7 +153,12 @@ public sealed class Chassis : IChassis
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
         var key = KeyOf(place);
-        var screws = Enumerable.Range(0, count).Select(_ => NewScrew()).ToArray();
+        var screws = new ScrewState[count];
+        for (var index = 0; index < count; index++)
+        {
+            screws[index] = NewScrew();
+        }
+
         return _fixings.TryAdd(key, new Fixing(place, screws)) ? screws : throw new ArgumentException($"'{key}' already has its screws", nameof(place));
     }
 
