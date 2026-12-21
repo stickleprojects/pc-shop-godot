@@ -78,10 +78,105 @@ public class CableLevelMouseTest
 
         foreach (var id in CableIds)
         {
-            foreach (var plug in CableById(runner, id).Plugs)
+            foreach (var plug in CableById(runner, id).Plugs.Where(plug => !plug.IsFixed))
             {
                 await PullOutAndPutBack(runner, plug);
             }
+        }
+    }
+
+    // How near, in metres, a plug that is plugged in is drawn to its connector's point.
+    private const float AtTheConnector = 0.005f;
+
+    // How far, in metres, a plug that is let go of rests from its own connector at most: the loose lift, and a little more.
+    private const float RestsBeside = CablePlace.LooseLift + 0.02f;
+
+    [TestCase]
+    public async Task A_click_on_the_supply_end_of_a_power_lead_pulls_nothing_and_says_the_end_is_fixed()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await CablesShown(runner);
+
+        foreach (var id in new[] { "p8", "p9", "drive-power" })
+        {
+            var plug = CableById(runner, id).Plugs[0];
+            await ClickPlug(runner, plug);
+
+            AssertThat(plug.IsPluggedIn).OverrideFailureMessage($"{id}: the fixed supply end came out").IsTrue();
+            AssertThat(ViewOf(runner).Plug.Held is null).OverrideFailureMessage($"{id}: a fixed end is held").IsTrue();
+            AssertThat(BenchOf(runner).CableClicks!.LastRefusal).IsEqual(Refusal.PlugFixed);
+            AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.PlugFixed.Reason());
+        }
+    }
+
+    // Kieron's playthrough, 21 Dec 2026: the board's two power plugs pulled and let go of, then each dropped on the other's block (refused, with its reason, resting by its own connector, never
+    // "plugged" beside the block), then put in the right block, in either order: each ends at its connector.
+    [TestCase]
+    [TestCaseParameters(false)]
+    [TestCaseParameters(true)]
+    public async Task The_board_s_power_plugs_dropped_on_each_other_s_block_are_refused_and_rest_by_their_own_and_go_into_their_own_in_either_order(bool p9First)
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await CablesShown(runner);
+        var (p8, p9) = (CableById(runner, "p8").Plugs[^1], CableById(runner, "p9").Plugs[^1]);
+        var (home8, home9) = (p8.In!, p9.In!);
+        foreach (var plug in new[] { p8, p9 })
+        {
+            await ClickPlug(runner, plug);
+            await ClickAt(runner, BenchPoints.EmptyBench);
+            AssertThat(plug.IsPluggedIn).IsFalse();
+        }
+
+        foreach (var (plug, wrong, own) in new[] { (p8, home9, home8), (p9, home8, home9) })
+        {
+            await ClickPlug(runner, plug);
+            await ClickConnector(runner, wrong);
+
+            AssertThat(plug.IsPluggedIn).OverrideFailureMessage($"{plug.Cable.Id} is plugged in the wrong block").IsFalse();
+            AssertThat(BenchOf(runner).CableClicks!.LastRefusal).IsEqual(Refusal.WrongKind);
+            AssertThat(HudOf(runner).Message.Text.Text).IsEqual(Refusal.WrongKind.Reason());
+            await Settled(runner);
+            var rests = WorldPoint(runner, own).DistanceTo(ViewOf(runner).WorldPlace(plug));
+            AssertThat(rests).OverrideFailureMessage($"{plug.Cable.Id} rests {rests} m from its own connector").IsLess(RestsBeside);
+        }
+
+        foreach (var (plug, own) in p9First ? new[] { (p9, home9), (p8, home8) } : new[] { (p8, home8), (p9, home9) })
+        {
+            await ClickPlug(runner, plug);
+            await ClickConnector(runner, own);
+
+            AssertThat(plug.In).OverrideFailureMessage($"{plug.Cable.Id} did not go in: {BenchOf(runner).CableClicks!.LastRefusal}").IsEqual(own);
+            await AssertLaidClean(runner, $"{plug.Cable.Id} plugged in its own block");
+            var apart = WorldPoint(runner, own).DistanceTo(ViewOf(runner).WorldPlace(plug));
+            AssertThat(apart).OverrideFailureMessage($"{plug.Cable.Id} is drawn {apart} m from its connector").IsLess(AtTheConnector);
+        }
+    }
+
+    // Kieron's playthrough: the hard disk's plug and the floppy's plug partway along the drive lead, each pulled, let go of on another part (put down where it was let go), and put back.
+    [TestCase]
+    public async Task The_drive_lead_s_plugs_for_the_hard_disk_and_the_floppy_let_go_of_on_a_part_are_still_drawn_and_go_back_in()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await CablesShown(runner);
+        var lead = CableById(runner, "drive-power");
+        var other = CableById(runner, "floppy-ribbon").Plugs[0];
+
+        foreach (var plug in lead.Plugs.Skip(1))
+        {
+            var home = plug.In!;
+            await ClickPlug(runner, plug);
+            await ClickPlug(runner, other);
+            AssertThat(plug.IsPluggedIn).IsFalse();
+            await AssertLaidClean(runner, $"drive lead plug {plug.Index} let go on a part");
+            AssertThat(ViewOf(runner).Nodes[lead.Id].GetNodeOrNull<MeshInstance3D>($"Plug_{plug.Index}") is not null).OverrideFailureMessage($"drive lead plug {plug.Index} is not drawn").IsTrue();
+
+            await ClickPlug(runner, plug);
+            await ClickConnector(runner, home);
+            AssertThat(plug.In).OverrideFailureMessage($"drive lead plug {plug.Index} did not go back: {BenchOf(runner).CableClicks!.LastRefusal}").IsEqual(home);
+            await AssertLaidClean(runner, $"drive lead plug {plug.Index} put back");
         }
     }
 

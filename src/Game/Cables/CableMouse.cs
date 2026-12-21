@@ -93,22 +93,31 @@ public partial class CableMouse : Node
         var camera = GetViewport().GetCamera3D();
         var held = plug.Held!;
         var (origin, direction) = (camera.ProjectRayOrigin(button.Position), camera.ProjectRayNormal(button.Position));
-        var refusal = Drop(plug, part, origin, direction);
-        // a plug let go of on a part is put down there, or at the nearest spot with room, and over nothing rests by its connector (Kieron, 21 Dec 2026)
-        if (refusal is not null && !held.IsPluggedIn && _view.PutDown(held, part is null ? null : point) && part is not null)
+        var onConnector = _view.ConnectorAt(held.Kind, origin, direction);
+        var refusal = Drop(plug, part, onConnector);
+        // a plug let go of on a part that is no connector is put down there, or at the nearest spot with room, and over nothing rests by its connector (Kieron, 21 Dec 2026); a plug dropped on a
+        // connector it does not fit (the wrong kind, or taken) is refused with its reason and rests by its own connector: it is never put down beside the one it was aimed at
+        if (refusal is not null && !held.IsPluggedIn)
         {
-            LastRefusal = refusal;
-            _hud.Message.ShowText(held.Cable.Name + MovedText);
-            return;
+            if (onConnector is not null)
+            {
+                _view.PutDown(held, null);
+            }
+            else if (_view.PutDown(held, part is null ? null : point) && part is not null)
+            {
+                LastRefusal = refusal;
+                _hud.Message.ShowText(held.Cable.Name + MovedText);
+                return;
+            }
         }
 
         Show(refusal);
     }
 
     // What the click that drops the held plug landed on: a connector the ray passes near, whatever is in front of it, then the part it met, then nothing.
-    private Refusal? Drop(CablePlug plug, Node3D? part, Vector3 origin, Vector3 direction)
+    private static Refusal? Drop(CablePlug plug, Node3D? part, Connector? onConnector)
     {
-        if (_view!.ConnectorAt(plug.Held!.Kind, origin, direction) is { } connector)
+        if (onConnector is { } connector)
         {
             return plug.ClickElsewhere(DropTarget.Connector, connector);
         }
