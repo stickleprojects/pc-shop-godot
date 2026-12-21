@@ -47,6 +47,15 @@ public partial class CableView : Node
     // The straight line shown while a cable waits for its route is thinner than the cable.
     private const float PlaceholderShare = 0.5f;
 
+    /// <summary>The name of the node that holds the connectors' marks while a plug is held.</summary>
+    public const string MarksName = "ConnectorMarks";
+
+    // A connector's mark is a cube this wide at its point, drawn through the parts so that a hidden connector is found too; one the held plug fits is lit, the others dim.
+    private const float MarkSize = 0.014f;
+    private const float LitAlpha = 0.7f;
+    private const float DimAlpha = 0.25f;
+    private static readonly Color DimColour = new(0.5f, 0.5f, 0.55f);
+
     private static readonly Color PlugColour = new(0.9f, 0.9f, 0.85f);
     private static readonly Color HeldPlugColour = new(1f, 0.78f, 0.15f);
     private static readonly Dictionary<string, Color> Colours = new()
@@ -71,6 +80,7 @@ public partial class CableView : Node
     private readonly Dictionary<string, LaidCable> _laid = new();
     private readonly Dictionary<string, string> _drawn = new();
     private readonly Dictionary<string, string> _line = new();
+    private readonly Dictionary<Connector, MeshInstance3D> _marks = new();
     private Dictionary<Connector, int> _index = new();
     private bool _requested;
     private CableRoom? _room;
@@ -358,9 +368,47 @@ public partial class CableView : Node
         }
     }
 
+    /// <summary>The connectors' marks shown while a plug is held, by connector: lit where the plug fits (<see cref="ConnectorPick.Fits"/>), dim elsewhere; none while nothing is held.</summary>
+    public IReadOnlyDictionary<Connector, MeshInstance3D> Marks => _marks;
+
+    // While a plug is held, every connector shows where it is: the ones it fits lit in the held plug's colour, the others dim (Kieron, 21 Dec 2026: "highlight connectors only").
+    private void ShowMarks()
+    {
+        _root!.GetNodeOrNull(MarksName)?.Free();
+        _marks.Clear();
+        if (_plug!.Held is not { } held)
+        {
+            return;
+        }
+
+        var marks = new Node3D { Name = MarksName };
+        _root.AddChild(marks);
+        foreach (var connector in _space!.Connectors)
+        {
+            var fits = ConnectorPick.Fits(held.Kind, connector);
+            var colour = fits ? HeldPlugColour : DimColour;
+            var mark = new MeshInstance3D
+            {
+                Name = $"Mark_{_index[connector]}",
+                Mesh = new BoxMesh { Size = Vector3.One * MarkSize },
+                MaterialOverride = new StandardMaterial3D
+                {
+                    AlbedoColor = new Color(colour, fits ? LitAlpha : DimAlpha),
+                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    NoDepthTest = true,
+                },
+                Position = _space.PointOf(connector).Point,
+            };
+            marks.AddChild(mark);
+            _marks[connector] = mark;
+        }
+    }
+
     // The held plug is drawn in the highlight colour, so the player sees which end the next click puts down.
     private void ShowPlugs()
     {
+        ShowMarks();
         foreach (var cable in _chassis!.Cables)
         {
             if (_nodes.TryGetValue(cable.Id, out var node))

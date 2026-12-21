@@ -16,8 +16,11 @@ namespace PcShop.Game.Cables;
 /// </summary>
 public partial class CableMouse : Node
 {
+    /// <summary>What the message line says before the cable's name while a plug of it is held.</summary>
+    public const string HoldingText = "Holding ";
+
     /// <summary>What the message line says after the cable's name while a plug of it is held.</summary>
-    public const string HeldText = ": click a connector to plug it in";
+    public const string HeldText = ": click a connector, right-click to let go";
 
     private CableView? _view;
     private PartPicker? _picker;
@@ -108,11 +111,15 @@ public partial class CableMouse : Node
         }
     }
 
+    // While a plug is held the pointer is a plug and the parts' hover is off: only the connectors are lit (CableView). The tool bar's cursor and the hover come back when it is put down.
     private void ShowHeld()
     {
-        if (_view!.Plug.Held is { } held)
+        var held = _view!.Plug.Held;
+        _hud!.Toolbar.ShowPlugHeld(held is not null);
+        _picker!.Suspended = held is not null;
+        if (held is not null)
         {
-            _hud!.Message.ShowText(held.Cable.Name + HeldText);
+            _hud.Message.ShowText(HoldingText + held.Cable.Name + HeldText);
         }
     }
 }

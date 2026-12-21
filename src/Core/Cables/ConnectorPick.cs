@@ -24,13 +24,20 @@ public static class ConnectorPick
     /// </summary>
     public const float Reach = 0.022f;
 
+    /// <summary>True when a plug of <paramref name="plugKind"/> goes in <paramref name="connector"/>: its own kind, and free. The pick prefers these; the connectors shown lit while a plug is held.</summary>
+    public static bool Fits(string plugKind, Connector connector)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        return connector.Kind == plugKind && connector.Held is null;
+    }
+
     /// <summary>The connector a plug of <paramref name="plugKind"/> dropped at the click means; null when none is within <see cref="Reach"/>.</summary>
     public static Connector? Choose(string plugKind, IEnumerable<ConnectorCandidate> candidates)
     {
         ArgumentException.ThrowIfNullOrEmpty(plugKind);
         ArgumentNullException.ThrowIfNull(candidates);
         var near = candidates.Where(candidate => candidate.Distance <= Reach).OrderBy(candidate => candidate.Distance).ToList();
-        return (near.FirstOrDefault(candidate => candidate.Connector.Kind == plugKind && candidate.Connector.Held is null)
+        return (near.FirstOrDefault(candidate => Fits(plugKind, candidate.Connector))
             ?? near.FirstOrDefault(candidate => candidate.Connector.Kind == plugKind)
             ?? near.FirstOrDefault())?.Connector;
     }

@@ -18,11 +18,15 @@ public partial class Toolbar : PanelContainer
     private const int TipRow = 14;
     private const string CursorPath = "res://assets/ui/cursor_screwdriver.png";
 
+    /// <summary>The held plug's cursor (change 0038; tools/make_cursors.py), drawn like the screwdriver's: its front corner at the screwdriver's tip.</summary>
+    public const string PlugCursorPath = "res://assets/ui/cursor_plug.png";
+
     private static readonly Vector2 ScrewdriverHotSpot = new((TipColumn * CursorScale) + 1, (TipRow * CursorScale) + 1);
 
     private Button? _screwdriver;
     private Button? _hand;
     private Vector2? _rightPressAt;
+    private bool _plugHeld;
 
     /// <summary>Which tool is in hand.</summary>
     public ToolState State { get; } = new();
@@ -86,6 +90,7 @@ public partial class Toolbar : PanelContainer
     public override void _ExitTree()
     {
         // the cursor is the window's, not the scene's: the arrow comes back with the tool bar gone
+        _plugHeld = false;
         ApplyCursor(Tool.Hand);
     }
 
@@ -96,9 +101,16 @@ public partial class Toolbar : PanelContainer
         HandButton.SetPressedNoSignal(State.Selected == Tool.Hand);
     }
 
+    /// <summary>The cursor is the held plug's while <paramref name="holding"/> (Kieron, 21 Dec 2026: "change the pointer and highlight connectors only"), and the tool's again after.</summary>
+    public void ShowPlugHeld(bool holding)
+    {
+        _plugHeld = holding;
+        ApplyCursor(State.Selected);
+    }
+
     private void ApplyCursor(Tool tool)
     {
-        CursorTexture = tool == Tool.Screwdriver ? GD.Load<Texture2D>(CursorPath) : null;
+        CursorTexture = _plugHeld ? GD.Load<Texture2D>(PlugCursorPath) : tool == Tool.Screwdriver ? GD.Load<Texture2D>(CursorPath) : null;
         CursorHotSpot = CursorTexture is null ? Vector2.Zero : ScrewdriverHotSpot;
         Input.SetCustomMouseCursor(CursorTexture, Input.CursorShape.Arrow, CursorHotSpot);
     }

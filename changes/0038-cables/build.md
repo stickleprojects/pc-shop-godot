@@ -132,6 +132,7 @@ None.
 
 - M3: `GridRouter.SameEndTolerance` (2 mm) became the public `PlugBlockReach` (16 mm), shared with `CableCheck`; `CableLaying` retries up to 12 orders, so a laid cable may move when a later one finds no room (the plan said laid cables never move). Engineer decides: yes.
 - M3: `Plug.Home`/`WireTo`, `ThingKind.Cable`, `ConnectorBinding` and `CableType.ClearanceRadius` were added to the domain and core; the board's P8 and P9 connector points were moved and `mb386/model.glb` rebuilt. Engineer decides: yes.
+- M3: while a plug is held the pointer is a plug (`cursor_plug.png`, tools/make_cursors.py), the parts' hover is off, every connector shows a mark drawn through the parts (lit where the plug fits, `ConnectorPick.Fits`; dim elsewhere), and the message line says "Holding <cable>: click a connector, right-click to let go". Kieron, 21 Dec 2026: "change the pointer and highlight connectors only". Engineer decides: no. Not done here: a hover label on each connector while nothing is held, and lighting a connector's own housing, which need each connector drawn as a piece of its own in its part's model (the controller card's two headers are drawn but are part of the card's one mesh).
 - M3: AC8's "no frame over 50 ms" is asserted on the cables' main-thread time, not the whole frame, because the software renderer's ordinary frame is about 50 ms (see M3 notes). Engineer decides: yes.
 - M3: `FullLoopTest` now has a second test case (a cable level); `make_test_job` limit 90 s unchanged (two runs total 50.6 s). Engineer decides: no.
 

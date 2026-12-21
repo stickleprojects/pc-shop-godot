@@ -96,4 +96,13 @@ public class ConnectorPickTests
         Assert.Equal(0f, ConnectorPick.FromRay(Vector3.Zero, origin, Vector3.Forward), Places);
         Assert.Equal(Out, ConnectorPick.FromRay(new Vector3(0, 0, Out + Out), origin, Vector3.Forward), Places);
     }
+
+    [Fact]
+    public void A_plug_fits_a_free_connector_of_its_own_kind_only()
+    {
+        Assert.True(ConnectorPick.Fits(ConnectorKinds.P8, Of(ConnectorKinds.P8, taken: false)));
+        Assert.False(ConnectorPick.Fits(ConnectorKinds.P8, Of(ConnectorKinds.P8, taken: true)));
+        Assert.False(ConnectorPick.Fits(ConnectorKinds.P8, Of(ConnectorKinds.P9, taken: false)));
+        Assert.Throws<ArgumentNullException>(() => ConnectorPick.Fits(ConnectorKinds.P8, null!));
+    }
 }

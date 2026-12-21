@@ -23,6 +23,9 @@ public class CableMouseTest
     private const string P8 = "p8";
     private const string P9 = "p9";
 
+    // A lit connector's mark is more opaque than this, a dim one less.
+    private const float HalfSeeThrough = 0.5f;
+
     private static Cable CableById(ISceneRunner runner, string id) => BenchOf(runner).Shop.Machine.Chassis.Cables.Single(cable => cable.Id == id);
 
     private static Plug BoardEnd(Cable cable) => cable.Plugs[^1];
@@ -129,5 +132,34 @@ public class CableMouseTest
 
         AssertThat(HandViewOf(runner).IsOpen).OverrideFailureMessage("the hand view opened on a cable").IsFalse();
         AssertThat(ViewOf(runner).Plug.Held).IsEqual(BoardEnd(p8));
+    }
+
+    [TestCase]
+    public async Task While_a_plug_is_held_the_pointer_is_a_plug_the_parts_hover_is_off_and_only_the_connectors_it_fits_are_lit()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await CablesShown(runner);
+        var view = ViewOf(runner);
+        var toolbar = HudOf(runner).Toolbar;
+        var p9 = CableById(runner, P9);
+
+        await PullOut(runner, p9);
+        var at = await ShowFrom(runner, () => PointOnPlug(runner, BoardEnd(p9))) ?? throw new System.InvalidOperationException("no view shows the loose end of p9");
+        await ClickAt(runner, at);
+
+        AssertThat(toolbar.CursorTexture?.ResourcePath).IsEqual(PcShop.Game.Workbench.Toolbar.PlugCursorPath);
+        AssertThat(PickerOf(runner).HoveredPart is null).OverrideFailureMessage("a part is hovered while a plug is held").IsTrue();
+        AssertThat(HudOf(runner).Message.Text.Text).IsEqual(CableMouse.HoldingText + p9.Name + CableMouse.HeldText);
+        AssertThat(view.Marks.Count).IsEqual(view.Space.Connectors.Count());
+        var lit = view.Marks.Where(mark => ((StandardMaterial3D)mark.Value.MaterialOverride).AlbedoColor.A > HalfSeeThrough).Select(mark => mark.Key).ToList();
+        AssertThat(lit.Count).IsEqual(1);
+        AssertThat(lit[0]).IsEqual(BoardEnd(p9).Home);
+
+        await ClickAt(runner, await ShowFrom(runner, () => PointAtConnector(runner, BoardEnd(p9).Home!)) ?? throw new System.InvalidOperationException("no view shows the P9 connector"));
+
+        AssertThat(BoardEnd(p9).In).IsEqual(BoardEnd(p9).Home);
+        AssertThat(toolbar.CursorTexture is null).OverrideFailureMessage("the plug cursor stayed after the plug went in").IsTrue();
+        AssertThat(view.Marks.Count).IsEqual(0);
     }
 }

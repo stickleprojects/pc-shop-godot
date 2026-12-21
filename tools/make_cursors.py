@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Draw the screwdriver's mouse cursor and the empty hand's button icon, with the Python standard library only.
+"""Draw the screwdriver's and the held plug's mouse cursors and the empty hand's button icon, with the Python standard library only.
 
-    tools/make_cursors.py            # writes src/Game/assets/ui/cursor_screwdriver.png and src/Game/assets/ui/icon_hand.png
+    tools/make_cursors.py            # writes src/Game/assets/ui/cursor_screwdriver.png, cursor_plug.png and icon_hand.png
 
 Both are pixel art drawn here from a few lines and boxes (nothing sampled from, or modelled on, another
 game's art): a 16 by 16 picture, every pixel doubled for the cursor (32 by 32, so it is as crisp on the
 window as the scene is), left at 16 by 16 for the button. A black outline is added round the drawing. A run
 always makes the same files.
 
-The cursor's hot spot is the screwdriver's tip: TIP below, in the doubled picture's pixels, is what the
-game passes to Input.SetCustomMouseCursor.
+The cursor's hot spot is the screwdriver's tip, and the held plug's front corner at the same pixel: TIP below,
+in the doubled picture's pixels, is what the game passes to Input.SetCustomMouseCursor.
 """
 
 from __future__ import annotations
@@ -32,6 +32,10 @@ RED = (200, 60, 40, 255)
 RED_LIGHT = (232, 110, 80, 255)
 SKIN = (238, 190, 140, 255)
 SKIN_SHADE = (205, 150, 105, 255)
+PLUG_WHITE = (232, 232, 218, 255)
+PLUG_SHADE = (180, 180, 168, 255)
+LEAD = (60, 60, 64, 255)
+GOLD = (220, 180, 60, 255)
 
 # The screwdriver's tip: where its shaft meets the corner of the picture, in the 16 by 16 picture.
 TIP_X, TIP_Y = 1, 14
@@ -101,6 +105,28 @@ def hand() -> Pixels:
     return img
 
 
+def plug() -> Pixels:
+    """A cable's plug held by its lead (change 0038): a pale square housing at the bottom left, its front corner at the tip with a row of gold pins, the dark lead rising to the top right."""
+    img = blank()
+    # the lead, two pixels thick along the diagonal, from the housing's back corner up and to the right
+    for i in range(5, 14):
+        put(img, TIP_X + i, TIP_Y - i, LEAD)
+        put(img, TIP_X + i + 1, TIP_Y - i, LEAD)
+    # the housing, five pixels square, with a shaded back edge
+    for x in range(TIP_X, TIP_X + 5):
+        for y in range(TIP_Y - 4, TIP_Y + 1):
+            put(img, x, y, PLUG_WHITE)
+    for i in range(5):
+        put(img, TIP_X + 4, TIP_Y - i, PLUG_SHADE)
+        put(img, TIP_X + i, TIP_Y - 4, PLUG_SHADE)
+    # the pins along the front edge and the front corner
+    for i in range(0, 4, 2):
+        put(img, TIP_X, TIP_Y - i, GOLD)
+        put(img, TIP_X + i, TIP_Y, GOLD)
+    outline(img)
+    return img
+
+
 def scaled(img: Pixels, factor: int) -> Pixels:
     out: Pixels = []
     for row in img:
@@ -129,8 +155,9 @@ def png(img: Pixels) -> bytes:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "cursor_screwdriver.png").write_bytes(png(scaled(screwdriver(), DOUBLE)))
+    (OUT / "cursor_plug.png").write_bytes(png(scaled(plug(), DOUBLE)))
     (OUT / "icon_hand.png").write_bytes(png(hand()))
-    print("make_cursors: wrote", OUT / "cursor_screwdriver.png", "and", OUT / "icon_hand.png")
+    print("make_cursors: wrote", OUT / "cursor_screwdriver.png", OUT / "cursor_plug.png", "and", OUT / "icon_hand.png")
 
 
 if __name__ == "__main__":
