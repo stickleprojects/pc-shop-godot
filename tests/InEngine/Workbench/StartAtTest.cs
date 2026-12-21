@@ -49,6 +49,19 @@ public class StartAtTest
     }
 
     [TestCase]
+    public async Task ControllerInBox_leaves_the_controller_card_in_the_box_with_its_screw_out_and_the_graphics_card_screwed_in()
+    {
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await StartAt.ControllerInBox(runner);
+        var bench = BenchOf(runner);
+        AssertThat(bench.Shop.Machine.CardIn(ChassisStates.ControllerConnector)).IsNull();
+        AssertThat(bench.Shop.Box.Count).IsEqual(1);
+        AssertThat(bench.Shop.Machine.Chassis.Secure(ChassisStates.ControllerConnector)).IsNotNull();
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
+        AssertThat(bench.CoverControl.State.IsAside).IsTrue();
+    }
+
+    [TestCase]
     public async Task PoweredOn_after_the_swap_has_run_the_checks_and_shows_the_good_boot()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);

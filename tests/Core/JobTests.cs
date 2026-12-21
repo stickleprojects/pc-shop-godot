@@ -55,7 +55,7 @@ public class JobTests
 
     // The machine's own facts, with the chassis as the test says it stands.
     private static HandBackFacts FactsOf(Machine machine, Closure closure) =>
-        HandBackFacts.From(machine, TestMachines.CardConnector) with { CoverClosed = closure.CoverClosed, ScrewsIn = closure.ScrewsIn };
+        HandBackFacts.From(machine) with { CoverClosed = closure.CoverClosed, ScrewsIn = closure.ScrewsIn };
 
     private static Job Accepted(IReadOnlyList<SuccessCriterion>? criteria = null)
     {
@@ -99,7 +99,7 @@ public class JobTests
     public void The_whole_arithmetic_is_start_minus_price_plus_pay()
     {
         var wallet = new Wallet(Start);
-        new Stock("VGA card", Price, wallet, new RestPlace()).TryTake();
+        new Stock("VGA card", Price, wallet, new RestPlace(), new UnitIds()).TryTake();
         Assert.Equal(Start - Price, wallet.Money);
         var job = Accepted();
         Assert.Equal(HandBackResult.Paid, job.TryHandBack(FactsOf(BootedWithWorkingCard(), Closed), wallet));

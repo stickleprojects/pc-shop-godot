@@ -23,7 +23,7 @@ from mathutils import Matrix, Vector
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 7, "tools"))
 
-from models.shared import Builder, add_empty, export_glb, reset_scene  # noqa: E402
+from models.shared import Builder, add_empty, add_screw_point, export_glb, reset_scene  # noqa: E402
 
 # The disk is first drawn in the frame it stands in, in the case (x across, y front to back, z up), as it was when the case's model held it.
 CAGE_X, CAGE_WIDTH = 0.13, 0.150  # the disk's cage is a 5.25-inch one: as wide as the bay covers on the front (0017, Kieron, 16 Dec 2026), on the same x
@@ -39,6 +39,8 @@ CAGE_STRAP_DEPTH = 0.010  # the cross strap at each end of the cage: its length 
 CAGE_SLOT_PITCH, CAGE_SLOT_LENGTH, CAGE_SLOT_HEIGHT, CAGE_SLOT_RISE = 0.020, 0.030, 0.010, 0.020  # the vent slots in each plate: spacing from the middle, length, height, how far under the disk's underside
 CAGE_SHELF = 0.003  # the plate across the cage under the disk that carries it
 CAGE_SCREW_SEGMENTS = 8
+HAND_VIEW = [0.0, 0.0, 0.0]  # hand.view: the Godot-space turn in degrees the cage comes up with in the hand view (as it stands in the case)
+FIRST_HEAD = 0  # the head nearest the front on each plate and each lip is not drawn: a real screw is drawn there (change 0036)
 OUT_OF_FRONT = math.radians(90)  # the turn about x that takes the case's up (+Z) to out of the front (-Y): the slot point's rotation
 
 
@@ -77,6 +79,8 @@ def build_drive_cage() -> bpy.types.Object:
         # screw heads: on the plate's outer face, and on the lip's top
         for k in range(CAGE_SCREWS):
             sy = dy + (k - (CAGE_SCREWS - 1) / 2) * CAGE_SCREW_PITCH
+            if k == FIRST_HEAD:
+                continue
             d.cylinder_x(
                 (CAGE_X + sx * (plate_out + CAGE_SCREW_HEIGHT / 2), sy, dz), CAGE_SCREW_RADIUS, CAGE_SCREW_HEIGHT, CAGE_SCREW_SEGMENTS, "steel"
             )
@@ -98,8 +102,15 @@ def build_drive_cage() -> bpy.types.Object:
     slot = Matrix.Translation(Vector(DISK_CENTRE)) @ Matrix.Rotation(OUT_OF_FRONT, 4, "X")
     d.turn(slot.inverted())
     cage = d.finish("drive_cage", "Drive cage")
+    cage["hand.view"] = HAND_VIEW
     # the 3.5-inch drive's slot: the middle of the drive it holds, its up axis out of the front like the cage's own
     add_empty("slot.drive_35", (0.0, 0.0, 0.0), cage)
+    # the screws that hold the cage to the case (one on each side plate) and the disk (one on each lip): the points the game draws a screw at, each backing out the way it goes in
+    front = dy + (FIRST_HEAD - (CAGE_SCREWS - 1) / 2) * CAGE_SCREW_PITCH
+    for index, sx in enumerate((-1, 1), start=1):
+        add_screw_point(f"screw.fix.{index:02d}", (CAGE_X + sx * plate_out, front, dz), (sx, 0.0, 0.0), slot.inverted(), cage)
+        lip_x = CAGE_X + sx * (plate_out - BRACKET_RAIL - CAGE_LIP / 2)
+        add_screw_point(f"screw.disk.{index:02d}", (lip_x, front, DISK_BOTTOM + DISK_SIZE[2]), (0.0, 0.0, 1.0), slot.inverted(), cage)
     return cage
 
 

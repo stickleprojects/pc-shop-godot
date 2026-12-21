@@ -29,6 +29,9 @@ public static class ChassisStates
     /// <summary>The connector the shipped job's graphics card is on: what the extensions below ask the machine about.</summary>
     public const string CardConnector = "slot.isa.1";
 
+    /// <summary>The connector the shipped job's drive controller card is on.</summary>
+    public const string ControllerConnector = "slot.isa.3";
+
     /// <summary>The card in the slot, or null.</summary>
     public static IIsaCard? SlotCard(this Machine machine) => machine.CardIn(CardConnector);
 
@@ -37,12 +40,13 @@ public static class ChassisStates
         machine.SlotCard() is null ? Support.SlotState.Empty :
         machine.Chassis.Secure(CardConnector) is null ? Support.SlotState.Fitted : Support.SlotState.Seated;
 
-    /// <summary>The bracket screw undone through the chassis, and landed in the tray.</summary>
+    /// <summary>The bracket screw of the card on <paramref name="connector"/> undone through the chassis, and landed in the tray.</summary>
     /// <param name="runner">The scene runner of the accepted bench, with the bracket screw in.</param>
+    /// <param name="connector">The connector the card is on; the graphics card's by default.</param>
     /// <returns>The task that ends once the screw has landed in the tray.</returns>
-    public static async Task UndoBracket(ISceneRunner runner)
+    public static async Task UndoBracket(ISceneRunner runner, string connector = CardConnector)
     {
-        var bracket = BenchOf(runner).BracketScrew;
+        var bracket = BenchOf(runner).BracketScrewAt(connector);
         var before = HudOf(runner).Tray.Tray.Count;
         bracket.State.Hold(ScrewState.MaxHoldSeconds);
         bracket.Apply();

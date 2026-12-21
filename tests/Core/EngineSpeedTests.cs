@@ -53,7 +53,7 @@ public class EngineSpeedTests
         machine.CloseChassis();
         machine.PowerOn();
         machine.Advance(machine.Board().StartUpSeconds);
-        Assert.Equal(HandBackResult.Paid, shop.Job.TryHandBack(HandBackFacts.From(machine, TestMachines.CardConnector), shop.Wallet));
+        Assert.Equal(HandBackResult.Paid, shop.Job.TryHandBack(HandBackFacts.From(machine), shop.Wallet));
     }
 
     // Plays the job <paramref name="plays"/> times, calling <paramref name="delay"/> after each play, and returns the seconds taken

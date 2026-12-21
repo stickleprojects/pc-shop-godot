@@ -27,6 +27,7 @@ from models.shared import Builder, export_glb, reset_scene  # noqa: E402
 # The disk is first drawn in a frame of its own (x across, y front to back, z up), then turned into the part's own (the last step of build_hard_disk).
 DISK_CENTRE = (0.13, -0.10, 0.125)  # the disk's middle in the drawing frame
 DISK_SIZE = (0.100, 0.146, 0.034)
+HAND_VIEW = [0.0, 0.0, 0.0]  # hand.view: the Godot-space turn in degrees the disk comes up with in the hand view (as it stands in the cage)
 LABEL_SIZE = (0.070, 0.090)  # the paper label on the lid: width and length
 HOLE_PITCH, HOLE_RISE, HOLE_RADIUS, HOLE_DEPTH, HOLE_SEGMENTS = 0.040, 0.006, 0.0025, 0.001, 8  # the side mounting holes: spacing, height above the base, size
 OUT_OF_FRONT = math.radians(90)  # the turn about x that takes up (+Z) to out of the front (-Y): the slot point's rotation
@@ -53,7 +54,9 @@ def build_hard_disk() -> bpy.types.Object:
     # into the slot's frame: the inverse of the slot point's own transform (its location is the disk's middle)
     slot = Matrix.Translation(Vector(DISK_CENTRE)) @ Matrix.Rotation(OUT_OF_FRONT, 4, "X")
     d.turn(slot.inverted())
-    return d.finish("hard_disk", "Hard disk")
+    disk = d.finish("hard_disk", "Hard disk")
+    disk["hand.view"] = HAND_VIEW
+    return disk
 
 
 def main(out_dir: str) -> None:

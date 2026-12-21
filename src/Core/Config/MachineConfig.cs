@@ -17,6 +17,9 @@ public sealed record MachineConfig
     /// <summary>True when the machine comes in with its mains cable plugged in.</summary>
     public required bool MainsPluggedIn { get; init; }
 
+    /// <summary>True when the job starts with the machine taken apart: the desk empty and every part in the bin (change 0036, R21). Left out, the machine comes in whole.</summary>
+    public bool StartsApart { get; init; }
+
     /// <summary>The case and every part in it.</summary>
     public required FittedPartConfig Build { get; init; }
 }

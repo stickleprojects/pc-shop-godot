@@ -33,7 +33,7 @@ public class PowerSupplyTests
     [Fact]
     public void The_supply_gives_power_only_with_the_mains_cable_plugged_in()
     {
-        var supply = new PowerSupply(TestMachines.ShippedFanId, pluggedIn: false);
+        var supply = new PowerSupply(TestMachines.ShippedFanId, pluggedIn: false) { Unit = TestMachines.NewUnit() };
         Assert.False(supply.HasPower);
         supply.PlugIn();
         Assert.True(supply.HasPower);
@@ -44,7 +44,7 @@ public class PowerSupplyTests
     [Fact]
     public void The_supply_tells_of_the_cable_only_when_it_moves()
     {
-        var supply = new PowerSupply(TestMachines.ShippedFanId);
+        var supply = new PowerSupply(TestMachines.ShippedFanId) { Unit = TestMachines.NewUnit() };
         var changes = 0;
         supply.Changed += () => changes++;
         supply.PlugIn();
@@ -229,7 +229,7 @@ public class PowerSupplyTests
                 shop.Machine.Supply().Unplug();
             }
 
-            return shop.Job.TryHandBack(HandBackFacts.From(shop.Machine, TestMachines.CardConnector), shop.Wallet);
+            return shop.Job.TryHandBack(HandBackFacts.From(shop.Machine), shop.Wallet);
         }
 
         Assert.Equal(Result(unplugged: false), Result(unplugged: true));

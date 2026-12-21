@@ -135,7 +135,7 @@ Target: 3 Jan 2027
 | [0033-team-roles](../changes/0033-team-roles/) | The team's roles written down, the PO run only where it adds value, and metrics that show it | planned |
 | [0034-part-figure-plausibility](../changes/0034-part-figure-plausibility/) | A part's figures outside the typical range are noted, for any part library | ✅ done |
 | [0035-adopt-before-build](../changes/0035-adopt-before-build/) | Production-quality code, written only where it adds value (ADR 0006) | ✅ done |
-| [0036-take-out-and-refit](../changes/0036-take-out-and-refit/) | Take the major parts out and refit them, by hand | planned |
+| [0036-take-out-and-refit](../changes/0036-take-out-and-refit/) | Take the major parts out and refit them, by hand | ✅ done |
 | [0037-ci-records-its-timings](../changes/0037-ci-records-its-timings/) | CI records the time of each group, step and slowest test where it can be read, with a history across runs | planned |
 | [0038-cables](../changes/0038-cables/) | Cables: P8/P9, drive power and the drive ribbons, plugged in by hand, with the board's own power rails | planned |
 | [0039-recognisable-parts-follow-up](../changes/0039-recognisable-parts-follow-up/) | Memory, the drive controller card, the drive cage and the hard disk redrawn, and the CPU better shown, until the five pass the unchanged check | planned |

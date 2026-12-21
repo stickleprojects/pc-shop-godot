@@ -1,6 +1,8 @@
 {
   "name": "Motherboard",
   "fits": "motherboard",
+  "screws": 6,
+  "inTheWay": ["isa", "drive-5.25", "drive-3.5", "power-supply"],
   "pieces": [
     {"node": "cpu_socket", "name": "CPU socket", "removable": false,
       "slots": [

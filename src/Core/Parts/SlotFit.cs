@@ -11,13 +11,23 @@ public static class SlotFit
     /// <param name="part">The part to put in the slot.</param>
     public static string? Refusal(string slotTakes, Part part)
     {
-        ArgumentNullException.ThrowIfNull(slotTakes);
         ArgumentNullException.ThrowIfNull(part);
-        if (part.Fits is null)
+        return Refusal(slotTakes, part.Id, part.Fits);
+    }
+
+    /// <summary>Why a part of the model <paramref name="partId"/>, which fits <paramref name="fits"/>, does not go in a slot that takes <paramref name="slotTakes"/>; null when it does. A unit in the hand is asked this way (<see cref="PcShop.Domain.Parts.IPart"/>).</summary>
+    /// <param name="slotTakes">The kind of part the slot takes (<c>isa</c>).</param>
+    /// <param name="partId">The part's model id, which the reason names.</param>
+    /// <param name="fits">The kind of slot the part fits; null when it fits none.</param>
+    public static string? Refusal(string slotTakes, string partId, string? fits)
+    {
+        ArgumentNullException.ThrowIfNull(slotTakes);
+        ArgumentNullException.ThrowIfNull(partId);
+        if (fits is null)
         {
-            return $"the slot takes '{slotTakes}' and {part.Id} fits no slot";
+            return $"the slot takes '{slotTakes}' and {partId} fits no slot";
         }
 
-        return slotTakes == part.Fits ? null : $"the slot takes '{slotTakes}' and {part.Id} fits '{part.Fits}'";
+        return slotTakes == fits ? null : $"the slot takes '{slotTakes}' and {partId} fits '{fits}'";
     }
 }

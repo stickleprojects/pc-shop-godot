@@ -9,6 +9,11 @@ public class PartsBoxTests
 {
     private sealed class OtherPart : IPart
     {
+        public UnitId Unit { get; } = TestMachines.NewUnit();
+
+        public string ModelId => "base/hard-disk/hd40";
+
+        public string? Fits => "drive-3.5";
     }
 
     [Fact]
@@ -50,6 +55,24 @@ public class PartsBoxTests
         Assert.Equal(1, box.Count);
         Assert.Same(Card.DeadVga, box.TakeAt(0));
         Assert.Equal(0, box.Count);
+    }
+
+    [Fact]
+    public void A_part_is_found_and_taken_by_its_hidden_id_and_two_cards_of_one_model_stay_apart()
+    {
+        var box = new PartsBox();
+        var ids = new UnitIds();
+        var first = Card.Working(ids.Next());
+        var second = Card.Working(ids.Next());
+        box.Put(first);
+        box.Put(second);
+        Assert.NotEqual(first.Unit, second.Unit);
+        Assert.Same(second, box.Find(second.Unit));
+        Assert.Null(box.Find(TestMachines.NewUnit()));
+        Assert.Same(second, box.TakeById(second.Unit));
+        Assert.Equal(1, box.Count);
+        Assert.Same(first, box.At(0));
+        Assert.Throws<ArgumentException>(() => box.TakeById(second.Unit));
     }
 
     [Fact]

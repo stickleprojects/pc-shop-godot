@@ -11,4 +11,12 @@ public static class CardFaults
         ArgumentNullException.ThrowIfNull(id);
         return id == DeadCardFault.Id ? new DeadCardFault() : null;
     }
+
+    /// <summary>The id the data uses for <paramref name="fault"/>: the inverse of <see cref="FromId"/>.</summary>
+    /// <exception cref="ArgumentException">The game has no id for this fault.</exception>
+    public static string IdOf(CardFault fault)
+    {
+        ArgumentNullException.ThrowIfNull(fault);
+        return fault is DeadCardFault ? DeadCardFault.Id : throw new ArgumentException("the game has no id for this fault", nameof(fault));
+    }
 }

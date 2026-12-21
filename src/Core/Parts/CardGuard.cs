@@ -11,7 +11,7 @@ public static class CardGuard
     /// What a press on a card says when a tool is in hand (a card is not moved with a tool), or null when it says nothing:
     /// with the hands empty there is nothing to refuse, and a slot card with the cover on is left to the screwdriver's own "cover must be off".
     /// </summary>
-    public static Refusal? GuardPress(CardOrigin origin, Tool tool, IChassis chassis)
+    public static Refusal? GuardPress(CarryOrigin origin, Tool tool, IChassis chassis)
     {
         if (ToolUse.Acts(tool, ThingKind.Card))
         {
@@ -19,7 +19,7 @@ public static class CardGuard
         }
 
         ArgumentNullException.ThrowIfNull(chassis);
-        return origin != CardOrigin.Slot || chassis.Reach() is null ? Refusal.ToolInHand : null;
+        return origin != CarryOrigin.Slot || chassis.Reach() is null ? Refusal.ToolInHand : null;
     }
 
     /// <summary>

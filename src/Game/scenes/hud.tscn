@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://Jobs/MoneyView.cs" id="7"]
 [ext_resource type="Script" path="res://Jobs/StockPanel.cs" id="8"]
 [ext_resource type="Script" path="res://Jobs/BinPanel.cs" id="9"]
+[ext_resource type="Script" path="res://Jobs/BinListPanel.cs" id="13"]
 [ext_resource type="Script" path="res://Display/MessageLine.cs" id="10"]
 [ext_resource type="Script" path="res://Display/CaptionStrip.cs" id="11"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon_hand.png" id="12"]
@@ -266,6 +267,34 @@ mouse_filter = 2
 text = "Bin"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="BinList" type="PanelContainer" parent="Root/Panels"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 4.0
+offset_top = 190.0
+offset_right = 4.0
+offset_bottom = 190.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_1")
+script = ExtResource("13")
+
+[node name="Box" type="VBoxContainer" parent="Root/Panels/BinList"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Root/Panels/BinList/Box"]
+layout_mode = 2
+mouse_filter = 2
+text = "Parts bin"
+
+[node name="Lines" type="VBoxContainer" parent="Root/Panels/BinList/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
 
 [node name="Message" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true

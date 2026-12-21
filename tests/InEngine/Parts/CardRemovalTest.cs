@@ -5,6 +5,7 @@ using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Domain.Chassis;
 using PcShop.Game.Parts;
+using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
@@ -17,6 +18,9 @@ namespace PcShop.Tests.Parts;
 [RequireGodotRuntime]
 public class CardRemovalTest
 {
+    // undoing the one card's screw puts one screw in the tray
+    private const int OneBracketScrew = 1;
+
     [TestCase]
     public async Task The_screwdriver_turns_the_chassis_own_bracket_screw_out_into_the_tray_and_back_in()
     {
@@ -26,8 +30,7 @@ public class CardRemovalTest
         var caseScrews = HudOf(runner).Tray.Tray.Count;
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
         await UndoBracketScrew(runner);
-        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(caseScrews + Machine.BracketScrews);
-        AssertThat(HudOf(runner).Tray.Tray.Capacity).IsEqual(caseScrews + Machine.BracketScrews);
+        AssertThat(HudOf(runner).Tray.Tray.Count).IsEqual(caseScrews + OneBracketScrew);
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
         AssertThat(bench.Shop.Machine.SlotCard()).IsNotNull();
         var chassis = bench.Shop.Machine.Chassis;

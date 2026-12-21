@@ -136,6 +136,28 @@ public partial class Outlines : Node
         material.SetShaderParameter("highlight_count", clustered.Count);
     }
 
+    /// <summary>The boxes, in world space, whose edges are drawn in the highlight colour as the slots a held part can go in (the hint); at most <see cref="MaxBoxes"/>.</summary>
+    public IReadOnlyList<Aabb> SlotBoxes { get; private set; } = System.Array.Empty<Aabb>();
+
+    /// <summary>Draws the edges inside each of <paramref name="boxes"/> (world space) in the highlight colour, as the lit slots of a held part; an empty list lights none.</summary>
+    public void SetSlots(IReadOnlyList<Aabb> boxes)
+    {
+        var lit = boxes.Take(MaxBoxes).ToList();
+        SlotBoxes = lit;
+        var mins = new Vector3[MaxBoxes];
+        var maxes = new Vector3[MaxBoxes];
+        for (var i = 0; i < lit.Count; i++)
+        {
+            mins[i] = lit[i].Position;
+            maxes[i] = lit[i].End;
+        }
+
+        var material = EnsureMaterial();
+        material.SetShaderParameter("slot_min", mins);
+        material.SetShaderParameter("slot_max", maxes);
+        material.SetShaderParameter("slot_count", lit.Count);
+    }
+
     /// <summary>Switches the edges on or off.</summary>
     public void SetVisible(bool visible)
     {

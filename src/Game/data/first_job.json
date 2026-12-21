@@ -21,7 +21,7 @@
   "criteria": [
     { "check": "shows-picture", "words": "Shows a picture" },
     { "check": "boots-without-fault", "words": "Boots, no faults" },
-    { "check": "card-secure", "words": "Card secure" },
+    { "check": "card-secure", "words": "Parts secure" },
     { "check": "cover-on", "words": "Cover back on" },
     { "check": "cover-screws-in", "words": "5 cover screws in" }
   ],
@@ -44,6 +44,7 @@
       "Floppy drive {floppy} ... {floppyKb} KB",
       "Video ... VGA found"
     ],
+    "controllerLine": "Drive controller ... found",
     "prompt": "C:\\>"
   },
   "sounds": {

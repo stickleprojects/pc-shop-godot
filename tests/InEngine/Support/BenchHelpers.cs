@@ -255,18 +255,19 @@ public static class BenchHelpers
         await runner.AwaitInputProcessed();
     }
 
-    /// <summary>A frame position (outside the tool bar and the ticket, so a click there never presses Hand back) where the eye sees <paramref name="part"/> now, or null.</summary>
+    /// <summary>A frame position (outside the tool bar, the ticket and the bin's list, so a click there never presses Hand back) where the eye sees <paramref name="part"/> now, or null.</summary>
     public static Vector2? PointOn(ISceneRunner runner, Node3D part)
     {
         var camera = CameraOf(runner);
         var picker = PickerOf(runner);
         var bar = HudOf(runner).Toolbar.GetGlobalRect().Grow(ToolbarClearance);
         var ticket = HudOf(runner).Ticket.GetGlobalRect().Grow(ToolbarClearance);
+        var binList = HudOf(runner).BinList is { Visible: true } list ? list.GetGlobalRect().Grow(ToolbarClearance) : default;
         foreach (var centre in TriangleCentres(part))
         {
             var at = camera.UnprojectPosition(centre);
             if (!camera.IsPositionBehind(centre) && at.X > 0 && at.Y > 0 && at.X < TestFrames.Width && at.Y < TestFrames.Height
-                && !bar.HasPoint(at) && !ticket.HasPoint(at) && NamesPart(picker, at, part))
+                && !bar.HasPoint(at) && !ticket.HasPoint(at) && !binList.HasPoint(at) && NamesPart(picker, at, part))
             {
                 return at;
             }

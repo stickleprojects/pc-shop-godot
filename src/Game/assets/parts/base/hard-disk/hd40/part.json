@@ -1,6 +1,7 @@
 {
   "name": "Hard disk",
   "fits": "drive-3.5",
+  "screws": 2,
   "megabytes": 40,
   "power": {
     "draws": {
