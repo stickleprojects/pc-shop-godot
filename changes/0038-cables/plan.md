@@ -35,6 +35,7 @@ Kieron: "we dont need a new intent, we keep the cables the only bit we drop is t
 - **Game.** `CableView` draws a cable only while it is plugged (a removed cable is not drawn); an empty connector shows a mark the player can click; `CablePlace.LooseLift`, `CableView.PutDown`, `ShowHeld`, the held-plug cursor and the loose placement go. `PartPicker` keeps the depth-limited connector pick.
 - **Rules.** The board runs only with both P8 and P9 in (the dead-board path); Berg and Molex kinds; the either-hit tooltip rule for P8 and P9 stays.
 - **Assumptions** (decided without Kieron; listed in the PR): a click on any part of a cable removes it, a power lead's supply end goes and comes with it; an empty connector shows a small dim mark so it can be clicked; a click on an empty connector no cable belongs to says "no cable goes here"; with the power on a click is refused with "the power must be off" as before; the tool works on a cable wherever it is, so the cover is not part of the rule.
+- **`machine.unplugged` is kept** (Kieron, 21 Dec 2026: "keep the job"): a job can start with a cable missing (not drawn, its connectors empty), and the player puts it back with the Cable tool; its core handling and tests stay.
 - **M4 and M5 are unchanged:** M4 the machine check and part bench (an unplugged cable is an error), M5 the curved pair and the gate, with the finish; the machine check and bench rows describe a removed cable instead of a loose plug.
 
 ## Steps

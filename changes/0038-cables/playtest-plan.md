@@ -49,6 +49,7 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 | D3 | Both in, power on, first job with its seeded dead card. | The graphics fault beeps (the card, not the cable). | empty |
 | D4 | Remove the hard disk's ribbon, then the floppy's, power on (job with a working card). | "Fixed disk 0 ... not found" / "Floppy drive 0 ... not found", then the picture; the machine starts. | empty |
 | D5 | Remove the drive lead, power on. | Both drives not found; the machine starts. | empty |
+| D7 | A job that starts with a cable missing (`machine.unplugged`): look, add the cable with the Cable tool, power on. | The cable is not drawn and its connectors show marks; the tool brings it back plugged in at every end; the machine then boots as normal. | empty |
 | D6 | Add everything back, power on. | Normal boot. | empty |
 
 ## E. The connectors and kinds

@@ -59,7 +59,7 @@ None.
 - **Descope: needs approval** (Kieron to approve each; these were in the spec and are no longer delivered):
   - R3 / AC3: plug-then-connector holding, dropping on a connector, a part or space, and the refusals of those drops (wrong kind on a drop, connector taken, not a connector, nothing to plug it in to).
   - The "Holding <cable>" message line, the held plug's yellow colour and cursor, and the put-down messages.
-  - A plug left loose or floating (`CablePlace.LooseLift`), and the job key `machine.unplugged` (a cable arrives plugged, or is removed by the player).
+  - A plug left loose or floating (`CablePlace.LooseLift`). (The job key `machine.unplugged` is KEPT, Kieron, 21 Dec 2026: "keep the job": a job can start with a cable missing and the player puts it back with the Cable tool.)
   - A click on a cable with the hand: the hand no longer acts on cables; the Cable tool does.
   - The wrong-way-round mistakes were already future work (spec, Out of scope).
 - **Goal:** the cables are drawn and plugged by mouse at a cable level; none at level 10.
