@@ -22,6 +22,9 @@ namespace PcShop.Tests.Frames;
 [RequireGodotRuntime]
 public class CableLevelPlaythroughFramesTest
 {
+    // The first job has a hard disk and a floppy drive.
+    private const int DrivesOfTheFirstJob = 2;
+
     private static Cable CableById(ISceneRunner runner, string id) => BenchOf(runner).Shop.Machine.Chassis.Cables.Single(cable => cable.Id == id);
 
     private sealed class Shots
@@ -127,20 +130,35 @@ public class CableLevelPlaythroughFramesTest
             await Step(runner, shots, $"{id}_supply_end_fixed");
         }
 
-        // both ribbons pulled, the power on: the monitor shows each drive not found
-        await StartAt.CardSwapped(runner);
+        // both ribbons pulled
         foreach (var id in new[] { "floppy-ribbon", "disk-ribbon" })
         {
             await Pull(runner, CableById(runner, id).Plugs[^1]);
         }
 
         await Step(runner, shots, "both_ribbons_out");
+    }
+
+    // Both ribbons out (pulled with the mouse in the test above), the power on: the monitor, seen from the start view with the panels out of the way, shows each drive as not found.
+    [TestCase]
+    public async Task With_both_ribbons_out_and_the_power_on_the_monitor_picture_shows_two_not_found_lines()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await CablesShown(runner);
+        await StartAt.CardSwapped(runner);
+        foreach (var id in new[] { "floppy-ribbon", "disk-ribbon" })
+        {
+            AssertThat(BenchOf(runner).Shop.Machine.TryUnplug(CableById(runner, id).Plugs[^1])).IsNull();
+        }
+
         await StartAt.PoweredOn(runner);
         var bench = BenchOf(runner);
         var post = bench.Shop.Data.Post;
         await Wait.Until(runner, () => bench.MonitorDisplay.Text.EndsWith(post.Prompt, System.StringComparison.Ordinal), TestTimings.Beyond(post.CountSeconds + ((post.Lines.Count + 1) * post.LineSeconds)), "the prompt");
-        await LookFrom(runner, 0, 0, 0);
-        await Step(runner, shots, "power_on_monitor");
-        AssertThat(bench.MonitorDisplay.Text.Contains("not found", System.StringComparison.OrdinalIgnoreCase)).OverrideFailureMessage(bench.MonitorDisplay.Text).IsTrue();
+        HideJobPanels(runner);
+        Save(await Capture(runner), "cablesplay_28_power_on_monitor.png");
+        var notFound = bench.MonitorDisplay.Text.Split('\n').Count(line => line.Contains("not found", System.StringComparison.OrdinalIgnoreCase));
+        AssertThat(notFound).OverrideFailureMessage(bench.MonitorDisplay.Text).IsEqual(DrivesOfTheFirstJob);
     }
 }

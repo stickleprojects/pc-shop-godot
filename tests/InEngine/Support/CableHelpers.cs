@@ -118,12 +118,13 @@ public static class CableHelpers
     // Chosen, not derived: the pixels between the points searched for bare part, fine enough to find a part's face on a 640 by 480 frame.
     private const int BarePartStep = 6;
 
-    /// <summary>A frame position where a click lands on a part with no cable on it and no connector a plug of <paramref name="kind"/> would mean, in the view now (a plug let go of there is put down on the part), or null.</summary>
+    /// <summary>A frame position where a click lands on a part inside the case with no cable on it and no connector a plug of <paramref name="kind"/> would mean, in the view now (a plug let go of there is put down on the part), or null.</summary>
     public static Vector2? PointOnBarePart(ISceneRunner runner, string kind)
     {
         var view = ViewOf(runner);
         var picker = PickerOf(runner);
         var camera = CameraOf(runner);
+        var (inside, turntable) = (view.Space.Bounds(), BenchOf(runner).Turntable.GlobalTransform);
         var bar = HudOf(runner).Toolbar.GetGlobalRect().Grow(ToolbarClearance);
         var ticket = HudOf(runner).Ticket.GetGlobalRect().Grow(ToolbarClearance);
         for (var y = BarePartStep; y < TestFrames.Height; y += BarePartStep)
@@ -131,7 +132,7 @@ public static class CableHelpers
             for (var x = BarePartStep; x < TestFrames.Width; x += BarePartStep)
             {
                 var at = new Vector2(x, y);
-                if (!bar.HasPoint(at) && !ticket.HasPoint(at) && picker.PickAt(at, out _) is { } part && view.CableOf(part) is null && view.ConnectorAt(kind, camera.ProjectRayOrigin(at), camera.ProjectRayNormal(at)) is null)
+                if (!bar.HasPoint(at) && !ticket.HasPoint(at) && picker.PickAt(at, out _, out var hit) is { } part && inside.HasPoint(turntable.AffineInverse() * hit) && view.CableOf(part) is null && view.ConnectorAt(kind, camera.ProjectRayOrigin(at), camera.ProjectRayNormal(at)) is null)
                 {
                     return at;
                 }
