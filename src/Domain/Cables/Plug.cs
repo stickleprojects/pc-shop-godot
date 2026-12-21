@@ -28,6 +28,16 @@ public sealed class Plug
     /// <summary>True while the plug is in a connector.</summary>
     public bool IsPluggedIn => In is not null;
 
+    /// <summary>The connector the plug was last in, or was wired to when the machine was built: where a loose plug is shown, hanging by it. Null until it has been in one.</summary>
+    public Connector? Home { get; private set; }
+
+    /// <summary>Says where the plug belongs when it is loose (<see cref="Home"/>), without putting it in: the machine builds a cable that arrives loose this way.</summary>
+    public void WireTo(Connector connector)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        Home = connector;
+    }
+
     /// <summary>Puts the loose plug in <paramref name="connector"/>. Refuses, nothing changing, with <see cref="Refusal.WrongKind"/> when the connector is of another kind and <see cref="Refusal.ConnectorTaken"/> when it holds a plug.</summary>
     /// <exception cref="InvalidOperationException">The plug is in a connector already: it has to be unplugged first.</exception>
     public Refusal? TryPlugIn(Connector connector)
@@ -50,6 +60,7 @@ public sealed class Plug
 
         connector.Held = this;
         In = connector;
+        Home = connector;
         return null;
     }
 

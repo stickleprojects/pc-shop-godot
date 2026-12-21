@@ -54,9 +54,18 @@ public static class MachineWiring
                 var cable = new Cable(id, type.Name, Enumerable.Repeat(type.PlugKind, 1 + served.Count).ToList());
                 cables.Add(cable);
                 fedFrom.Add(sources[index]);
-                if (!loose.Contains(id))
+                List<Connector> ends = [sources[index], .. served];
+                if (loose.Contains(id))
                 {
-                    Plug(cable, [sources[index], .. served]);
+                    // the plugs are out, and hang by the connectors they belong in
+                    foreach (var (plug, connector) in cable.Plugs.Zip(ends))
+                    {
+                        plug.WireTo(connector);
+                    }
+                }
+                else
+                {
+                    Plug(cable, ends);
                 }
             }
         }

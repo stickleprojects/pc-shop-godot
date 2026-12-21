@@ -54,6 +54,13 @@ internal sealed class RouterWorld
         return new CableRequest(wire.From, wire.FromNormal, wire.To, wire.ToNormal, wire.Radius, Parts, laid, Bounds);
     }
 
+    /// <summary>The work of laying the cables called <paramref name="names"/>, in that order, with none laid before: a job for each, of one run (two plugs).</summary>
+    public CableWork Work(params string[] names) => new(
+        [.. names.Select(name => Cables.Single(wire => wire.Name == name)).Select(wire => new CableJob(wire.Name, [new CableLeg(wire.From, wire.FromNormal, wire.To, wire.ToNormal)], wire.Radius))],
+        Parts,
+        [],
+        Bounds);
+
     /// <summary>The request for the cable called <paramref name="name"/> with none laid.</summary>
     public CableRequest Alone(string name) => Request(Cables.Single(wire => wire.Name == name), []);
 

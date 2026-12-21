@@ -26,6 +26,13 @@
         { "name": "to a plug in a closed box", "from": [0.05, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.40, 0.1, 0.2], "toNormal": [0, 1, 0], "radius": 0.003 }
       ]
     },
+    "boxed-in-and-free": {
+      "extends": "boxed-in",
+      "parts": [],
+      "cables": [
+        { "name": "in the open", "from": [0.05, 0.1, 0.05], "fromNormal": [1, 0, 0], "to": [0.2, 0.1, 0.05], "toNormal": [-1, 0, 0], "radius": 0.003 }
+      ]
+    },
     "beside": {
       "parts": [],
       "cables": [
@@ -54,6 +61,13 @@
       ],
       "cables": [
         { "name": "end to end of the case", "from": [0.02, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.48, 0.1, 0.2], "toNormal": [-1, 0, 0], "radius": 0.003 }
+      ]
+    },
+    "side-by-side": {
+      "parts": [ { "position": [0.1, 0, 0.05], "size": [0.2, 0.01, 0.2] } ],
+      "cables": [
+        { "name": "far plug", "from": [0.2, 0.012, 0.15], "fromNormal": [0, 1, 0], "to": [0.45, 0.1, 0.15], "toNormal": [-1, 0, 0], "radius": 0.003 },
+        { "name": "near plug", "from": [0.216, 0.012, 0.15], "fromNormal": [0, 1, 0], "to": [0.45, 0.1, 0.165], "toNormal": [-1, 0, 0], "radius": 0.003 }
       ]
     },
     "first-job": {

@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace PcShop.Core.Cables;
+
+/// <summary>
+/// Lays the cables of a <see cref="CableWork"/> one after another with a router (change 0038, R8), each round the parts and the cables laid before it, which never move. The order matters
+/// when two plugs stand side by side (closer than about 15 mm): the first cable's run can pass over the second's exit and close it. So a cable that finds no route is laid first, and the
+/// whole is laid again, until every cable has its route or no new order is left to try; the best layout found is the answer. Holds no state, so it runs the same on a worker thread as on the main one.
+/// </summary>
+public static class CableLaying
+{
+    /// <summary>The results for the jobs of <paramref name="work"/>, in the order of its jobs.</summary>
+    public static IReadOnlyList<LaidJob> Lay(ICableRouter router, CableWork work)
+    {
+        ArgumentNullException.ThrowIfNull(router);
+        ArgumentNullException.ThrowIfNull(work);
+        var order = Enumerable.Range(0, work.Jobs.Count).ToList();
+        var best = Attempt(router, work, order);
+        var promoted = new HashSet<int>();
+        while (best.Any(job => !job.Found))
+        {
+            var failed = work.Jobs.Select((job, index) => (job, index)).First(entry => !best[entry.index].Found).index;
+            if (!promoted.Add(failed))
+            {
+                break;
+            }
+
+            order.Remove(failed);
+            order.Insert(0, failed);
+            var next = Attempt(router, work, order);
+            if (next.Count(job => job.Found) <= best.Count(job => job.Found))
+            {
+                break;
+            }
+
+            best = next;
+        }
+
+        return best;
+    }
+
+    private static List<LaidJob> Attempt(ICableRouter router, CableWork work, IReadOnlyList<int> order)
+    {
+        var laid = work.Laid.ToList();
+        var results = new LaidJob[work.Jobs.Count];
+        foreach (var index in order)
+        {
+            var job = work.Jobs[index];
+            var result = LayJob(router, work, job, laid);
+            results[index] = result;
+            if (result.Path is { } path)
+            {
+                laid.Add(new LaidCable(path, job.Radius));
+            }
+        }
+
+        return [.. results];
+    }
+
+    private static LaidJob LayJob(ICableRouter router, CableWork work, CableJob job, List<LaidCable> laid)
+    {
+        var path = new List<Vector3>();
+        foreach (var leg in job.Legs)
+        {
+            // the run before this one is laid too, so that this one starts at a plug partway along it and goes round it
+            var among = path.Count > 0 ? [.. laid, new LaidCable(path, job.Radius)] : laid;
+            var routed = router.Route(new CableRequest(leg.From, leg.FromNormal, leg.To, leg.ToNormal, job.Radius, work.Parts, among, work.Bounds));
+            if (routed.Path is not { } run)
+            {
+                return new LaidJob(job.CableId, null, routed.Reason, job.Radius);
+            }
+
+            path.AddRange(path.Count > 0 && run.Count > 0 && path[^1].DistanceTo(run[0]) < JoinTolerance ? run.Skip(1) : run);
+        }
+
+        return new LaidJob(job.CableId, path, string.Empty, job.Radius);
+    }
+
+    // Two runs meet at their plug: the second's first sample is the first's last, and is kept once.
+    private const float JoinTolerance = 0.001f;
+}

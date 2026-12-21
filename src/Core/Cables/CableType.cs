@@ -16,4 +16,19 @@ public sealed record CableType(string Id, string Name, string PlugKind, int Plug
 {
     /// <summary>How many connectors that take the cable (not its source) one cable of the type serves.</summary>
     public int Serves => Plugs - 1;
+
+    /// <summary>The share of a ribbon's width its clearance reaches each side of its centre line: a ribbon lies flat, so it needs far less than half its width.</summary>
+    public const double RibbonClearanceShare = 0.25;
+
+    // A cable is a round lead when it is thicker than this share of its width.
+    private const double RoundLeadShare = 0.5;
+
+    // A round lead's radius is half its width.
+    private const double HalfWidth = 0.5;
+
+    /// <summary>True for a flat ribbon, which is much wider than it is thick.</summary>
+    public bool IsRibbon => Thickness < Width * RoundLeadShare;
+
+    /// <summary>Half the width of the room the cable needs along its run, in metres: a round lead's radius, a share of a ribbon's width.</summary>
+    public float ClearanceRadius => (float)(Width * (IsRibbon ? RibbonClearanceShare : HalfWidth));
 }

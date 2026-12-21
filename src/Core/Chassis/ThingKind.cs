@@ -28,6 +28,9 @@ public sealed class ThingKind
     /// <summary>The mains cable, coiled on the bench or plugged in at the back, pulled and plugged by hand.</summary>
     public static readonly ThingKind MainsCable = new(nameof(MainsCable), Tool.Hand);
 
+    /// <summary>A cable inside the machine (change 0038): a click on it, with the hand, starts a plug or an unplug. It is never taken into the hand view.</summary>
+    public static readonly ThingKind Cable = new(nameof(Cable), Tool.Hand);
+
     /// <summary>The bin, a card is dropped on by hand.</summary>
     public static readonly ThingKind Bin = new(nameof(Bin), Tool.Hand);
 
@@ -44,7 +47,7 @@ public sealed class ThingKind
     }
 
     /// <summary>Every kind there is.</summary>
-    public static IReadOnlyList<ThingKind> All { get; } = new[] { Screw, ScrewHole, Cover, Card, PowerSwitch, MainsCable, Bin, PartsBox, Dressing };
+    public static IReadOnlyList<ThingKind> All { get; } = new[] { Screw, ScrewHole, Cover, Card, PowerSwitch, MainsCable, Cable, Bin, PartsBox, Dressing };
 
     /// <summary>The kind's name, for messages.</summary>
     public string Name { get; }
