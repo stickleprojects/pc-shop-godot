@@ -12,7 +12,8 @@ namespace PcShop.Core.Cables;
 /// <param name="Plugs">How many plugs the longest cable of the type has, 2 or 3: the source end, then the plugs for the drives.</param>
 /// <param name="Width">How wide the cable is, in metres: across a round lead, across a ribbon.</param>
 /// <param name="Thickness">How thick the cable is, in metres: as <paramref name="Width"/> for a round lead, 1 mm or less for a ribbon.</param>
-public sealed record CableType(string Id, string Name, string PlugKind, int Plugs, double Width, double Thickness)
+/// <param name="FixedSource">True when the plug at the source end is fixed to the part the cable comes from, as a power lead is to the supply: it never comes out (Kieron, 21 Dec 2026).</param>
+public sealed record CableType(string Id, string Name, string PlugKind, int Plugs, double Width, double Thickness, bool FixedSource = false)
 {
     /// <summary>How many connectors that take the cable (not its source) one cable of the type serves.</summary>
     public int Serves => Plugs - 1;

@@ -6,8 +6,9 @@ namespace PcShop.Domain.Cables;
 /// <summary>One end of a cable, or a plug partway along it: it is in a connector or loose, and goes only in a connector of its own kind.</summary>
 public sealed class Plug
 {
-    internal Plug(Cable cable, int index, string kind)
+    internal Plug(Cable cable, int index, string kind, bool isFixed = false)
     {
+        IsFixed = isFixed;
         Cable = cable;
         Index = index;
         Kind = kind;
@@ -18,6 +19,9 @@ public sealed class Plug
 
     /// <summary>Where the plug is on its cable: 0 is the source end, then the plugs in order along the cable.</summary>
     public int Index { get; }
+
+    /// <summary>True for a plug fixed to the part its cable comes from (a power lead at the supply): it is plugged in from the start and never comes out.</summary>
+    public bool IsFixed { get; }
 
     /// <summary>The kind of connector the plug fits.</summary>
     public string Kind { get; }
@@ -67,6 +71,11 @@ public sealed class Plug
     /// <summary>Pulls the plug out of its connector. Already loose: nothing changes.</summary>
     public void Unplug()
     {
+        if (IsFixed)
+        {
+            throw new InvalidOperationException("the plug is fixed and does not come out");
+        }
+
         if (In is { } connector)
         {
             connector.Held = null;

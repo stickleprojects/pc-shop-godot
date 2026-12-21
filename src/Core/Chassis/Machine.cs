@@ -160,12 +160,18 @@ public sealed class Machine
     /// </summary>
     public Refusal? TryPlug(Plug plug, DropTarget dropped, Connector? connector = null) => Guard() ?? Chassis.TryPlug(plug, dropped, connector);
 
-    /// <summary>Pulls <paramref name="plug"/> out of its connector. Refuses with the cover on or with the power on, checked in that order; a plug that is loose already changes nothing.</summary>
+    /// <summary>Pulls <paramref name="plug"/> out of its connector. Refuses with the cover on or with the power on, checked in that order; a fixed plug (<see cref="Plug.IsFixed"/>) with <see cref="Refusal.PlugFixed"/>; a plug that is loose already changes nothing.</summary>
     public Refusal? TryUnplug(Plug plug)
     {
+        ArgumentNullException.ThrowIfNull(plug);
         if (Guard() is { } refusal)
         {
             return refusal;
+        }
+
+        if (plug.IsFixed)
+        {
+            return Refusal.PlugFixed;
         }
 
         Chassis.Unplug(plug);

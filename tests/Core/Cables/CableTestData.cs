@@ -20,6 +20,9 @@ internal static class CableTestData
     private const double CoverTravel = 0.4;
     private const int CoverScrews = 5;
 
+    // A drive power lead for one drive: the source end and one plug.
+    private const int PlugsOfALeadForOneDrive = 2;
+
     /// <summary>The shipped types of cable.</summary>
     public static IReadOnlyList<CableType> Types => CablesConfig.Parse(Data(CablesConfig.FileName)).Value;
 
@@ -33,7 +36,13 @@ internal static class CableTestData
     public static Shop Wired(params string[] loose) => Open(CableLevel, loose);
 
     /// <summary>The first job with its card working, opened at the hint level <paramref name="level"/>.</summary>
-    public static Shop Open(int level, params string[] loose)
+    public static Shop Open(int level, params string[] loose) => Open(At(level), loose);
+
+    /// <summary>The first job, wired with a drive power lead of two plugs (one lead for each drive) in place of the shipped three.</summary>
+    public static Shop WiredWithTwoLeads(params string[] loose) => Open(new Cabling(At(CableLevel).Settings, [.. Types.Select(type => type.Id == "drive-power" ? type with { Plugs = PlugsOfALeadForOneDrive } : type)]), loose);
+
+    /// <summary>The first job with its card working, opened with <paramref name="cabling"/>.</summary>
+    public static Shop Open(Cabling cabling, params string[] loose)
     {
         var text = ShopTests.ShippedText().Replace("\"faults\": [\"dead-card\"]", "\"faults\": []", System.StringComparison.Ordinal);
         if (loose.Length > 0)
@@ -42,7 +51,7 @@ internal static class CableTestData
         }
 
         var data = ShopData.Parse(text, TestParts.Catalogue).Value;
-        return Shop.Open(data, CoverTravel, CoverScrews, ScrewState.DefaultHoldSeconds, At(level));
+        return Shop.Open(data, CoverTravel, CoverScrews, ScrewState.DefaultHoldSeconds, cabling);
     }
 
     /// <summary>The cable with the id <paramref name="id"/> in the machine.</summary>

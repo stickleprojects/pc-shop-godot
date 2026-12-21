@@ -61,6 +61,9 @@ public enum Refusal
 
     /// <summary>The card still has a cable plugged in, and has to have it unplugged before it is pulled.</summary>
     CablesPlugged,
+
+    /// <summary>The plug is fixed to the part it comes from (a power lead at the supply) and does not come out.</summary>
+    PlugFixed,
 }
 
 /// <summary>The words the message line shows for a <see cref="Refusal"/>.</summary>
@@ -88,6 +91,7 @@ public static class Refusals
         Refusal.NotAConnector => "that is not a connector",
         Refusal.EmptySpace => "there is nothing to plug it in to",
         Refusal.CablesPlugged => "unplug its cables first",
+        Refusal.PlugFixed => "that end is fixed to the supply and does not come out",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),
     };
 }

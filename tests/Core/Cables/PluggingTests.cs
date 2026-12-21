@@ -28,32 +28,32 @@ public class PluggingTests
     }
 
     [Theory]
-    [InlineData("drive-power")]
-    [InlineData("disk-ribbon")]
-    public void A_hard_disk_with_its_cable_plugged_at_every_end_is_connected_and_without_it_is_not(string cable)
+    [InlineData("drive-power", 1)]
+    [InlineData("disk-ribbon", 0)]
+    [InlineData("disk-ribbon", 1)]
+    public void A_hard_disk_with_its_cable_plugged_at_every_end_is_connected_and_without_it_is_not(string cable, int plug)
     {
         var machine = Open();
         Assert.True(machine.Disk().IsFound);
 
-        PullOut(machine, cable, 0);
+        PullOut(machine, cable, plug);
         Assert.False(machine.Disk().IsFound);
     }
 
     [Theory]
-    [InlineData("drive-power")]
-    [InlineData("floppy-ribbon")]
-    public void A_floppy_drive_with_its_cable_plugged_at_every_end_is_connected_and_without_it_is_not(string cable)
+    [InlineData("drive-power", 2)]
+    [InlineData("floppy-ribbon", 0)]
+    [InlineData("floppy-ribbon", 1)]
+    public void A_floppy_drive_with_its_cable_plugged_at_every_end_is_connected_and_without_it_is_not(string cable, int plug)
     {
         var machine = Open();
         Assert.True(machine.Floppy().IsFound);
 
-        PullOut(machine, cable, 0);
+        PullOut(machine, cable, plug);
         Assert.False(machine.Floppy().IsFound);
     }
 
     [Theory]
-    [InlineData("drive-power", 0)]
-    [InlineData("drive-power", 1)]
     [InlineData("disk-ribbon", 0)]
     [InlineData("disk-ribbon", 1)]
     public void A_cable_plugged_at_one_end_only_does_not_connect_the_disk(string cable, int plugged)
@@ -66,6 +66,43 @@ public class PluggingTests
 
         Assert.False(machine.CableOf(cable).IsPluggedAtEveryEnd);
         Assert.False(machine.Disk().IsFound);
+    }
+
+    [Theory]
+    [InlineData("p8")]
+    [InlineData("p9")]
+    [InlineData("drive-power")]
+    public void The_supply_end_of_a_power_lead_is_fixed_and_refuses_to_come_out_with_its_reason(string cable)
+    {
+        var machine = Open();
+        var plug = machine.CableOf(cable).Plugs[0];
+
+        Assert.Equal(Refusal.PlugFixed, machine.TryUnplug(plug));
+
+        Assert.True(plug.IsFixed);
+        Assert.True(plug.IsPluggedIn);
+        Assert.False(string.IsNullOrEmpty(Refusal.PlugFixed.Reason()));
+    }
+
+    [Theory]
+    [InlineData("p8")]
+    [InlineData("drive-power")]
+    public void A_power_lead_that_arrives_loose_has_its_supply_end_in_and_the_rest_out(string cable)
+    {
+        var plugs = Open(cable).CableOf(cable).Plugs;
+
+        Assert.True(plugs[0].IsPluggedIn);
+        Assert.All(plugs.Skip(1), plug => Assert.False(plug.IsPluggedIn));
+    }
+
+    [Theory]
+    [InlineData("floppy-ribbon")]
+    [InlineData("disk-ribbon")]
+    public void A_ribbon_comes_out_at_both_ends(string cable)
+    {
+        var machine = Open();
+
+        Assert.All(machine.CableOf(cable).Plugs, plug => Assert.Null(machine.TryUnplug(plug)));
     }
 
     [Fact]

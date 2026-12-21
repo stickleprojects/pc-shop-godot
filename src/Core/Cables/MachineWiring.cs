@@ -51,16 +51,23 @@ public static class MachineWiring
             {
                 var served = sinks.Skip(index * type.Serves).Take(type.Serves).ToList();
                 var id = index == 0 ? type.Id : $"{type.Id}.{(index + 1).ToString(CultureInfo.InvariantCulture)}";
-                var cable = new Cable(id, type.Name, Enumerable.Repeat(type.PlugKind, 1 + served.Count).ToList());
+                var cable = new Cable(id, type.Name, Enumerable.Repeat(type.PlugKind, 1 + served.Count).ToList(), type.FixedSource);
                 cables.Add(cable);
                 fedFrom.Add(sources[index]);
                 List<Connector> ends = [sources[index], .. served];
                 if (loose.Contains(id))
                 {
-                    // the plugs are out, and hang by the connectors they belong in
+                    // the plugs are out, and hang by the connectors they belong in; a fixed plug is never out
                     foreach (var (plug, connector) in cable.Plugs.Zip(ends))
                     {
-                        plug.WireTo(connector);
+                        if (plug.IsFixed)
+                        {
+                            Plug(cable, [connector], plug);
+                        }
+                        else
+                        {
+                            plug.WireTo(connector);
+                        }
                     }
                 }
                 else
@@ -84,9 +91,9 @@ public static class MachineWiring
         return cables;
     }
 
-    private static void Plug(Cable cable, IReadOnlyList<Connector> connectors)
+    private static void Plug(Cable cable, IReadOnlyList<Connector> connectors, Plug? only = null)
     {
-        foreach (var (plug, connector) in cable.Plugs.Zip(connectors))
+        foreach (var (plug, connector) in (only is null ? cable.Plugs : [only]).Zip(connectors))
         {
             // each plug is of the kind of its connector, and the connectors are free when the machine is built
             if (plug.TryPlugIn(connector) is { } refusal)
