@@ -11,7 +11,7 @@
 
 ## Questions before approval
 
-None. (Answered by Kieron, 21 Dec 2026: 1. agreed, filtered suites per milestone and one full `make check` at the end; 2. one PR, with routing checks added to Done when: see M2, M3, M5 and Deviations.)
+None.
 
 ## Milestones
 
@@ -88,6 +88,7 @@ None. (Answered by Kieron, 21 Dec 2026: 1. agreed, filtered suites per milestone
 
 ## Deviations from the plan
 
+- Questions answered by Kieron, 21 Dec 2026: 1. agreed, filtered suites per milestone and one full `make check` at the end; 2. one PR, with routing checks in Done when (M2, M3, M5).
 - Plan says one PR per milestone; this build opens one PR at the end of M5 (skill rule). Kieron, 21 Dec 2026. Engineer decides: no.
 
 ## Flaky tests
