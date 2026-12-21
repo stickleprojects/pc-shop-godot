@@ -39,20 +39,6 @@ public class CableLevelMouseTest
         AssertThat(report.IsClean).OverrideFailureMessage($"{step}: the cables do not check clean: {report}").IsTrue();
     }
 
-    // A click on the plug where it is drawn: the plug is taken (pulled out first when it is in).
-    private static async Task ClickPlug(ISceneRunner runner, Plug plug)
-    {
-        var at = await ShowFrom(runner, () => PointOnPlug(runner, plug)) ?? throw new System.InvalidOperationException($"no view shows plug {plug.Index} of {plug.Cable.Id}");
-        await ClickAt(runner, at);
-    }
-
-    // A click on the connector where it is drawn, whatever is in front of it.
-    private static async Task ClickConnector(ISceneRunner runner, Connector connector)
-    {
-        var at = await ShowFrom(runner, () => PointAtConnector(runner, connector)) ?? throw new System.InvalidOperationException($"no view shows the connector {connector.Id}");
-        await ClickAt(runner, at);
-    }
-
     private static async Task PullOutAndPutBack(ISceneRunner runner, Plug plug)
     {
         var home = plug.In ?? throw new System.InvalidOperationException($"{plug.Cable.Id} plug {plug.Index} is not in");
@@ -165,14 +151,15 @@ public class CableLevelMouseTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await CablesShown(runner);
         var lead = CableById(runner, "drive-power");
-        var other = CableById(runner, "floppy-ribbon").Plugs[0];
 
         foreach (var plug in lead.Plugs.Skip(1))
         {
             var home = plug.In!;
             await ClickPlug(runner, plug);
-            await ClickPlug(runner, other);
+            var onAPart = await ShowFrom(runner, () => PointOnBarePart(runner, plug.Kind)) ?? throw new System.InvalidOperationException("no view shows a bare part");
+            await ClickAt(runner, onAPart);
             AssertThat(plug.IsPluggedIn).IsFalse();
+            AssertThat(HudOf(runner).Message.Text.Text).OverrideFailureMessage("not put down on the part").IsEqual(lead.Name + PcShop.Game.Cables.CableMouse.MovedText);
             await AssertLaidClean(runner, $"drive lead plug {plug.Index} let go on a part");
             AssertThat(PcShop.Tests.Support.Nodes.Find<MeshInstance3D>(ViewOf(runner).Nodes[lead.Id], $"Plug_{plug.Index}")).OverrideFailureMessage($"drive lead plug {plug.Index} is not drawn").IsNotNull();
 

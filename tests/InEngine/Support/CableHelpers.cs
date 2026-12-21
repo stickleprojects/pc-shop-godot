@@ -115,6 +115,46 @@ public static class CableHelpers
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
+    // Chosen, not derived: the pixels between the points searched for bare part, fine enough to find a part's face on a 640 by 480 frame.
+    private const int BarePartStep = 6;
+
+    /// <summary>A frame position where a click lands on a part with no cable on it and no connector a plug of <paramref name="kind"/> would mean, in the view now (a plug let go of there is put down on the part), or null.</summary>
+    public static Vector2? PointOnBarePart(ISceneRunner runner, string kind)
+    {
+        var view = ViewOf(runner);
+        var picker = PickerOf(runner);
+        var camera = CameraOf(runner);
+        var bar = HudOf(runner).Toolbar.GetGlobalRect().Grow(ToolbarClearance);
+        var ticket = HudOf(runner).Ticket.GetGlobalRect().Grow(ToolbarClearance);
+        for (var y = BarePartStep; y < TestFrames.Height; y += BarePartStep)
+        {
+            for (var x = BarePartStep; x < TestFrames.Width; x += BarePartStep)
+            {
+                var at = new Vector2(x, y);
+                if (!bar.HasPoint(at) && !ticket.HasPoint(at) && picker.PickAt(at, out _) is { } part && view.CableOf(part) is null && view.ConnectorAt(kind, camera.ProjectRayOrigin(at), camera.ProjectRayNormal(at)) is null)
+                {
+                    return at;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A click on the plug where it is drawn: the plug is taken (pulled out first when it is in).</summary>
+    public static async Task ClickPlug(ISceneRunner runner, Plug plug)
+    {
+        var at = await ShowFrom(runner, () => PointOnPlug(runner, plug)) ?? throw new InvalidOperationException($"no view shows plug {plug.Index} of {plug.Cable.Id}");
+        await ClickAt(runner, at);
+    }
+
+    /// <summary>A click on the connector where it is drawn, whatever is in front of it.</summary>
+    public static async Task ClickConnector(ISceneRunner runner, Connector connector)
+    {
+        var at = await ShowFrom(runner, () => PointAtConnector(runner, connector)) ?? throw new InvalidOperationException($"no view shows the connector {connector.Id}");
+        await ClickAt(runner, at);
+    }
+
     /// <summary>The nodes of the cable's drawing that are meshes (its pieces and plugs).</summary>
     public static IEnumerable<MeshInstance3D> MeshesOf(Node3D cable) => Nodes.FindAll<MeshInstance3D>(cable, "*", atLeast: 0);
 
