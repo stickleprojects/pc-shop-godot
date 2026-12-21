@@ -26,6 +26,8 @@ public class DriveRefitTest
     private const string DiskSlot = "slot.drive_35";
     private const string FloppyBay = "slot.bay_35";
     private const int ScrewsEach = 2;
+    private const int SupplyScrews = 4;
+    private const int BoardScrews = 6;
     private const int ThreeParts = 3;
     private const int OnePart = 1;
     private const int FirstInBox = 0;
@@ -40,21 +42,13 @@ public class DriveRefitTest
 
     private static Node3D BodyOf(Node3D model, string name) => Nodes.Find<Node3D>(model, name);
 
-    // Drags the part lying first in the box (its body mesh is named <body>) to <to>, with the whole bench in view.
-    private static async Task DragFromBox(ISceneRunner runner, string body, Vector2 to)
-    {
-        await ShowWholeBench(runner);
-        var from = await ShowPart(runner, BodyOf(BenchOf(runner).BoxView.Cards[FirstInBox], body)) ?? throw new System.InvalidOperationException("the part in the box cannot be seen");
-        await DragCard(runner, from, to);
-    }
-
     [TestCase]
     public async Task Each_of_the_cage_the_disk_and_the_floppy_drive_has_its_screws_of_the_chassis_drawn_and_the_tray_counts_them()
     {
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var chassis = bench.Shop.Machine.Chassis;
-        AssertThat(bench.FixingScrewCount).IsEqual(ThreeParts * ScrewsEach);
+        AssertThat(bench.FixingScrewCount).IsEqual((ThreeParts * ScrewsEach) + SupplyScrews + BoardScrews);
         foreach (var place in new[] { Cage, Disk, Floppy })
         {
             var views = bench.FixingScrewsAt(place);
@@ -107,7 +101,7 @@ public class DriveRefitTest
             await PutDownHeldPart(runner);
         }
 
-        await DragFromBox(runner, "floppy_drive", OnSlotPlaneOver(runner, FloppyBay));
+        await DragBoxPartTo(runner, FirstInBox, "floppy_drive", OnSlotPlaneOver(runner, FloppyBay));
         AssertThat(chassis.PartAt(Floppy)?.Unit).IsEqual(unit);
         AssertThat(NodeAt(bench, Floppy).Visible).IsTrue();
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
@@ -142,7 +136,7 @@ public class DriveRefitTest
             await PutDownHeldPart(runner);
         }
 
-        await DragFromBox(runner, "drive_cage", OnSlotPlaneOver(runner, CageBay));
+        await DragBoxPartTo(runner, FirstInBox, "drive_cage", OnSlotPlaneOver(runner, CageBay));
         AssertThat(chassis.PartAt(Disk)).IsSame(disk);
         AssertThat(NodeAt(bench, Disk).Visible).IsTrue();
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
@@ -168,7 +162,7 @@ public class DriveRefitTest
         var kept = bench.Turns.Of(unit);
         AssertThat(kept).IsNotNull();
         AssertThat(kept!.Value.IsEqualApprox(turned)).IsTrue();
-        await DragFromBox(runner, "floppy_drive", OnSlotPlaneOver(runner, FloppyBay));
+        await DragBoxPartTo(runner, FirstInBox, "floppy_drive", OnSlotPlaneOver(runner, FloppyBay));
         AssertThat(chassis.PartAt(Floppy)?.Unit).IsEqual(unit);
         AssertThat(bench.Turns.Of(unit)!.Value.IsEqualApprox(turned)).IsTrue();
         AssertThat(NodeAt(bench, Floppy).Basis.IsEqualApprox(turned * drawn)).OverrideFailureMessage("the floppy drive in its bay is not drawn with the turn kept for it").IsTrue();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
@@ -79,6 +80,36 @@ public static class StartAt
         }
 
         await Wait.Until(runner, () => HudOf(runner).Tray.Tray.Count == before + screws.Count, TestTimings.Beyond(ScrewDrop.DefaultSeconds), "the screws to land in the tray");
+    }
+
+    /// <summary>
+    /// The parts at <paramref name="places"/> taken out of the machine one after the other and put in the parts box: for each, its screws undone (through the chassis, as the
+    /// screwdriver's hold ends), the part lifted and dropped in the box. The cover is taken off first when it is still on. A part that cannot come out stops the test with the reason.
+    /// </summary>
+    /// <param name="runner">The scene runner of the accepted bench.</param>
+    /// <param name="places">The places to empty, in an order the chassis allows (the cards, the cage and the drives, the supply, the board, the case).</param>
+    /// <returns>The task that ends once the views have settled.</returns>
+    public static async Task PartsInBox(ISceneRunner runner, params PcShop.Core.Chassis.Place[] places)
+    {
+        if (!BenchOf(runner).CoverControl.State.IsAside)
+        {
+            await CoverOff(runner);
+        }
+
+        var chassis = BenchOf(runner).Shop.Machine.Chassis;
+        var carry = BenchOf(runner).Cards.Carry;
+        foreach (var place in places)
+        {
+            IReadOnlyList<ScrewState> screws = place.Takes == PcShop.Core.Parts.Motherboard.IsaTakes ? [chassis.BracketScrew(place.Point)] : chassis.ScrewedPlaces.Contains(place) ? chassis.ScrewsOf(place) : [];
+            foreach (var screw in screws)
+            {
+                screw.Hold(ScrewState.MaxHoldSeconds);
+            }
+
+            Check(carry.TryLiftFromMachine(place), $"the part at '{place.Point}' could not be lifted");
+            Check(carry.Drop(CarryTarget.Box, place).Refusal, $"the part at '{place.Point}' could not be put in the box");
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+        }
     }
 
     /// <summary>

@@ -139,18 +139,18 @@ public static class CardHelpers
     public static Vector2 BinPoint(ISceneRunner runner) => HudOf(runner).Bin.GetGlobalRect().GetCenter();
 
     /// <summary>Presses on a card and drags it up past the lift threshold, leaving the button down (the card is then carried).</summary>
-    public static async Task LiftCard(ISceneRunner runner, Vector2 from)
+    public static async Task LiftCard(ISceneRunner runner, Vector2 from, bool largePart = false)
     {
         await PressAt(runner, from);
-        runner.SimulateMouseMove(from + (Vector2.Up * ((float)CardLift.Threshold + PastThreshold)));
+        runner.SimulateMouseMove(from + (Vector2.Up * ((float)(largePart ? CardLift.LargePartThreshold : CardLift.Threshold) + PastThreshold)));
         await runner.AwaitInputProcessed();
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
-    /// <summary>Drags a card from <paramref name="from"/>, up past the lift threshold, to <paramref name="to"/>, and lets go there.</summary>
-    public static async Task DragCard(ISceneRunner runner, Vector2 from, Vector2 to)
+    /// <summary>Drags a card from <paramref name="from"/>, up past the lift threshold (the longer one of a large part, the board or the case, when <paramref name="largePart"/>), to <paramref name="to"/>, and lets go there.</summary>
+    public static async Task DragCard(ISceneRunner runner, Vector2 from, Vector2 to, bool largePart = false)
     {
-        await LiftCard(runner, from);
+        await LiftCard(runner, from, largePart);
         runner.SimulateMouseMove(to);
         await runner.AwaitInputProcessed();
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -229,6 +229,16 @@ public static class CardHelpers
         runner.SimulateKeyPress(Key.Escape);
         await runner.AwaitInputProcessed();
         await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>
+    /// With the whole bench in view, drags part number <paramref name="index"/> of the parts box (the model whose body node is named <paramref name="body"/>) to <paramref name="to"/> and lets it go there.
+    /// </summary>
+    public static async Task DragBoxPartTo(ISceneRunner runner, int index, string body, Vector2 to, bool largePart = false)
+    {
+        await ShowWholeBench(runner);
+        var from = await ShowPart(runner, Nodes.Find<Node3D>(BenchOf(runner).BoxView.Cards[index], body)) ?? throw new InvalidOperationException("the part in the box cannot be seen");
+        await DragCard(runner, from, to, largePart);
     }
 
     /// <summary>With the whole bench in view, drags part number <paramref name="index"/> out of the parts box to <paramref name="to"/> and lets it go there.</summary>
