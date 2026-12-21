@@ -101,6 +101,9 @@ public class PowerLightsFramesTest
         AssertLampsRead(runner, off, on, "after the move in");
     }
 
+    // Chosen, not derived: the lines the POST screen has shown when its text reaches inside the screen's edge (the screen is as wide as the longest line the start-up may show, change 0038, so the first line alone is small and hugs the top).
+    private const int LinesInsideTheScreen = 4;
+
     [TestCase]
     public async Task The_monitor_light_differs_between_amber_and_green_in_the_frame()
     {
@@ -114,7 +117,7 @@ public class PowerLightsFramesTest
         await FitWorkingCard(runner);
         bench.Power.Toggle();
         FinishStartUp(bench.Shop.Machine);
-        await Wait.Until(runner, () => bench.MonitorDisplay.Text.Length > 0, TestTimings.Slack, "the POST screen to start");
+        await Wait.Until(runner, () => bench.MonitorDisplay.Text.Split('\n').Length >= LinesInsideTheScreen, TestTimings.Beyond(bench.Shop.Data.Post.CountSeconds + (LinesInsideTheScreen * bench.Shop.Data.Post.LineSeconds)), "the POST screen to be a few lines down");
         var green = await Capture(runner);
         Save(amber, "monitor_light_amber.png");
         Save(green, "monitor_light_green.png");
