@@ -143,6 +143,13 @@ Decided in ADR 0003 (`docs/adr/0003-project-layout.md`); the folders, layers and
 - A reference or a `using` against the layers' direction: Important.
 - A file the change edits that could move to its area by a plain move (folder, namespace and `using` lines only), left where it was with no reason given: Nit.
 
+## 14. Interactions are proven and tried
+
+Decided by Kieron, 21 Dec 2026, after the 0038 cables playthrough found ten faults; the rows are in `docs/definition-of-done.md`.
+
+- **An interaction the change adds** (click, drag, drop, plug, unplug, replug, a refusal shown) **with no in-engine test through the real mouse input:** Important. A formula or rule needs only its core test, so a mouse test for it is a repeat (rule 9).
+- **A PR or milestone report that does not list each interaction with the test that proves it:** Important. The developer has also run the feature before handing it back, and says how.
+
 ## The 13 comments of PR #15
 
 Every comment on PR #15 maps to a rule, a tool check or a review check.
