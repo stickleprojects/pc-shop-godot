@@ -11,8 +11,7 @@
 
 ## Questions before approval
 
-1. **Done when without a full local check per milestone.** The skill puts `make local-check` in every milestone's Done when. CLAUDE.md (*Running tests*, *Test speed*) and Kieron's rule "big test runs once per feature" say milestones run small filtered suites approved by a PO, and the full `make check` runs once before the PR (CI runs it again). Options: (a) **recommended**: each milestone's Done when is `make lint` plus the filtered suites listed; the last milestone runs the full `make check`; (b) full `make local-check` in every milestone (about 5 heavy runs on a shared laptop). Consequence of (a): a milestone can break earlier work that only CI or M5 finds.
-2. **One PR for five milestones.** The plan says "one PR per milestone"; the skill says every build ends in exactly one PR. Options: (a) **recommended**: one PR at the end of M5 (the plan's per-milestone PRs read as milestone commits; M5's gate can then only change the default); (b) five PRs, as the plan says, each a separate build of its own. Consequence of (a): a large PR for review (about five milestones of code).
+None. (Answered by Kieron, 21 Dec 2026: 1. agreed, filtered suites per milestone and one full `make check` at the end; 2. one PR, with routing checks added to Done when: see M2, M3, M5 and Deviations.)
 
 ## Milestones
 
@@ -41,6 +40,7 @@
   - `make lint`
   - `dotnet test tests/Core/PcShop.Core.Tests.csproj --filter FullyQualifiedName~Cables`
   - the worst-case time is inside its entry in `tests/time_limits.json` (at least 1.5 times the CI measurement)
+  - **automation confirmed:** the notes record that routing is tested automatically end to end (walls, neighbours, boxed-in plug, worker thread, `CableCheck` on the first job and the stress machine), and which parts of the routing cannot be automated and so go to the manual check in M3
 - **Notes:** spike code is on the local branch `spike/0038-cables`; port, never copy unnamed numbers (review rule 2).
 
 ### M3. The cables in the machine, straight pair
@@ -55,6 +55,7 @@
   - `make test-game FILTER=Cables` (through `~/.local/bin/heavy`)
   - the frame tests for the cables (`make frames`, through `~/.local/bin/heavy`)
   - `make test-job` at level 10 and at a cable level
+  - **manual check of the routing (Kieron):** `make play` at a cable level with the first job and with the stress machine (second hard disk, graphics card with two leads): each cable runs round the parts, none through another cable or a part, none out of the case. The session posts the pictures and Kieron says it is correct (window needs his OK first)
 - **Notes:** the frame test's picture is for Kieron's by-eye check (plan, Descopes); attach it to the PR.
 
 ### M4. The machine check and the part bench
@@ -80,13 +81,14 @@
 - **Done when:**
   - `make lint`
   - the Cables core and in-engine suites for both routers
+  - **proven routing suite:** after the straight or curved approach is agreed (the gate result and Kieron's eye), the suite for the agreed router is complete and passing: the same walls, neighbours, boxed-in, worker-thread, `CableCheck` and corner-limit tests, run against the agreed router, plus a repeated run (20 times) showing it is not flaky. The other router keeps its tests
   - `make fps` with every cable in place, both pairs: a laptop run by a session, after Kieron's OK for the window
   - `make check` (the one full run), then the `sdlc-verifier`, then the PR
 - **Notes:** `curved` is the default only at 60 fps or better; otherwise `straight` stays.
 
 ## Deviations from the plan
 
-None yet.
+- Plan says one PR per milestone; this build opens one PR at the end of M5 (skill rule). Kieron, 21 Dec 2026. Engineer decides: no.
 
 ## Flaky tests
 
