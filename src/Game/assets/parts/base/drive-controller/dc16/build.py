@@ -20,7 +20,7 @@ import bpy
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 7, "tools"))
 
-from models.shared import Builder, export_glb, reset_scene  # noqa: E402
+from models.shared import Builder, add_empty, export_glb, reset_scene  # noqa: E402
 
 BOARD_BACK = 0.1125  # the board's back end (y), where the bracket plate stands: the same as the graphics card's (vga16)
 BOARD_LENGTH = 0.165  # a short card (6.5 in), about three quarters of the longest ISA card
@@ -35,6 +35,11 @@ BRACKET_THICK = 0.006
 FINGERS = 18  # gold edge fingers on each face, in two runs with the ISA gap between
 FINGER_REACH = 0.010
 FINGER_PITCH = 0.0042
+SCREW_Z = 0.080  # the bracket screw's height above the card origin, near the bracket's top: the same as the graphics card's (vga16)
+
+
+# hand.view: the Godot-space turn (degrees about x, y, z) the card comes up with.
+CARD_HAND_VIEW = [0.0, -90.0, 0.0]
 
 
 def build_controller() -> bpy.types.Object:
@@ -70,7 +75,7 @@ def build_controller() -> bpy.types.Object:
         b.cylinder_x((top + 0.004, y, z), 0.0030, 0.008, 10, "cap_blue", ("-x",))
     # silkscreen: a line along the bracket end
     b.box((top + 0.0001, 0.088 - 0.0, 0.045), (0.0002, 0.0004, 0.060), "silk", ("-x",))
-    # the bracket: a plain steel plate (the card has no screw point: it cannot be taken out)
+    # the bracket: a plain steel plate, with the bracket screw's point `screw.bracket` on its outer face (the card is taken out with its screw)
     bx = (BRACKET_X0 + BRACKET_X1) / 2
     bz = (BRACKET_Z0 + BRACKET_Z1) / 2
     br = Builder()
@@ -78,6 +83,10 @@ def build_controller() -> bpy.types.Object:
     card = b.finish("drive_controller_card", "Drive controller card")
     bracket = br.finish("controller_bracket")
     bracket.parent = card
+    add_empty("screw.bracket", (bx, BRACKET_FACE, SCREW_Z), card)
+    # viewable in the hand view (a part taken from the bin's list comes up there), chip side (+x) to the player, a quarter turn about the upright axis like the graphics card
+    card["hand.view"] = CARD_HAND_VIEW
+    card["label.close"] = "Drive controller card"
     return card
 
 

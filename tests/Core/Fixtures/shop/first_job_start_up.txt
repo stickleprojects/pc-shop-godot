@@ -1,6 +1,7 @@
 Memory test: 4096 KB
 Millbrook System ROM v1.04
 Keyboard ... found
+Drive controller ... found
 Fixed disk 0 ... 40 MB
 Floppy drive 0 ... 1440 KB
 Video ... VGA found

@@ -21,7 +21,7 @@ from mathutils import Matrix, Vector
 # the repository's tools/: tools/build_parts.sh says where it is, and a file run by hand finds it above its own folder
 sys.path.insert(0, os.environ.get("PCSHOP_TOOLS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), *[os.pardir] * 7, "tools"))
 
-from models.shared import Builder, export_glb, reset_scene  # noqa: E402
+from models.shared import Builder, add_screw_point, export_glb, reset_scene  # noqa: E402
 
 # The drive is first drawn in a frame of its own (x across, y front to back, z up), then turned into the part's own (the last step of build_floppy).
 WIDTH, HEIGHT, DEPTH = 0.1016, 0.0254, 0.145  # 4.00 in, 1.00 in, 145 mm: the body, without its bezel (README)
@@ -35,6 +35,8 @@ BUTTON_X, BUTTON_Z = 0.034, -0.0065  # lower right
 LED_SIZE = 0.0042
 LED_X, LED_Z = -0.034, -0.0065  # lower left
 HOLE_PITCH, HOLE_RISE, HOLE_RADIUS, HOLE_DEPTH, HOLE_SEGMENTS = 0.060, 0.006, 0.0022, 0.001, 8  # the mounting holes in each side: spacing, height above the base
+HAND_VIEW = [0.0, 0.0, 0.0]  # hand.view: the Godot-space turn in degrees the drive comes up with in the hand view (as it stands in the case)
+SCREW_X, SCREW_Y = 0.044, 0.045  # a lid screw: from the body's middle across, and from it towards the front
 HOLE_STAND = 0.000005  # a hole's dark disc stands this far out of the side (5 micrometres, enough to show): the drive is no wider than its bay, which the machine check measures
 
 
@@ -68,7 +70,12 @@ def build_floppy() -> bpy.types.Object:
     # into the slot's frame: the inverse of the slot point's own transform (its location is the body's middle)
     slot = Matrix.Translation(Vector(CENTRE)) @ Matrix.Rotation(OUT_OF_FRONT, 4, "X")
     d.turn(slot.inverted())
-    return d.finish("floppy_drive", "Floppy drive")
+    floppy = d.finish("floppy_drive", "Floppy drive")
+    floppy["hand.view"] = HAND_VIEW
+    # the two screws that hold the drive: on the lid at the front corners, backing out upwards (the points the game draws a screw at)
+    for index, side in enumerate((-1, 1), start=1):
+        add_screw_point(f"screw.fix.{index:02d}", (cx + side * SCREW_X, cy - SCREW_Y, top), (0.0, 0.0, 1.0), slot.inverted(), floppy)
+    return floppy
 
 
 def main(out_dir: str) -> None:

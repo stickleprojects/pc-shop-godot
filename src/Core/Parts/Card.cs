@@ -17,11 +17,33 @@ public enum CardKind
 /// <param name="Faults">What is wrong with it; empty for a working card.</param>
 public sealed record Card(CardKind Kind, IReadOnlyList<CardFault> Faults) : IIsaCard
 {
-    /// <summary>A video card that works.</summary>
-    public static Card WorkingVga { get; } = new(CardKind.Vga, []);
+    /// <summary>The model of the graphics card the game ships (<c>base/graphics-card/vga16</c>), which a card made without a part of its own is.</summary>
+    public const string VgaModelId = "base/graphics-card/vga16";
 
-    /// <summary>A video card that is dead.</summary>
-    public static Card DeadVga { get; } = new(CardKind.Vga, [new DeadCardFault()]);
+    // The fixed ids of the two shared example cards below.
+    private const int WorkingExampleUnit = -1; // below the ids the allocator gives, so they never meet
+    private const int DeadExampleUnit = -2;
+
+    /// <summary>
+    /// A shared working video card, with the fixed id -1: an example for tests and the frame-rate bench. Every card the game puts on the bench is made by
+    /// <see cref="CardKinds"/> or <see cref="Working"/> with an id of its own.
+    /// </summary>
+    public static Card WorkingVga { get; } = new(CardKind.Vga, []) { Unit = new UnitId(WorkingExampleUnit) };
+
+    /// <summary>A shared dead video card, with the fixed id -2 (see <see cref="WorkingVga"/>).</summary>
+    public static Card DeadVga { get; } = new(CardKind.Vga, [new DeadCardFault()]) { Unit = new UnitId(DeadExampleUnit) };
+
+    /// <inheritdoc/>
+    public required UnitId Unit { get; init; }
+
+    /// <inheritdoc/>
+    public string ModelId { get; init; } = VgaModelId;
+
+    /// <inheritdoc/>
+    public string? Fits { get; init; } = Motherboard.IsaTakes;
+
+    /// <summary>A new working video card with the id <paramref name="unit"/>.</summary>
+    public static Card Working(UnitId unit) => new(CardKind.Vga, []) { Unit = unit };
 
     /// <summary>True when the card passes its stage: worked out from <see cref="Answer"/>, never stored.</summary>
     public bool IsWorking => Answer().Passes;

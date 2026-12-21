@@ -24,4 +24,13 @@ public class CardLiftTests
     {
         Assert.False(CardLift.Lifts(-(CardLift.Threshold + Margin)));
     }
+
+    [Fact]
+    public void A_large_part_needs_a_longer_pull_than_a_card()
+    {
+        Assert.False(CardLift.LiftsLargePart(CardLift.Threshold + Margin));
+        Assert.False(CardLift.LiftsLargePart(CardLift.LargePartThreshold));
+        Assert.True(CardLift.LiftsLargePart(CardLift.LargePartThreshold + Margin));
+        Assert.False(CardLift.LiftsLargePart(-(CardLift.LargePartThreshold + Margin)));
+    }
 }

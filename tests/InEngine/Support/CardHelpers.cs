@@ -20,6 +20,9 @@ public static class CardHelpers
     // The name of the card model's body mesh, which carries its label.
     private const string BodyName = "vga_card";
 
+    /// <summary>The name of the drive controller card model's body mesh.</summary>
+    public const string ControllerBodyName = "drive_controller_card";
+
     /// <summary>The name of the empty hole a removed screw leaves on a card; the card model names it so, and tests find the hole by it.</summary>
     public const string HoleName = "ScrewHole";
 
@@ -84,6 +87,13 @@ public static class CardHelpers
         await runner.AwaitInputProcessed();
     }
 
+    /// <summary>A click at <paramref name="at"/>: press and release, as lets go of a part still in the hand after a refused drop.</summary>
+    public static async Task ClickAt(ISceneRunner runner, Vector2 at)
+    {
+        await PressAt(runner, at);
+        await Release(runner);
+    }
+
     /// <summary>Lets go of the left button.</summary>
     public static async Task Release(ISceneRunner runner)
     {
@@ -108,31 +118,55 @@ public static class CardHelpers
     }
 
     /// <summary>A frame position where the eye sees the card model <paramref name="card"/> (its body), turning the case to show it, or null.</summary>
-    public static Task<Vector2?> ShowCard(ISceneRunner runner, Node3D card) => ShowPart(runner, Nodes.Find<Node3D>(card, BodyName));
+    public static Task<Vector2?> ShowCard(ISceneRunner runner, Node3D card) =>
+        ShowPart(runner, Nodes.Find<Node3D>(card, Nodes.FindAll<Node3D>(card, ControllerBodyName, atLeast: 0).Count > 0 ? ControllerBodyName : BodyName));
 
-    /// <summary>The frame position of the case's slot point now.</summary>
-    public static Vector2 SlotPoint(ISceneRunner runner)
+    /// <summary>A frame position where the eye sees the drive controller card model <paramref name="card"/> (its body), turning the case to show it, or null.</summary>
+    public static Task<Vector2?> ShowController(ISceneRunner runner, Node3D card) => ShowPart(runner, Nodes.Find<Node3D>(card, ControllerBodyName));
+
+    /// <summary>The frame position of the case's slot point <paramref name="connector"/> now (the graphics card's by default).</summary>
+    public static Vector2 SlotPoint(ISceneRunner runner, string connector = ChassisStates.CardConnector)
     {
-        var slot = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, ModelNames.ToGodotName("slot.isa.1"));
+        var slot = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, ModelNames.ToGodotName(connector));
         return CameraOf(runner).UnprojectPosition(slot.GlobalPosition);
+    }
+
+    /// <summary>
+    /// The frame position where a card let go lands on the slots' plane right over the point <paramref name="point"/> of the case (a drive bay's, say): the card follows the
+    /// pointer along the plane level with the card slots, so the point is taken at that level.
+    /// </summary>
+    public static Vector2 OnSlotPlaneOver(ISceneRunner runner, string point)
+    {
+        var level = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, ModelNames.ToGodotName(ChassisStates.CardConnector)).GlobalPosition.Y;
+        var at = Nodes.Find<Node3D>(BenchOf(runner).CaseBody, ModelNames.ToGodotName(point)).GlobalPosition;
+        return CameraOf(runner).UnprojectPosition(new Vector3(at.X, level, at.Z));
+    }
+
+    /// <summary>A frame position right over where the case stands on the bench, at the level of the card slots: where a carried case lands when it is let go "at home".</summary>
+    public static Vector2 OverTheDesk(ISceneRunner runner)
+    {
+        var bench = BenchOf(runner);
+        var level = Nodes.Find<Node3D>(bench.CaseBody, ModelNames.ToGodotName(ChassisStates.CardConnector)).GlobalPosition.Y;
+        var at = bench.Turntable.GlobalPosition;
+        return CameraOf(runner).UnprojectPosition(new Vector3(at.X, level, at.Z));
     }
 
     /// <summary>The frame position of the middle of the bin panel.</summary>
     public static Vector2 BinPoint(ISceneRunner runner) => HudOf(runner).Bin.GetGlobalRect().GetCenter();
 
     /// <summary>Presses on a card and drags it up past the lift threshold, leaving the button down (the card is then carried).</summary>
-    public static async Task LiftCard(ISceneRunner runner, Vector2 from)
+    public static async Task LiftCard(ISceneRunner runner, Vector2 from, bool largePart = false)
     {
         await PressAt(runner, from);
-        runner.SimulateMouseMove(from + (Vector2.Up * ((float)CardLift.Threshold + PastThreshold)));
+        runner.SimulateMouseMove(from + (Vector2.Up * ((float)(largePart ? CardLift.LargePartThreshold : CardLift.Threshold) + PastThreshold)));
         await runner.AwaitInputProcessed();
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
-    /// <summary>Drags a card from <paramref name="from"/>, up past the lift threshold, to <paramref name="to"/>, and lets go there.</summary>
-    public static async Task DragCard(ISceneRunner runner, Vector2 from, Vector2 to)
+    /// <summary>Drags a card from <paramref name="from"/>, up past the lift threshold (the longer one of a large part, the board or the case, when <paramref name="largePart"/>), to <paramref name="to"/>, and lets go there.</summary>
+    public static async Task DragCard(ISceneRunner runner, Vector2 from, Vector2 to, bool largePart = false)
     {
-        await LiftCard(runner, from);
+        await LiftCard(runner, from, largePart);
         runner.SimulateMouseMove(to);
         await runner.AwaitInputProcessed();
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -211,6 +245,16 @@ public static class CardHelpers
         runner.SimulateKeyPress(Key.Escape);
         await runner.AwaitInputProcessed();
         await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>
+    /// With the whole bench in view, drags part number <paramref name="index"/> of the parts box (the model whose body node is named <paramref name="body"/>) to <paramref name="to"/> and lets it go there.
+    /// </summary>
+    public static async Task DragBoxPartTo(ISceneRunner runner, int index, string body, Vector2 to, bool largePart = false)
+    {
+        await ShowWholeBench(runner);
+        var from = await ShowPart(runner, Nodes.Find<Node3D>(BenchOf(runner).BoxView.Cards[index], body)) ?? throw new InvalidOperationException("the part in the box cannot be seen");
+        await DragCard(runner, from, to, largePart);
     }
 
     /// <summary>With the whole bench in view, drags part number <paramref name="index"/> out of the parts box to <paramref name="to"/> and lets it go there.</summary>

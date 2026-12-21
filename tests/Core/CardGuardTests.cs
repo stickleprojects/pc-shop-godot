@@ -14,7 +14,7 @@ public class CardGuardTests
 
     private static Chassis.Chassis ChassisWithCover(bool coverOff)
     {
-        var chassis = TestMachines.BareChassis(Travel, 0, ScrewState.DefaultHoldSeconds, new PowerSupply(TestMachines.ShippedFanId));
+        var chassis = TestMachines.BareChassis(Travel, 0, ScrewState.DefaultHoldSeconds, new PowerSupply(TestMachines.ShippedFanId) { Unit = TestMachines.NewUnit() });
         if (coverOff)
         {
             chassis.DragCover(Travel);
@@ -24,12 +24,12 @@ public class CardGuardTests
     }
 
     [Theory]
-    [InlineData(CardOrigin.Rest, CoverOff)]
-    [InlineData(CardOrigin.Rest, CoverOn)]
-    [InlineData(CardOrigin.Box, CoverOff)]
-    [InlineData(CardOrigin.Box, CoverOn)]
-    [InlineData(CardOrigin.Slot, CoverOff)]
-    public void A_tool_in_hand_refuses_the_card_it_could_reach(CardOrigin origin, bool coverOff)
+    [InlineData(CarryOrigin.Rest, CoverOff)]
+    [InlineData(CarryOrigin.Rest, CoverOn)]
+    [InlineData(CarryOrigin.Box, CoverOff)]
+    [InlineData(CarryOrigin.Box, CoverOn)]
+    [InlineData(CarryOrigin.Slot, CoverOff)]
+    public void A_tool_in_hand_refuses_the_card_it_could_reach(CarryOrigin origin, bool coverOff)
     {
         Assert.Equal(Refusal.ToolInHand, CardGuard.GuardPress(origin, Tool.Screwdriver, ChassisWithCover(coverOff)));
     }
@@ -37,16 +37,16 @@ public class CardGuardTests
     [Fact]
     public void A_slot_card_under_the_cover_is_left_to_the_screwdrivers_own_message()
     {
-        Assert.Null(CardGuard.GuardPress(CardOrigin.Slot, Tool.Screwdriver, ChassisWithCover(CoverOn)));
+        Assert.Null(CardGuard.GuardPress(CarryOrigin.Slot, Tool.Screwdriver, ChassisWithCover(CoverOn)));
     }
 
     [Theory]
-    [InlineData(CardOrigin.Rest, CoverOff)]
-    [InlineData(CardOrigin.Rest, CoverOn)]
-    [InlineData(CardOrigin.Box, CoverOn)]
-    [InlineData(CardOrigin.Slot, CoverOff)]
-    [InlineData(CardOrigin.Slot, CoverOn)]
-    public void Empty_hands_refuse_nothing(CardOrigin origin, bool coverOff)
+    [InlineData(CarryOrigin.Rest, CoverOff)]
+    [InlineData(CarryOrigin.Rest, CoverOn)]
+    [InlineData(CarryOrigin.Box, CoverOn)]
+    [InlineData(CarryOrigin.Slot, CoverOff)]
+    [InlineData(CarryOrigin.Slot, CoverOn)]
+    public void Empty_hands_refuse_nothing(CarryOrigin origin, bool coverOff)
     {
         Assert.Null(CardGuard.GuardPress(origin, Tool.Hand, ChassisWithCover(coverOff)));
     }
@@ -55,7 +55,7 @@ public class CardGuardTests
     public void The_hand_is_the_only_tool_that_moves_a_card()
     {
         Assert.All(System.Enum.GetValues<Tool>(), tool =>
-            Assert.Equal(ToolUse.Acts(tool, ThingKind.Card), CardGuard.GuardPress(CardOrigin.Rest, tool, ChassisWithCover(CoverOn)) is null));
+            Assert.Equal(ToolUse.Acts(tool, ThingKind.Card), CardGuard.GuardPress(CarryOrigin.Rest, tool, ChassisWithCover(CoverOn)) is null));
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using System.Linq;
 using PcShop.Core.Boot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Domain.Chassis;
 
 namespace PcShop.Core.Jobs;
 
@@ -22,18 +23,93 @@ public sealed class Shop
         Wallet = new Wallet(data.StartMoney);
         RestPlace = new RestPlace();
         Box = new PartsBox();
-        Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace);
+        Stock = new Stock(data.Card.Name, data.Card.Price, Wallet, RestPlace, data.Parts.Ids);
         Job = new Job(data.Pay, data.Criteria);
         _replies = data.NotDoneReplies.ToDictionary(entry => entry.Key, entry => new ReplyPicker(entry.Value, new Random()));
-        var supply = data.Parts.HasPowerSupply ? new PowerSupply(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn) : null;
-        var board = data.Parts.Board is null ? null : new Motherboard(data.Parts.Board, data.Machine.StartUpSeconds);
-        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, data.Parts.Drives, data.Parts.Floppies);
-        if (board is not null && data.Parts.CardConnector is { } connector)
+        var supplyPart = data.Parts.SupplyPart;
+        var boardPart = data.Parts.BoardPart;
+        var casePart = data.Parts.CasePart;
+        var ids = data.Parts.Ids;
+        var supply = data.Parts.HasPowerSupply ? NewSupply(data, supplyPart, ids) : null;
+        var board = data.Parts.Board is null ? null : new Motherboard(data.Parts.Board, data.Machine.StartUpSeconds) { Unit = ids.Next(), ModelId = boardPart?.Id ?? Motherboard.ModelOfShipped, Fits = boardPart?.Fits ?? Motherboard.SlotKind };
+        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, data.Parts.Drives, data.Parts.Floppies, data.Parts.Bays)
+        {
+            Unit = ids.Next(),
+            ModelId = casePart?.Id ?? Chassis.Chassis.ModelOfShipped,
+            Fits = casePart?.Fits ?? Chassis.Chassis.DeskTakes,
+        };
+        if (supplyPart is { Screws: > 0 } && supply is not null)
+        {
+            chassis.AddScrews(Chassis.Chassis.SupplyPlace, supplyPart.Screws);
+        }
+
+        if (boardPart is { Screws: > 0 } && board is not null)
+        {
+            chassis.AddScrews(Chassis.Chassis.BoardPlace, boardPart.Screws);
+        }
+
+        if (boardPart is not null)
+        {
+            chassis.AddInTheWay(Chassis.Chassis.BoardPlace, boardPart.WayKinds);
+        }
+
+        if (supplyPart is not null)
+        {
+            chassis.AddInTheWay(Chassis.Chassis.SupplyPlace, supplyPart.WayKinds);
+        }
+
+        foreach (var connector in data.Parts.Board?.Cards.Keys ?? [])
         {
             chassis.AddBracketScrew(connector);
         }
+
+        foreach (var plan in data.Parts.Screws ?? [])
+        {
+            chassis.AddScrews(new Chassis.Place(plan.Takes, plan.Point, plan.Within), plan.Count);
+        }
+
         Machine = new Machine(chassis);
+        if (data.Machine.StartsApart)
+        {
+            TakeApart(holdSeconds);
+        }
     }
+
+    // A job that starts taken apart (R21): every part comes out through the chassis, in a sequence it allows (the cards, what is in the cage, the drives and the cage, the supply, the board,
+    // the case), with its screws undone first, and goes into the bin with the place it was in. The cover is off first. The same take-out the player does, so no part is fitted or lost another way.
+    private void TakeApart(double holdSeconds)
+    {
+        var chassis = Machine.Chassis;
+        foreach (var screw in chassis.CoverScrews)
+        {
+            screw.Hold(holdSeconds);
+        }
+
+        chassis.DragCover(chassis.Cover.Travel);
+        var fitted = chassis.FittedPlaces().ToList();
+        var takeOutSequence = fitted.Where(place => place.Takes == Motherboard.IsaTakes)
+            .Concat(fitted.Where(place => place.Within is not null))
+            .Concat(fitted.Where(place => place.Within is null && place.Takes.StartsWith("drive", StringComparison.Ordinal)))
+            .Concat(fitted.Where(place => place == Chassis.Chassis.SupplyPlace))
+            .Concat(fitted.Where(place => place == Chassis.Chassis.BoardPlace))
+            .Append(Chassis.Chassis.DeskPlace);
+        foreach (var place in takeOutSequence)
+        {
+            foreach (var screw in ScrewsOf(chassis, place))
+            {
+                screw.Hold(holdSeconds);
+            }
+
+            var refusal = chassis.TakeOut(place, out var part);
+            Box.Put(refusal is null ? part! : throw new InvalidOperationException($"the job starts taken apart, and a part will not come out of '{place.Point}': {refusal.Value.Reason()}"), place);
+        }
+    }
+
+    private static IReadOnlyList<ScrewState> ScrewsOf(Chassis.Chassis chassis, Place place) =>
+        place.Takes == Motherboard.IsaTakes ? [chassis.BracketScrew(place.Point)] : chassis.ScrewedPlaces.Contains(place) ? chassis.ScrewsOf(place) : [];
+
+    private static PowerSupply NewSupply(ShopData data, Part? part, UnitIds ids) =>
+        new(data.Parts.FanId, pluggedIn: data.Machine.MainsPluggedIn) { Unit = ids.Next(), ModelId = part?.Id ?? PowerSupply.ModelOfShipped, Fits = part?.Fits ?? PowerSupply.SlotKind };
 
     /// <summary>What the shop was built from.</summary>
     public ShopData Data { get; }

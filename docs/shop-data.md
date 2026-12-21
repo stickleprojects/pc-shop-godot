@@ -39,6 +39,8 @@ The model asks nothing of a machine: a chassis may have no power supply, no moth
 | `post.lineSeconds` | number, more than 0 | The time between the following lines appearing, and before the prompt. |
 | `post.memoryLine` | text containing `{kb}` | The count's line; `{kb}` is replaced by the number counted so far. |
 | `post.lines` | list of at least one text | The lines shown, one after another, once the count is done. One line must hold both `{disk}` and `{mb}` when the machine has a hard disk, and at most one without: it is the disk line, written once for each hard disk in the machine's tree, in order, and left out of the text when there is none, with `{disk}` replaced by the drive's number (the first is `0`) and `{mb}` by its size in megabytes (`Fixed disk {disk} ... {mb} MB` shows `Fixed disk 0 ... 40 MB`). One line may hold both `{floppy}` and `{floppyKb}`: it is the floppy line, written once for each floppy drive in the machine's tree (`{floppy}` is its number from 0, `{floppyKb}` its `kilobytes`); it is required when the machine has a floppy drive, and left out of the text when it has none. |
+| `machine.startsApart` | true or false, optional (default false) | The job starts with the machine taken apart (change 0036, R21): the desk is empty, every part of `machine.build` (the case included) is in the parts bin and every screw is out. The parts are taken out through the chassis, so each remembers the place it came from for the bin's list. |
+| `post.controllerLine` | text, optional | The drive controller card's line (`Drive controller ... found`). It is put in front of the first drive line (or last, when no drive has one) and is shown only while the machine has its drive controller card on the motherboard: with the card taken out the line is missing and the others come up as they did (change 0036, R12). Left out of the data, the machine has no such line. |
 | `post.prompt` | text | The last line (`C:\>`). |
 | `sounds.<id>.caption` | text | The caption of each sound, free text shown as written (`Beep: 1 long, 2 short`, `♪ weird music ♪`). |
 
@@ -52,11 +54,11 @@ its own, such as optional criteria or points, and jobs already written need no c
 |---|---|
 | `shows-picture` | The monitor had a picture when the power-on checks last ran, with the card and its screw unchanged since. Switching off does not undo it. |
 | `boots-without-fault` | The power-on checks have passed since the card or its screw last changed. A boot that ends at "No system disk" still counts. |
-| `card-secure` | A card is in the slot and its bracket screw is done up, working or not. |
+| `card-secure` | Every card is in its slot and its bracket screw is done up, working or not (a card fitted in another connector than the machine's own has a bracket screw too, to do up), and (change 0036) so is every drive and the drive cage the machine came with: in its place, with all its screws done up (the part's `screws`, `docs/model-data.md`). The check keeps its id; the shipped words are "Parts secure". |
 | `cover-on` | The cover is back on the case. |
 | `cover-screws-in` | Every cover screw is in (the case has five). The card's bracket screw is not a cover screw. |
 
-The shipped list is these five, in this order, with the words `Shows a picture`, `Boots, no faults`, `Card secure`, `Cover back on` and
+The shipped list is these five, in this order, with the words `Shows a picture`, `Boots, no faults`, `Parts secure`, `Cover back on` and
 `5 cover screws in`. Every press of Hand back judges the whole list afresh. The job pays only when every criterion is met.
 
 **The marks.** Beside each criterion the ticket draws a mark: an empty box before any press of Hand back, and after a press a green tick for
@@ -82,3 +84,12 @@ the fan cannot be more than about 2.65 dB louder than `fan.wav`; a test checks t
 The shipped numbers are `volumeDb` 2.5 (`base/fan/f80`) and `noiseReductionDb` 4.5: the fan is 2.5 dB louder than `fan.wav` with the cover off and 2 dB quieter with it on. Kieron chose them by ear on 16 Dec 2026, from three samples (cover on at today's volume, at -2 dB and at -4 dB, each with the beep over it).
 
 The POST text is our own fictional BIOS: no real vendor's name, text or branding (R14).
+
+## The career's settings (change 0036, R20)
+
+`src/Game/data/career_settings.json` holds the settings of one career, a playthrough. `PcShop.Core.Config.CareerSettings` is its typed record, read and written by `System.Text.Json` (ADR 0006); a key the record does not have is an error. The project setting `pc_shop/career/settings_path` names another file (tests set it to a fixture; default `res://data/career_settings.json`). The game does not start with an invalid file.
+
+| Key | Value | Meaning |
+|---|---|---|
+| `_about` | text, optional | What the file is for, for whoever opens it. |
+| `hintLevel` | whole number from 1 to 10, optional (default 10) | How much help the player gets: 10 gives every hint, 1 none. A level outside 1 to 10 is refused with `'hintLevel' must be from 1 to 10, not N`. A refusal's reason shows at every level. Which hint starts at which level is in README, *Hints*. The player will choose the level at New game and a save will keep it with the career; until then this file holds it. |

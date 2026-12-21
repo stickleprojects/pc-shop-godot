@@ -1,0 +1,4 @@
+{
+  "_about": "The settings of a career, a playthrough. hintLevel is how much help the player gets, from 1 (none) to 10 (all); 10 when left out. The player will choose it at New game once the game has one.",
+  "hintLevel": 10
+}

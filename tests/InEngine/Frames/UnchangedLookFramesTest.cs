@@ -57,6 +57,8 @@ public class UnchangedLookFramesTest
         if (coverOff)
         {
             await TakeCoverOff(runner);
+            // the bin's list shows again once a screw is out: hidden after, so that the frame is of the machine
+            HideJobPanels(runner);
             for (var i = 0; i < InsidePresses; i++)
             {
                 runner.SimulateMouseButtonPress(MouseButton.WheelUp);

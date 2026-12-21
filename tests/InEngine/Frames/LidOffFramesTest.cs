@@ -128,6 +128,8 @@ public class LidOffFramesTest
         await runner.SimulateFrames(TestFrames.CaptureFrames);
         var cover = BenchOf(runner).CoverControl;
         await TakeScrewsOut(runner);
+        // the bin's list shows again once a screw is out: hidden after, so that the frame is of the machine
+        HideJobPanels(runner);
 
         cover.State.Drag(cover.State.Travel, false);
         // as in play, the cover goes to the background (the drag here is made on the state, so the trip is started by hand)

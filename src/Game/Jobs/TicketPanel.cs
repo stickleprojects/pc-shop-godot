@@ -57,7 +57,7 @@ public partial class TicketPanel : PanelContainer
         AddCriteria(shop.Job);
         HandBack.Pressed += () =>
         {
-            var result = shop.Job.TryHandBack(HandBackFacts.From(shop.Machine, shop.Data.Parts.CardConnector!), shop.Wallet);
+            var result = shop.Job.TryHandBack(HandBackFacts.From(shop.Machine), shop.Wallet);
             switch (result.Outcome)
             {
                 case HandBackOutcome.NotDone:

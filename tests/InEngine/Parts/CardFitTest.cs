@@ -4,6 +4,7 @@ using Godot;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
 using PcShop.Game.Parts;
+using PcShop.Game.Workbench;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
 using static PcShop.Tests.Support.BenchHelpers;
@@ -16,6 +17,9 @@ namespace PcShop.Tests.Parts;
 [RequireGodotRuntime]
 public class CardFitTest
 {
+    // doing up the one card's screw takes one screw from the tray
+    private const int OneBracketScrew = 1;
+
     private static async Task EmptyTheSlot(ISceneRunner runner)
     {
         await TakeCoverOff(runner);
@@ -55,6 +59,10 @@ public class CardFitTest
         await DragCard(runner, from, CameraOf(runner).UnprojectPosition(bay.GlobalPosition));
         AssertThat(bench.Shop.Machine.SlotState()).OverrideFailureMessage("a card dropped on a drive bay was fitted").IsEqual(SlotState.Empty);
         AssertThat(bench.SlotCard.Visible).IsFalse();
+        AssertThat(bench.Cards.Carry.Carried).OverrideFailureMessage("the refused card is not still in the hand").IsNotNull();
+        // a click away from every slot lets it go, and it lies where a missed drop leaves it
+        await ClickAt(runner, from);
+        AssertThat(bench.Cards.Carry.Carried).IsNull();
         AssertThat(bench.Shop.RestPlace.Card).OverrideFailureMessage("the card did not stay where a missed drop leaves it").IsNotNull();
         AssertThat(bench.RestCard.Visible).IsTrue();
         AssertThat(bench.CarriedCard.Visible).IsFalse();
@@ -82,7 +90,7 @@ public class CardFitTest
         var inTray = tray.Count;
         await DoUpBracketScrew(runner);
         AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Fitted);
-        AssertThat(tray.Count).IsEqual(inTray - Machine.BracketScrews);
+        AssertThat(tray.Count).IsEqual(inTray - OneBracketScrew);
         AssertThat(bench.Shop.Machine.Chassis.Motherboard!.Post().Boots).IsTrue();
     }
 }

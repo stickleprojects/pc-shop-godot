@@ -1,3 +1,4 @@
+using PcShop.Domain.Parts;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,7 +20,7 @@ public class CardFaultTests
     }
 
     // Where the faults are made and named: the fault classes' own files, the card (which has the shared dead card) and the reader of the job data.
-    private static bool MayKnowFaults(string file) => Path.GetFileName(file) is var name && (name.Contains("Fault", StringComparison.Ordinal) || name is "Card.cs" or "ShopData.cs");
+    private static bool MayKnowFaults(string file) => Path.GetFileName(file) is var name && (name.Contains("Fault", StringComparison.Ordinal) || name is "Card.cs" or "ShopData.cs" or "PartShape.cs");
 
     // The names a source would use for a concrete fault: each fault class of the game and its data id, and the lookup by id.
     private static List<string> FaultNames()
@@ -51,7 +52,7 @@ public class CardFaultTests
     {
         var fault = CardFaults.FromId("dead-card");
         Assert.NotNull(fault);
-        var card = new Card(CardKind.Vga, [fault]);
+        var card = new Card(CardKind.Vga, [fault]) { Unit = TestMachines.NewUnit() };
         Assert.Equal(StageAnswer.Dead, card.Answer());
         Assert.False(card.IsWorking);
         Assert.True(card.LooksBurnt);
@@ -75,7 +76,7 @@ public class CardFaultTests
     [Fact]
     public void A_new_fault_class_changes_the_checks_with_no_change_to_the_machine()
     {
-        var machine = TestMachines.Of(new Card(CardKind.Vga, [new NoPictureFault()]));
+        var machine = TestMachines.Of(new Card(CardKind.Vga, [new NoPictureFault()]) { Unit = TestMachines.NewUnit() });
         var result = machine.Board().Post();
         Assert.True(result.Boots);
         Assert.False(result.ShowsPicture);
@@ -85,10 +86,10 @@ public class CardFaultTests
     [Fact]
     public void Faults_apply_in_turn_and_a_fault_that_shows_makes_the_card_look_burnt()
     {
-        var card = new Card(CardKind.Vga, [new NoPictureFault(), new DeadCardFault()]);
+        var card = new Card(CardKind.Vga, [new NoPictureFault(), new DeadCardFault()]) { Unit = TestMachines.NewUnit() };
         Assert.Equal(StageAnswer.Dead, card.Answer());
         Assert.True(card.LooksBurnt);
-        Assert.False(new Card(CardKind.Vga, [new NoPictureFault()]).LooksBurnt);
+        Assert.False(new Card(CardKind.Vga, [new NoPictureFault()]) { Unit = TestMachines.NewUnit() }.LooksBurnt);
     }
 
     [Fact]

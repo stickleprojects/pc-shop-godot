@@ -19,9 +19,9 @@ public class BareChassisTests
     private const string Connector = TestMachines.CardConnector;
 
     private static Chassis.Chassis Bare(PowerSupply? supply = null, Motherboard? board = null, IReadOnlyList<HardDisk>? disks = null, IReadOnlyList<FloppyDrive>? floppies = null) =>
-        new(Travel, CoverScrews, Hold, supply, board, disks, floppies);
+        new(Travel, CoverScrews, Hold, supply, board, disks, floppies) { Unit = TestMachines.NewUnit() };
 
-    private static PowerSupply Supply(bool pluggedIn = true) => new(TestMachines.ShippedFanId, pluggedIn: pluggedIn);
+    private static PowerSupply Supply(bool pluggedIn = true) => new(TestMachines.ShippedFanId, pluggedIn: pluggedIn) { Unit = TestMachines.NewUnit() };
 
     [Fact]
     public void A_chassis_with_nothing_in_it_can_be_made_and_has_no_power_no_board_and_no_drive()
@@ -106,7 +106,7 @@ public class BareChassisTests
     [Fact]
     public void A_supply_with_no_fan_gives_power_and_never_whirrs()
     {
-        var machine = new Machine(Bare(new PowerSupply(null)));
+        var machine = new Machine(Bare(new PowerSupply(null) { Unit = TestMachines.NewUnit() }));
 
         machine.PowerOn();
 
@@ -141,7 +141,7 @@ public class BareChassisTests
         Assert.True(withBoard.HasPicture);
         Assert.Null(withBoard.Board().Post().StartsFrom);
 
-        var diskOnly = Bare(disks: TestMachines.OneDisk, floppies: [new FloppyDrive(FloppyKilobytes)]);
+        var diskOnly = Bare(disks: TestMachines.OneDisk, floppies: [new FloppyDrive(FloppyKilobytes) { Unit = TestMachines.NewUnit() }]);
         Assert.Single(diskOnly.HardDisks);
         Assert.Single(diskOnly.FloppyDrives);
         Assert.False(diskOnly.HasPower);

@@ -14,8 +14,14 @@ namespace PcShop.Core.Parts;
 /// What the checks found stays here: whether the monitor has a picture, and whether the machine has booted since a card was last pulled or fitted. The chassis
 /// holds the board, and <see cref="Machine"/> only forwards its results and events.
 /// </summary>
-public sealed class Motherboard : IMotherboard
+public sealed class Motherboard : IMotherboard, IPart
 {
+    /// <summary>The kind of slot a motherboard fits, as its data names it.</summary>
+    public const string SlotKind = "motherboard";
+
+    /// <summary>The model of the motherboard the game ships.</summary>
+    public const string ModelOfShipped = "base/motherboard/mb386";
+
     /// <summary>The kind of slot a card goes in, as a part's data names it (<c>"takes": "isa"</c>).</summary>
     public const string IsaTakes = "isa";
 
@@ -57,6 +63,15 @@ public sealed class Motherboard : IMotherboard
         }
     }
 
+    /// <inheritdoc/>
+    public required UnitId Unit { get; init; }
+
+    /// <inheritdoc/>
+    public string ModelId { get; init; } = ModelOfShipped;
+
+    /// <inheritdoc/>
+    public string? Fits { get; init; } = SlotKind;
+
     /// <summary>Raised after the power or a card changes, and when the power-on checks give their result.</summary>
     public event Action? Changed;
 
@@ -68,6 +83,9 @@ public sealed class Motherboard : IMotherboard
 
     /// <inheritdoc/>
     public IReadOnlyList<string> Sockets => _layout.SocketNames;
+
+    /// <summary>True while a drive controller card is on one of the board's connectors; the start-up text has its line only then (R12).</summary>
+    public bool HasDriveController => _isa.Values.Any(slot => slot.Card is DriveControllerCard);
 
     /// <summary>How long the board takes from switch-on to its power-on checks, in seconds.</summary>
     public double StartUpSeconds { get; }
@@ -95,7 +113,8 @@ public sealed class Motherboard : IMotherboard
 
     /// <summary>The board built from the job's board, <paramref name="board"/> with the parts fitted in it (see <see cref="BoardLayout.From"/>).</summary>
     /// <exception cref="InvalidOperationException">A part sits on a connector and is not a card the game knows; the job's data is checked for that.</exception>
-    public static Motherboard From(FittedPart board, double startUpSeconds) => new(BoardLayout.From(board), startUpSeconds);
+    public static Motherboard From(FittedPart board, double startUpSeconds, UnitIds ids) =>
+        new(BoardLayout.From(board, ids), startUpSeconds) { Unit = ids.Next(), ModelId = board.Part.Id, Fits = board.Part.Fits };
 
     /// <inheritdoc/>
     public string? PartIn(string socket)
@@ -171,11 +190,24 @@ public sealed class Motherboard : IMotherboard
         Checked?.Invoke(result);
     }
 
-    /// <summary>The chassis the board is fitted in: it supplies the power and holds the drives. A board is fitted once.</summary>
+    /// <summary>The chassis the board is fitted in: it supplies the power and holds the drives. A board is fitted in one chassis at a time.</summary>
     internal void FitIn(Chassis.Chassis chassis)
     {
         ArgumentNullException.ThrowIfNull(chassis);
         _chassis = _chassis is null ? chassis : throw new InvalidOperationException("the board is already fitted in a chassis");
+        _startedUpSeconds = 0;
+        _checksDone = false;
+    }
+
+    /// <summary>The board comes out of its chassis: it has no power and no picture, and what it had found no longer holds.</summary>
+    internal void TakeOutOf()
+    {
+        _chassis = null;
+        HasPicture = false;
+        _startedUpSeconds = 0;
+        _checksDone = false;
+        BootedSinceChange = false;
+        ShowedPictureSinceChange = false;
     }
 
     /// <summary>The chassis says its switch or its mains changed: without power there is no picture and no delay under way; with it, the start-up has just begun.</summary>
@@ -196,6 +228,13 @@ public sealed class Motherboard : IMotherboard
 
     /// <summary>Lifts the card off <paramref name="connector"/>; refuses with <see cref="Refusal.SlotEmpty"/> when it holds none.</summary>
     internal Refusal? TryRemove(string connector, out IIsaCard? card) => SlotAt(connector).TryRemove(out card);
+
+    /// <summary>A drive or a cage was taken out or fitted: what the machine had found no longer holds (the same as for a card), so it has not booted or shown a picture since the change.</summary>
+    internal void ForgetResults()
+    {
+        BootedSinceChange = false;
+        ShowedPictureSinceChange = false;
+    }
 
     private IsaSlot SlotAt(string connector)
     {

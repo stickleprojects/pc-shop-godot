@@ -209,7 +209,7 @@ public class CollisionRuleTests
     private const int CardPointIndex = 2;
     private const int BoardPlace = 1; // where the board, its piece and the card come in the placed list
     private const int PiecePlace = 2;
-    private const int CardPlace = 3;
+    private const int CarryPlace = 3;
     private const double SizeTolerance = 1e-6;
     private const double Twice = 2; // the drive stands beside the socket, clear of it
 
@@ -255,9 +255,9 @@ public class CollisionRuleTests
         var piece = placed[PiecePlace];
         Assert.True(piece.IsPieceOf(placed[BoardPlace]));
         Assert.False(placed[BoardPlace].IsPieceOf(piece));
-        Assert.Same(piece, placed[CardPlace].Holder);
+        Assert.Same(piece, placed[CarryPlace].Holder);
         Assert.Equal($"{BoardId}#{SocketNode}", piece.Name);
-        Assert.Equal($"{CardId} (in {CardSlot} of {BoardId}#{SocketNode})", placed[CardPlace].Name);
+        Assert.Equal($"{CardId} (in {CardSlot} of {BoardId}#{SocketNode})", placed[CarryPlace].Name);
         Assert.Equal(PlateThickness, placed[BoardPlace].Box.Size.Z, SizeTolerance);
         Assert.Equal(SocketHeight, piece.Box.Size.Z, SizeTolerance);
         Assert.Empty(Collisions(machine, models));

@@ -1,6 +1,6 @@
 # Drive controller card dc16
 
-A short 16-bit ISA card that runs the floppy drive and the hard disk: a green board with a 40-pin hard disk header, a 34-pin floppy header, a square controller chip and its support chips, jumper blocks, gold edge fingers and a steel bracket. Our own drawing (`build.py`), no brand. It fits an `isa` socket (the board's `slot.isa.3` in the first job). It cannot be taken out (look-only, like the power supply). Its bracket has no screw point.
+A short 16-bit ISA card that runs the floppy drive and the hard disk: a green board with a 40-pin hard disk header, a 34-pin floppy header, a square controller chip and its support chips, jumper blocks, gold edge fingers and a steel bracket. Our own drawing (`build.py`), no brand. It fits an `isa` socket (the board's `slot.isa.3` in the first job). It can be taken out (change 0036): its bracket carries the point `screw.bracket`, 0.080 m up, where the bracket screw sits.
 
 ## Sizes (source)
 

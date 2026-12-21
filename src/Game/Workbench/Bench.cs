@@ -15,6 +15,8 @@ using PcShop.Game.Display;
 using PcShop.Game.Jobs;
 using PcShop.Game.Parts;
 using PcShop.Domain.Chassis;
+using PcShop.Controller;
+using ChassisPlace = PcShop.Core.Chassis.Place;
 
 namespace PcShop.Game.Workbench;
 
@@ -28,6 +30,8 @@ public partial class Bench : Node3D
     public const string ReadyLine = "PcShop: main scene ready";
 
     private const string ScrewPointPrefix = "screw.M3.";
+    private const string FixPrefix = "screw.fix.";
+    private const string DiskPrefix = "screw.disk.";
     private const string CoverBackgroundName = "place.cover_background";
     private const string ScrewPath = "res://assets/props/screw/model.glb";
 
@@ -46,8 +50,12 @@ public partial class Bench : Node3D
     private Node3D? _slotCard;
     private Node3D? _restCard;
     private Node3D? _partsBox;
-    private Node3D? _carriedCard;
-    private Node3D? _bracketScrew;
+    private readonly Dictionary<string, Node3D> _carriedCards = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ScrewView> _bracketScrews = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<ScrewView>> _fixingScrews = new(StringComparer.Ordinal);
+    private int _fixingScrewCount;
+    private Dictionary<string, Part> _cardParts = new();
+    private IReadOnlyDictionary<string, IReadOnlyList<BenchProps.StayingPart>> _staying = new Dictionary<string, IReadOnlyList<BenchProps.StayingPart>>();
     private PartPicker? _picker;
     private bool _movedIn;
     private readonly List<ScrewView> _screws = new();
@@ -99,8 +107,11 @@ public partial class Bench : Node3D
     /// <summary>The power switch's click handling.</summary>
     public PowerSwitch Power => GetNode<PowerSwitch>("PowerSwitch");
 
-    /// <summary>The card in the case's slot.</summary>
+    /// <summary>The graphics card in the case's slot.</summary>
     public Node3D SlotCard => _slotCard!;
+
+    /// <summary>The card the job fits in the connector <paramref name="connector"/> (<c>slot.isa.3</c>), whichever card it is.</summary>
+    public Node3D SlotCardAt(string connector) => _assembly!.Cards.Single(card => card.Connector == connector).Node;
 
     /// <summary>The card model on the bench's rest place; visible while a card rests there.</summary>
     public Node3D RestCard => _restCard!;
@@ -111,14 +122,38 @@ public partial class Bench : Node3D
     /// <summary>The view of the parts box's contents: the card models lying in it.</summary>
     public PartsBoxView BoxView => GetNode<PartsBoxView>("PartsBoxView");
 
-    /// <summary>The card model the player has lifted and moves about; visible only while one is carried.</summary>
-    public Node3D CarriedCard => _carriedCard!;
+    /// <summary>The graphics card's model the player has lifted and moves about; visible only while that card is carried.</summary>
+    public Node3D CarriedCard => CarriedCardOf(_cardPart!.Id);
+
+    /// <summary>The model of the card of the part <paramref name="modelId"/> that the player has lifted; visible only while a card of that model is carried.</summary>
+    public Node3D CarriedCardOf(string modelId) => _carriedCards[modelId];
 
     /// <summary>The cards: lifting, carrying and dropping.</summary>
     public CardView Cards => GetNode<CardView>("CardView");
 
-    /// <summary>The view of the card's bracket screw (its state and its fall to the tray).</summary>
-    public ScrewView BracketScrew => ScrewView.Of(_bracketScrew!)!;
+    /// <summary>The hints of the machine view: the slots lit for the part in hand and the slot the pointer is over (change 0036, R19).</summary>
+    public SlotHints SlotHints => GetNode<SlotHints>("SlotHints");
+
+    /// <summary>The view of the graphics card's bracket screw (its state and its fall to the tray).</summary>
+    public ScrewView BracketScrew => BracketScrewAt(Shop.Data.Parts.CardConnector!);
+
+    /// <summary>The view of the bracket screw of the card in the connector <paramref name="connector"/>.</summary>
+    public ScrewView BracketScrewAt(string connector) => _bracketScrews[connector];
+
+    /// <summary>How many bracket screws the bench draws and the screwdriver can turn: one for each card whose model has the point <c>screw.bracket</c>. The tray counts them with the cover's.</summary>
+    public int BracketScrewCount => _assembly!.Cards.Count(card => BenchProps.HasBracketScrew(card.Node));
+
+    /// <summary>The view of the screws that hold the part at <paramref name="place"/> (the cage, the disk in it, the floppy drive), in the order of the chassis's screws of that place.</summary>
+    public IReadOnlyList<ScrewView> FixingScrewsAt(ChassisPlace place) => _fixingScrews[PcShop.Core.Chassis.Chassis.KeyOf(place)];
+
+    // Every part the player can lift out of the machine: the cards, the drives and the cage, the supply and the board, and the case itself.
+    private IReadOnlyList<SeatedCard> SeatedParts => [.. _assembly!.Cards, .. _assembly.Drives, .. _assembly.FixedParts, _assembly.OnDesk];
+
+    /// <summary>How many screws hold the cage, the drives, the supply and the board: the parts' own <c>screws</c>. The tray counts them with the cover's and the brackets'.</summary>
+    public int FixingScrewCount => _fixingScrewCount;
+
+    /// <summary>How the player turned each part in the hand view, kept by the part's id (change 0036, R8).</summary>
+    public PartTurns Turns { get; } = new();
 
     /// <summary>The roots the picker looks under: the turntable and the stage.</summary>
     public Node3D[] PickRoots => _pickRoots ??= new[] { _turntable!, _stage! };
@@ -147,10 +182,12 @@ public partial class Bench : Node3D
         _assembly = MachineAssembly.Place(_turntable, data);
         _fittedParts = _assembly.Parts;
         _cardPart = data.Parts.CardPart; // the assembly above has refused a job without one
+        _cardParts = CardPartsOf(data, SeatedParts);
+        _staying = StayingOf(data.Parts.Build);
+        _fixingScrewCount = FixingScrewsOf(data);
         var cover = AttachCover();
         var screws = AttachScrews();
         var hud = GetNode<Hud>("Hud");
-        hud.Tray.Setup(screws.Count + Machine.BracketScrews);
         ApplyModelData();
         // the game starts zoomed out, with the parts box in view; the move in begins when the job is accepted (a test scene that accepts at once starts at the start view)
         if (!AcceptOnReady)
@@ -189,11 +226,92 @@ public partial class Bench : Node3D
     {
         var boxView = new PartsBoxView { Name = "PartsBoxView" };
         AddChild(boxView);
-        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardPart!);
-        Cards.Setup(Shop, _slotCard!, _restCard!, boxView, _carriedCard!, (Node3D)_slotCard!.GetParent(), picker, _camera!, hud);
-        GetNode<HandView>("HandView").Setup(this, picker, hud, Cards);
-        // the card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
-        screwdriver.Reach = part => CardGuard.Reach(_slotCard!.Visible && (part == _slotCard || _slotCard.IsAncestorOf(part)), Shop.Machine.Chassis);
+        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardParts, _staying);
+        Cards.CardModelMade += (connector, node) => ScrewCardModel(connector, node, hud);
+        Cards.Setup(Shop, SeatedParts, _assembly!.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud, _assembly.IsaPoints, modelId => _cardParts.TryGetValue(modelId, out var part) ? BenchProps.NewCard(part, "SlotCard") : null);
+        var handView = GetNode<HandView>("HandView");
+        handView.Setup(this, picker, hud, Cards);
+        var hintLevel = ShopLoader.LoadCareerSettings().HintLevel;
+        hud.BinList.Setup(Shop, hintLevel);
+        var slotHints = new SlotHints { Name = "SlotHints" };
+        AddChild(slotHints);
+        slotHints.Setup(Shop, Cards, _camera!, GetNode<Outlines>("Outlines"), hud, handView, hintLevel);
+        hud.BinList.PartChosen += handView.TakeFromBin;
+        // a card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
+        screwdriver.Reach = part => CardGuard.Reach(_assembly.Cards.Concat(_assembly.Drives).Concat(_assembly.FixedParts).Any(card => card.Node.Visible && (part == card.Node || card.Node.IsAncestorOf(part))), Shop.Machine.Chassis);
+    }
+
+    // The part of each card model the job fits (and the one the stock sells): what a model of a card in the box or in the hand is made from.
+    private static Dictionary<string, Part> CardPartsOf(ShopData data, IReadOnlyList<SeatedCard> cards)
+    {
+        var parts = new Dictionary<string, Part>(StringComparer.Ordinal);
+        void Collect(FittedPart fitted)
+        {
+            if (cards.Any(card => card.ModelId == fitted.Part.Id))
+            {
+                parts[fitted.Part.Id] = fitted.Part;
+            }
+
+            foreach (var inside in fitted.Parts)
+            {
+                Collect(inside);
+            }
+        }
+
+        Collect(data.Parts.Build);
+        return parts;
+    }
+
+    // The parts that stay on what they are fitted to when it comes out (the processor and the memory on the board, the fan on the supply), for each model that has any: they are drawn on its model in the box and the hand.
+    private static Dictionary<string, IReadOnlyList<BenchProps.StayingPart>> StayingOf(FittedPart build)
+    {
+        var staying = new Dictionary<string, IReadOnlyList<BenchProps.StayingPart>>(StringComparer.Ordinal);
+        void Collect(FittedPart holder)
+        {
+            var stays = holder.Parts.Where(inside => inside.Part.Kind is PartKinds.CpuKindId or PartKinds.MemoryKindId or FanModel.KindId).Select(inside => new BenchProps.StayingPart(inside.Slot, inside.Part)).ToList();
+            if (stays.Count > 0)
+            {
+                staying[holder.Part.Id] = stays;
+            }
+
+            foreach (var inside in holder.Parts)
+            {
+                Collect(inside);
+            }
+        }
+
+        Collect(build);
+        return staying;
+    }
+
+    // How many screws hold the parts the data lists (the cage, the drives, the supply and the board): what the tray has to count.
+    private static int FixingScrewsOf(ShopData data) =>
+        (data.Parts.Screws?.Sum(plan => plan.Count) ?? 0)
+        + (data.Parts.HasPowerSupply ? data.Parts.SupplyPart?.Screws ?? 0 : 0)
+        + (data.Parts.Board is not null ? data.Parts.BoardPart?.Screws ?? 0 : 0);
+
+    // The screws that hold the supply, the board, the cage, the disk in it and the floppy drive: one screw model at each of the part's own points, on the chassis's screw of its place. The model must have as many
+    // points as the part's data has screws, else the game stops here and says so.
+    private void SetUpFixingScrews(Hud hud, PcShop.Core.Chassis.Chassis chassis)
+    {
+        foreach (var drive in _assembly!.Drives.Concat(_assembly.FixedParts))
+        {
+            if (!chassis.ScrewedPlaces.Contains(drive.Place))
+            {
+                continue;
+            }
+
+            // the disk's screws are drawn on its cage's model, the cage's and the floppy drive's on their own
+            var holder = drive.Place.Within is { } within ? _assembly.Drives.First(other => other.Place.Point == within).Node : drive.Node;
+            var nodes = BenchProps.FitFixingScrews(holder, drive.Place.Within is null ? FixPrefix : DiskPrefix);
+            var states = chassis.ScrewsOf(drive.Place);
+            if (nodes.Count != states.Count)
+            {
+                throw new InvalidOperationException($"{drive.ModelId}: its data has {states.Count} screws and its model has {nodes.Count} screw points");
+            }
+
+            _fixingScrews[PcShop.Core.Chassis.Chassis.KeyOf(drive.Place)] = [.. nodes.Select((node, index) => NewScrewView(node, hud, states[index]))];
+        }
     }
 
     // The ticket decides what is on the bench: the case and the monitor are hidden, and so left out of picking, until the job is accepted.
@@ -207,15 +325,29 @@ public partial class Bench : Node3D
         var chassis = Shop.Machine.Chassis;
         hud.Setup(Shop);
         _slotCard = _assembly!.Card;
-        _bracketScrew = BenchProps.FitBracketScrew(_slotCard);
-        _carriedCard = BenchProps.PlaceCarriedCard(_stage!, _cardPart!);
+        foreach (var card in SeatedParts)
+        {
+            // each part model has a model of itself to carry about, made here with the rest, before the picker reads every mesh's triangles; a cage is carried with its disk
+            var part = _cardParts[card.ModelId];
+            var inside = part.Kind == DriveCage.KindId ? _cardParts.Values.FirstOrDefault(other => other.Kind == HardDisk.KindId) : null;
+            _carriedCards[card.ModelId] = BenchProps.PlaceCarriedCard(_stage!, part, inside, _staying.GetValueOrDefault(card.ModelId));
+        }
+
         // made here, before the picker reads every mesh's triangles: the screw's hole is a mesh too
         for (var index = 0; index < screws.Count; index++)
         {
             _screws.Add(NewScrewView(screws[index], hud, chassis.CoverScrews[index]));
         }
 
-        NewScrewView(_bracketScrew, hud, chassis.BracketScrew(Shop.Data.Parts.CardConnector!));
+        foreach (var card in _assembly.Cards)
+        {
+            if (BenchProps.FitBracketScrew(card.Node) is { } screw)
+            {
+                _bracketScrews[card.Connector] = NewScrewView(screw, hud, chassis.BracketScrew(card.Connector));
+            }
+        }
+
+        SetUpFixingScrews(hud, chassis);
         _monitor = BenchProps.PlaceMonitor(benchModel, _stage!);
         _powerCable = BenchProps.PlacePowerCable(benchModel, _stage!);
         Mains.Watch(chassis, _powerCable, BenchProps.PlacePluggedCable(CaseBody, _turntable!));
@@ -342,6 +474,32 @@ public partial class Bench : Node3D
         }
 
         return attached;
+    }
+
+    // A model of a card made for a connector the job had no such card in gets the bracket screw of that connector, the chassis's own (change 0036, R6): a card in a connector the machine had none in
+    // comes with a screw that is out until it is screwed in. A connector whose screw already has a view (another model of card there) gets a second view that follows the state.
+    private void ScrewCardModel(string connector, Node3D node, Hud hud)
+    {
+        if (BenchProps.FitBracketScrew(node) is not { } screw)
+        {
+            return;
+        }
+
+        var state = Shop.Machine.Chassis.BracketScrew(connector);
+        ScrewView view;
+        if (_bracketScrews.TryGetValue(connector, out var first) && first.State == state)
+        {
+            view = new ScrewView { FollowsState = true };
+            screw.AddChild(view);
+            view.Setup(screw, state);
+        }
+        else
+        {
+            view = NewScrewView(screw, hud, state);
+            _bracketScrews[connector] = view;
+        }
+
+        view.Apply();
     }
 
     // A screw's view on the chassis's own screw: undoing it drops it into the tray, doing it up takes one from the tray. The cover's screws and the card's bracket screw are alike in this.
