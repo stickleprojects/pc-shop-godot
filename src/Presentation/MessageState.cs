@@ -32,6 +32,19 @@ public sealed class MessageState
         Changed?.Invoke();
     }
 
+    /// <summary>Takes the message away at once; nothing changes when none is shown.</summary>
+    public void Clear()
+    {
+        if (!IsShown)
+        {
+            return;
+        }
+
+        _left = 0;
+        Text = string.Empty;
+        Changed?.Invoke();
+    }
+
     /// <summary>Lets <paramref name="seconds"/> pass; the message goes when its time is up.</summary>
     public void Tick(double seconds)
     {

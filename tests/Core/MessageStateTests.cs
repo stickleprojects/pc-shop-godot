@@ -22,6 +22,21 @@ public class MessageStateTests
     }
 
     [Fact]
+    public void Clear_takes_a_shown_message_away_at_once_and_does_nothing_when_none_is_shown()
+    {
+        var line = new MessageState();
+        var changes = 0;
+        line.Changed += () => changes++;
+        line.Clear();
+        Assert.Equal(0, changes);
+        line.Show(Refusal.NotEnoughMoney);
+        line.Clear();
+        Assert.False(line.IsShown);
+        Assert.Equal(string.Empty, line.Text);
+        Assert.Equal(ShownThenCleared, changes);
+    }
+
+    [Fact]
     public void A_refusal_shows_its_reason_until_the_time_is_up()
     {
         var line = new MessageState();

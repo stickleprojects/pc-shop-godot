@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using PcShop.Controller;
 using PcShop.Core.Cables;
@@ -143,6 +144,11 @@ public partial class CableMouse : Node
         if (held is not null)
         {
             _hud.Message.ShowText(HoldingText + held.Cable.Name + HeldText);
+        }
+        else if (_hud.Message.Current.StartsWith(HoldingText, StringComparison.Ordinal))
+        {
+            // the plug is in or let go of: the line that said it was held no longer tells the truth
+            _hud.Message.Clear();
         }
     }
 }
