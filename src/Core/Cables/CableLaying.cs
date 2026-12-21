@@ -60,7 +60,9 @@ public static class CableLaying
         foreach (var index in order)
         {
             var job = work.Jobs[index];
-            var result = LayJob(router, work, job, laid);
+            // the runs out of the plugs of the cables still to lay are kept clear, as if laid: a lead laid across one would close that plug's way out, whatever order is tried
+            var waiting = order.Where(other => other != index && results[other] is null).SelectMany(other => ExitRuns(work.Jobs[other]));
+            var result = LayJob(router, work, job, [.. laid, .. waiting]);
             results[index] = result;
             if (result.Path is { } path)
             {
@@ -88,6 +90,14 @@ public static class CableLaying
         }
 
         return new LaidJob(job.CableId, path, string.Empty, job.Radius);
+    }
+
+    // The straight run out of each plug of the job, sampled finely enough that a laid lead's clearance round each sample covers the run between them.
+    private static IEnumerable<LaidCable> ExitRuns(CableJob job)
+    {
+        var ends = job.Legs.SelectMany(leg => new[] { (leg.From, leg.FromNormal), (leg.To, leg.ToNormal) }).DistinctBy(end => end.Item1);
+        var steps = (int)MathF.Ceiling(GridRouter.PlugExitLength / GridRouter.CellSize);
+        return ends.Select(end => new LaidCable([.. Enumerable.Range(0, steps + 1).Select(step => end.Item1 + (end.Item2 * GridRouter.PlugExitLength * step / steps))], job.Radius));
     }
 
     // Two runs meet at their plug: the second's first sample is the first's last, and is kept once.
