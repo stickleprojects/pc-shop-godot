@@ -81,6 +81,7 @@ None.
 - `Card.WorkingVga` and `Card.DeadVga` keep their fixed ids (-1 and -2) for the tests that name them; a shop's own cards get ids from its `UnitIds`. Engineer decides: no.
 - `TestMachines.NewUnit()` gives test machines their ids, so core tests need no id by hand. Engineer decides: no.
 - A card is drawn back only in a connector that has a model of that card from the start of the job; a card let go near any other ISA connector goes to the box. Closed in M3 part B: a card is drawn in any connector. Engineer decides: no.
+- AC8's second clause ("the part's turn is kept when it is dropped back into its slot") becomes "kept while carried or in the box": a part in a slot is drawn as the slot draws it. Kieron, 21 Dec playtest: "dropping the graphics card onto the isa slot results in the card landing perpendicular to the isa slots and being embedded halfway into the psu". Engineer decides: no.
 - The `card-secure` check id is kept but now judges everything held by screws (cards, cage, drives); the shipped words are "Parts secure". This avoids a sixth criterion on the ticket. Engineer decides: no.
 - Disk screws are drawn on the cage model's lip (`screw.disk.NN`); the cage's and floppy's own are `screw.fix.NN`. Engineer decides: no.
 - `PartShape` does not store a cage's `Fits` (a constant is used). Engineer decides: no.
@@ -93,7 +94,6 @@ None.
 ## Flaky tests
 
 None.
-- AC8's second clause ("the part's turn is kept when it is dropped back into its slot") becomes "kept while carried or in the box": a part in a slot is drawn as the slot draws it. Kieron, 21 Dec playtest: "dropping the graphics card onto the isa slot results in the card landing perpendicular to the isa slots and being embedded halfway into the psu". Engineer decides: no.
 
 ## Session log
 
