@@ -55,6 +55,17 @@ public class BoardPowerAndDrivesTests
         Assert.True(board.Feeds(Card.WorkingVga), "the card the board holds draws +5V, which both leads give");
     }
 
+    [Theory]
+    [InlineData("p8")]
+    [InlineData("p9")]
+    public void With_only_one_of_the_two_board_leads_off_the_first_job_s_card_is_still_fed_and_shows_its_picture(string loose)
+    {
+        var result = Open(loose).Board().Post();
+
+        Assert.Null(result.StoppedAt);
+        Assert.True(result.ShowsPicture);
+    }
+
     [Fact]
     public void A_card_the_board_does_not_feed_gives_no_answer_so_the_video_stage_is_dead_and_the_stages_are_still_asked_in_order()
     {
