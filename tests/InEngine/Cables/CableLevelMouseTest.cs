@@ -143,6 +143,27 @@ public class CableLevelMouseTest
         }
     }
 
+    // Kieron's playthrough, seen in the frame test's pictures: the line that says "Holding <cable>: click a connector" stayed up for its few seconds after the plug was put in.
+    [TestCase]
+    public async Task Once_a_plug_is_put_in_or_let_go_of_the_message_line_no_longer_says_it_is_held()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await CablesShown(runner);
+        var plug = CableById(runner, "p9").Plugs[^1];
+        var home = plug.In!;
+        await ClickPlug(runner, plug);
+        AssertThat(HudOf(runner).Message.Text.Text).StartsWith(PcShop.Game.Cables.CableMouse.HoldingText);
+
+        await ClickConnector(runner, home);
+
+        AssertThat(plug.In).IsEqual(home);
+        AssertThat(HudOf(runner).Message.Text.Text.StartsWith(PcShop.Game.Cables.CableMouse.HoldingText, System.StringComparison.Ordinal)).OverrideFailureMessage("the plug is in but the line says " + HudOf(runner).Message.Text.Text).IsFalse();
+        await ClickPlug(runner, plug);
+        await ClickAt(runner, BenchPoints.EmptyBench);
+        AssertThat(HudOf(runner).Message.Text.Text.StartsWith(PcShop.Game.Cables.CableMouse.HoldingText, System.StringComparison.Ordinal)).OverrideFailureMessage("the plug is let go of but the line says " + HudOf(runner).Message.Text.Text).IsFalse();
+    }
+
     // Kieron's playthrough: the hard disk's plug and the floppy's plug partway along the drive lead, each pulled, let go of on another part (put down where it was let go), and put back.
     [TestCase]
     public async Task The_drive_lead_s_plugs_for_the_hard_disk_and_the_floppy_let_go_of_on_a_part_are_still_drawn_and_go_back_in()
