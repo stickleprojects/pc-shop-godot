@@ -52,6 +52,7 @@ public class CableConfigTests
     [InlineData("""{"cables": [null]}""", "cables[0]")]
     [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004, "shade": "red"}]}""", "shade")]
     [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004, "colour": "red"}]}""", "cables[0].colour")]
+    [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 3, "width": 0.004, "thickness": 0.004, "farPlugKinds": ["x"]}]}""", "cables[0].farPlugKinds")]
     [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004}]}""", "thickness")]
     [InlineData("""{}""", "cables")]
     [InlineData("""not json""", "not valid")]
@@ -89,5 +90,11 @@ public class CableConfigTests
         Assert.All(channels, channel => Assert.True(channel >= LeastChannel, $"{id} is {colour}: too dark for off-white"));
         Assert.True(channels.Max() - channels.Min() <= LargestSpread, $"{id} is {colour}: too tinted for off-white");
         Assert.True(channels[^1] <= channels[0], $"{id} is {colour}: more blue than red");
+    }
+
+    [Fact]
+    public void The_shipped_drive_lead_has_a_molex_plug_for_the_disk_and_a_berg_plug_for_the_floppy()
+    {
+        Assert.Equal([ConnectorKinds.DrivePowerMolex, ConnectorKinds.DrivePowerBerg], CableTestData.Types.Single(type => type.Id == "drive-power").FarKinds);
     }
 }
