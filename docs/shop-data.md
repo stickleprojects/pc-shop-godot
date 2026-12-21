@@ -85,3 +85,5 @@ the fan cannot be more than about 2.65 dB louder than `fan.wav`; a test checks t
 The shipped numbers are `volumeDb` 2.5 (`base/fan/f80`) and `noiseReductionDb` 4.5: the fan is 2.5 dB louder than `fan.wav` with the cover off and 2 dB quieter with it on. Kieron chose them by ear on 16 Dec 2026, from three samples (cover on at today's volume, at -2 dB and at -4 dB, each with the beep over it).
 
 The POST text is our own fictional BIOS: no real vendor's name, text or branding (R14).
+
+**Cables at a cable level (change 0038, milestone 3).** `cable_settings.json` is found through the project setting `pc_shop/shop/cable_settings_path` (default `res://data/cable_settings.json`); the in-engine tests point it at `tests/InEngine/Fixtures/cable_settings_on.json`. The job file needs nothing new: the machine's cables follow from its parts' connectors, and `machine.unplugged` still lists the cables that arrive loose.

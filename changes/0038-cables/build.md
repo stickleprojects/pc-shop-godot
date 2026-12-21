@@ -55,7 +55,7 @@ None.
 
 ### M3. The cables in the machine, straight pair
 
-- **Status:** todo
+- **Status:** done, except the manual routing check, which is Kieron's (window needs his OK)
 - **Goal:** the cables are drawn and plugged by mouse at a cable level; none at level 10.
 - **Plan steps:** 8–9
 - **Acceptance criteria:** AC3, AC4, AC7 (engine, frame test), AC8 (frame test, no frame over 50 ms), AC9 (engine), AC11
@@ -67,6 +67,22 @@ None.
   - `make test-job` at level 10 and at a cable level
   - **manual check of the routing (Kieron plays it himself):** a live playthrough of `make play` at a cable level, on the first job and on the stress machine (second hard disk, graphics card with two leads). He zooms in and orbits to check that each cable reaches both its endpoints, and that none passes through another cable or through a component or out of the case. Pictures are not enough for this. The session tells him when it is ready and which command to run; he says whether it is correct (his OK for the window first, and the CPU quiet marker while he plays)
 - **Notes:** the frame test's picture is for Kieron's by-eye check of the look (plan, Descopes); attach it to the PR. The routing check is the playthrough above, not the picture.
+- **Commits:** 69eb2ce (core plug rules, layer, laying), 86a69ae (plug blocks, order retries, binding), 8f110b8 (board plug points face sideways), b02f746 (CableView, CableMouse, bench wiring), 5b872af (in-engine and frame tests, first job at a cable level), plus the docs commit.
+- **Tests run:** `make lint` clean; core `--filter Cables` 49 passed; `make test-game FILTER=Cables` 11 passed, 1 frame test skipped headless (it runs under `make frames`); the two cable frame tests under xvfb 2 passed (`reports/frames/cables_start.png`, `cables_above.png`, `cables_side.png`: for Kieron's by-eye look at 640 by 480); `make test-job` 2 passed (level 10 and a cable level, 25 s each, total 50.6 s inside the 90 s limit). Not run: full `make test` or `make check` (build.md: once at the end).
+- **Notes:**
+  - Design: a changed cable gets a straight placeholder at once and its route when the worker returns (`CableLayer`: one `Task.Run` worker, one request at a time, build and apply on the main thread). Routing is in the turntable-local frame, so turning the case changes nothing. Loose plugs hang `LooseLift` out of `Plug.Home`.
+  - Real machine: the supply's four outlets stand 6 to 12 mm apart, closer than the room two cables need beside each other, so with the M2 router only the first lead was laid. Fixes: (1) ends within `GridRouter.PlugBlockReach` (16 mm, was 2 mm `SameEndTolerance`) share clearance near the start (router and `CableCheck` use the one constant); (2) `CableLaying` tries up to 12 orders (each failed cable first) and keeps the best; (3) the board's P8 and P9 points moved to the inner side of their blocks, facing the board's middle (the second block lies wholly under the supply, so a plug facing up had no way out). All five cables of the first job lay clean (min gap 7.1 mm; `CableCheck` clean).
+  - The pick-area share is measured on a grid in three views: every part keeps at least half of its samples (the ISA socket row, which a ribbon crosses, 61 per cent at worst; the board 77 to 91 in the spike).
+  - AC8 on the frame test: the software renderer of CI and of these runs takes about 50 ms for an ordinary frame by itself (155 ms with the cover off and no cables), so a whole-frame limit says nothing about cables there. The test asserts the cables' own main-thread time (`CableView.LongestMainThread`: placeholders, request, apply; measured at most about 10 ms, 50 ms limit) and reports the slowest whole frame in its message; the real frame rate is for Kieron's playthrough (fps is on screen).
+  - The stress machine in the in-engine test uses the real first-job parts plus phantom parts: a second hard disk (the first disk's boxes one bay down) with its lead from a spare outlet and its ribbon from the controller header, and a graphics card (the controller card's boxes one slot over) with two leads from the supply. The shipped graphics card has no connectors yet, so its two leads are phantom.
+  - Cables are drawn only with the cover off (`CableView.Root.Visible`); a held plug is let go when the cover goes on.
+- **Playthrough checklist for Kieron** (needs your OK for the window and the CPU quiet marker while you play):
+  1. Set `"hintLevel": 1` in `src/Game/data/cable_settings.json` (shipped 10; below the threshold 5 means cables) and run `make play JOB=src/Game/data/first_job.json`. Put the file back afterwards.
+  2. Take the cover off. Five cables should show (P8, P9, drive power, floppy ribbon, disk ribbon). Zoom in and orbit: each reaches a plug at both ends and none passes through another cable, a part or the case.
+  3. P8 and P9 both orders: click the board end of P8 (it is picked up, yellow), click empty bench (it hangs by its connector), then the same for P9; plug back P8 then P9; then pull both out again and plug back P9 then P8. Each time both end on their blocks and nothing crosses.
+  4. Refusals: drop a held plug on a connector of another kind, or with the power on: the message line says why. Right click lets go of a held plug.
+  5. A click on a cable never opens the close view; parts around the cables are still clickable and hover names them.
+  6. The stress machine (second hard disk, graphics card with two leads) has no job file of its own yet; the in-engine test covers it with phantom parts. Say if you want a job file for it.
 
 ### M4. The machine check and the part bench
 
@@ -108,6 +124,11 @@ None.
 - M2: the first job's machine and the stress machine are stand-in boxes in the core tests, not the real parts' places (see M2's notes for what covers the real ones). Engineer decides: yes.
 - M1: `machine.unplugged` naming a cable the machine does not have is refused when the shop opens (`InvalidOperationException` naming the key), not when the job is parsed, because parsing does not know the cable types. Engineer decides: no.
 
+- M3: `GridRouter.SameEndTolerance` (2 mm) became the public `PlugBlockReach` (16 mm), shared with `CableCheck`; `CableLaying` retries up to 12 orders, so a laid cable may move when a later one finds no room (the plan said laid cables never move). Engineer decides: yes.
+- M3: `Plug.Home`/`WireTo`, `ThingKind.Cable`, `ConnectorBinding` and `CableType.ClearanceRadius` were added to the domain and core; the board's P8 and P9 connector points were moved and `mb386/model.glb` rebuilt. Engineer decides: yes.
+- M3: AC8's "no frame over 50 ms" is asserted on the cables' main-thread time, not the whole frame, because the software renderer's ordinary frame is about 50 ms (see M3 notes). Engineer decides: yes.
+- M3: `FullLoopTest` now has a second test case (a cable level); `make_test_job` limit 90 s unchanged (two runs total 50.6 s). Engineer decides: no.
+
 ## Flaky tests
 
 None.
@@ -116,3 +137,4 @@ None.
 
 - 2026-12-21, worker: M1 done (094a16f core, data and models; ef63ef6 tests and docs).
 - 2026-12-21, worker: M2 done (65b9340 router and checker, 245a4e0 tests and time limit, adbb7c8 docs).
+- 2026-12-21, worker: M3 done except Kieron's manual routing check (69eb2ce, 86a69ae, 8f110b8, b02f746, 5b872af, docs).

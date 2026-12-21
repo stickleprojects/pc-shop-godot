@@ -20,6 +20,7 @@ public class ToolUseTests
         [ThingKind.Bin] = new[] { Tool.Hand },
         [ThingKind.PartsBox] = new[] { Tool.Hand },
         [ThingKind.Dressing] = new[] { Tool.Hand },
+        [ThingKind.Cable] = new[] { Tool.Hand },
     };
 
     public static IEnumerable<object[]> EveryPair() =>

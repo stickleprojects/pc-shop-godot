@@ -80,6 +80,8 @@ in Godot (`ModelNames`). Extras keys keep their dots.
 
 `src/Game/data/cable_settings.json` switches cables by the hint level (`PcShop.Core.Config.CableSettings`): `hintThreshold` (1 to 10; cables only below it; shipped 5), `hintLevel` (1 to 10, 10 the most help and today's game; shipped 10, until the career has the level, change 0036) and `routing` (`straight` or `curved`, the curved pair arriving in change 0038's last milestone). At or above the threshold the machine has no cables and a fitted part counts as connected. A level or threshold outside 1 to 10, a missing or unknown key or a routing the game does not know is an error that names the key.
 
+**Where a plug points (milestone 3).** A connector point's local +Y (Godot; +Z in Blender) is the way a plug leaves it: the cable's route starts along that direction. The motherboard's P8 and P9 points are in the inner side of the two power blocks and face the board's middle (`INTO_THE_BOARD` in the board's `build.py`), because the blocks stand under the power supply, so a plug pointing up would meet its underside. The cable's own look (colour by plug kind, width and thickness from `cables.json`) is drawn by the game, not by a model.
+
 ## Machine rules
 
 `src/Game/data/machine_rules.json` holds the numbers the machine check works from (`make check-machines`, README, *The machine check*; read by `PcShop.Core.Checks.MachineRules`). Sizes of parts are not in it: they are read from each part's `model.glb`. A missing, mistyped or unknown key is an error that names the key (`'slotTypes.drive-3.5.opening.width' must be more than 0`), and all sizes are in metres.
