@@ -42,7 +42,7 @@ public sealed class Plug
         Home = connector;
     }
 
-    /// <summary>Puts the loose plug in <paramref name="connector"/>. Refuses, nothing changing, with <see cref="Refusal.WrongKind"/> when the connector is of another kind and <see cref="Refusal.ConnectorTaken"/> when it holds a plug.</summary>
+    /// <summary>Puts the loose plug in <paramref name="connector"/>. Refuses, nothing changing, with <see cref="Refusal.WrongKind"/> when the connector is of another kind, <see cref="Refusal.WrongEnd"/> when a far end meets an outlet, and <see cref="Refusal.ConnectorTaken"/> when it holds a plug.</summary>
     /// <exception cref="InvalidOperationException">The plug is in a connector already: it has to be unplugged first.</exception>
     public Refusal? TryPlugIn(Connector connector)
     {
@@ -55,6 +55,11 @@ public sealed class Plug
         if (connector.Kind != Kind)
         {
             return Refusal.WrongKind;
+        }
+
+        if (connector.IsSource && Cable.SourcePlug != this)
+        {
+            return Refusal.WrongEnd;
         }
 
         if (connector.Held is not null)

@@ -50,6 +50,9 @@ public enum Refusal
     /// <summary>The plug goes in a connector of another kind (P8 on P9's connector).</summary>
     WrongKind,
 
+    /// <summary>The plug is a far end of its cable and the connector an outlet that feeds a cable (the supply's, the card's header): only the cable's own source end goes there.</summary>
+    WrongEnd,
+
     /// <summary>The connector already holds a plug.</summary>
     ConnectorTaken,
 
@@ -87,6 +90,7 @@ public static class Refusals
         Refusal.NotScrewedIn => "that's not screwed in",
         Refusal.NoMotherboard => "there is no motherboard",
         Refusal.WrongKind => "that plug does not fit this connector",
+        Refusal.WrongEnd => "that end of the cable does not go in this connector",
         Refusal.ConnectorTaken => "the connector already has a plug in it",
         Refusal.NotAConnector => "that is not a connector",
         Refusal.EmptySpace => "there is nothing to plug it in to",

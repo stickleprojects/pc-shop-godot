@@ -101,7 +101,8 @@ public class CablePlugTests
 
         Assert.Equal(Refusal.WrongKind, clicks.ClickElsewhere(DropTarget.Connector, taken));
         clicks.ClickPlug(plug);
-        Assert.Equal(Refusal.ConnectorTaken, clicks.ClickElsewhere(DropTarget.Connector, machine.CableOf("disk-ribbon").Plugs[0].In));
+        // the card's header holds the ribbon's own source end: the far end is refused for being the wrong end, before the header is judged taken
+        Assert.Equal(Refusal.WrongEnd, clicks.ClickElsewhere(DropTarget.Connector, machine.CableOf("disk-ribbon").Plugs[0].In));
     }
 
     [Fact]
