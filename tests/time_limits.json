@@ -34,5 +34,13 @@
       "measured_seconds": 0.6,
       "reason": "Measured: 200000 plays of the test job through the core API took 0.6 s on the laptop (EngineSpeedTests, M5). The limit leaves room for a slower CI machine and for coverlet's instrumentation of make coverage (16 times). To be tightened once CI has measured it."
     }
+  ],
+  "cable_routing": [
+    {
+      "date": "2026-12-21",
+      "limit_seconds": 10,
+      "measured_seconds": 1.8,
+      "reason": "Measured: laying all nine cables of the stress machine (the first job's machine with a second hard disk and a graphics card with two power leads) took 0.45 to 1.8 s on the laptop in three runs while other sessions shared it, and giving up on a boxed-in plug (the worst single case: the search widens to the whole case) 0.2 to 0.5 s (RoutingTimeTests, change 0038 M2). Routing runs off the main thread, so this is a wait for the player, not a stutter. The limit is 5.5 times the slowest run, for a slower CI machine and coverlet's instrumentation. To be tightened once CI has measured it."
+    }
   ]
 }

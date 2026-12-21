@@ -61,13 +61,13 @@ unreadable_file_fails() {
 }
 
 # AC20: a time limit is written in tests/time_limits.json and read by tools/time_limits.py, tools/test_times.py and
-# tests/Core/EngineSpeedTests.cs, and appears nowhere else in the Makefile, tools/ or tests/ (the tests of those readers excepted).
+# tests/Core/EngineSpeedTests.cs and tests/Core/Cables/RoutingTimeTests.cs, and appears nowhere else in the Makefile, tools/ or tests/ (the tests of those readers excepted).
 # LIMITS_ROOT points at another tree (used by this guard's own test of itself).
 limit_literals_outside() { # the root to search; prints each offending line
   local base="$1"
   (cd "$base" && grep -rnIE -e '--limit' -e '(^|[^_a-zA-Z])limit_seconds' -e '[lL]imit[A-Za-z]*(Seconds|Secs)[[:space:]]*(=|:[[:space:]])[[:space:]]*[0-9]' -e '(Seconds|Secs)[A-Za-z]*Limit[[:space:]]*(=|:[[:space:]])[[:space:]]*[0-9]' \
     Makefile tools tests --exclude-dir=bin --exclude-dir=obj --exclude-dir=.godot 2>/dev/null |
-    grep -vE '^(tests/time_limits\.json|tools/time_limits\.py|tools/test_times\.py|tests/Core/EngineSpeedTests\.cs|tools/tests/time_limits_test\.sh|tools/tests/test_times_test\.sh):' || true)
+    grep -vE '^(tests/time_limits\.json|tools/time_limits\.py|tools/test_times\.py|tests/Core/EngineSpeedTests\.cs|tests/Core/Cables/RoutingTimeTests\.cs|tools/tests/time_limits_test\.sh|tools/tests/test_times_test\.sh):' || true)
 }
 
 no_limit_outside_the_file_and_its_readers() {
