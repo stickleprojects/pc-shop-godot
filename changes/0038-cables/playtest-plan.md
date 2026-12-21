@@ -7,6 +7,7 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 1. Cables only show when the hint level is below the threshold (5). In `src/Game/data/cable_settings.json` set `"hintLevel": 1` (never commit it).
 2. `make play JOB=src/Game/data/first_job.json` (exclusive; ask first). That job has a seeded dead graphics card: with it, a normal boot beeps a graphics fault.
 3. Turn the power off, take the cover off.
+4. Choose the Cable tool on the toolbar (plug cursor). The rows below use it unless they say otherwise.
 
 ## A. What the machine shows
 
@@ -20,10 +21,11 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 
 | # | Do | You should see | Message line |
 |---|---|---|---|
-| B1 | Click P8 (power off). | P8 vanishes whole, supply end too. Its board block is empty and shows a mark. | empty |
+| B0 | With the hand, then the screwdriver, click a cable. | Nothing happens to the cable. | empty |
+| B1 | With the Cable tool, click P8 (power off). | P8 vanishes whole, supply end too. Its board block is empty and shows a mark. | empty |
 | B2 | Click P9. Click the drive lead. Click each ribbon. | Each vanishes whole. Nothing is left hanging or floating. | empty |
-| B3 | Power on with the power plug on (try to click a cable). | The click is refused; the cable stays. | the power-must-be-off reason |
-| B4 | Cover back on (try to click a cable). | Cables are not shown, nothing to click. | empty |
+| B3 | Power on, click a cable with the Cable tool. | The click is refused; the cable stays. | the power-must-be-off reason |
+| B4 | Cable tool on a part, a screw, the cover. | No cable changes; the part, screw and cover are not affected by the tool. | empty |
 
 ## C. Add a cable
 
@@ -36,6 +38,7 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 | C5 | Click an empty ribbon connector on a drive, then on the card. | The ribbon of that drive appears whole. | empty |
 | C6 | Click an empty connector no cable belongs to (the supply's spare drive outlet). | Nothing changes. | "no cable goes here" |
 | C7 | Click the board (not a connector) or empty space. | Nothing changes. | empty |
+| C8 | Power on, click an empty connector. | Refused; nothing appears. | the power-must-be-off reason |
 
 ## D. What a missing cable does
 
