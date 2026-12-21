@@ -86,10 +86,10 @@ Target: 3 Jan 2027
 - The motherboard, power supply, drive cage, drives and cards, all recognisable and labelled.
 - Pick up a part into the hand view in front of a blurred background, turn it on X, Y and Z, look closely (README, *Hands-on 3D*).
 - Cards screwed to their brackets, screw thread state (loose, tight, stripped), heat sinks clipped on.
-- Cables and connectors that fit only one way round, except where the real ones didn't (AT P8/P9, floppy cables).
+- Cables and connectors: plugged in and out by hand, each into a connector of its own kind, routed round the parts; an advanced feature switched by the hint level. Plugging them the wrong way round moves to M6 ([adjustment 0032](roadmap/adjustments/0032-wrong-way-cables-move-to-m6.md)).
 - More tools: flat and Phillips screwdrivers, the IC puller.
 - One small job that needs the new parts, such as a loose drive cable ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
-- Mistakes can be made (P8/P9 swapped, a floppy cable the wrong way round), but nothing breaks for good: permanent damage is M6 ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
+- Permanent damage is M6 ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)); so are the wrong-way cable mistakes (P8/P9 swapped, a floppy cable reversed) ([adjustment 0032](roadmap/adjustments/0032-wrong-way-cables-move-to-m6.md)).
 - Built in this order: the hand view, a folder for each part, the real inside, taking parts out and refitting them, cables, fixings and tools ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md), [adjustment 0015](roadmap/adjustments/0015-part-folders.md)).
 - Before the real inside, a machine can check that it is put together properly: room, slots and power ([adjustment 0022](roadmap/adjustments/0022-machine-validator.md)).
 - Process tooling: the in-engine tests made fast again and kept fast, before the parts' folders are built ([adjustment 0017](roadmap/adjustments/0017-test-speed.md)).
@@ -109,7 +109,7 @@ Target: 3 Jan 2027
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
 - [ ] Each of them can be taken out, turned on X, Y and Z in the hand view, and refitted, by hand. Whatever holds a part in place has to come off first, and a refusal shows its reason.
-- [ ] Cables plug in only one way round, except P8/P9 and the floppy cable. Plugged in wrongly, those give a symptom, and putting them right clears it.
+- [ ] Cables plug in and out by hand, each into a connector of its own kind, and a part whose cable is missing is not connected. At a high-help hint level the machine has no cables.
 - [ ] Screws can be loose, tight or already stripped when the machine arrives, and the player can tell which. A heat sink can be unclipped and clipped back on.
 - [ ] The flat and Phillips screwdrivers and the IC puller each have a use in the machine, and the wrong tool is refused with a reason.
 - [ ] A job that needs one of the new parts can be played from accepting the ticket to being paid, and the first job still can.
@@ -194,6 +194,7 @@ Target: 14 Feb 2027
 - Unlocks: better tools, more bench space, moving from the 286/386 years into the 486 years.
 - The anti-static strap, which prevents static damage ([adjustment 0014](roadmap/adjustments/0014-agree-m3-scope.md)).
 - Damage on by default (static, stripped screws, forced cards, P8/P9 the wrong way round), and the forgiving setting (README, *Damage*).
+- The wrong-way cable mistakes: a plug turned the wrong way, P8 and P9 swapped, the floppy ribbon reversed, master/slave on one ribbon ([adjustment 0032](roadmap/adjustments/0032-wrong-way-cables-move-to-m6.md)).
 - The machines and parts of 1986–95 (README, *Eras*).
 
 **Exit criteria**
