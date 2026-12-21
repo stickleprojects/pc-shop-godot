@@ -195,15 +195,42 @@ public class PluggingTests
         }
     }
 
+    // Kieron, 21 Dec 2026 (finding 8): "split them into separate kinds": a hard disk takes the Molex plug of the drive lead and a floppy the Berg one, and neither fits the other's connector.
     [Fact]
-    public void A_plug_dropped_on_a_connector_that_holds_a_plug_is_refused()
+    public void The_floppy_s_plug_of_the_drive_lead_is_refused_at_the_hard_disk_and_the_disk_s_at_the_floppy_with_the_does_not_fit_reason()
     {
         var machine = Open();
-        var floppyPlug = PullOut(machine, "drive-power", machine.CableOf("drive-power").Plugs.Count - 1);
-        var disk = ConnectorOf(machine, "drive-power", 1);
+        var lead = machine.CableOf("drive-power");
+        var (diskConnector, floppyConnector) = (ConnectorOf(machine, "drive-power", 1), ConnectorOf(machine, "drive-power", lead.Plugs.Count - 1));
+        var (diskPlug, floppyPlug) = (PullOut(machine, "drive-power", 1), PullOut(machine, "drive-power", lead.Plugs.Count - 1));
 
-        Assert.Equal(Refusal.ConnectorTaken, machine.TryPlug(floppyPlug, DropTarget.Connector, disk));
-        Assert.False(floppyPlug.IsPluggedIn);
+        var onTheDisk = machine.TryPlug(floppyPlug, DropTarget.Connector, diskConnector);
+        var onTheFloppy = machine.TryPlug(diskPlug, DropTarget.Connector, floppyConnector);
+
+        Assert.Equal(Refusal.WrongKind, onTheDisk);
+        Assert.Equal(Refusal.WrongKind, onTheFloppy);
+        Assert.Equal("that plug does not fit this connector", onTheDisk!.Value.Reason());
+        Assert.False(floppyPlug.IsPluggedIn || diskPlug.IsPluggedIn);
+    }
+
+    // Kieron, finding 9: the two plugs of the drive lead pulled out go back in either order, each in its own connector.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Both_drive_plugs_pulled_out_go_back_in_either_order(bool diskFirst)
+    {
+        var machine = Open();
+        var lead = machine.CableOf("drive-power");
+        var drive = new[] { 1, lead.Plugs.Count - 1 };
+        var homes = drive.Select(index => ConnectorOf(machine, "drive-power", index)).ToList();
+        var plugs = drive.Select(index => PullOut(machine, "drive-power", index)).ToList();
+
+        foreach (var index in diskFirst ? new[] { 0, 1 } : new[] { 1, 0 })
+        {
+            Assert.Null(machine.TryPlug(plugs[index], DropTarget.Connector, homes[index]));
+        }
+
+        Assert.True(lead.IsPluggedAtEveryEnd);
     }
 
     [Fact]
