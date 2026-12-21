@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- In-engine GdUnit4Net frame suites (make frames): a real renderer, so no headless flag, and the Dummy audio driver so a frame run never makes sound (15 Dec 2026: the beeps came out of the laptop speakers). GODOT_BIN is set by the Makefile. The session limit is 260 s: with 82 tests (0036) the suite took 173 s through heavy on 21 Dec 2026 (load about 4), too close to the old 180 s, and 260 s is 1.5 times that. -->
+<!-- In-engine GdUnit4Net frame suites (make frames): a real renderer, so no headless flag, and the Dummy audio driver so a frame run never makes sound (15 Dec 2026: the beeps came out of the laptop speakers). GODOT_BIN is set by the Makefile. The session limit is 310 s: with 83 tests (0036) the suite took 173 to 207 s through heavy on 21 Dec 2026 (load about 4), too close to the old 180 s, and 310 s is 1.5 times the slower run. -->
 <RunSettings>
   <RunConfiguration>
     <MaxCpuCount>1</MaxCpuCount>
     <ResultsDirectory>../../reports</ResultsDirectory>
     <TargetFrameworkVersion>net8.0</TargetFrameworkVersion>
-    <TestSessionTimeout>260000</TestSessionTimeout>
+    <TestSessionTimeout>310000</TestSessionTimeout>
   </RunConfiguration>
   <GdUnit4>
     <DisplayName>FullyQualifiedName</DisplayName>
