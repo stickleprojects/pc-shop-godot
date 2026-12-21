@@ -40,11 +40,11 @@ flowchart LR
 
 *Figure 1: the trial loop. The rulebook went to a developer agent, a second agent reviewed its work, and fix rounds followed; each round was measured.*
 
-We applied it to three existing classes, 126, 100 and 60 lines of production code (286 in all), all in one day:
+We applied it to three existing classes, 123, 100 and 60 lines of production code (283 in all), all in one day:
 
 - **`IsaSlot`**, a card slot on the motherboard: six rounds, refining the rules after each.
-- **`CoverState`**, the case cover's drag and lock state: the full rulebook, a 14-line short version, then a fix round.
-- **`ReportPictureCheck`**, a service in the part test bench: the full rulebook and a fix round.
+- **`CoverState`**, the case cover's drag and lock state: the rulebook, a 14-line short version, then a fix round.
+- **`ReportPictureCheck`**, a service in the part test bench: the rulebook and a fix round.
 
 > **Source.** The repository is public. The originals, as they were before the trial, are at commit `a2ce60b`:
 >
