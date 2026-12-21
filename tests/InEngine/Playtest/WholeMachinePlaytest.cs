@@ -30,6 +30,19 @@ public class WholeMachinePlaytest
 {
     private static PartKind KindAt(Place place) => PartKind.At(place);
 
+    // The cover fetched and slid back on as CoverHelpers.CloseCaseByHand does, and then each cover screw done up with the playtest's own hands, which turn the case in finer steps and tilt it.
+    private static async Task CloseTheCase(ISceneRunner runner)
+    {
+        var cover = CoverHelpers.CoverOf(runner);
+        await ZoomOutFully(runner);
+        await CoverHelpers.FetchCover(runner);
+        var aside = await ShowPart(runner, cover.Cover) ?? throw new System.InvalidOperationException("no view of the case shows the cover beside it");
+        await CoverHelpers.DragCover(runner, aside, -1.0);
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+        AssertThat(cover.State.IsClosed).OverrideFailureMessage("the cover did not slide back onto the case").IsTrue();
+        await DoUpScrews(runner, CaseHoles(runner).Select(Nodes.ScrewViewOfHole));
+    }
+
     [TestCase]
     public async Task The_first_jobs_machine_stripped_to_the_bin_and_rebuilt_from_the_list_boots_and_is_handed_back_and_accepted()
     {
@@ -69,6 +82,8 @@ public class WholeMachinePlaytest
         foreach (var place in order.AsEnumerable().Reverse().Where(place => place != PartKind.GraphicsPlace))
         {
             var kind = KindAt(place);
+            await MoveTo(runner, BenchPoints.EmptyBench);
+            AssertThat(hud.BinList.ButtonOf(units[place])).OverrideFailureMessage($"the {kind.Name} has no row in the list; rows: {string.Join(" | ", hud.BinList.Texts)}; box has {bench.Shop.Box.Count}; hand={bench.Cards.Carry.Carried?.ModelId}; disk fitted={chassis.PartAt(PartKind.DiskPlace)?.ModelId}; cage fitted={chassis.PartAt(PartKind.CagePlace)?.ModelId}; ctrl={chassis.PartAt(PartKind.ControllerPlace)?.ModelId}").IsNotNull();
             await PickFromList(runner, units[place]);
             await RefitFromBin(runner, units[place], kind.Body, kind.RightSlot, kind.Large);
             AssertThat(chassis.PartAt(place)?.Unit).OverrideFailureMessage($"the {kind.Name} did not go back: {hud.Message.Text.Text}").IsEqual(units[place]);
@@ -80,8 +95,8 @@ public class WholeMachinePlaytest
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
         foreach (var (place, stance) in atStart.Where(pair => pair.Key != PartKind.GraphicsPlace))
         {
-            AssertThat(NodeAt(bench, place).GlobalBasis.IsEqualApprox(stance.Basis)).OverrideFailureMessage($"the part at '{place.Point}' is turned after the rebuild").IsTrue();
-            AssertThat(NodeAt(bench, place).GlobalPosition.DistanceTo(stance.Position)).OverrideFailureMessage($"the part at '{place.Point}' is not where it was").IsLess(Tolerances.Placed);
+            AssertThat(StanceOf(bench, place).Basis.IsEqualApprox(stance.Basis)).OverrideFailureMessage($"the part at '{place.Point}' is turned after the rebuild").IsTrue();
+            AssertThat(StanceOf(bench, place).Position.DistanceTo(stance.Position)).OverrideFailureMessage($"the part at '{place.Point}' is not where it was").IsLess(Tolerances.Placed);
         }
 
         // every screw but one done up: Hand back refuses; then the last, and it passes the parts line
@@ -95,7 +110,8 @@ public class WholeMachinePlaytest
         AssertThat(PartsSecureMark(runner)).OverrideFailureMessage("Hand back refused with every screw done up").IsEqual(CriterionMark.Met);
 
         // the cover back on, the machine switched on and booted, and the job handed back
-        await CoverHelpers.CloseCaseByHand(runner);
+        await TiltToStart(runner);
+        await CloseTheCase(runner);
         await ClickPowerSwitch(runner);
         await WaitForChecks(runner);
         AssertThat(bench.Shop.Machine.BootedSinceChange).OverrideFailureMessage("the rebuilt machine did not boot").IsTrue();

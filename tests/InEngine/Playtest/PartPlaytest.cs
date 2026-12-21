@@ -83,7 +83,7 @@ public class PartPlaytest
 
             AssertThat(ShowsARefusal(runner)).OverrideFailureMessage($"the {kind.Name} let go over '{wrong}' gave no refusal on the message line (it says '{HudOf(runner).Message.Text.Text}')").IsTrue();
             AssertThat(bench.Cards.Carry.Carried?.Unit).OverrideFailureMessage($"the {kind.Name} let go over '{wrong}' did not stay in the hand").IsEqual(unit);
-            AssertThat(bench.Shop.Box.Count).OverrideFailureMessage($"the {kind.Name} let go over '{wrong}' went to the bin").IsEqual(binCount - 1);
+            AssertThat(bench.Shop.Box.Count).OverrideFailureMessage($"the {kind.Name} let go over '{wrong}' went to the bin").IsEqual(binCount);
             AssertThat(chassis.PartAt(kind.Place)).IsNull();
         }
 
@@ -95,9 +95,9 @@ public class PartPlaytest
         await runner.SimulateFrames(TestFrames.SettleFrames);
 
         // not turned, not moved, and in no more of the parts around it than at the start
-        var now = NodeAt(bench, kind.Place);
-        AssertThat(now.GlobalBasis.IsEqualApprox(atStart[kind.Place].Basis)).OverrideFailureMessage($"the {kind.Name} is turned in its slot: {now.GlobalBasis} instead of {atStart[kind.Place].Basis}").IsTrue();
-        AssertThat(now.GlobalPosition.DistanceTo(atStart[kind.Place].Position)).OverrideFailureMessage($"the {kind.Name} is not where it was").IsLess(Tolerances.Placed);
+        var now = StanceOf(bench, kind.Place);
+        AssertThat(now.Basis.IsEqualApprox(atStart[kind.Place].Basis)).OverrideFailureMessage($"the {kind.Name} is turned in its slot: {now.Basis} instead of {atStart[kind.Place].Basis}").IsTrue();
+        AssertThat(now.Position.DistanceTo(atStart[kind.Place].Position)).OverrideFailureMessage($"the {kind.Name} is not where it was").IsLess(Tolerances.Placed);
         AssertThat(OverlapOf(bench, kind.Place)).OverrideFailureMessage($"the {kind.Name} overlaps the parts around it more than at the start").IsLess(overlapAtStart + OverlapSlack);
 
         // what came out before it goes back, in the reverse order; every screw is still out
@@ -118,7 +118,7 @@ public class PartPlaytest
         AssertThat(chassis.PartsHeld).IsTrue();
         foreach (var (place, stance) in atStart)
         {
-            AssertThat(NodeAt(bench, place).GlobalBasis.IsEqualApprox(stance.Basis)).OverrideFailureMessage($"the part at '{place.Point}' is turned after the rebuild").IsTrue();
+            AssertThat(StanceOf(bench, place).Basis.IsEqualApprox(stance.Basis)).OverrideFailureMessage($"the part at '{place.Point}' is turned after the rebuild").IsTrue();
         }
     }
 

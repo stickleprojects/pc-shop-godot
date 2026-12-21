@@ -67,19 +67,86 @@ public static class PlayerHands
         await CoverHelpers.DragCoverOff(runner);
     }
 
-    /// <summary>Undoes <paramref name="screws"/> one after the other with the screwdriver, a real hold on each, waits for each to land in the tray, and puts the screwdriver back.</summary>
-    public static async Task UndoScrews(ISceneRunner runner, IReadOnlyList<ScrewView> screws)
+    // Chosen, not derived: how far a drag on the empty bench tilts the view, in pixels, to look at a screw from higher or lower.
+    private const float TiltPixels = 30;
+
+    // Chosen, not derived: the turn between looks when the case is turned all round a finer step at a time, in degrees, and how many looks that takes.
+    private const float FineTurnDegrees = 30;
+    private const int FineLooks = 12;
+
+    // How many tilts are tried, each TiltPixels higher than the last, from the lowest view the camera allows.
+    private const int TiltTries = 7;
+
+    /// <summary>Turns the case all round to see <paramref name="part"/>, and when no turn shows it tilts the view (from the lowest eye up, a drag at a time) and tries again, as a player does for a screw that is hidden; a frame position on it, or null.</summary>
+    public static async Task<Vector2?> ShowPartTilting(ISceneRunner runner, Node3D part)
     {
+        if (await ShowPart(runner, part) is { } seen)
+        {
+            return seen;
+        }
+
+        var from = BenchPoints.EmptyBench;
+        // a drag far up lowers the eye to the least the camera allows
+        await Drag(runner, MouseButton.Left, from, new Vector2(from.X, 1));
+        for (var step = 0; step < TiltTries; step++)
+        {
+            for (var look = 0; look < FineLooks; look++)
+            {
+                if (PointOn(runner, part) is { } at)
+                {
+                    return at;
+                }
+
+                await TurnBy(runner, FineTurnDegrees);
+            }
+
+            await Drag(runner, MouseButton.Left, from, from + new Vector2(0, TiltPixels));
+            await runner.SimulateFrames(TestFrames.SettleFrames);
+        }
+
+        return null;
+    }
+
+    /// <summary>Puts the eye back at the start view's tilt with the mouse: a drag far up lowers it to the least, a drag down raises it to the start's.</summary>
+    public static async Task TiltToStart(ISceneRunner runner)
+    {
+        var from = BenchPoints.EmptyBench;
+        await Drag(runner, MouseButton.Left, from, new Vector2(from.X, 1));
+        var start = new PcShop.Controller.OrbitView(CameraOf(runner).View!.Limits).Elevation;
+        var low = CameraOf(runner).View!.Elevation;
+        await Drag(runner, MouseButton.Left, from, from + new Vector2(0, (float)((start - low) / PcShop.Controller.OrbitView.DegreesPerPixelTilt)));
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>Zooms in to the closest view with the wheel, as a player does to work on screws (the whole-bench view is for carrying parts about), and lets go of the wheel.</summary>
+    public static async Task ZoomInClose(ISceneRunner runner)
+    {
+        var limits = CameraOf(runner).View?.Limits ?? throw new InvalidOperationException("the camera has no view yet, so there are no zoom limits");
+        for (var press = 0; press < BenchPoints.ZoomLimitPresses(limits); press++)
+        {
+            runner.SimulateMouseButtonPress(MouseButton.WheelUp);
+            runner.SimulateMouseButtonRelease(MouseButton.WheelUp);
+        }
+
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>Undoes <paramref name="screws"/> one after the other with the screwdriver, a real hold on each, waits for each to land in the tray, and puts the screwdriver back.</summary>
+    public static async Task UndoScrews(ISceneRunner runner, IReadOnlyList<ScrewView> all)
+    {
+        var screws = all.Where(view => !view.State.IsOut).ToList();
         if (screws.Count == 0)
         {
             return;
         }
 
+        await ZoomInClose(runner);
         await ToggleScrewdriver(runner);
         foreach (var view in screws)
         {
             var before = HudOf(runner).Tray.Tray.Count;
-            var at = await ShowPart(runner, view.Labelled) ?? throw new InvalidOperationException("no view of the case shows a screw to undo");
+            var at = await ShowPartTilting(runner, view.Labelled) ?? throw new InvalidOperationException($"no view of the case shows a screw to undo: {view.Screw.GetPath()}");
             await PressAt(runner, at);
             await Wait.Until(runner, () => view.State.IsOut, TestTimings.Beyond(Bench.HoldSeconds()), "a screw to come out");
             await Release(runner);
@@ -98,11 +165,12 @@ public static class PlayerHands
             return;
         }
 
+        await ZoomInClose(runner);
         await ToggleScrewdriver(runner);
         foreach (var view in undone)
         {
             var before = HudOf(runner).Tray.Tray.Count;
-            var at = await ShowPart(runner, view.Hole) ?? throw new InvalidOperationException("no view of the case shows a screw's empty hole");
+            var at = await ShowPartTilting(runner, view.Hole) ?? throw new InvalidOperationException($"no view of the case shows a screw's empty hole: {view.Hole.GetPath()} visible={view.Hole.IsVisibleInTree()}");
             await PressAt(runner, at);
             await Wait.Until(runner, () => !view.State.IsOut, TestTimings.Beyond(Bench.HoldSeconds()), "a screw to go back in");
             await Release(runner);
@@ -146,6 +214,8 @@ public static class PlayerHands
     public static async Task<Basis> PickFromList(ISceneRunner runner, UnitId unit)
     {
         var hand = HandViewOf(runner);
+        // the pointer leaves the slot it was over (over an empty slot the list shows only what fits it) and goes to the list
+        await MoveTo(runner, BenchPoints.EmptyBench);
         var button = HudOf(runner).BinList.ButtonOf(unit) ?? throw new InvalidOperationException("the part has no row in the list");
         await Click(runner, button);
         await runner.SimulateFrames(TestFrames.SettleFrames);
@@ -229,14 +299,22 @@ public static class PlayerHands
         return text.Length > 0 && Enum.GetValues<Refusal>().Any(refusal => refusal.Reason() == text);
     }
 
-    /// <summary>What a part of the machine stands as: where it is in the world.</summary>
+    /// <summary>What a part of the machine stands as: how it is turned and where it is, as the turntable (which the view's turn moves) sees it.</summary>
     public readonly record struct Stance(Basis Basis, Vector3 Position);
+
+    /// <summary>How the part at <paramref name="place"/> stands on the turntable now.</summary>
+    public static Stance StanceOf(Bench bench, Place place)
+    {
+        var node = NodeAt(bench, place);
+        var onTable = bench.Turntable.GlobalTransform.AffineInverse() * node.GlobalTransform;
+        return new Stance(onTable.Basis, onTable.Origin);
+    }
 
     /// <summary>Where every part of the machine stands now.</summary>
     public static Dictionary<Place, Stance> Stances(Bench bench)
     {
         var assembly = bench.Assembly;
-        return assembly.Cards.Concat(assembly.Drives).Concat(assembly.FixedParts).Append(assembly.OnDesk).ToDictionary(seated => seated.Place, seated => new Stance(seated.Node.GlobalBasis, seated.Node.GlobalPosition));
+        return assembly.Cards.Concat(assembly.Drives).Concat(assembly.FixedParts).Append(assembly.OnDesk).ToDictionary(seated => seated.Place, seated => StanceOf(bench, seated.Place));
     }
 
     // The meshes drawn for the part itself: the ones under its node that are visible and not under a part fitted in it (the disk in the cage, the card on the board).

@@ -192,6 +192,7 @@ make frames    # the frame suites: real rendering (Mesa software GL under xvfb);
 make coverage  # the xUnit suites alone: Domain, Core, Controller and Presentation together, and the analyzer, each with coverlet's 90% line and 80% branch floor
 make lint      # dotnet format --verify-no-changes, a build with the analyzer, and shellcheck
 make test-tools # the shell tooling's own tests, and tools/tests/scope_test.sh, which keeps 0006 thin (no counter scene, no literal data values, no out-of-scope code)
+make playtest-suite # the feature playtest suite (change 0036; see *The feature playtest suite*): the feature played through the camera and the mouse, outside make test and CI. Heavy: run through ~/.local/bin/heavy
 make audio     # plays the game's sounds through a private PulseAudio null sink and checks the recording's tones (see below; needs pulseaudio; CI runs it)
 make audio-repeat RUNS=20 # make audio RUNS times in a row, failing if any run fails: the check for a flaky audio test
 make fmt       # dotnet format
@@ -233,6 +234,12 @@ Time of the in-engine tests, before and after change 0021. Each row is one pair:
 |---|---|---|---|---|
 | In-engine tests, laptop (333 tests before, 321 after) | 436.5 s | 113.6 s | `make test-game`, tests summed by `tools/test_times.py` | laptop: Intel i7-8565U, 8 threads, 15 GB, Linux, headless Godot 4.7.2 .NET, through `heavy` |
 | In-engine tests, CI (334 tests before) | 458 s | 111 s | `make test`, in-engine step as dotnet reports it in the CI log | CI: GitHub Actions runner of `main` before (run 16 Dec 2026), of PR #109 after (run 49977636627, 17 Dec 2026; URLs in `changes/0021-test-speed/trial.md`) |
+
+### The feature playtest suite
+
+A change that adds a way of playing is also played the way the player plays it (Kieron, 21 Dec 2026: "you need to fully test the feature you are writing with tests specific to that feature ... test it like i would"). `tests/InEngine/Playtest` does that for taking parts out and refitting them (change 0036), in engine, with a real camera and real mouse events, and sets no state for the thing under test (no `StartAt`): the cover's screws and each part's own are undone with the screwdriver, held for real; a part is pulled out with a real drag and let go over the parts box; it is found in the parts bin's list by its label, brought up from the list, turned with the mouse and Q, E and Z; carried from the bin over sockets of another kind (memory, processor, fan, a drive bay, the wrong connector), each of which must refuse with its reason on the message line and leave the part in the hand; and dropped on its own slot, where it must be fitted, stand exactly as it stood at the job's start (not turned), overlap no more of the parts around it than it did, and be held by screws the screwdriver does up, while Hand back refuses (the parts line) with a screw undone or a part missing and passes once all is back. `PartPlaytest` does this for each kind (graphics card, drive controller card, hard disk in its cage, floppy drive, drive cage with its disk, power supply, motherboard, case), `HandlingPlaytest` for the long pull of the board and the case, a drop on the empty bench and on the bin, and the hint levels 10 and 1, and `WholeMachinePlaytest` strips the shipped first job's machine to the bin and rebuilds it from the list into a machine that boots and is handed back and accepted. `PlaytestPicturesTest` draws one picture of each kind refitted, under xvfb, to `reports/playtest/`, for a person to look at.
+
+The suite has its own category (`Playtest`), so `make test` and CI leave it out; `make playtest-suite` runs it (the tests headless, the pictures under xvfb with software GL, no window and no sound; `FILTER=<filter>` runs a part of it). It is heavy: run it through `~/.local/bin/heavy`. Run time: see below.
 
 ### What CI runs
 
