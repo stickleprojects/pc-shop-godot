@@ -445,4 +445,10 @@ public static class BenchHelpers
     {
         await Click(runner, HudOf(runner).Toolbar.HandButton);
     }
+
+    /// <summary>Chooses the Cable tool by clicking its button (change 0038).</summary>
+    public static async Task ChooseCable(ISceneRunner runner)
+    {
+        await Click(runner, HudOf(runner).Toolbar.CableButton);
+    }
 }

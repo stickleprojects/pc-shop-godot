@@ -53,6 +53,9 @@ public partial class CableView : Node
 
     // An empty connector a cable belongs to shows a mark, a cube this wide at its point, drawn through the parts so that a hidden connector is found too: the Cable tool clicks it to bring its cable back.
     private const float MarkSize = 0.014f;
+
+    /// <summary>How far from a mark's middle a click still means the mark, in metres: its half width.</summary>
+    public const float MarkReach = MarkSize * Half;
     private const float MarkAlpha = 0.7f;
     private static readonly Color MarkColour = new(1f, 0.78f, 0.15f);
 
@@ -168,12 +171,12 @@ public partial class CableView : Node
     /// connector included, does not hide it; a connector behind the first part it meets, deeper than <paramref name="surface"/> (the distance along the ray to that part, cables aside) by more than the
     /// reach, is not meant (Kieron, 21 Dec 2026: a click on the board plugged into the supply's outlet behind it).
     /// </summary>
-    public Connector? ConnectorAt(Vector3 origin, Vector3 direction, float? surface = null)
+    public Connector? ConnectorAt(Vector3 origin, Vector3 direction, float? surface = null, float reach = ConnectorPick.Reach)
     {
         var inverse = _frame!.GlobalTransform.AffineInverse();
         var from = inverse * origin;
         var along = inverse.Basis * direction;
-        return ConnectorPick.Nearest(_space!.Connectors.Where(connector => !connector.IsPluggedIn).Select(connector => new ConnectorCandidate(connector, ConnectorPick.FromRay(_space.PointOf(connector).Point, from, along, surface))));
+        return ConnectorPick.Nearest(_space!.Connectors.Where(connector => !connector.IsPluggedIn).Select(connector => new ConnectorCandidate(connector, ConnectorPick.FromRay(_space.PointOf(connector).Point, from, along, surface))), reach);
     }
 
     // What a cable is as it stands: which connector each plug is in, or "-" for a cable that is removed (any plug out), which decides whether it is laid as it is drawn.

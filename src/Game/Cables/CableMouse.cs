@@ -41,7 +41,11 @@ public partial class CableMouse : Node
             return;
         }
 
-        var part = _picker.PickAt(button.Position, out _, out _);
+        // a mark is drawn on top of what is in front of it, so a click on the mark itself means the connector even where a cable is drawn over it
+        var camera = GetViewport().GetCamera3D();
+        var (origin, direction) = (camera.ProjectRayOrigin(button.Position), camera.ProjectRayNormal(button.Position));
+        var onAMark = _view.ConnectorAt(origin, direction, null, CableView.MarkReach) is { } marked ? marked : null;
+        var part = onAMark is null ? _picker.PickAt(button.Position, out _, out _) : null;
         if (part is not null && _view.CableOf(part) is { } cable)
         {
             GetViewport().SetInputAsHandled();
@@ -49,11 +53,8 @@ public partial class CableMouse : Node
             return;
         }
 
-        // the connector the ray means: how far along it the first part (not a cable) lies decides that none behind it is meant
-        var camera = GetViewport().GetCamera3D();
-        var (origin, direction) = (camera.ProjectRayOrigin(button.Position), camera.ProjectRayNormal(button.Position));
-        float? surface = _picker.PickAt(button.Position, out _, out var met, node => _view.CableOf(node) is not null) is not null ? origin.DistanceTo(met) : null;
-        if (_view.ConnectorAt(origin, direction, surface) is { } connector)
+        // the connector the ray means: its mark is drawn through the parts, so a click on what the player sees of it means it, whatever lies in front
+        if ((onAMark ?? _view.ConnectorAt(origin, direction)) is { } connector)
         {
             GetViewport().SetInputAsHandled();
             Show(_view.Machine.TryConnect(connector));

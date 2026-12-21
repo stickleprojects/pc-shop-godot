@@ -20,6 +20,9 @@ public sealed class ShopDataPath : IDisposable
     /// <summary>The test job with the mains cable unplugged (0032).</summary>
     public const string UnpluggedJob = "res://Fixtures/unplugged_job.json";
 
+    /// <summary>The test job whose drive power lead arrives removed (<c>machine.unplugged</c>, change 0038): the player puts it back with the Cable tool.</summary>
+    public const string CableMissingJob = "res://Fixtures/cable_missing_job.json";
+
     /// <summary>The test job that starts taken apart (change 0036, R21): the desk empty and every part in the bin, with no fault in it, so that the machine rebuilt from the bin starts up.</summary>
     public const string ApartJob = "res://Fixtures/apart_job.json";
 

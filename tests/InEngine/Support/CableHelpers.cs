@@ -40,7 +40,7 @@ public static class CableHelpers
     /// <summary>The world position of the connector in the bench.</summary>
     public static Vector3 WorldPoint(ISceneRunner runner, Connector connector) => BenchOf(runner).Turntable.GlobalTransform * ViewOf(runner).Space.PointOf(connector).Point;
 
-    /// <summary>A frame position where a click lands on the drawing of <paramref name="cable"/> now (the picker names the cable there), or null.</summary>
+    /// <summary>A frame position where a click lands on the drawing of <paramref name="cable"/> now (the picker names the cable there, and no connector's mark is drawn over the spot), or null.</summary>
     public static Vector2? PointOnCable(ISceneRunner runner, Cable cable)
     {
         var view = ViewOf(runner);
@@ -56,7 +56,7 @@ public static class CableHelpers
             foreach (var centre in TriangleCentres(mesh))
             {
                 var at = camera.UnprojectPosition(centre);
-                if (OnScreen(runner, camera, centre, at) && picker.PickAt(at, out _, out _) == node)
+                if (OnScreen(runner, camera, centre, at) && picker.PickAt(at, out _, out _) == node && view.ConnectorAt(camera.ProjectRayOrigin(at), camera.ProjectRayNormal(at), null, CableView.MarkReach) is null)
                 {
                     return at;
                 }

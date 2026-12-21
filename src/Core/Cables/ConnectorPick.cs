@@ -24,11 +24,11 @@ public static class ConnectorPick
     /// </summary>
     public const float Reach = 0.022f;
 
-    /// <summary>The connector a click meant: the nearest within <see cref="Reach"/>; null when none is.</summary>
-    public static Connector? Nearest(IEnumerable<ConnectorCandidate> candidates)
+    /// <summary>The connector a click meant: the nearest within <paramref name="reach"/> (<see cref="Reach"/> unless said); null when none is.</summary>
+    public static Connector? Nearest(IEnumerable<ConnectorCandidate> candidates, float reach = Reach)
     {
         ArgumentNullException.ThrowIfNull(candidates);
-        return candidates.Where(candidate => candidate.Distance <= Reach).OrderBy(candidate => candidate.Distance).FirstOrDefault()?.Connector;
+        return candidates.Where(candidate => candidate.Distance <= reach).OrderBy(candidate => candidate.Distance).FirstOrDefault()?.Connector;
     }
 
     /// <summary>
