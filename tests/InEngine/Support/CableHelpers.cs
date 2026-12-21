@@ -40,27 +40,33 @@ public static class CableHelpers
     /// <summary>The world position of the connector in the bench.</summary>
     public static Vector3 WorldPoint(ISceneRunner runner, Connector connector) => BenchOf(runner).Turntable.GlobalTransform * ViewOf(runner).Space.PointOf(connector).Point;
 
-    /// <summary>A frame position where a click lands on <paramref name="plug"/> of its cable now (the picker names the cable and the nearest plug there is this one), or null.</summary>
-    public static Vector2? PointOnPlug(ISceneRunner runner, Plug plug)
+    /// <summary>A frame position where a click lands on the drawing of <paramref name="cable"/> now (the picker names the cable there), or null.</summary>
+    public static Vector2? PointOnCable(ISceneRunner runner, Cable cable)
     {
         var view = ViewOf(runner);
         var picker = PickerOf(runner);
         var camera = CameraOf(runner);
-        var node = view.Nodes[plug.Cable.Id];
-        var block = PcShop.Tests.Support.Nodes.Find<MeshInstance3D>(node, $"Plug_{plug.Index}");
-        foreach (var centre in TriangleCentres(block))
+        if (!view.Nodes.TryGetValue(cable.Id, out var node))
         {
-            var at = camera.UnprojectPosition(centre);
-            if (OnScreen(runner, camera, centre, at) && picker.PickAt(at, out _, out var hit) == node && view.PlugNear(plug.Cable, hit) == plug)
+            return null;
+        }
+
+        foreach (var mesh in MeshesOf(node))
+        {
+            foreach (var centre in TriangleCentres(mesh))
             {
-                return at;
+                var at = camera.UnprojectPosition(centre);
+                if (OnScreen(runner, camera, centre, at) && picker.PickAt(at, out _, out _) == node)
+                {
+                    return at;
+                }
             }
         }
 
         return null;
     }
 
-    /// <summary>A frame position where a click lands on the part <paramref name="connector"/> is on, near enough to it that a plug of its kind dropped there means this connector, or null.</summary>
+    /// <summary>A frame position where a click with the Cable tool means <paramref name="connector"/>, or null.</summary>
     public static Vector2? PointOnConnector(ISceneRunner runner, Connector connector)
     {
         var view = ViewOf(runner);
@@ -72,7 +78,7 @@ public static class CableHelpers
         {
             foreach (var at in Ring(middle, reach))
             {
-                if (OnScreen(runner, camera, world, at) && picker.PickAt(at, out _) is { } part && view.CableOf(part) is null && view.ConnectorAt(connector.Kind, camera.ProjectRayOrigin(at), camera.ProjectRayNormal(at)) == connector)
+                if (OnScreen(runner, camera, world, at) && view.ConnectorAt(camera.ProjectRayOrigin(at), camera.ProjectRayNormal(at)) == connector)
                 {
                     return at;
                 }
@@ -115,37 +121,10 @@ public static class CableHelpers
         await runner.SimulateFrames(TestFrames.SettleFrames);
     }
 
-    // Chosen, not derived: the pixels between the points searched for bare part, fine enough to find a part's face on a 640 by 480 frame.
-    private const int BarePartStep = 6;
-
-    /// <summary>A frame position where a click lands on a part inside the case with no cable on it and no connector a plug of <paramref name="kind"/> would mean, in the view now (a plug let go of there is put down on the part), or null.</summary>
-    public static Vector2? PointOnBarePart(ISceneRunner runner, string kind)
+    /// <summary>A click with the Cable tool on the cable where it is drawn: the cable is removed.</summary>
+    public static async Task ClickCable(ISceneRunner runner, Cable cable)
     {
-        var view = ViewOf(runner);
-        var picker = PickerOf(runner);
-        var camera = CameraOf(runner);
-        var (inside, turntable) = (view.Space.Bounds(), BenchOf(runner).Turntable.GlobalTransform);
-        var bar = HudOf(runner).Toolbar.GetGlobalRect().Grow(ToolbarClearance);
-        var ticket = HudOf(runner).Ticket.GetGlobalRect().Grow(ToolbarClearance);
-        for (var y = BarePartStep; y < TestFrames.Height; y += BarePartStep)
-        {
-            for (var x = BarePartStep; x < TestFrames.Width; x += BarePartStep)
-            {
-                var at = new Vector2(x, y);
-                if (!bar.HasPoint(at) && !ticket.HasPoint(at) && picker.PickAt(at, out _, out var hit) is { } part && inside.HasPoint(turntable.AffineInverse() * hit) && view.CableOf(part) is null && view.ConnectorAt(kind, camera.ProjectRayOrigin(at), camera.ProjectRayNormal(at)) is null)
-                {
-                    return at;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>A click on the plug where it is drawn: the plug is taken (pulled out first when it is in).</summary>
-    public static async Task ClickPlug(ISceneRunner runner, Plug plug)
-    {
-        var at = await ShowFrom(runner, () => PointOnPlug(runner, plug)) ?? throw new InvalidOperationException($"no view shows plug {plug.Index} of {plug.Cable.Id}");
+        var at = await ShowFrom(runner, () => PointOnCable(runner, cable)) ?? throw new InvalidOperationException($"no view shows the cable {cable.Id}");
         await ClickAt(runner, at);
     }
 

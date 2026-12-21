@@ -50,17 +50,8 @@ public enum Refusal
     /// <summary>The plug goes in a connector of another kind (P8 on P9's connector).</summary>
     WrongKind,
 
-    /// <summary>The plug is a far end of its cable and the connector an outlet that feeds a cable (the supply's, the card's header): only the cable's own source end goes there.</summary>
-    WrongEnd,
-
     /// <summary>The connector already holds a plug.</summary>
     ConnectorTaken,
-
-    /// <summary>What the plug was dropped on is a part, but not a connector.</summary>
-    NotAConnector,
-
-    /// <summary>The plug was dropped on empty space.</summary>
-    EmptySpace,
 
     /// <summary>No cable goes in this connector (the supply's spare outlet).</summary>
     NoCableHere,
@@ -68,8 +59,6 @@ public enum Refusal
     /// <summary>The card still has a cable plugged in, and has to have it unplugged before it is pulled.</summary>
     CablesPlugged,
 
-    /// <summary>The plug is fixed to the part it comes from (a power lead at the supply) and does not come out.</summary>
-    PlugFixed,
 }
 
 /// <summary>The words the message line shows for a <see cref="Refusal"/>.</summary>
@@ -93,13 +82,9 @@ public static class Refusals
         Refusal.NotScrewedIn => "that's not screwed in",
         Refusal.NoMotherboard => "there is no motherboard",
         Refusal.WrongKind => "that plug does not fit this connector",
-        Refusal.WrongEnd => "that end of the cable does not go in this connector",
         Refusal.ConnectorTaken => "the connector already has a plug in it",
-        Refusal.NotAConnector => "that is not a connector",
-        Refusal.EmptySpace => "there is nothing to plug it in to",
         Refusal.NoCableHere => "no cable goes here",
         Refusal.CablesPlugged => "unplug its cables first",
-        Refusal.PlugFixed => "that end is fixed to the supply and does not come out",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "a refusal without a reason"),
     };
 }

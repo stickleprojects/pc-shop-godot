@@ -10,8 +10,8 @@ namespace PcShop.Domain.Cables;
 /// </summary>
 public sealed class Cable
 {
-    /// <summary>A cable called <paramref name="id"/>, whose source end is fixed to its part when <paramref name="fixedSource"/> (a power lead at the supply); called, shown as <paramref name="name"/>, with a plug of each of <paramref name="plugKinds"/>, in order along it (two or three).</summary>
-    public Cable(string id, string name, IReadOnlyList<string> plugKinds, bool fixedSource = false)
+    /// <summary>A cable called <paramref name="id"/>, called, shown as <paramref name="name"/>, with a plug of each of <paramref name="plugKinds"/>, in order along it (two or three).</summary>
+    public Cable(string id, string name, IReadOnlyList<string> plugKinds)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
         ArgumentException.ThrowIfNullOrEmpty(name);
@@ -23,7 +23,7 @@ public sealed class Cable
 
         Id = id;
         Name = name;
-        Plugs = [.. plugKinds.Select((kind, index) => new Plug(this, index, kind, fixedSource && index == 0))];
+        Plugs = [.. plugKinds.Select((kind, index) => new Plug(this, index, kind))];
     }
 
     /// <summary>The fewest plugs a cable has: one at each end.</summary>

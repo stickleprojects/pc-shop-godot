@@ -71,8 +71,8 @@ public class CableFramesTest
         await CablesShown(runner);
         var view = ViewOf(runner);
         var machine = BenchOf(runner).Shop.Machine;
-        var ends = machine.Chassis.Cables.Where(cable => cable.Id is "p8" or "p9").Select(cable => cable.Plugs[^1]).ToList();
-        var homes = ends.Select(plug => plug.In!).ToList();
+        var leads = machine.Chassis.Cables.Where(cable => cable.Id is "p8" or "p9").ToList();
+        var homes = leads.Select(cable => cable.Plugs[^1].In!).ToList();
         var slowest = 0.0;
         var last = Time.GetTicksUsec();
         void Drawn()
@@ -85,11 +85,11 @@ public class CableFramesTest
         RenderingServer.Singleton.FramePostDraw += Drawn;
         try
         {
-            ends.ForEach(plug => AssertThat(machine.TryUnplug(plug)).IsNull());
+            leads.ForEach(cable => AssertThat(machine.TryRemoveCable(cable)).IsNull());
             await runner.SimulateFrames(TestFrames.SettleFrames);
-            for (var index = 0; index < ends.Count; index++)
+            for (var index = 0; index < leads.Count; index++)
             {
-                AssertThat(machine.TryPlug(ends[index], DropTarget.Connector, homes[index])).IsNull();
+                AssertThat(machine.TryConnect(homes[index])).IsNull();
             }
 
             await Settled(runner);

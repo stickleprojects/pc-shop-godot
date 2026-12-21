@@ -28,8 +28,8 @@ public sealed class ThingKind
     /// <summary>The mains cable, coiled on the bench or plugged in at the back, pulled and plugged by hand.</summary>
     public static readonly ThingKind MainsCable = new(nameof(MainsCable), Tool.Hand);
 
-    /// <summary>A cable inside the machine (change 0038): a click on it, with the hand, starts a plug or an unplug. It is never taken into the hand view.</summary>
-    public static readonly ThingKind Cable = new(nameof(Cable), Tool.Hand);
+    /// <summary>A cable (change 0038): a click on it with the Cable tool removes it. Only that tool works on it, and it is never taken into the hand view.</summary>
+    public static readonly ThingKind Cable = new(nameof(Cable), Tool.Cable);
 
     /// <summary>The bin, a card is dropped on by hand.</summary>
     public static readonly ThingKind Bin = new(nameof(Bin), Tool.Hand);

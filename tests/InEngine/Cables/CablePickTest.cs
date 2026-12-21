@@ -90,8 +90,7 @@ public class CablePickTest
         var view = ViewOf(runner);
         var picker = PickerOf(runner);
         var cable = BenchOf(runner).Shop.Machine.Chassis.Cables.First(candidate => candidate.Id == "floppy-ribbon");
-        var plug = cable.Plugs[0];
-        var at = await ShowFrom(runner, () => PointOnPlug(runner, plug)) ?? throw new System.InvalidOperationException("no view shows the plug");
+        var at = await ShowFrom(runner, () => PointOnCable(runner, cable)) ?? throw new System.InvalidOperationException("no view shows the cable");
 
         var named = picker.PickAt(at + new Vector2(NearMiss, 0), out var label) ?? picker.PickAt(at + new Vector2(-NearMiss, 0), out label);
 

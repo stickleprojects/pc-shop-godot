@@ -74,6 +74,9 @@ public sealed class Motherboard : IMotherboard, IConnectorOwner
     /// <summary>The board's power connectors, P8 and P9 on the shipped board, where the supply's leads plug in (change 0038).</summary>
     public IReadOnlyList<Connector> Connectors { get; }
 
+    /// <summary>True when every power connector of the board holds a live plug (P8 and P9 on the shipped board), or the board has none (a machine without cables).</summary>
+    public bool HasBothLeads => Connectors.Where(connector => connector.Rails.Count > 0).All(connector => connector.IsLive);
+
     /// <inheritdoc/>
     public IReadOnlyList<string> Rails
     {
@@ -141,8 +144,9 @@ public sealed class Motherboard : IMotherboard, IConnectorOwner
             throw new ArgumentOutOfRangeException(nameof(stage), stage, "a stage the board does not know");
         }
 
-        // a board fed with no rail at all does not start, whatever is on it; a card the board does not feed with every rail it draws gives no answer (R5)
-        if (stage == PostStage.Power && Rails.Count == 0)
+        // a board without both its power leads in does not start, whatever is on it (Kieron, 21 Dec 2026: "a base requirement on the mobo to have both rails powered"); a card the board
+        // does not feed with every rail it draws gives no answer (R5)
+        if (stage == PostStage.Power && !HasBothLeads)
         {
             return StageAnswer.Dead;
         }

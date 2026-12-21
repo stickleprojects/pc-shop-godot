@@ -28,31 +28,12 @@ public class ConnectorPickTests
     }
 
     [Fact]
-    public void The_nearest_free_connector_of_the_plugs_own_kind_wins_over_a_nearer_one_of_another_kind()
+    public void The_nearest_connector_within_reach_is_meant_whatever_its_kind()
     {
-        var wrong = Of(ConnectorKinds.P9, taken: false);
-        var right = Of(ConnectorKinds.P8, taken: false);
+        var near = Of(ConnectorKinds.P9, taken: false);
+        var further = Of(ConnectorKinds.P8, taken: false);
 
-        Assert.Same(right, ConnectorPick.Choose(ConnectorKinds.P8, [new ConnectorCandidate(wrong, Close), new ConnectorCandidate(right, Further)]));
-    }
-
-    [Fact]
-    public void A_free_connector_of_the_kind_wins_over_a_nearer_taken_one_and_a_taken_one_over_another_kind()
-    {
-        var taken = Of(ConnectorKinds.P8, taken: true);
-        var free = Of(ConnectorKinds.P8, taken: false);
-        var wrong = Of(ConnectorKinds.P9, taken: false);
-
-        Assert.Same(free, ConnectorPick.Choose(ConnectorKinds.P8, [new ConnectorCandidate(taken, Close), new ConnectorCandidate(free, Further)]));
-        Assert.Same(taken, ConnectorPick.Choose(ConnectorKinds.P8, [new ConnectorCandidate(wrong, Close), new ConnectorCandidate(taken, Further)]));
-    }
-
-    [Fact]
-    public void With_only_another_kind_in_reach_that_connector_is_meant_so_that_the_drop_is_refused()
-    {
-        var wrong = Of(ConnectorKinds.P9, taken: false);
-
-        Assert.Same(wrong, ConnectorPick.Choose(ConnectorKinds.P8, [new ConnectorCandidate(wrong, Further)]));
+        Assert.Same(near, ConnectorPick.Nearest([new ConnectorCandidate(further, Further), new ConnectorCandidate(near, Close)]));
     }
 
     [Fact]
@@ -60,10 +41,9 @@ public class ConnectorPickTests
     {
         var far = Of(ConnectorKinds.P8, taken: false);
 
-        Assert.Null(ConnectorPick.Choose(ConnectorKinds.P8, [new ConnectorCandidate(far, Far)]));
-        Assert.Null(ConnectorPick.Choose(ConnectorKinds.P8, []));
-        Assert.Throws<ArgumentNullException>(() => ConnectorPick.Choose(ConnectorKinds.P8, null!));
-        Assert.Throws<ArgumentException>(() => ConnectorPick.Choose("", []));
+        Assert.Null(ConnectorPick.Nearest([new ConnectorCandidate(far, Far)]));
+        Assert.Null(ConnectorPick.Nearest([]));
+        Assert.Throws<ArgumentNullException>(() => ConnectorPick.Nearest(null!));
     }
 
     // The board's power blocks (mb386 build.py, _power_connectors): 40 mm long and 12 mm across, the connector point in the middle of the inner side. A player who sees the block from the
@@ -77,7 +57,7 @@ public class ConnectorPickTests
         var p9 = Of(ConnectorKinds.P9, taken: false);
         var frontFaceMiddle = MathF.Sqrt((PowerBlockHalfLength * PowerBlockHalfLength) + (PowerBlockHalfWidth * PowerBlockHalfWidth));
 
-        Assert.Same(p9, ConnectorPick.Choose(ConnectorKinds.P9, [new ConnectorCandidate(p9, frontFaceMiddle)]));
+        Assert.Same(p9, ConnectorPick.Nearest([new ConnectorCandidate(p9, frontFaceMiddle)]));
     }
 
     // A ray down the z axis from 1 m out; a point 5 mm off it.
@@ -95,15 +75,6 @@ public class ConnectorPickTests
         Assert.Equal(Off, ConnectorPick.FromRay(new Vector3(Off, 0, 0), origin, Vector3.Forward * Out), Places);
         Assert.Equal(0f, ConnectorPick.FromRay(Vector3.Zero, origin, Vector3.Forward), Places);
         Assert.Equal(Out, ConnectorPick.FromRay(new Vector3(0, 0, Out + Out), origin, Vector3.Forward), Places);
-    }
-
-    [Fact]
-    public void A_plug_fits_a_free_connector_of_its_own_kind_only()
-    {
-        Assert.True(ConnectorPick.Fits(ConnectorKinds.P8, Of(ConnectorKinds.P8, taken: false)));
-        Assert.False(ConnectorPick.Fits(ConnectorKinds.P8, Of(ConnectorKinds.P8, taken: true)));
-        Assert.False(ConnectorPick.Fits(ConnectorKinds.P8, Of(ConnectorKinds.P9, taken: false)));
-        Assert.Throws<ArgumentNullException>(() => ConnectorPick.Fits(ConnectorKinds.P8, null!));
     }
 
     // Chosen, not derived: a ray straight down from 0.3 m above the board, and a surface it meets 0.25 m along it; a connector 0.1 m past that surface, directly under the click.

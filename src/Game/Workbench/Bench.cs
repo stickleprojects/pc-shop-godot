@@ -204,10 +204,9 @@ public partial class Bench : Node3D
             return;
         }
 
-        var plug = new PcShop.Controller.CablePlug(Shop.Machine);
         var view = new CableView { Name = "CableView" };
         AddChild(view);
-        view.Setup(_turntable!, _assembly!, Shop, Cabling.Types, plug, picker, new BoxRunShape());
+        view.Setup(_turntable!, _assembly!, Shop, Cabling.Types, picker, new BoxRunShape());
         var mouse = new CableMouse { Name = "CableMouse" };
         AddChild(mouse);
         mouse.Setup(view, picker, hud);

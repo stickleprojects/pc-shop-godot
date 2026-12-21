@@ -16,7 +16,7 @@ public static class MachineWiring
 {
     /// <summary>
     /// The cables of a machine whose parts are <paramref name="owners"/> (in the order the cables are shared out: the supply, the board, its cards, the drives), made as <paramref name="types"/> say,
-    /// all plugged in but those whose id is in <paramref name="loose"/>, which arrive with every plug out. A machine with no <paramref name="types"/> has no cables and needs none.
+    /// all plugged in but those whose id is in <paramref name="loose"/>, which arrive removed, every plug out. A machine with no <paramref name="types"/> has no cables and needs none.
     /// </summary>
     /// <exception cref="InvalidOperationException">A connector's kind has no cable type, no source connector for it, or <paramref name="loose"/> names a cable the machine does not have; each is a fault of the data, and the message names it.</exception>
     public static IReadOnlyList<Cable> Build(IReadOnlyList<IConnectorOwner> owners, IReadOnlyList<CableType> types, IReadOnlyCollection<string> loose)
@@ -58,23 +58,16 @@ public static class MachineWiring
                 }
 
                 var id = index == 0 ? type.Id : $"{type.Id}.{(index + 1).ToString(CultureInfo.InvariantCulture)}";
-                var cable = new Cable(id, type.Name, [type.PlugKind, .. served.Select(connector => connector.Kind)], type.FixedSource);
+                var cable = new Cable(id, type.Name, [type.PlugKind, .. served.Select(connector => connector.Kind)]);
                 cables.Add(cable);
                 fedFrom.Add(sources[index]);
                 List<Connector> ends = [sources[index], .. served];
                 if (loose.Contains(id))
                 {
-                    // the plugs are out, and hang by the connectors they belong in; a fixed plug is never out
+                    // the cable arrives removed: its plugs are out, and each belongs in its own connector, where the Cable tool puts it back
                     foreach (var (plug, connector) in cable.Plugs.Zip(ends))
                     {
-                        if (plug.IsFixed)
-                        {
-                            Plug(cable, [connector], plug);
-                        }
-                        else
-                        {
-                            plug.WireTo(connector);
-                        }
+                        plug.WireTo(connector);
                     }
                 }
                 else
@@ -98,9 +91,9 @@ public static class MachineWiring
         return cables;
     }
 
-    private static void Plug(Cable cable, IReadOnlyList<Connector> connectors, Plug? only = null)
+    private static void Plug(Cable cable, IReadOnlyList<Connector> connectors)
     {
-        foreach (var (plug, connector) in (only is null ? cable.Plugs : [only]).Zip(connectors))
+        foreach (var (plug, connector) in cable.Plugs.Zip(connectors))
         {
             // each plug is of the kind of its connector, and the connectors are free when the machine is built
             if (plug.TryPlugIn(connector) is { } refusal)

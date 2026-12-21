@@ -153,37 +153,20 @@ public sealed class Machine
         return Chassis.Motherboard is { } board ? board.TrySeat(connector, card) : Refusal.NoMotherboard;
     }
 
-    /// <summary>
-    /// Plugs the loose <paramref name="plug"/> into the connector <paramref name="connector"/> it was dropped on (<see cref="Chassis.TryPlug"/>). Refuses, nothing changing, with the cover on or with the
-    /// power on, checked in that order, as for a card, and then for what the drop is (<see cref="Refusal.WrongKind"/>, <see cref="Refusal.ConnectorTaken"/>, <see cref="Refusal.NotAConnector"/>,
-    /// <see cref="Refusal.EmptySpace"/>).
-    /// </summary>
-    public Refusal? TryPlug(Plug plug, DropTarget dropped, Connector? connector = null) => Guard() ?? Chassis.TryPlug(plug, dropped, connector);
-
-    /// <summary>Pulls <paramref name="plug"/> out of its connector. Refuses with the cover on or with the power on, checked in that order; a fixed plug (<see cref="Plug.IsFixed"/>) with <see cref="Refusal.PlugFixed"/>; a plug that is loose already changes nothing.</summary>
-    public Refusal? TryUnplug(Plug plug)
+    /// <summary>Removes <paramref name="cable"/> whole with the Cable tool (change 0038): every plug comes out. Refused with the power on. A cable that is out already: nothing changes.</summary>
+    public Refusal? TryRemoveCable(Cable cable)
     {
-        ArgumentNullException.ThrowIfNull(plug);
-        if (Guard() is { } refusal)
+        ArgumentNullException.ThrowIfNull(cable);
+        if (IsPoweredOn)
         {
-            return refusal;
+            return Refusal.PowerMustBeOff;
         }
 
-        if (plug.IsFixed)
-        {
-            return Refusal.PlugFixed;
-        }
-
-        Chassis.Unplug(plug);
+        Chassis.RemoveCable(cable);
         return null;
     }
 
-    /// <summary>Removes <paramref name="cable"/> whole with the Cable tool (change 0038): every plug comes out. Refused with the power on. A cable that is out already: nothing changes.</summary>
-    public Refusal? TryRemoveCable(Cable cable) => Chassis.Cables.Contains(cable) ? null : null;
-
     /// <summary>Connects with the Cable tool the cable that belongs to <paramref name="connector"/>, plugged in at every end. Refused with the power on, and with <see cref="Refusal.NoCableHere"/> when no cable belongs to the connector.</summary>
-    public Refusal? TryConnect(Connector connector) => Chassis.Cables.Count < 0 ? Refusal.NoCableHere : null;
+    public Refusal? TryConnect(Connector connector) => IsPoweredOn ? Refusal.PowerMustBeOff : Chassis.Connect(connector);
 
-    // The inside is reached with the cover off, and nothing is plugged or unplugged with the power on.
-    private Refusal? Guard() => Chassis.Reach() ?? (IsPoweredOn ? Refusal.PowerMustBeOff : null);
 }

@@ -15,12 +15,12 @@ public class ToolUseTests
         [ThingKind.ScrewHole] = new[] { Tool.Screwdriver },
         [ThingKind.Cover] = new[] { Tool.Hand },
         [ThingKind.Card] = new[] { Tool.Hand },
-        [ThingKind.PowerSwitch] = new[] { Tool.Hand, Tool.Screwdriver },
+        [ThingKind.PowerSwitch] = Enum.GetValues<Tool>(),
         [ThingKind.MainsCable] = new[] { Tool.Hand },
         [ThingKind.Bin] = new[] { Tool.Hand },
         [ThingKind.PartsBox] = new[] { Tool.Hand },
         [ThingKind.Dressing] = new[] { Tool.Hand },
-        [ThingKind.Cable] = new[] { Tool.Hand },
+        [ThingKind.Cable] = new[] { Tool.Cable },
     };
 
     public static IEnumerable<object[]> EveryPair() =>

@@ -51,28 +51,17 @@ public class CablePlaceTests
     }
 
     [Fact]
-    public void A_loose_plug_hangs_out_of_the_connector_it_was_last_in_and_is_where_the_run_ends()
+    public void A_cable_that_is_removed_has_no_place_and_no_job()
     {
         var (cable, connectors) = ThreePlugCable();
-        cable.Plugs[Last].Unplug();
+        foreach (var plug in cable.Plugs)
+        {
+            plug.Unplug();
+        }
 
-        var place = CablePlace.Of(cable.Plugs[Last], PointOf)!.Value;
-
-        Assert.True(place.Point.DistanceTo(PointOf(connectors[Last]).Point + (Vector3.Up * CablePlace.LooseLift)) < Tolerance);
-        Assert.Equal(Vector3.Up, place.Normal);
-        Assert.Equal(place.Point, CablePlace.JobFor(cable, Radius, PointOf)!.Legs[1].To);
-    }
-
-    [Fact]
-    public void A_cable_that_arrived_loose_has_every_plug_hanging_by_the_connector_it_belongs_in()
-    {
-        var cable = new Cable("lead", "Lead", [ConnectorKinds.P8, ConnectorKinds.P8]);
-        var home = new Connector("a", ConnectorKinds.P8, isSource: true);
-        cable.Plugs[0].WireTo(home);
-
-        Assert.NotNull(CablePlace.Of(cable.Plugs[0], PointOf));
-        Assert.Null(CablePlace.Of(cable.Plugs[1], PointOf));
+        Assert.All(cable.Plugs, plug => Assert.Null(CablePlace.Of(plug, PointOf)));
         Assert.Null(CablePlace.JobFor(cable, Radius, PointOf));
+        Assert.Same(connectors[1], cable.Plugs[1].Home);
     }
 
     [Fact]
@@ -84,16 +73,6 @@ public class CablePlaceTests
         Assert.Throws<ArgumentNullException>(() => CablePlace.Of(cable.Plugs[0], null!));
         Assert.Throws<ArgumentNullException>(() => CablePlace.JobFor(null!, Radius, PointOf));
         Assert.Throws<ArgumentNullException>(() => cable.Plugs[0].WireTo(null!));
-    }
-
-    [Fact]
-    public void A_plug_remembers_the_connector_it_was_last_in_after_it_comes_out()
-    {
-        var (cable, connectors) = ThreePlugCable();
-
-        cable.Plugs[1].Unplug();
-
-        Assert.Same(connectors[1], cable.Plugs[1].Home);
     }
 
     [Theory]

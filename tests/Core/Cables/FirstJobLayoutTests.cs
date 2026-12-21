@@ -71,15 +71,10 @@ public class FirstJobLayoutTests
 
     private static float RadiusOf(Cable cable) => CableTestData.Types.First(type => type.PlugKind == cable.Plugs[0].Kind).ClearanceRadius;
 
-    // Every cable of the machine laid as its plugs are now, all together, as the view does when a cable finds no room among those laid: none left unlaid, and the check clean.
-    private static CableRoom RoomOf(Layout layout) => CableRoom.For(layout.Parts, layout.Bounds, CableTestData.Types, [.. layout.Points.Values]);
-
-    private static void AssertAllLaidClean(Shop shop, Layout layout, string state, Dictionary<Plug, Vector3>? dropped = null)
+    // Every cable of the machine that is connected, laid together as the view does when a cable finds no room among those laid: none left unlaid, and the check clean.
+    private static void AssertAllLaidClean(Shop shop, Layout layout, string state)
     {
-        var room = RoomOf(layout);
-        var cables = shop.Machine.Chassis.Cables;
-        Vector3? DroppedAt(Plug plug) => dropped is not null && dropped.TryGetValue(plug, out var at) ? at : null;
-        var jobs = cables.Select(cable => CablePlace.JobFor(cable, RadiusOf(cable), connector => layout.Points[connector], room, DroppedAt)!).ToList();
+        var jobs = shop.Machine.Chassis.Cables.Where(cable => cable.IsPluggedAtEveryEnd).Select(cable => CablePlace.JobFor(cable, RadiusOf(cable), connector => layout.Points[connector])!).ToList();
         var laid = CableLaying.Lay(new GridRouter(), new CableWork(jobs, layout.Parts, [], layout.Bounds));
 
         var unlaid = laid.Where(job => !job.Found).Select(job => $"{job.CableId}: {job.Reason}").ToList();
@@ -129,8 +124,7 @@ public class FirstJobLayoutTests
     {
         var shop = CableTestData.Wired();
         var layout = Load(shop);
-        var room = RoomOf(layout);
-        var jobs = shop.Machine.Chassis.Cables.Select(cable => CablePlace.JobFor(cable, RadiusOf(cable), connector => layout.Points[connector], room)!).ToList();
+        var jobs = shop.Machine.Chassis.Cables.Select(cable => CablePlace.JobFor(cable, RadiusOf(cable), connector => layout.Points[connector])!).ToList();
         var laid = CableLaying.Lay(new GridRouter(), new CableWork(jobs, layout.Parts, [], layout.Bounds)).Single(job => job.CableId == id).Path!;
 
         var inside = new List<string>();
@@ -150,145 +144,28 @@ public class FirstJobLayoutTests
         Assert.True(inside.Count == 0, $"{id} is drawn through a part at {string.Join(' ', inside.Take(FirstFew))} ({inside.Count} samples)");
     }
 
+    // Removing any one cable leaves the others laid clean, and connecting it again lays every cable clean (Kieron, 21 Dec 2026: a cable is connected or removed).
     [Theory]
     [InlineData("p8")]
     [InlineData("p9")]
     [InlineData("drive-power")]
     [InlineData("floppy-ribbon")]
     [InlineData("disk-ribbon")]
-    public void Any_one_plug_of_the_cable_pulled_out_hangs_clear_of_the_parts_and_every_cable_is_laid_clean_before_and_after_it_goes_back(string id)
+    public void With_any_one_cable_removed_the_others_are_laid_clean_and_with_it_connected_again_all_are(string id)
     {
         var shop = CableTestData.Wired();
         var layout = Load(shop);
-        var machine = shop.Machine;
-        machine.OpenChassis();
-        foreach (var plug in machine.CableOf(id).Plugs.Where(plug => !plug.IsFixed))
-        {
-            var home = plug.In!;
-            Assert.Null(machine.TryUnplug(plug));
-            AssertAllLaidClean(shop, layout, $"{id} plug {plug.Index} pulled out");
+        var cable = shop.Machine.CableOf(id);
+        var home = cable.Plugs[^1].In!;
 
-            Assert.Null(machine.TryPlug(plug, DropTarget.Connector, home));
-            AssertAllLaidClean(shop, layout, $"{id} plug {plug.Index} plugged back");
-        }
+        Assert.Null(shop.Machine.TryRemoveCable(cable));
+        AssertAllLaidClean(shop, layout, $"{id} removed");
+
+        Assert.Null(shop.Machine.TryConnect(home));
+        AssertAllLaidClean(shop, layout, $"{id} connected again");
     }
 
-    // Chosen, not derived: a drop in the open above the middle of the board, and one in the middle of the power supply's box.
-    private static readonly Vector3 OpenAboveTheBoard = new(0f, 0.16f, 0f);
-    private static readonly Vector3 InsideTheSupply = new(0.165f, 0.106f, -0.132f);
-
-    [Theory]
-    [InlineData("floppy-ribbon")]
-    [InlineData("disk-ribbon")]
-    [InlineData("drive-power")]
-    [InlineData("p8")]
-    public void A_plug_pulled_out_and_put_down_in_the_open_has_its_cable_laid_from_the_plugged_end_to_it(string id)
-    {
-        var shop = CableTestData.Wired();
-        var layout = Load(shop);
-        shop.Machine.OpenChassis();
-        var plug = shop.Machine.CableOf(id).Plugs.First(plug => !plug.IsFixed);
-        var home = layout.Points[plug.In!].Point;
-        Assert.Null(shop.Machine.TryUnplug(plug));
-
-        var down = RoomOf(layout).NearestClear(OpenAboveTheBoard, home);
-
-        Assert.Equal(OpenAboveTheBoard, down);
-        AssertAllLaidClean(shop, layout, $"{id} put down in the open", new Dictionary<Plug, Vector3> { [plug] = down!.Value });
-    }
-
-    [Fact]
-    public void A_plug_put_down_inside_a_part_is_moved_to_the_nearest_spot_with_room()
-    {
-        var shop = CableTestData.Wired();
-        var layout = Load(shop);
-        shop.Machine.OpenChassis();
-        var plug = shop.Machine.CableOf("floppy-ribbon").Plugs[0];
-        var home = layout.Points[plug.In!].Point;
-        Assert.Null(shop.Machine.TryUnplug(plug));
-        var room = RoomOf(layout);
-
-        var down = room.NearestClear(InsideTheSupply, home);
-
-        Assert.NotNull(down);
-        Assert.True(room.IsClear(down!.Value, home));
-        AssertAllLaidClean(shop, layout, "put down inside the supply", new Dictionary<Plug, Vector3> { [plug] = down.Value });
-    }
-
-    // Chosen, not derived: where a pulled plug is let go of, over the parts and the open bench of the first job: above the board, over the supply, over the drives, beside the case.
-    private static readonly Vector3[] LetGoPoints = [OpenAboveTheBoard, InsideTheSupply, new(-0.1f, 0.05f, 0.1f), new(0.1f, 0.03f, 0.12f), new(0f, 0.02f, -0.1f)];
-
-    private static Shop WiredFor(bool twoLeads) => twoLeads ? CableTestData.WiredWithTwoLeads() : CableTestData.Wired();
-
-    // Kieron's playthrough, 21 Dec 2026: the drive lead's drive plugs (the hard disk's, the floppy's one partway along) pulled and let go of, then put back in any order, with one lead for both drives and
-    // with a lead for each: each plug stays drawn where it is, and the cable is laid every time. The supply end is fixed (Kieron, 21 Dec 2026) and stays in.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_drive_lead_with_its_drive_plugs_let_go_of_goes_back_in_any_order_with_the_supply_end_fixed_in_place(bool twoLeads)
-    {
-        var shop = WiredFor(twoLeads);
-        var layout = Load(shop);
-        var machine = shop.Machine;
-        machine.OpenChassis();
-        foreach (var cable in machine.Chassis.Cables.Where(cable => cable.Id.StartsWith("drive-power", System.StringComparison.Ordinal)))
-        {
-            var homes = cable.Plugs.ToDictionary(plug => plug, plug => plug.In!);
-            var drivePlugs = cable.Plugs.Skip(1).ToList();
-            foreach (var at in LetGoPoints)
-            {
-                foreach (var order in Orders(drivePlugs.Count))
-                {
-                    var dropped = new Dictionary<Plug, Vector3>();
-                    foreach (var plug in drivePlugs)
-                    {
-                        Assert.Null(machine.TryUnplug(plug));
-                        if (RoomOf(layout).NearestClear(at, layout.Points[homes[plug]].Point) is { } place)
-                        {
-                            dropped[plug] = place;
-                        }
-
-                        AssertAllLaidClean(shop, layout, $"{cable.Id} plug {plug.Index} let go at {at}", dropped);
-                        Assert.True(cable.SourcePlug.IsPluggedIn);
-                    }
-
-                    foreach (var index in order)
-                    {
-                        var plug = drivePlugs[index];
-                        Assert.Null(machine.TryPlug(plug, DropTarget.Connector, homes[plug]));
-                        dropped.Remove(plug);
-                        AssertAllLaidClean(shop, layout, $"{cable.Id} plug {plug.Index} back, order {string.Join(',', order)}", dropped);
-                    }
-
-                    Assert.True(cable.IsPluggedAtEveryEnd);
-                }
-            }
-        }
-    }
-
-    // Every order of the plug indexes 0 to count - 1.
-    private static IEnumerable<int[]> Orders(int count) => count == 1 ? [[0]] : Orders(count - 1).SelectMany(rest => Enumerable.Range(0, count).Select(at => rest.Take(at).Append(count - 1).Concat(rest.Skip(at)).ToArray()));
-
-    [Theory]
-    [InlineData("p8")]
-    [InlineData("p9")]
-    [InlineData("drive-power")]
-    [InlineData("floppy-ribbon")]
-    [InlineData("disk-ribbon")]
-    public void A_cable_with_every_plug_pulled_out_rests_beside_its_connectors_and_every_cable_is_laid_clean(string id)
-    {
-        var shop = CableTestData.Wired();
-        var layout = Load(shop);
-        shop.Machine.OpenChassis();
-        foreach (var plug in shop.Machine.CableOf(id).Plugs.Where(plug => !plug.IsFixed))
-        {
-            Assert.Null(shop.Machine.TryUnplug(plug));
-        }
-
-        AssertAllLaidClean(shop, layout, $"{id} with every plug out");
-    }
-
-    // In the game, with P8's supply end pulled, the board lead P9 was laid across the run out of P8's board plug, and P8 found no way out ("the goal is inside a laid cable's clearance"),
+    // In the game, with P8 removed, the board lead P9 was laid across the run out of P8's board plug, and P8 found no way out ("the goal is inside a laid cable's clearance"),
     // while the layout file's state laid clean: Godot's boxes and points differ from the file's by a fraction of a millimetre, which moves where the grid cells fall. The game's state, as the
     // view handed it to the router (p8_pulled_in_game.txt: "B" the bounds, "P" a part's box, each a position and a size; "L" a run of a cable: id, radius, from, its normal, to, its normal).
     // A plug's run out is now kept clear for its cable while the others are laid, so the laying no longer depends on where the cells fall.

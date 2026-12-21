@@ -127,46 +127,57 @@ public sealed class Chassis : IChassis
         Cables = MachineWiring.Build(ConnectorOwners, types, loose);
     }
 
+    /// <summary>Removes <paramref name="cable"/> whole (change 0038): every plug comes out. A cable that is out already: nothing changes.</summary>
+    public void RemoveCable(Cable cable)
+    {
+        ArgumentNullException.ThrowIfNull(cable);
+        Own(cable);
+        if (cable.Plugs.Any(plug => plug.IsPluggedIn))
+        {
+            foreach (var plug in cable.Plugs)
+            {
+                plug.Unplug();
+            }
+
+            RaiseWiringChanged();
+        }
+    }
+
     /// <summary>
-    /// Plugs the loose <paramref name="plug"/> into <paramref name="connector"/> (change 0038): refuses, nothing changing, with <see cref="Refusal.WrongKind"/> for a connector of another kind and
-    /// <see cref="Refusal.ConnectorTaken"/> for one that holds a plug; dropped on something that is not a connector, with <see cref="Refusal.NotAConnector"/>, and on empty space, with
-    /// <see cref="Refusal.EmptySpace"/>. <paramref name="connector"/> is read only when <paramref name="dropped"/> is <see cref="DropTarget.Connector"/>.
+    /// Connects the cable that belongs to <paramref name="connector"/> (change 0038): every plug that is out goes into the connector it belongs in. Refused with <see cref="Refusal.NoCableHere"/> when
+    /// no cable belongs to the connector (the supply's spare outlet); a connector that holds a plug already changes nothing.
     /// </summary>
-    public Refusal? TryPlug(Plug plug, DropTarget dropped, Connector? connector = null)
+    public Refusal? Connect(Connector connector)
     {
-        ArgumentNullException.ThrowIfNull(plug);
-        Own(plug);
-        Refusal? refusal = dropped switch
+        ArgumentNullException.ThrowIfNull(connector);
+        var cable = Cables.FirstOrDefault(entry => entry.Plugs.Any(plug => plug.Home == connector));
+        if (cable is null)
         {
-            DropTarget.Space => Refusal.EmptySpace,
-            DropTarget.Part => Refusal.NotAConnector,
-            _ => plug.TryPlugIn(connector ?? throw new ArgumentNullException(nameof(connector), "a drop on a connector names it")),
-        };
-        if (refusal is null)
-        {
-            RaiseWiringChanged();
+            return Refusal.NoCableHere;
         }
 
-        return refusal;
-    }
-
-    /// <summary>Pulls <paramref name="plug"/> out of its connector (change 0038). A plug that is loose already: nothing changes.</summary>
-    public void Unplug(Plug plug)
-    {
-        ArgumentNullException.ThrowIfNull(plug);
-        Own(plug);
-        if (plug.IsPluggedIn)
+        if (connector.IsPluggedIn)
         {
-            plug.Unplug();
-            RaiseWiringChanged();
+            return null;
         }
+
+        foreach (var plug in cable.Plugs.Where(plug => !plug.IsPluggedIn))
+        {
+            if (plug.TryPlugIn(plug.Home!) is { } refusal)
+            {
+                throw new InvalidOperationException($"the cable '{cable.Id}' does not go back in '{plug.Home!.Id}': {refusal.Reason()}");
+            }
+        }
+
+        RaiseWiringChanged();
+        return null;
     }
 
-    private void Own(Plug plug)
+    private void Own(Cable cable)
     {
-        if (!Cables.Contains(plug.Cable))
+        if (!Cables.Contains(cable))
         {
-            throw new ArgumentException($"the cable '{plug.Cable.Id}' is not in this chassis", nameof(plug));
+            throw new ArgumentException($"the cable '{cable.Id}' is not in this chassis", nameof(cable));
         }
     }
 

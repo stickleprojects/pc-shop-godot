@@ -13,10 +13,9 @@ public class MissingDrivesStartTests
 
     private static void PullDrivesOut(Chassis.Machine machine, params string[] cables)
     {
-        machine.OpenChassis();
-        foreach (var plug in cables.SelectMany(id => machine.CableOf(id).Plugs.Skip(1)))
+        foreach (var id in cables)
         {
-            Assert.Null(machine.TryUnplug(plug));
+            Assert.Null(machine.TryRemoveCable(machine.CableOf(id)));
         }
     }
 

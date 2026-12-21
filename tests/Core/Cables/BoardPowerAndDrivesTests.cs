@@ -93,11 +93,11 @@ public class BoardPowerAndDrivesTests
     [Fact]
     public void A_card_the_board_does_not_feed_gives_no_answer_so_the_video_stage_is_dead_and_the_stages_are_still_asked_in_order()
     {
-        var machine = Open("p8");
+        var machine = Open();
         machine.OpenChassis();
         machine.Chassis.BracketScrew(TestMachines.CardConnector).Hold(ScrewState.DefaultHoldSeconds);
         Assert.Null(machine.TryPull(TestMachines.CardConnector, out _));
-        Assert.Null(machine.TryFit(TestMachines.CardConnector, Card.WorkingVga with { Draws = ["+12V"] }));
+        Assert.Null(machine.TryFit(TestMachines.CardConnector, Card.WorkingVga with { Draws = ["+3.3V"] }));
 
         var result = machine.Board().Post();
 
@@ -131,24 +131,6 @@ public class BoardPowerAndDrivesTests
         Assert.False(machine.Disk().IsPowered);
         Assert.False(machine.Disk().IsFound);
         Assert.False(machine.Floppy().IsFound);
-    }
-
-    [Fact]
-    public void The_disk_s_plug_of_the_lead_out_leaves_the_floppy_at_the_end_of_the_lead_found_and_the_floppy_s_leaves_the_disk()
-    {
-        var machine = Open();
-        machine.OpenChassis();
-        var lead = machine.CableOf("drive-power");
-
-        machine.TryUnplug(lead.Plugs[1]);
-        Assert.False(machine.Disk().IsFound);
-        Assert.True(machine.Floppy().IsFound);
-
-        machine.TryPlug(lead.Plugs[1], PcShop.Core.Cables.DropTarget.Connector, machine.Disk().Connectors.Single(connector => connector.Kind == ConnectorKinds.DrivePowerMolex));
-        machine.TryUnplug(lead.Plugs[^1]);
-        Assert.True(machine.Disk().IsFound);
-        Assert.False(machine.Floppy().IsFound);
-        Assert.NotNull(machine.Board().Post().StartsFrom);
     }
 
     [Fact]
@@ -253,8 +235,7 @@ public class BoardPowerAndDrivesTests
         var first = Shop.Open(data, 1, 1, 1, CableTestData.At(CableTestData.CableLevel));
         var second = Shop.Open(data, 1, 1, 1, CableTestData.At(CableTestData.CableLevel));
 
-        first.Machine.OpenChassis();
-        first.Machine.TryUnplug(first.Machine.CableOf("disk-ribbon").Plugs[0]);
+        first.Machine.TryRemoveCable(first.Machine.CableOf("disk-ribbon"));
 
         Assert.False(first.Machine.Disk().IsFound);
         Assert.True(second.Machine.Disk().IsFound);
@@ -284,7 +265,7 @@ public class BoardPowerAndDrivesTests
     [Fact]
     public void The_cables_are_not_what_decides_the_checks_the_part_answers_them_and_each_stage_is_asked_once_in_its_order()
     {
-        var board = Open("p9").Board();
+        var board = Open().Board();
         var asked = new System.Collections.Generic.List<PostStage>();
 
         _ = PowerOnChecks.Run(stage =>

@@ -12,9 +12,9 @@ namespace PcShop.Core.Cables;
 public sealed record ConnectorCandidate(Connector Connector, float Distance);
 
 /// <summary>
-/// Which connector a drop meant (change 0038, R3). The supply's outlets stand a few millimetres apart, so the click rarely lands on one exactly: of the connectors within reach, the
-/// plug's own kind and free is preferred, then its own kind, then the nearest of any kind (which refuses, naming why). A connector is judged by how near the click's ray passes it, not by
-/// the surface the ray meets first: a lead or a plug in front of it, or the far end of its block, still means it (Kieron's playthrough of M3, 21 Dec 2026).
+/// Which empty connector a click with the Cable tool meant (change 0038, R3). The supply's outlets stand a few millimetres apart, so the click rarely lands on one exactly: the nearest within reach is
+/// meant. A connector is judged by how near the click's ray passes it, not by the surface the ray meets first: a lead or a plug in front of it, or the far end of its block, still means it, but not one
+/// behind the first part the ray meets (Kieron's playthrough of M3, 21 Dec 2026).
 /// </summary>
 public static class ConnectorPick
 {
@@ -24,22 +24,11 @@ public static class ConnectorPick
     /// </summary>
     public const float Reach = 0.022f;
 
-    /// <summary>True when a plug of <paramref name="plugKind"/> goes in <paramref name="connector"/>: its own kind, and free. The pick prefers these; the connectors shown lit while a plug is held.</summary>
-    public static bool Fits(string plugKind, Connector connector)
+    /// <summary>The connector a click meant: the nearest within <see cref="Reach"/>; null when none is.</summary>
+    public static Connector? Nearest(IEnumerable<ConnectorCandidate> candidates)
     {
-        ArgumentNullException.ThrowIfNull(connector);
-        return connector.Kind == plugKind && connector.Held is null;
-    }
-
-    /// <summary>The connector a plug of <paramref name="plugKind"/> dropped at the click means; null when none is within <see cref="Reach"/>.</summary>
-    public static Connector? Choose(string plugKind, IEnumerable<ConnectorCandidate> candidates)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(plugKind);
         ArgumentNullException.ThrowIfNull(candidates);
-        var near = candidates.Where(candidate => candidate.Distance <= Reach).OrderBy(candidate => candidate.Distance).ToList();
-        return (near.FirstOrDefault(candidate => Fits(plugKind, candidate.Connector))
-            ?? near.FirstOrDefault(candidate => candidate.Connector.Kind == plugKind)
-            ?? near.FirstOrDefault())?.Connector;
+        return candidates.Where(candidate => candidate.Distance <= Reach).OrderBy(candidate => candidate.Distance).FirstOrDefault()?.Connector;
     }
 
     /// <summary>

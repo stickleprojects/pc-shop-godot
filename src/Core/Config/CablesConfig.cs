@@ -31,9 +31,6 @@ public sealed record CableTypeConfig
     /// <summary>How thick the cable is, in metres.</summary>
     public required double Thickness { get; init; }
 
-    /// <summary>True when the plug at the source end is fixed to the part the cable comes from (a power lead at the supply); false when the key is left out.</summary>
-    public bool FixedSource { get; init; }
-
     /// <summary>The kinds of the plugs after the source end when they differ from <c>plugKind</c>: as many as the cable has plugs, less one.</summary>
     public List<string>? FarPlugKinds { get; init; }
 
@@ -113,7 +110,7 @@ public sealed partial record CablesConfig
                 return Fail($"'{where}.farPlugKinds' must name a kind for each plug after the source end: {entry.Plugs - 1}");
             }
 
-            types.Add(new CableType(entry.Id, entry.Name, entry.PlugKind, entry.Plugs, entry.Width, entry.Thickness, entry.FixedSource, entry.Colour, entry.FarPlugKinds));
+            types.Add(new CableType(entry.Id, entry.Name, entry.PlugKind, entry.Plugs, entry.Width, entry.Thickness, entry.Colour, entry.FarPlugKinds));
         }
 
         return types.Count > 0 ? ModelDataResult<IReadOnlyList<CableType>>.Ok(types) : Fail("'cables' must hold at least one type");
