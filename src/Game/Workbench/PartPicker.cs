@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -455,7 +456,10 @@ public partial class PartPicker : Node
     public Node3D? PickAt(Vector2 at, out string? label) => PickAt(at, out label, out _);
 
     /// <summary>The named part the eye sees at the frame position <paramref name="at"/>, or null; its name in <paramref name="label"/> and the world point of the surface the pointer is on in <paramref name="point"/>.</summary>
-    public Node3D? PickAt(Vector2 at, out string? label, out Vector3 point)
+    public Node3D? PickAt(Vector2 at, out string? label, out Vector3 point) => PickAt(at, out label, out point, null);
+
+    /// <summary>As the form with a point, leaving out every part for which <paramref name="ignore"/> is true (the cables, when the surface behind them is wanted).</summary>
+    public Node3D? PickAt(Vector2 at, out string? label, out Vector3 point, Func<Node3D, bool>? ignore)
     {
         label = null;
         point = Vector3.Zero;
@@ -466,6 +470,11 @@ public partial class PartPicker : Node
         foreach (var mesh in Meshes())
         {
             if (!mesh.IsVisibleInTree())
+            {
+                continue;
+            }
+
+            if (ignore is not null && NamedOf(mesh).Part is { } named && ignore(named))
             {
                 continue;
             }

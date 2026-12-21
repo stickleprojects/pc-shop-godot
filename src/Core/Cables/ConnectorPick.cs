@@ -57,6 +57,6 @@ public static class ConnectorPick
         var along = direction.Normalized();
         var offset = point - origin;
         var ahead = Math.Max(0f, offset.Dot(along));
-        return offset.DistanceTo(along * ahead);
+        return surface is { } met && ahead > met + Reach ? float.PositiveInfinity : offset.DistanceTo(along * ahead);
     }
 }

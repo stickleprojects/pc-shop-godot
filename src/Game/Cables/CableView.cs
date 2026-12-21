@@ -187,14 +187,14 @@ public partial class CableView : Node
 
     /// <summary>
     /// The connector a plug of <paramref name="plugKind"/> dropped by a click whose ray starts at <paramref name="origin"/> and runs along <paramref name="direction"/> (in the world) means; null when
-    /// the ray passes none within reach. Whatever the ray meets first, a lead or a plug in front of the connector included, does not hide it.
+    /// the ray passes none within reach. Whatever the ray meets first, a lead or a plug in front of the connector included, does not hide it; a connector behind the first part it meets, deeper than <paramref name="surface"/> (the distance along the ray to that part, cables aside) by more than the reach, is not meant (Kieron, 21 Dec 2026: a drop on the board plugged into the supply's outlet behind it).
     /// </summary>
-    public Connector? ConnectorAt(string plugKind, Vector3 origin, Vector3 direction)
+    public Connector? ConnectorAt(string plugKind, Vector3 origin, Vector3 direction, float? surface = null)
     {
         var inverse = _frame!.GlobalTransform.AffineInverse();
         var from = inverse * origin;
         var along = inverse.Basis * direction;
-        return ConnectorPick.Choose(plugKind, _space!.Connectors.Select(connector => new ConnectorCandidate(connector, ConnectorPick.FromRay(_space.PointOf(connector).Point, from, along))));
+        return ConnectorPick.Choose(plugKind, _space!.Connectors.Select(connector => new ConnectorCandidate(connector, ConnectorPick.FromRay(_space.PointOf(connector).Point, from, along, surface))));
     }
 
     // What a cable is as it stands: which connector each plug is in, or where a loose one was put down, which decides whether it is laid as it is drawn.

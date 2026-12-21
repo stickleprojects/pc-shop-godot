@@ -94,7 +94,9 @@ public partial class CableMouse : Node
         var camera = GetViewport().GetCamera3D();
         var held = plug.Held!;
         var (origin, direction) = (camera.ProjectRayOrigin(button.Position), camera.ProjectRayNormal(button.Position));
-        var onConnector = _view.ConnectorAt(held.Kind, origin, direction);
+        // how far along the ray the first part (not a cable) lies: a connector deeper than that is behind what the click met
+        float? surface = _picker.PickAt(button.Position, out _, out var met, node => _view.CableOf(node) is not null) is not null ? origin.DistanceTo(met) : null;
+        var onConnector = _view.ConnectorAt(held.Kind, origin, direction, surface);
         var refusal = Drop(plug, part, onConnector);
         // a plug let go of on a part that is no connector is put down there, or at the nearest spot with room, and over nothing rests by its connector (Kieron, 21 Dec 2026); a plug dropped on a
         // connector it does not fit (the wrong kind, or taken) is refused with its reason and rests by its own connector: it is never put down beside the one it was aimed at
