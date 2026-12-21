@@ -36,8 +36,9 @@ public sealed class MachineAssembly
     /// <summary>The cover's model file, in the case's folder.</summary>
     public const string CoverFile = "cover.glb";
 
-    private MachineAssembly(Node3D caseModel, Node3D cover, IReadOnlyList<Node3D> parts, Node3D card, IReadOnlyList<SeatedCard> cards, IReadOnlyList<(ChassisPlace Place, Node3D Point)> caseSlots, IReadOnlyList<SeatedCard> drives, IReadOnlyList<SeatedCard> fixedParts, SeatedCard onDesk)
+    private MachineAssembly(Node3D caseModel, Node3D cover, IReadOnlyList<Node3D> parts, Node3D card, IReadOnlyList<SeatedCard> cards, IReadOnlyList<(ChassisPlace Place, Node3D Point)> caseSlots, IReadOnlyList<SeatedCard> drives, IReadOnlyList<SeatedCard> fixedParts, SeatedCard onDesk, IReadOnlyDictionary<string, Node3D> isaPoints)
     {
+        IsaPoints = isaPoints;
         CaseModel = caseModel;
         Cover = cover;
         Parts = parts;
@@ -72,6 +73,9 @@ public sealed class MachineAssembly
 
     /// <summary>The power supply and the motherboard the job fits, each with its place and model: the parts the screwdriver takes out of the case itself, with four and six screws (change 0036).</summary>
     public IReadOnlyList<SeatedCard> FixedParts { get; }
+
+    /// <summary>The motherboard's ISA connectors, by name (<c>slot.isa.2</c>), each with its point in the board's model: where a card of the bin can be drawn, whichever connector it is let go in.</summary>
+    public IReadOnlyDictionary<string, Node3D> IsaPoints { get; }
 
     /// <summary>The case on the desk: its place is the desk, its node is the whole case model, which hides when the case is lifted off and shows again when it goes back.</summary>
     public SeatedCard OnDesk { get; }
@@ -124,15 +128,16 @@ public sealed class MachineAssembly
         var seated = new List<SeatedCard>();
         var drives = new List<SeatedCard>();
         var fixedParts = new List<SeatedCard>();
+        var isaPoints = new Dictionary<string, Node3D>(StringComparer.Ordinal);
         var caseTakes = casePart.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes);
         var casePoints = PointsOf(caseModel);
         var caseSlots = casePart.Slots.Select(slot => (new ChassisPlace(slot.Takes, slot.Point), casePoints[ModelNames.ToGodotName(slot.Point)])).ToList();
-        Fit(caseModel, caseTakes, data.Parts.Build.Parts, placed, seated, drives, fixedParts, null);
+        Fit(caseModel, caseTakes, data.Parts.Build.Parts, placed, seated, drives, fixedParts, isaPoints, null);
         var cover = Load(CoverPath(casePart.Id), casePart.Id);
         cover.Name = "Cover";
         BodyOf(caseModel).AddChild(cover);
         var cardPath = ModelPath(cardPart.Id);
-        return new MachineAssembly(caseModel, cover, placed, placed.Single(node => node.SceneFilePath == cardPath), seated, caseSlots, drives, fixedParts, new SeatedCard(PcShop.Core.Chassis.Chassis.DeskPlace, casePart.Id, caseModel));
+        return new MachineAssembly(caseModel, cover, placed, placed.Single(node => node.SceneFilePath == cardPath), seated, caseSlots, drives, fixedParts, new SeatedCard(PcShop.Core.Chassis.Chassis.DeskPlace, casePart.Id, caseModel), isaPoints);
     }
 
     /// <summary>
@@ -169,10 +174,18 @@ public sealed class MachineAssembly
 
     // The one place a part is put in a slot: asks SlotFit whether the slot takes it, loads its model, checks the model against the part's data and stands it at
     // the slot's point; then does the same for the parts in the part's own slots, with the part's node as the owner.
-    private static void Fit(Node3D owner, Dictionary<string, string> takes, IEnumerable<FittedPart> parts, List<Node3D> placed, List<SeatedCard> seated, List<SeatedCard> drives, List<SeatedCard> fixedParts, string? holder)
+    private static void Fit(Node3D owner, Dictionary<string, string> takes, IEnumerable<FittedPart> parts, List<Node3D> placed, List<SeatedCard> seated, List<SeatedCard> drives, List<SeatedCard> fixedParts, Dictionary<string, Node3D> isaPoints, string? holder)
     {
         // the owner's own points, taken before any part hangs under it: a part's model can have a point named like one of the owner's, and a search made later would find that one first
         var points = PointsOf(owner);
+        foreach (var (slot, kind) in takes)
+        {
+            if (kind == Motherboard.IsaTakes && points.TryGetValue(ModelNames.ToGodotName(slot), out var connector))
+            {
+                isaPoints[slot] = connector;
+            }
+        }
+
         foreach (var fitted in parts)
         {
             var part = fitted.Part;
@@ -198,7 +211,7 @@ public sealed class MachineAssembly
                 fixedParts.Add(new SeatedCard(new ChassisPlace(takes[fitted.Slot], fitted.Slot), part.Id, node));
             }
 
-            Fit(node, part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes), fitted.Parts, placed, seated, drives, fixedParts, fitted.Slot);
+            Fit(node, part.Slots.ToDictionary(slot => slot.Point, slot => slot.Takes), fitted.Parts, placed, seated, drives, fixedParts, isaPoints, fitted.Slot);
         }
     }
 

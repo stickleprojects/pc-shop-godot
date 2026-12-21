@@ -55,6 +55,7 @@ public partial class Bench : Node3D
     private readonly Dictionary<string, IReadOnlyList<ScrewView>> _fixingScrews = new(StringComparer.Ordinal);
     private int _fixingScrewCount;
     private Dictionary<string, Part> _cardParts = new();
+    private IReadOnlyDictionary<string, IReadOnlyList<BenchProps.StayingPart>> _staying = new Dictionary<string, IReadOnlyList<BenchProps.StayingPart>>();
     private PartPicker? _picker;
     private bool _movedIn;
     private readonly List<ScrewView> _screws = new();
@@ -179,6 +180,7 @@ public partial class Bench : Node3D
         _fittedParts = _assembly.Parts;
         _cardPart = data.Parts.CardPart; // the assembly above has refused a job without one
         _cardParts = CardPartsOf(data, SeatedParts);
+        _staying = StayingOf(data.Parts.Build);
         _fixingScrewCount = FixingScrewsOf(data);
         var cover = AttachCover();
         var screws = AttachScrews();
@@ -222,10 +224,13 @@ public partial class Bench : Node3D
     {
         var boxView = new PartsBoxView { Name = "PartsBoxView" };
         AddChild(boxView);
-        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardParts);
+        boxView.Setup(Shop.Box, _partsBox!, _restCard!.GlobalBasis, picker, _cardParts, _staying);
         Cards.Turns = Turns;
-        Cards.Setup(Shop, SeatedParts, _assembly!.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud);
-        GetNode<HandView>("HandView").Setup(this, picker, hud, Cards);
+        Cards.Setup(Shop, SeatedParts, _assembly!.CaseSlots, _restCard!, boxView, _carriedCards, picker, _camera!, hud, _assembly.IsaPoints, modelId => _cardParts.TryGetValue(modelId, out var part) ? BenchProps.NewCard(part, "SlotCard") : null);
+        var handView = GetNode<HandView>("HandView");
+        handView.Setup(this, picker, hud, Cards);
+        hud.BinList.Setup(Shop);
+        hud.BinList.PartChosen += handView.TakeFromBin;
         // a card's bracket and screw can be reached only with the cover off: the screwdriver asks before it touches them
         screwdriver.Reach = part => CardGuard.Reach(_assembly.Cards.Concat(_assembly.Drives).Concat(_assembly.FixedParts).Any(card => card.Node.Visible && (part == card.Node || card.Node.IsAncestorOf(part))), Shop.Machine.Chassis);
     }
@@ -249,6 +254,28 @@ public partial class Bench : Node3D
 
         Collect(data.Parts.Build);
         return parts;
+    }
+
+    // The parts that stay on what they are fitted to when it comes out (the processor and the memory on the board, the fan on the supply), for each model that has any: they are drawn on its model in the box and the hand.
+    private static Dictionary<string, IReadOnlyList<BenchProps.StayingPart>> StayingOf(FittedPart build)
+    {
+        var staying = new Dictionary<string, IReadOnlyList<BenchProps.StayingPart>>(StringComparer.Ordinal);
+        void Collect(FittedPart holder)
+        {
+            var stays = holder.Parts.Where(inside => inside.Part.Kind is PartKinds.CpuKindId or PartKinds.MemoryKindId or FanModel.KindId).Select(inside => new BenchProps.StayingPart(inside.Slot, inside.Part)).ToList();
+            if (stays.Count > 0)
+            {
+                staying[holder.Part.Id] = stays;
+            }
+
+            foreach (var inside in holder.Parts)
+            {
+                Collect(inside);
+            }
+        }
+
+        Collect(build);
+        return staying;
     }
 
     // How many screws hold the parts the data lists (the cage, the drives, the supply and the board): what the tray has to count.
@@ -297,7 +324,7 @@ public partial class Bench : Node3D
             // each part model has a model of itself to carry about, made here with the rest, before the picker reads every mesh's triangles; a cage is carried with its disk
             var part = _cardParts[card.ModelId];
             var inside = part.Kind == DriveCage.KindId ? _cardParts.Values.FirstOrDefault(other => other.Kind == HardDisk.KindId) : null;
-            _carriedCards[card.ModelId] = BenchProps.PlaceCarriedCard(_stage!, part, inside);
+            _carriedCards[card.ModelId] = BenchProps.PlaceCarriedCard(_stage!, part, inside, _staying.GetValueOrDefault(card.ModelId));
         }
 
         // made here, before the picker reads every mesh's triangles: the screw's hole is a mesh too

@@ -19,8 +19,8 @@ namespace PcShop.Game.Parts;
 /// up past <see cref="CardLift.Threshold"/> pixels on a card lifts it; it then follows the pointer on the slot's plane, and letting go
 /// over the bin panel bins it, over a slot fits it there (a slot that does not take it, such as a drive bay, refuses with the reason), over the parts box puts it in the box, and anywhere else puts a card from a slot or the box in the box and a card from the rest place back on it. Every action goes through
 /// <see cref="PartCarry"/> and the machine's guards first; a refusal goes to the message line and the card goes back where it was.
-/// The dead card shows its scorch patch and the working card does not (the card's own state decides). A card is drawn back only in the slot its own model was drawn in
-/// (the other connectors have no model of a card yet), so a card let go near any other connector goes to the box.
+/// The dead card shows its scorch patch and the working card does not (the card's own state decides). A card let go in any ISA connector is drawn there: the model for a connector
+/// the job did not fit a card in is made the first time a card stands in it (change 0036, R17).
 /// </summary>
 public partial class CardView : Node
 {
@@ -32,6 +32,9 @@ public partial class CardView : Node
     private Hud? _hud;
     private Shop? _shop;
     private IReadOnlyList<SeatedCard> _cards = [];
+    private readonly List<SeatedCard> _extra = new();
+    private IReadOnlyDictionary<string, Node3D> _isaPoints = new Dictionary<string, Node3D>();
+    private Func<string, Node3D?> _newCard = _ => null;
     private IReadOnlyList<(Place Place, Node3D Point)> _caseSlots = [];
     private IReadOnlyDictionary<string, Node3D> _carried = new Dictionary<string, Node3D>();
     private Node3D? _restCard;
@@ -70,8 +73,12 @@ public partial class CardView : Node
     /// <param name="cards">The cards in their slots: each stands at the case's named slot point, which is also the plane a carried card follows.</param>
     /// <param name="caseSlots">The case's own slots (drive bays and the rest), where a card let go is refused, with the reason.</param>
     /// <param name="carried">The model of a carried card, for each model of card there is.</param>
-    public void Setup(Shop shop, IReadOnlyList<SeatedCard> cards, IReadOnlyList<(Place Place, Node3D Point)> caseSlots, Node3D restCard, PartsBoxView box, IReadOnlyDictionary<string, Node3D> carried, PartPicker picker, CameraRig camera, Hud hud)
+    /// <param name="isaPoints">The board's ISA connectors, each with its point: a card let go in any of them is drawn there.</param>
+    /// <param name="newCard">Makes a model of the card with the given model id, not yet put anywhere, or null when there is none.</param>
+    public void Setup(Shop shop, IReadOnlyList<SeatedCard> cards, IReadOnlyList<(Place Place, Node3D Point)> caseSlots, Node3D restCard, PartsBoxView box, IReadOnlyDictionary<string, Node3D> carried, PartPicker picker, CameraRig camera, Hud hud, IReadOnlyDictionary<string, Node3D> isaPoints, Func<string, Node3D?> newCard)
     {
+        _isaPoints = isaPoints;
+        _newCard = newCard;
         _shop = shop;
         _cards = cards;
         _caseSlots = caseSlots;
@@ -92,7 +99,8 @@ public partial class CardView : Node
     public void Refresh()
     {
         var chassis = _shop!.Machine.Chassis;
-        foreach (var card in _cards)
+        MakeModelsForCards(chassis);
+        foreach (var card in AllCards)
         {
             var seated = chassis.PartAt(card.Place) is { } there && there.ModelId == card.ModelId ? there : null;
             Show(card.Node, seated);
@@ -106,6 +114,32 @@ public partial class CardView : Node
         foreach (var (modelId, node) in _carried)
         {
             Show(node, Carry.Carried is { } carried && carried.ModelId == modelId ? carried : null);
+        }
+    }
+
+    // Every part a place of the chassis can hold, drawn: the ones the job fitted and the models made for a card in a connector the job had none in.
+    private IEnumerable<SeatedCard> AllCards => _extra.Count == 0 ? _cards : _cards.Concat(_extra);
+
+    // A card in a connector that has no model of its card yet gets one, made once and kept: standing at the connector's point, shown while the card is there.
+    private void MakeModelsForCards(PcShop.Core.Chassis.Chassis chassis)
+    {
+        if (chassis.Motherboard is not { } board)
+        {
+            return;
+        }
+
+        foreach (var (connector, point) in _isaPoints)
+        {
+            if (board.CardIn(connector) is not { } card || AllCards.Any(seated => seated.Place.Point == connector && seated.ModelId == card.ModelId))
+            {
+                continue;
+            }
+
+            var node = _newCard(card.ModelId) ?? throw new InvalidOperationException($"there is no model to draw the card '{card.ModelId}' in '{connector}'");
+            node.Visible = false;
+            point.AddChild(node);
+            _picker?.Learn(node);
+            _extra.Add(new SeatedCard(PcShop.Core.Chassis.Chassis.IsaPlace(connector), card.ModelId, node));
         }
     }
 
@@ -185,7 +219,7 @@ public partial class CardView : Node
 
         var inBox = _box!.IndexOf(part);
         // a cage holds its disk's model as a child of its own: the part clicked is the innermost one that holds the picked node
-        var onPart = _cards.Where(card => IsOn(card.Node, part)).ToList();
+        var onPart = AllCards.Where(card => IsOn(card.Node, part)).ToList();
         _fromCard = onPart.FirstOrDefault(card => !onPart.Any(other => other != card && card.Node.IsAncestorOf(other.Node)));
         if (_fromCard is not null)
         {
@@ -291,7 +325,11 @@ public partial class CardView : Node
     // the distance to it in metres.
     private (Place Place, double Metres) NearestSlot(IPart carried)
     {
-        var candidates = _cards.Where(card => card.ModelId == carried.ModelId).Select(card => (card.Place, (Node3D)card.Node.GetParent())).Concat(_caseSlots);
+        // a card goes in any ISA connector; any other part in the place its own model was drawn in
+        var own = carried is IIsaCard
+            ? _isaPoints.Select(connector => (PcShop.Core.Chassis.Chassis.IsaPlace(connector.Key), connector.Value))
+            : _cards.Where(card => card.ModelId == carried.ModelId).Select(card => (card.Place, (Node3D)card.Node.GetParent()));
+        var candidates = own.Concat(_caseSlots);
         var best = (Place: default(Place), Metres: double.MaxValue);
         foreach (var (place, point) in candidates)
         {

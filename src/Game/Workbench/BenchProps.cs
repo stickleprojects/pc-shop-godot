@@ -73,9 +73,9 @@ public static class BenchProps
     }
 
     /// <summary>Puts a model of <paramref name="cardPart"/> on <paramref name="stage"/>, hidden until a part of that model is carried: the part the player has lifted and moves about. A cage is drawn with <paramref name="inside"/> in it.</summary>
-    public static Node3D PlaceCarriedCard(Node3D stage, Part cardPart, Part? inside = null)
+    public static Node3D PlaceCarriedCard(Node3D stage, Part cardPart, Part? inside = null, IReadOnlyList<StayingPart>? staying = null)
     {
-        var card = NewCard(cardPart, $"CarriedCard_{cardPart.Id.Replace(PartId.Separator, '_')}", inside);
+        var card = NewCard(cardPart, $"CarriedCard_{cardPart.Id.Replace(PartId.Separator, '_')}", inside, staying);
         stage.AddChild(card);
         card.Visible = false;
         return card;
@@ -135,8 +135,13 @@ public static class BenchProps
         return box;
     }
 
-    /// <summary>A card model (the graphics card part's own, with the part's name for hover), in the <see cref="Things.CardGroup"/> group, not yet put anywhere.</summary>
-    public static Node3D NewCard(Part cardPart, string name, Part? inside = null)
+    /// <summary>A part that stays on the part it is fitted to when that comes out (the processor and the memory on the board, the fan on the supply): its model and the point of the holder's model it stands at.</summary>
+    /// <param name="Slot">The point of the holder's model.</param>
+    /// <param name="Part">The part.</param>
+    public sealed record StayingPart(string Slot, Part Part);
+
+    /// <summary>A card model (the graphics card part's own, with the part's name for hover), in the <see cref="Things.CardGroup"/> group, not yet put anywhere. The parts that stay on it are drawn on it as they are in the machine.</summary>
+    public static Node3D NewCard(Part cardPart, string name, Part? inside = null, IReadOnlyList<StayingPart>? staying = null)
     {
         var card = MachineAssembly.NewModel(cardPart);
         card.Name = name;
@@ -147,6 +152,13 @@ public static class BenchProps
             var held = MachineAssembly.NewModel(inside);
             held.Name = HeldName;
             Point(card, cardPart.Slots[0].Point).AddChild(held);
+        }
+
+        foreach (var stays in staying ?? [])
+        {
+            var model = MachineAssembly.NewModel(stays.Part);
+            model.Name = stays.Part.Id.Replace(PartId.Separator, '_');
+            Point(card, stays.Slot).AddChild(model);
         }
 
         return card;

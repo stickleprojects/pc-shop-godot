@@ -32,6 +32,7 @@ public partial class PartsBoxView : Node
     private Node3D? _box;
     private PartPicker? _picker;
     private IReadOnlyDictionary<string, Part> _partsByModel = new Dictionary<string, Part>();
+    private IReadOnlyDictionary<string, IReadOnlyList<BenchProps.StayingPart>> _staying = new Dictionary<string, IReadOnlyList<BenchProps.StayingPart>>();
     private Aabb _bounds;
     private Aabb _inside;
     private Basis _cardBasis;
@@ -54,8 +55,10 @@ public partial class PartsBoxView : Node
     /// <param name="cardBasis">How a card lies on the bench (the rest place's turn), in the world: parts lie in the box the same way.</param>
     /// <param name="picker">The picker, asked to read a model made on demand.</param>
     /// <param name="partsByModel">The part of each model id a part in the box can be of, which its model is made from.</param>
-    public void Setup(PartsBox contents, Node3D box, Basis cardBasis, PartPicker picker, IReadOnlyDictionary<string, Part> partsByModel)
+    /// <param name="staying">For each model id, the parts that stay on it (the processor and the memory on the board, the fan on the supply), drawn on its model in the box.</param>
+    public void Setup(PartsBox contents, Node3D box, Basis cardBasis, PartPicker picker, IReadOnlyDictionary<string, Part> partsByModel, IReadOnlyDictionary<string, IReadOnlyList<BenchProps.StayingPart>> staying)
     {
+        _staying = staying;
         _contents = contents;
         _box = box;
         _picker = picker;
@@ -136,7 +139,7 @@ public partial class PartsBoxView : Node
     {
         var part = _partsByModel.TryGetValue(modelId, out var known) ? known : throw new InvalidOperationException($"the parts box cannot show a part of the model '{modelId}'");
         var inside = part.Kind == DriveCage.KindId ? _partsByModel.Values.FirstOrDefault(other => other.Kind == HardDisk.KindId) : null;
-        var model = BenchProps.NewCard(part, $"BoxPart{_made.Count + 1}", inside);
+        var model = BenchProps.NewCard(part, $"BoxPart{_made.Count + 1}", inside, _staying.GetValueOrDefault(modelId));
         _box!.AddChild(model);
         model.Visible = false;
         return model;

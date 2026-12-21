@@ -228,6 +228,28 @@ public partial class HandView : Node
         Take(part, place);
     }
 
+    /// <summary>
+    /// Takes the part with the hidden id <paramref name="unit"/> out of the bin's list into the hand view, as a click on its model in the parts box does: with the hand, when no part is held
+    /// and the game is not paused. A part that is not in the box is ignored.
+    /// </summary>
+    public void TakeFromBin(UnitId unit)
+    {
+        if (_bench is null || IsOpen || GetTree().Paused || !ToolUse.Acts(_hud!.Toolbar.State.Selected, ThingKind.Card))
+        {
+            return;
+        }
+
+        var box = _bench.Shop.Box;
+        for (var index = 0; index < box.Count; index++)
+        {
+            if (box.At(index).Unit == unit)
+            {
+                Take(_bench.BoxView.Cards[index], PartPlace.Box);
+                return;
+            }
+        }
+    }
+
     private bool WhileHeld(InputEvent @event)
     {
         // the picker sees no input while a part is held: it is told where the pointer is, to name what is under it

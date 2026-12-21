@@ -44,6 +44,9 @@ public partial class Hud : CanvasLayer
     /// <summary>The bin.</summary>
     public BinPanel Bin => GetNode<BinPanel>("%Bin");
 
+    /// <summary>The list of the parts in the parts bin.</summary>
+    public BinListPanel BinList => GetNode<BinListPanel>("%BinList");
+
     /// <summary>The line that says why a guard refused.</summary>
     public MessageLine Message => GetNode<MessageLine>("%Message");
 
