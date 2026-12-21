@@ -316,16 +316,16 @@ public partial class CardView : Node
     private float PlaneLevel => ((Node3D)_cards[0].Node.GetParent()).GlobalPosition.Y;
 
     /// <summary>
-    /// The slots a part let go could be drawn in or refused at, each with its point: for a card, every ISA connector, for any other part the places its own model was drawn in, and the case's own slots.
+    /// The slots a part let go could be drawn in or refused at, each with its point: for a card, every ISA connector, for any other part the places its own model was drawn in and every ISA connector (a slot of another kind: refused there, not sent to the box), and the case's own slots.
     /// With no part named (<paramref name="carried"/> null), every connector and the case's slots: the slots a pointer over an empty one can name.
     /// </summary>
     public IReadOnlyList<(Place Place, Node3D Point)> SlotPoints(IPart? carried)
     {
         var connectors = _isaPoints.Select(connector => (PcShop.Core.Chassis.Chassis.IsaPlace(connector.Key), connector.Value));
-        // a card goes in any ISA connector; any other part in the place its own model was drawn in
+        // a card goes in any ISA connector; any other part in the place its own model was drawn in, and near a connector it is refused (it is a slot of another kind), not sent to the box
         var own = carried is null || carried is IIsaCard
             ? connectors
-            : _cards.Where(card => card.ModelId == carried.ModelId).Select(card => (card.Place, (Node3D)card.Node.GetParent()));
+            : connectors.Concat(_cards.Where(card => card.ModelId == carried.ModelId).Select(card => (card.Place, (Node3D)card.Node.GetParent())));
         return [.. own.Concat(_caseSlots)];
     }
 
