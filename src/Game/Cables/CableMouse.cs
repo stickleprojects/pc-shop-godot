@@ -1,0 +1,124 @@
+using Godot;
+using PcShop.Controller;
+using PcShop.Core.Cables;
+using PcShop.Core.Chassis;
+using PcShop.Domain.Cables;
+using PcShop.Domain.Chassis;
+using PcShop.Game.Display;
+using PcShop.Game.Workbench;
+
+namespace PcShop.Game.Cables;
+
+/// <summary>
+/// The mouse on the cables (change 0038, R3, R4): a left click with the hand on a cable pulls out or takes the plug nearest the click; the next click is where it is dropped. What the click landed on
+/// (a connector, a part, nothing) is worked out here from the picker and given to <see cref="CablePlug"/>, which asks the machine; a refusal shows its reason on the message line. A click on a cable is
+/// never the hand view's, and a drop is never a card's lift: this node is the last of the bench's and so sees the input first.
+/// </summary>
+public partial class CableMouse : Node
+{
+    /// <summary>What the message line says after the cable's name while a plug of it is held.</summary>
+    public const string HeldText = ": click a connector to plug it in";
+
+    private CableView? _view;
+    private PartPicker? _picker;
+    private Hud? _hud;
+
+    /// <summary>The last refusal a click got, or null: tests read it with the message line.</summary>
+    public Refusal? LastRefusal { get; private set; }
+
+    /// <summary>Gives the mouse what it works with (the bench does this when it is ready).</summary>
+    public void Setup(CableView view, PartPicker picker, Hud hud)
+    {
+        _view = view;
+        _picker = picker;
+        _hud = hud;
+        view.Plug.HeldChanged += ShowHeld;
+    }
+
+    public override void _ExitTree()
+    {
+        if (_view is not null)
+        {
+            _view.Plug.HeldChanged -= ShowHeld;
+        }
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (_view is null || _picker is null || _hud is null || @event is not InputEventMouseButton { Pressed: true } button)
+        {
+            return;
+        }
+
+        var plug = _view.Plug;
+        if (button.ButtonIndex == MouseButton.Right)
+        {
+            // putting a tool down is the right button's; it also lets go of a plug that is held
+            plug.Cancel();
+            return;
+        }
+
+        if (button.ButtonIndex != MouseButton.Left || GetTree().Paused || GetViewport().GuiGetHoveredControl() is not null)
+        {
+            return;
+        }
+
+        var tool = _hud.Toolbar.State.Selected;
+        if (!ToolUse.Acts(tool, ThingKind.Cable))
+        {
+            plug.Cancel();
+            return;
+        }
+
+        var part = _picker.PickAt(button.Position, out _, out var point);
+        if (plug.Held is null)
+        {
+            if (part is null || _view.CableOf(part) is not { } cable)
+            {
+                return;
+            }
+
+            GetViewport().SetInputAsHandled();
+            Show(plug.ClickPlug(_view.PlugNear(cable, point)));
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
+        Show(Drop(plug, part, point));
+    }
+
+    // What the click that drops the held plug landed on.
+    private Refusal? Drop(CablePlug plug, Node3D? part, Vector3 point)
+    {
+        if (part is null)
+        {
+            return plug.ClickElsewhere(DropTarget.Space);
+        }
+
+        if (_view!.CableOf(part) is not null)
+        {
+            return plug.ClickElsewhere(DropTarget.Part);
+        }
+
+        return _view.ConnectorAt(plug.Held!.Kind, point) is { } connector
+            ? plug.ClickElsewhere(DropTarget.Connector, connector)
+            : plug.ClickElsewhere(DropTarget.Part);
+    }
+
+    private void Show(Refusal? refusal)
+    {
+        LastRefusal = refusal;
+        if (refusal is { } reason)
+        {
+            _hud!.Message.ShowRefusal(reason);
+        }
+    }
+
+    private void ShowHeld()
+    {
+        if (_view!.Plug.Held is { } held)
+        {
+            _hud!.Message.ShowText(held.Cable.Name + HeldText);
+        }
+    }
+}

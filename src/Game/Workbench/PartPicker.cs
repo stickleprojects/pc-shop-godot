@@ -452,9 +452,13 @@ public partial class PartPicker : Node
     }
 
     /// <summary>The named part the eye sees at the frame position <paramref name="at"/>, or null; its name in <paramref name="label"/>.</summary>
-    public Node3D? PickAt(Vector2 at, out string? label)
+    public Node3D? PickAt(Vector2 at, out string? label) => PickAt(at, out label, out _);
+
+    /// <summary>The named part the eye sees at the frame position <paramref name="at"/>, or null; its name in <paramref name="label"/> and the world point of the surface the pointer is on in <paramref name="point"/>.</summary>
+    public Node3D? PickAt(Vector2 at, out string? label, out Vector3 point)
     {
         label = null;
+        point = Vector3.Zero;
         var origin = _camera!.ProjectRayOrigin(at);
         var direction = _camera.ProjectRayNormal(at);
         var hits = new List<PartHit>();
@@ -481,6 +485,7 @@ public partial class PartPicker : Node
         }
 
         label = chosen.Label;
+        point = origin + (direction * (float)chosen.Distance);
         return NamedOf(met[chosen.Id]).Part;
     }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using PcShop.Core.Bios;
 using PcShop.Core.Boot;
@@ -26,6 +27,7 @@ public partial class MonitorView : Node
     private static readonly Color Ink = new(0.75f, 1f, 0.75f);
 
     private PostScreen? _post;
+    private PostScript? _script;
     private Label? _text;
     private double _seconds;
     private bool _booted;
@@ -48,7 +50,8 @@ public partial class MonitorView : Node
     {
         ArgumentNullException.ThrowIfNull(monitor);
         _machine = machine ?? throw new ArgumentNullException(nameof(machine));
-        _post = new PostScreen(script);
+        _script = script;
+        _post = new PostScreen(Wide(script));
         var font = GD.Load<Font>(FontPath);
         var cell = font.GetStringSize("W");
         Screen = monitor.FindChild(ScreenName, true, false) as MeshInstance3D
@@ -91,6 +94,18 @@ public partial class MonitorView : Node
         }
     }
 
+    // The screen is as wide as the script's longest line, whether a drive is found or not, so that a start-up with a drive missing is not cut off.
+    private static PostScript Wide(PostScript script)
+    {
+        var lines = script.Lines.ToList();
+        foreach (var drive in script.DriveLines ?? [])
+        {
+            lines[drive.Index] = lines[drive.Index].Length >= drive.NotFound.Length ? lines[drive.Index] : drive.NotFound;
+        }
+
+        return script with { Lines = lines };
+    }
+
     // Every change of the machine: the light, and a blank screen when there is no picture (the power went, however it went).
     private void Follow()
     {
@@ -105,6 +120,8 @@ public partial class MonitorView : Node
     // The checks have run: a machine that boots starts the POST screen from its first moment.
     private void ShowChecks(PostResult result)
     {
+        // each start-up says which drives the machine finds now: one with its cable out has its own line (change 0038)
+        _post = new PostScreen(_script!.For(_machine!.Chassis.HardDisks, _machine.Chassis.FloppyDrives));
         _booted = result.Boots;
         _seconds = 0;
         Refresh();

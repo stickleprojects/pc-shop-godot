@@ -1,5 +1,6 @@
 using Godot;
 using PcShop.Core.Chassis;
+using PcShop.Game.Cables;
 using PcShop.Game.Chassis;
 
 namespace PcShop.Game.Workbench;
@@ -26,6 +27,7 @@ public static class Things
         (CardGroup, ThingKind.Card),
         (PartsBoxGroup, ThingKind.PartsBox),
         (MainsCable.Group, ThingKind.MainsCable),
+        (CableView.Group, ThingKind.Cable),
     };
 
     /// <summary>

@@ -32,6 +32,7 @@ public partial class PowerLights : Node
     private Machine? _machine;
     private SoundPlayer? _sound;
     private PostScreen? _post;
+    private PostScript? _script;
     private double? _sinceBoot;
 
     /// <summary>The power LED's mesh.</summary>
@@ -51,6 +52,7 @@ public partial class PowerLights : Node
         ArgumentNullException.ThrowIfNull(caseModel);
         _sound = sound;
         _machine = machine ?? throw new ArgumentNullException(nameof(machine));
+        _script = script;
         _post = new PostScreen(script);
         PowerLed = Lamp(caseModel, PowerLedName);
         DiskLed = Lamp(caseModel, DiskLedName);
@@ -84,7 +86,12 @@ public partial class PowerLights : Node
         PaintDisk();
     }
 
-    private void StartDisk(PostResult result) => _sinceBoot = result.Boots ? 0 : null;
+    // Each start-up reads the drives the machine finds now (change 0038): the disk LED flickers as that script's reading goes.
+    private void StartDisk(PostResult result)
+    {
+        _post = new PostScreen(_script!.For(_machine!.Chassis.HardDisks, _machine.Chassis.FloppyDrives));
+        _sinceBoot = result.Boots ? 0 : null;
+    }
 
     private void PaintDisk() => Paint(DiskLed, _sinceBoot is { } seconds && _post!.DiskLedLitAt(seconds) ? Green : Dark);
 
