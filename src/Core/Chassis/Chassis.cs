@@ -485,6 +485,36 @@ public sealed class Chassis : IChassis, IPart
         }
     }
 
+    /// <summary>
+    /// Every place the machine has, filled or empty: the desk, the supply's and the board's slots, the board's ISA connectors (when a board is fitted), the bays and the slots of a cage in a bay.
+    /// Read from the owners, as <see cref="FittedPlaces"/> is; the processor, memory and fan sockets are not among them, for those parts stay where they are (R11).
+    /// </summary>
+    public IEnumerable<Place> Places()
+    {
+        yield return DeskPlace;
+        yield return SupplyPlace;
+        yield return BoardPlace;
+        if (Motherboard is { } board)
+        {
+            foreach (var connector in board.IsaConnectors)
+            {
+                yield return IsaPlace(connector);
+            }
+        }
+
+        foreach (var bay in _bays)
+        {
+            yield return new Place(bay.Takes, bay.Point);
+            if (bay.Part is DriveCage cage)
+            {
+                foreach (var slot in cage.Slots)
+                {
+                    yield return new Place(slot.Takes, slot.Point, bay.Point);
+                }
+            }
+        }
+    }
+
     private Refusal? TakeOutCard(Place place, out IPart? part)
     {
         part = null;
