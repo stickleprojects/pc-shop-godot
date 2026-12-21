@@ -71,6 +71,15 @@ public class PanelsFramesTest
         var frame = await Capture(runner);
         Save(frame, "panels_bin_list.png");
         AssertThat(list.Visible).IsTrue();
+        // the main scene has the job accepted, so the ticket is at its full height: the list overlaps no other panel and stays inside the frame
+        var hud = HudOf(runner);
+        var rect = list.GetGlobalRect();
+        AssertThat(rect.End.X <= TestFrames.Width && rect.End.Y <= TestFrames.Height).OverrideFailureMessage("the bin list is not inside the frame").IsTrue();
+        foreach (var (panel, what) in new (Control, string)[] { (hud.Ticket, "the ticket"), (hud.Money, "the money"), (hud.Stock, "the stock"), (hud.Bin, "the bin") })
+        {
+            AssertThat(rect.Intersects(panel.GetGlobalRect())).OverrideFailureMessage($"the bin list covers {what}").IsFalse();
+        }
+
         AssertThat(list.Greyed.Contains(true)).OverrideFailureMessage("no row is greyed, so the dimmed colour is not measured").IsTrue();
         AssertThat(list.Greyed.Contains(false)).OverrideFailureMessage("every row is greyed, so the plain colour is not measured").IsTrue();
         for (var index = 0; index < list.PartButtons.Count; index++)

@@ -140,6 +140,13 @@ public class DriveRefitTest
         AssertThat(chassis.PartAt(Disk)).IsSame(disk);
         AssertThat(NodeAt(bench, Disk).Visible).IsTrue();
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
+        AssertThat(chassis.PartsHeld).IsFalse();
+        foreach (var screw in chassis.ScrewsOf(Disk))
+        {
+            screw.Refit(ScrewState.MaxHoldSeconds);
+        }
+
+        AssertThat(chassis.PartsHeld).IsTrue();
     }
 
     [TestCase]
@@ -168,6 +175,13 @@ public class DriveRefitTest
         AssertThat(chassis.PartAt(Disk)).IsSame(disk);
         AssertThat(NodeAt(bench, Disk).Visible).IsTrue();
         AssertThat(bench.Shop.Box.Count).IsEqual(0);
+        AssertThat(chassis.PartsHeld).IsFalse();
+        foreach (var screw in chassis.ScrewsOf(Cage))
+        {
+            screw.Refit(ScrewState.MaxHoldSeconds);
+        }
+
+        AssertThat(chassis.PartsHeld).IsTrue();
     }
 
     [TestCase]
