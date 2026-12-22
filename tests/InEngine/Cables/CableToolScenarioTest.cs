@@ -489,6 +489,38 @@ public class CableToolScenarioTest
         await AssertLaidClean(runner, "lead put back");
     }
 
+    // G
+
+    [TestCase]
+    public async Task G1_dragging_the_drive_cage_out_with_a_cabled_drive_in_it_is_refused_until_its_cables_are_removed()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        var bench = BenchOf(runner);
+        var chassis = bench.Shop.Machine.Chassis;
+        var cage = new Place("drive-5.25", "slot.bay_525_upper");
+        await CablesShown(runner);
+        await StartAt.DriveScrewsOut(runner, cage);
+        var body = Nodes.Find<Node3D>(bench.Assembly.Drives.Single(drive => drive.Place == cage).Node, "drive_cage");
+        var from = await ShowPart(runner, body) ?? throw new System.InvalidOperationException("the cage cannot be seen");
+
+        await CardHelpers.LiftCard(runner, from);
+
+        AssertThat(Message(runner)).IsEqual("unplug its cables first");
+        await CardHelpers.Release(runner);
+        AssertThat(chassis.PartAt(cage)).IsNotNull();
+
+        await ChooseCable(runner);
+        await Remove(runner, "drive-power");
+        await Remove(runner, "disk-ribbon");
+        await ChooseHand(runner);
+        await CardHelpers.ShowWholeBench(runner);
+        var again = await ShowPart(runner, body) ?? throw new System.InvalidOperationException("the cage cannot be seen");
+        await CardHelpers.DragCard(runner, again, CardHelpers.BoxPoint(runner));
+
+        AssertThat(chassis.PartAt(cage)).OverrideFailureMessage($"the cage stayed in: '{Message(runner)}'").IsNull();
+    }
+
     // E
 
     [TestCase]
