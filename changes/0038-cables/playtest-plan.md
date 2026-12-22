@@ -63,7 +63,7 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 
 | # | Do | You should see | Message line |
 |---|---|---|---|
-| G1 | With cables on and the cover off, try to take the hard disk (or the floppy drive, the supply, the board, a card) out, with its cables in. | Refused; the part stays. Remove its cable with the Cable tool, then it comes out as before (screws first). | "unplug its cables first" |
+| G1 | With cables on and the cover off, try to take the hard disk (or the floppy drive, the drive cage with a cabled drive in it, the supply, the board, a card) out, with its cables in. | Refused; the part stays. Remove its cable with the Cable tool, then it comes out as before (screws first). | "unplug its cables first" |
 
 Tested in core (`PluggingTests`, G1) with the exact text; not played by mouse in the engine.
 

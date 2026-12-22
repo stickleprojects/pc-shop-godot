@@ -495,7 +495,7 @@ public sealed class Chassis : IChassis, IPart
             return Refusal.PowerMustBeOff;
         }
 
-        if (place != DeskPlace && PartAt(place) is IConnectorOwner { Connectors: var held } && held.Any(connector => connector.IsPluggedIn))
+        if (place != DeskPlace && HasCableIn(PartAt(place)))
         {
             return Refusal.CablesPlugged;
         }
@@ -512,6 +512,11 @@ public sealed class Chassis : IChassis, IPart
 
         return place.Takes == Motherboard.IsaTakes ? TakeOutCard(place, out part) : TakeOutDrive(place, out part);
     }
+
+    // A cable is in the part, or in a drive the cage holds: what comes out takes its contents with it, and no cable comes out by hand.
+    private static bool HasCableIn(IPart? part) =>
+        part is IConnectorOwner { Connectors: var held } && held.Any(connector => connector.IsPluggedIn)
+        || part is DriveCage cage && cage.Held.Any(HasCableIn);
 
     // The processor, the memory and the fan stay on what they are fitted to (R11): their sockets are the board's and the supply's own.
     private bool StaysOnParent(Place place) =>
