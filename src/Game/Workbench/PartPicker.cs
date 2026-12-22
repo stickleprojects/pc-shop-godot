@@ -5,6 +5,7 @@ using Godot;
 using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Game.Cables;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Parts;
@@ -49,6 +50,7 @@ public partial class PartPicker : Node
     private readonly Dictionary<ulong, (Node3D? Part, string? Label)> _named = new();
     private readonly List<MeshInstance3D> _highlighted = new();
     private StandardMaterial3D? _tint;
+    private Material? _cableHighlight;
     private Bench? _bench;
     private CameraRig? _camera;
     private Hud? _hud;
@@ -308,7 +310,8 @@ public partial class PartPicker : Node
 
         HoveredPart = part;
         HoveredLabel = label;
-        _outlines.SetHighlight(part);
+        // a cable is highlighted by its own shape: the outline's boxes would take in what lies beside it
+        _outlines.SetHighlight(IsCable(part) ? null : part);
         _hud.ShowLabel(label, pointer);
     }
 
@@ -589,14 +592,17 @@ public partial class PartPicker : Node
         AlbedoColor = HighlightTint,
     };
 
+    private static bool IsCable(Node part) => Things.KindOf(part) == ThingKind.Cable;
+
     private void Highlight(Node3D part)
     {
         Unhighlight();
-        _tint ??= NewTint();
-        _highlighted.AddRange(OwnMeshes(part));
+        var cable = IsCable(part);
+        var material = cable ? _cableHighlight ??= CableHighlight.NewMaterial() : _tint ??= NewTint();
+        _highlighted.AddRange(OwnMeshes(part).Where(mesh => !mesh.HasMeta(BoxRunShape.PickKey)));
         foreach (var mesh in _highlighted)
         {
-            mesh.MaterialOverlay = _tint;
+            mesh.MaterialOverlay = material;
         }
     }
 

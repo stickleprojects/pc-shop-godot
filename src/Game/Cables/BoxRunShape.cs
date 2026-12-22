@@ -13,6 +13,9 @@ public sealed class BoxRunShape : ICableShape
     /// <summary>Half the width of the invisible box that takes the pointer for a thin lead, in metres.</summary>
     public const float PickRadius = 0.004f;
 
+    /// <summary>The meta key that marks a mesh as one that only takes the pointer: it is never tinted when the cable is highlighted.</summary>
+    public const string PickKey = "pick_only";
+
     /// <summary>A run is drawn this much longer than its stretch, so the boxes of a bend overlap and leave no gap.</summary>
     public const float Overlap = 1.05f;
 
@@ -53,12 +56,14 @@ public sealed class BoxRunShape : ICableShape
             });
             if (thin)
             {
-                parent.AddChild(new MeshInstance3D
+                var pick = new MeshInstance3D
                 {
                     Mesh = new BoxMesh { Size = new Vector3(PickWidth, PickWidth, length * Overlap), Material = PickMaterial },
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                     Transform = placing,
-                });
+                };
+                pick.SetMeta(PickKey, true);
+                parent.AddChild(pick);
             }
         }
     }
