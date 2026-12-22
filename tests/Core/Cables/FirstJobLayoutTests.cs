@@ -83,6 +83,88 @@ public class FirstJobLayoutTests
         Assert.True(report.IsClean, $"{state}: {report}");
     }
 
+    // The layout of the machine as the game lays it: every cable that belongs on a fitted part, plugged in or not, laid together. A route as text, so that two layouts compare.
+    private static Dictionary<string, string> LayoutOf(Shop shop, Layout layout)
+    {
+        var jobs = CableLayout.Jobs(shop.Machine.Chassis.Cables, shop.Machine.Chassis.ConnectorOwners, RadiusOf, connector => layout.Points[connector]);
+        var laid = CableLaying.Lay(new GridRouter(), new CableWork(jobs, layout.Parts, [], layout.Bounds));
+
+        Assert.All(laid, job => Assert.True(job.Found, $"{job.CableId}: {job.Reason}"));
+        return laid.ToDictionary(job => job.CableId, job => string.Join(' ', job.Path!));
+    }
+
+    private static readonly string[] CableIds = ["p8", "p9", "drive-power", "floppy-ribbon", "disk-ribbon"];
+
+    // Kieron, 22 Dec 2026: "remove it, add it again, and it must be back to the same added layout".
+    [Theory]
+    [InlineData("p8")]
+    [InlineData("p9")]
+    [InlineData("drive-power")]
+    [InlineData("floppy-ribbon")]
+    [InlineData("disk-ribbon")]
+    public void Removing_a_cable_and_adding_it_again_moves_no_cable(string id)
+    {
+        var shop = CableTestData.Wired();
+        var layout = Load(shop);
+        var all = LayoutOf(shop, layout);
+        var cable = shop.Machine.CableOf(id);
+
+        Assert.Null(shop.Machine.TryRemoveCable(cable));
+        Assert.Equal(all, LayoutOf(shop, layout));
+
+        Assert.Null(shop.Machine.TryConnect(cable.Plugs[^1].Home!));
+        Assert.Equal(all, LayoutOf(shop, layout));
+    }
+
+    [Theory]
+    [InlineData("p8")]
+    [InlineData("drive-power")]
+    [InlineData("disk-ribbon")]
+    public void A_job_that_starts_with_a_cable_missing_has_the_layout_of_the_machine_wired_whole_before_and_after_it_is_added(string id)
+    {
+        var whole = CableTestData.Wired();
+        var all = LayoutOf(whole, Load(whole));
+        var shop = CableTestData.Wired(id);
+        var layout = Load(shop);
+
+        Assert.Equal(all, LayoutOf(shop, layout));
+        Assert.Null(shop.Machine.TryConnect(shop.Machine.CableOf(id).Plugs[^1].Home!));
+        Assert.Equal(all, LayoutOf(shop, layout));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Any_order_of_removing_and_adding_ends_in_the_same_layout(bool addReversed)
+    {
+        var shop = CableTestData.Wired();
+        var layout = Load(shop);
+        var all = LayoutOf(shop, layout);
+        var homes = CableIds.ToDictionary(id => id, id => shop.Machine.CableOf(id).Plugs[^1].Home!);
+        foreach (var id in CableIds)
+        {
+            Assert.Null(shop.Machine.TryRemoveCable(shop.Machine.CableOf(id)));
+        }
+
+        foreach (var id in addReversed ? CableIds.Reverse() : CableIds)
+        {
+            Assert.Null(shop.Machine.TryConnect(homes[id]));
+            Assert.Equal(all, LayoutOf(shop, layout));
+        }
+    }
+
+    [Fact]
+    public void A_cable_on_a_part_that_is_not_fitted_has_no_place_in_the_layout()
+    {
+        var shop = CableTestData.Wired();
+        var layout = Load(shop);
+        var owners = shop.Machine.Chassis.ConnectorOwners.Where(owner => owner is not HardDisk).ToList();
+
+        var jobs = CableLayout.Jobs(shop.Machine.Chassis.Cables, owners, RadiusOf, connector => layout.Points[connector]);
+
+        Assert.Equal(["p8", "p9", "floppy-ribbon"], jobs.Select(job => job.CableId));
+    }
+
     [Theory]
     [InlineData("p8", "base/power-supply/abc1", "base/motherboard/mb386")]
     [InlineData("p9", "base/power-supply/abc1", "base/motherboard/mb386")]

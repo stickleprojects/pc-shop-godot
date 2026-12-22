@@ -7,7 +7,7 @@ using Xunit;
 
 namespace PcShop.Core.Tests;
 
-/// <summary>Where a cable's plugs are, and the runs that follow (change 0038): plugged at their connectors' points, loose hanging by the connector they belong to.</summary>
+/// <summary>Where a cable's plugs are, and the runs that follow (change 0038): plugged at their connectors' points, and the runs of the layout from where they belong.</summary>
 public class CablePlaceTests
 {
     private const float Pitch = 0.1f;
@@ -51,17 +51,26 @@ public class CablePlaceTests
     }
 
     [Fact]
-    public void A_cable_that_is_removed_has_no_place_and_no_job()
+    public void A_cable_that_is_removed_has_no_place_to_be_drawn_and_keeps_its_job_where_it_belongs()
     {
         var (cable, connectors) = ThreePlugCable();
+        var plugged = CablePlace.JobFor(cable, Radius, PointOf)!;
         foreach (var plug in cable.Plugs)
         {
             plug.Unplug();
         }
 
         Assert.All(cable.Plugs, plug => Assert.Null(CablePlace.Of(plug, PointOf)));
-        Assert.Null(CablePlace.JobFor(cable, Radius, PointOf));
+        Assert.Equal(plugged.Legs, CablePlace.JobFor(cable, Radius, PointOf)!.Legs);
         Assert.Same(connectors[1], cable.Plugs[1].Home);
+    }
+
+    [Fact]
+    public void A_cable_that_belongs_nowhere_has_no_job()
+    {
+        var cable = new Cable("lead", "Lead", [ConnectorKinds.DrivePower, ConnectorKinds.DrivePower]);
+
+        Assert.Null(CablePlace.JobFor(cable, Radius, PointOf));
     }
 
     [Fact]
