@@ -91,7 +91,8 @@ public sealed class CableLayer : IDisposable
         Pending? next = null;
         lock (_gate)
         {
-            if (!_running && _waiting.Count > 0)
+            // a request is built only once the answer before it has been applied: an answer can arrive after the loop above has looked
+            if (!_running && _waiting.Count > 0 && _done.IsEmpty)
             {
                 next = _waiting.Dequeue();
                 _running = true;
