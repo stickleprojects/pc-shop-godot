@@ -46,6 +46,31 @@ public class PluggingTests
         Assert.False(machine.Floppy().IsFound);
     }
 
+    // AC2: a cable plugged at one end only gives its part nothing, whichever end is loose: the supply's or the card's (plug 0), or the drive's.
+    [Theory]
+    [InlineData("drive-power", true, 0)]
+    [InlineData("drive-power", true, 1)]
+    [InlineData("drive-power", false, 0)]
+    [InlineData("drive-power", false, 2)]
+    [InlineData("disk-ribbon", true, 0)]
+    [InlineData("disk-ribbon", true, 1)]
+    [InlineData("floppy-ribbon", false, 0)]
+    [InlineData("floppy-ribbon", false, 1)]
+    public void A_drive_with_its_cable_plugged_at_one_end_only_is_not_connected(string cable, bool hardDisk, int looseEnd)
+    {
+        var machine = Open();
+        IConnectorOwner drive = hardDisk ? machine.Disk() : machine.Floppy();
+        var plugs = machine.CableOf(cable).Plugs;
+        Assert.True(drive.IsPluggedIn);
+        Assert.True(looseEnd == 0 || drive.Connectors.Contains(plugs[looseEnd].In!), "the loose drive end is not this drive's");
+
+        plugs[looseEnd].Unplug();
+
+        Assert.False(plugs[looseEnd].IsPluggedIn);
+        Assert.Equal(plugs.Count - 1, plugs.Count(plug => plug.IsPluggedIn));
+        Assert.False(drive.IsPluggedIn);
+    }
+
     [Fact]
     public void The_plugged_in_fact_is_the_part_s_that_owns_the_connector_and_the_cable_keeps_none()
     {
