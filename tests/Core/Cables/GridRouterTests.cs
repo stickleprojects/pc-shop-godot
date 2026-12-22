@@ -25,6 +25,13 @@ public class GridRouterTests
     // The run's ends are on their plugs to within a millimetre.
     private const float EndTolerance = 0.001f;
 
+    // Chosen, not derived: a diagonal across the open case, a slim lead, what rounding its corners may take off or add to its length, and how far a corner's rounding reaches back along a run.
+    private static readonly Vector3 Aslant = new(0.2f, 0.06f, 0.2f);
+    private const float Half = 0.5f;
+    private const float SlimRadius = 0.002f;
+    private const float StraightGive = 0.008f;
+    private const float CornerRounding = 0.006f;
+
     private static List<Vector3> Lay(RouterWorld world, string cable, IReadOnlyList<LaidCable>? laid = null)
     {
         var wire = world.Cables.Single(w => w.Name == cable);
@@ -42,6 +49,44 @@ public class GridRouterTests
         Assert.True(path[0].DistanceTo(wire.From) < EndTolerance);
         Assert.True(path[^1].DistanceTo(wire.To) < EndTolerance);
         Assert.InRange(CableCheck.Length(path), OpenRunLength, OpenRunLength + OpenRunGive);
+    }
+
+    // Kieron, 22 Dec 2026: "straighten the steps for now, curves later". Two plugs at a diagonal across open space: the route leaves each along its plug and runs straight between, not in steps.
+    [Fact]
+    public void Across_open_space_the_route_is_one_direct_run_between_the_plugs_exits_and_not_stair_steps()
+    {
+        var world = RouterWorld.Load("open");
+        var from = world.Bounds.GetCenter() - (Aslant * Half);
+        var to = world.Bounds.GetCenter() + (Aslant * Half);
+        var request = new CableRequest(from, Vector3.Right, to, Vector3.Left, SlimRadius, [], [], world.Bounds);
+
+        var path = Router.Route(request).Path!;
+
+        var direct = from.DistanceTo(from + (Vector3.Right * GridRouter.PlugExitLength)) + (from + (Vector3.Right * GridRouter.PlugExitLength)).DistanceTo(to + (Vector3.Left * GridRouter.PlugExitLength)) + GridRouter.PlugExitLength;
+        Assert.InRange(CableCheck.Length(path), direct - StraightGive, direct + StraightGive);
+    }
+
+    [Theory]
+    [InlineData(GridRouter.PlugExitLength)]
+    [InlineData(GridRouter.RibbonExitLength)]
+    public void A_route_leaves_and_arrives_straight_along_each_plug_for_its_exit_length(float exit)
+    {
+        var world = RouterWorld.Load("open");
+        var from = world.Bounds.GetCenter() - (Aslant * Half);
+        var to = world.Bounds.GetCenter() + (Aslant * Half);
+
+        var path = Router.Route(new CableRequest(from, Vector3.Back, to, Vector3.Up, SlimRadius, [], [], world.Bounds, exit)).Path!.ToList();
+
+        AssertStraightOut(path, from, Vector3.Back, exit);
+        AssertStraightOut([.. Enumerable.Reverse(path)], to, Vector3.Up, exit);
+    }
+
+    // Every sample within the exit length of the end, less the rounding of the first corner, lies on the line out of the plug.
+    private static void AssertStraightOut(IReadOnlyList<Vector3> path, Vector3 plug, Vector3 normal, float exit)
+    {
+        var straight = path.TakeWhile(point => point.DistanceTo(plug) <= exit - CornerRounding).ToList();
+        Assert.True(straight.Count > 1, "no samples along the exit");
+        Assert.All(straight, point => Assert.True(point.DistanceTo(plug + (normal * point.DistanceTo(plug))) < EndTolerance, $"{point} is off the line out of the plug"));
     }
 
     [Fact]

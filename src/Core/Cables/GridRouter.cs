@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace PcShop.Core.Cables;
@@ -35,6 +36,9 @@ public sealed class GridRouter : ICableRouter
     /// <summary>The plug's straight run out of its part before the search begins, so that a lead leaves square.</summary>
     public const float PlugExitLength = 0.025f;
 
+    /// <summary>A ribbon's straight run out of its plug: long enough for its flat end (<see cref="CablePieces.FlatEnd"/>) and, past that, room to twist before it first turns.</summary>
+    public const float RibbonExitLength = 0.035f;
+
     // How far from a corner the rounding starts; and the share of the shorter neighbouring run it may use, so two rounded corners never overlap.
     private const float CornerReach = 0.006f;
     private const float CornerReachShare = 0.4f;
@@ -56,15 +60,16 @@ public sealed class GridRouter : ICableRouter
     /// </summary>
     public const float PlugBlockReach = 0.016f;
 
-    // The direction of a corner is a corner when the unit vectors on its two sides differ by more than this: grid runs are exactly axis-aligned, so it only shields from rounding in the sums.
-    private const float DirectionTolerance = 0.01f;
-
     // The spacing of the samples of a route, and the number of steps a rounded corner is drawn in.
     private const float SampleSpacing = 0.006f;
     private const int CornerSteps = 6;
 
     // In a quadratic curve through three control points the middle one is weighted by this, so that the curve leans towards the corner and starts and ends along the runs.
     private const float BezierMiddleWeight = 2f;
+
+    // A straight run is tried for parts and cables at this share of a cell, so that it cannot slip past the corner of one; and the rounding a right angle is allowed.
+    private const float ClearSample = 0.25f;
+    private const float RoundingSlack = 0.001f;
 
     // The centre of a cell is half a cell from its corner.
     private const float CellCentre = 0.5f;
@@ -102,7 +107,9 @@ public sealed class GridRouter : ICableRouter
         var from = request.From;
         var to = request.To;
         var radius = request.Radius;
-        var box = new Aabb(from, Vector3.Zero).Expand(to).Expand(from + (request.FromNormal * PlugExitLength)).Expand(to + (request.ToNormal * PlugExitLength)).Grow(searchMargin).Intersection(request.Bounds);
+        var exit = from + (request.FromNormal * request.ExitLength);
+        var entry = to + (request.ToNormal * request.ExitLength);
+        var box = new Aabb(from, Vector3.Zero).Expand(to).Expand(exit).Expand(entry).Grow(searchMargin).Intersection(request.Bounds);
         if (box.Size.X <= 0 || box.Size.Y <= 0 || box.Size.Z <= 0)
         {
             return RouteResult.None("the ends are outside the case");
@@ -133,8 +140,8 @@ public sealed class GridRouter : ICableRouter
             }
         }
 
-        var start = grid.CellOf(from + (request.FromNormal * PlugExitLength));
-        var goal = grid.CellOf(to + (request.ToNormal * PlugExitLength));
+        var start = grid.CellOf(exit);
+        var goal = grid.CellOf(entry);
         if (!grid.Inside(start) || !grid.Inside(goal))
         {
             return RouteResult.None("an end is outside the search box");
@@ -152,12 +159,12 @@ public sealed class GridRouter : ICableRouter
         }
 
         // nor is the plug's own straight run out to its first cell: a lead laid across it would be crossed (a loose plug hangs where another lead may already lie)
-        if (grid.RunMeetsCables(from, from + (request.FromNormal * PlugExitLength)))
+        if (grid.RunMeetsCables(from, exit))
         {
             return RouteResult.None("the start's run out of its plug crosses a laid cable");
         }
 
-        if (grid.RunMeetsCables(to, to + (request.ToNormal * PlugExitLength)))
+        if (grid.RunMeetsCables(to, entry))
         {
             return RouteResult.None("the goal's run out of its plug crosses a laid cable");
         }
@@ -165,30 +172,12 @@ public sealed class GridRouter : ICableRouter
         grid.ClearAround(start);
         grid.ClearAround(goal);
         return grid.Find(start, goal, request.FromNormal, request.ToNormal) is { } cells
-            ? RouteResult.Of(Smoothed(from, to, cells))
+            ? RouteResult.Of(Rounded([from, .. grid.Straightened([exit, .. cells.Skip(1).SkipLast(1), entry], request.FromNormal, request.ToNormal), to]))
             : RouteResult.None($"the search ran out (box {grid.Size.X}x{grid.Size.Y}x{grid.Size.Z} cells)");
     }
 
     /// <summary>True when a laid cable starts or ends at <paramref name="point"/>: a cable that leaves by the same hole, or a plug partway along a lead.</summary>
     private static bool SharesEnd(IReadOnlyList<Vector3> path, Vector3 point) => path[0].DistanceTo(point) < PlugBlockReach || path[^1].DistanceTo(point) < PlugBlockReach;
-
-    // The corner points of the cell path: the plug at one end, the centre of the cell the plug's exit falls in, each turn of the cell path, the centre of the cell at the other exit, and the other plug.
-    // The path leaves a plug for the middle of its exit cell, a few degrees off the plug's own direction, so that the first and last runs never double back on the exit.
-    private static List<Vector3> Smoothed(Vector3 from, Vector3 to, List<Vector3> cells)
-    {
-        var corners = new List<Vector3> { from, cells[0] };
-        for (var i = 1; i < cells.Count - 1; i++)
-        {
-            if (((cells[i] - cells[i - 1]).Normalized() - (cells[i + 1] - cells[i]).Normalized()).Length() > DirectionTolerance)
-            {
-                corners.Add(cells[i]);
-            }
-        }
-
-        corners.Add(cells[^1]);
-        corners.Add(to);
-        return Rounded(corners);
-    }
 
     // The corner points joined by straight runs with each inner corner rounded by a small quadratic curve. The curve starts and ends on the runs, so it stays inside the clearance.
     private static List<Vector3> Rounded(List<Vector3> corners)
@@ -273,6 +262,49 @@ public sealed class GridRouter : ICableRouter
                     }
                 }
             }
+        }
+
+        // The grid path with its stair-steps taken out (Kieron, 22 Dec 2026: "straighten the steps for now, curves later"): from each point kept, straight on to the farthest point of the path that
+        // can be reached directly, clear of parts and laid cables, without turning more than a right angle from the run before or into the run to come at the far plug. The same path always
+        // gives the same answer.
+        public List<Vector3> Straightened(IReadOnlyList<Vector3> path, Vector3 startNormal, Vector3 goalNormal)
+        {
+            var kept = new List<Vector3> { path[0] };
+            var heading = startNormal;
+            var at = 0;
+            while (at < path.Count - 1)
+            {
+                var next = path.Count - 1;
+                while (next > at + 1 && !(Turns(heading, path[next] - path[at]) && (next < path.Count - 1 || Turns(path[next] - path[at], -goalNormal)) && IsClear(path[at], path[next])))
+                {
+                    next--;
+                }
+
+                heading = path[next] - path[at];
+                kept.Add(path[next]);
+                at = next;
+            }
+
+            return kept;
+        }
+
+        // A turn of no more than a right angle from the one direction to the other, rounding in the sums allowed for.
+        private static bool Turns(Vector3 from, Vector3 to) => from.Normalized().Dot(to.Normalized()) >= -RoundingSlack;
+
+        // No cell of a part or a laid cable lies on the straight run from a to b, sampled at a quarter of a cell.
+        private bool IsClear(Vector3 a, Vector3 b)
+        {
+            var steps = Math.Max(1, Mathf.CeilToInt(a.DistanceTo(b) / (CellSize * ClearSample)));
+            for (var i = 0; i <= steps; i++)
+            {
+                var cell = CellOf(a.Lerp(b, i / (float)steps));
+                if (!Inside(cell) || Blocked[Index(cell)] || ByCables[Index(cell)])
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         // Whether the straight run from a to b passes through a cell a laid cable needs, sampled at half a cell.

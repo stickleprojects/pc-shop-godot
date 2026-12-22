@@ -29,4 +29,10 @@ public sealed record CableType(string Id, string Name, string PlugKind, int Plug
 
     /// <summary>Half the width of the room the cable needs along its run, in metres: half its width.</summary>
     public float ClearanceRadius => (float)(Width * HalfWidth);
+
+    /// <summary>True for a flat ribbon: thinner than it is wide.</summary>
+    public bool IsRibbon => Thickness < Width;
+
+    /// <summary>How far the cable runs straight out of its plugs, in metres: farther for a ribbon, which keeps a flat end and needs room to twist before it turns.</summary>
+    public float ExitLength => IsRibbon ? GridRouter.RibbonExitLength : GridRouter.PlugExitLength;
 }

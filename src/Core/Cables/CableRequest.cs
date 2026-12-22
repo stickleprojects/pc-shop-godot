@@ -15,4 +15,5 @@ namespace PcShop.Core.Cables;
 /// <param name="Parts">The boxes of the parts the cable must not pass through.</param>
 /// <param name="Laid">The cables already laid, which the new one goes round and never moves.</param>
 /// <param name="Bounds">The inside of the case: the cable stays in it.</param>
-public sealed record CableRequest(Vector3 From, Vector3 FromNormal, Vector3 To, Vector3 ToNormal, float Radius, IReadOnlyList<Aabb> Parts, IReadOnlyList<LaidCable> Laid, Aabb Bounds);
+/// <param name="ExitLength">How far the cable runs straight out of each plug before it may turn, in metres.</param>
+public sealed record CableRequest(Vector3 From, Vector3 FromNormal, Vector3 To, Vector3 ToNormal, float Radius, IReadOnlyList<Aabb> Parts, IReadOnlyList<LaidCable> Laid, Aabb Bounds, float ExitLength = GridRouter.PlugExitLength);

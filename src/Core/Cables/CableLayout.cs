@@ -14,13 +14,13 @@ namespace PcShop.Core.Cables;
 public static class CableLayout
 {
     /// <summary>The jobs of laying the cables of <paramref name="cables"/> that belong on the parts fitted (<paramref name="owners"/>), in their order.</summary>
-    public static IReadOnlyList<CableJob> Jobs(IReadOnlyList<Cable> cables, IReadOnlyList<IConnectorOwner> owners, Func<Cable, float> radiusOf, Func<Connector, (Vector3 Point, Vector3 Normal)> pointOf)
+    public static IReadOnlyList<CableJob> Jobs(IReadOnlyList<Cable> cables, IReadOnlyList<IConnectorOwner> owners, Func<Cable, CableType> typeOf, Func<Connector, (Vector3 Point, Vector3 Normal)> pointOf)
     {
         ArgumentNullException.ThrowIfNull(cables);
         ArgumentNullException.ThrowIfNull(owners);
-        ArgumentNullException.ThrowIfNull(radiusOf);
+        ArgumentNullException.ThrowIfNull(typeOf);
         ArgumentNullException.ThrowIfNull(pointOf);
         var fitted = owners.SelectMany(owner => owner.Connectors).ToHashSet();
-        return [.. cables.Where(cable => cable.Plugs.All(plug => plug.Home is { } home && fitted.Contains(home))).Select(cable => CablePlace.JobFor(cable, radiusOf(cable), pointOf)!)];
+        return [.. cables.Where(cable => cable.Plugs.All(plug => plug.Home is { } home && fitted.Contains(home))).Select(cable => CablePlace.JobFor(cable, typeOf(cable).ClearanceRadius, pointOf, typeOf(cable).ExitLength)!)];
     }
 }

@@ -69,12 +69,14 @@ public class FirstJobLayoutTests
         return new Layout(BoxOf(root.GetProperty("bounds")), [.. root.GetProperty("parts").EnumerateArray().Select(BoxOf)], points, partOf);
     }
 
-    private static float RadiusOf(Cable cable) => CableTestData.Types.First(type => type.PlugKind == cable.Plugs[0].Kind).ClearanceRadius;
+    private static CableType TypeOf(Cable cable) => CableTestData.Types.First(type => type.PlugKind == cable.Plugs[0].Kind);
+
+    private static CableJob JobOf(Cable cable, Layout layout) => CablePlace.JobFor(cable, TypeOf(cable).ClearanceRadius, connector => layout.Points[connector], TypeOf(cable).ExitLength)!;
 
     // Every cable of the machine that is connected, laid together as the view does when a cable finds no room among those laid: none left unlaid, and the check clean.
     private static void AssertAllLaidClean(Shop shop, Layout layout, string state)
     {
-        var jobs = shop.Machine.Chassis.Cables.Where(cable => cable.IsPluggedAtEveryEnd).Select(cable => CablePlace.JobFor(cable, RadiusOf(cable), connector => layout.Points[connector])!).ToList();
+        var jobs = shop.Machine.Chassis.Cables.Where(cable => cable.IsPluggedAtEveryEnd).Select(cable => JobOf(cable, layout)).ToList();
         var laid = CableLaying.Lay(new GridRouter(), new CableWork(jobs, layout.Parts, [], layout.Bounds));
 
         var unlaid = laid.Where(job => !job.Found).Select(job => $"{job.CableId}: {job.Reason}").ToList();
@@ -86,10 +88,10 @@ public class FirstJobLayoutTests
     // The layout of the machine as the game lays it: every cable that belongs on a fitted part, plugged in or not, laid together. A route as text, so that two layouts compare.
     private static Dictionary<string, string> LayoutOf(Shop shop, Layout layout)
     {
-        var jobs = CableLayout.Jobs(shop.Machine.Chassis.Cables, shop.Machine.Chassis.ConnectorOwners, RadiusOf, connector => layout.Points[connector]);
+        var jobs = CableLayout.Jobs(shop.Machine.Chassis.Cables, shop.Machine.Chassis.ConnectorOwners, TypeOf, connector => layout.Points[connector]);
         var laid = CableLaying.Lay(new GridRouter(), new CableWork(jobs, layout.Parts, [], layout.Bounds));
 
-        Assert.All(laid, job => Assert.True(job.Found, $"{job.CableId}: {job.Reason}"));
+        Assert.True(laid.All(job => job.Found), string.Join("; ", laid.Where(job => !job.Found).Select(job => $"{job.CableId}: {job.Reason}")));
         return laid.ToDictionary(job => job.CableId, job => string.Join(' ', job.Path!));
     }
 
@@ -160,7 +162,7 @@ public class FirstJobLayoutTests
         var layout = Load(shop);
         var owners = shop.Machine.Chassis.ConnectorOwners.Where(owner => owner is not HardDisk).ToList();
 
-        var jobs = CableLayout.Jobs(shop.Machine.Chassis.Cables, owners, RadiusOf, connector => layout.Points[connector]);
+        var jobs = CableLayout.Jobs(shop.Machine.Chassis.Cables, owners, TypeOf, connector => layout.Points[connector]);
 
         Assert.Equal(["p8", "p9", "floppy-ribbon"], jobs.Select(job => job.CableId));
     }
@@ -206,7 +208,7 @@ public class FirstJobLayoutTests
     {
         var shop = CableTestData.Wired();
         var layout = Load(shop);
-        var jobs = shop.Machine.Chassis.Cables.Select(cable => CablePlace.JobFor(cable, RadiusOf(cable), connector => layout.Points[connector])!).ToList();
+        var jobs = shop.Machine.Chassis.Cables.Select(cable => JobOf(cable, layout)).ToList();
         var laid = CableLaying.Lay(new GridRouter(), new CableWork(jobs, layout.Parts, [], layout.Bounds)).Single(job => job.CableId == id).Path!;
 
         var inside = new List<string>();

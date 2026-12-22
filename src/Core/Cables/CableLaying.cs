@@ -80,7 +80,7 @@ public static class CableLaying
         {
             // the run before this one is laid too, so that this one starts at a plug partway along it and goes round it
             var among = path.Count > 0 ? [.. laid, new LaidCable(path, job.Radius)] : laid;
-            var routed = router.Route(new CableRequest(leg.From, leg.FromNormal, leg.To, leg.ToNormal, job.Radius, work.Parts, among, work.Bounds));
+            var routed = router.Route(new CableRequest(leg.From, leg.FromNormal, leg.To, leg.ToNormal, job.Radius, work.Parts, among, work.Bounds, job.ExitLength));
             if (routed.Path is not { } run)
             {
                 return new LaidJob(job.CableId, null, routed.Reason, job.Radius);
@@ -96,8 +96,8 @@ public static class CableLaying
     private static IEnumerable<LaidCable> ExitRuns(CableJob job)
     {
         var ends = job.Legs.SelectMany(leg => new[] { (leg.From, leg.FromNormal), (leg.To, leg.ToNormal) }).DistinctBy(end => end.Item1);
-        var steps = (int)MathF.Ceiling(GridRouter.PlugExitLength / GridRouter.CellSize);
-        return ends.Select(end => new LaidCable([.. Enumerable.Range(0, steps + 1).Select(step => end.Item1 + (end.Item2 * GridRouter.PlugExitLength * step / steps))], job.Radius));
+        var steps = (int)MathF.Ceiling(job.ExitLength / GridRouter.CellSize);
+        return ends.Select(end => new LaidCable([.. Enumerable.Range(0, steps + 1).Select(step => end.Item1 + (end.Item2 * job.ExitLength * step / steps))], job.Radius));
     }
 
     // Two runs meet at their plug: the second's first sample is the first's last, and is kept once.

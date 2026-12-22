@@ -24,7 +24,7 @@ public static class CablePlace
     /// The job of laying <paramref name="cable"/> where it belongs (<see cref="Plug.Home"/>), plugged in or removed (<see cref="CableLayout"/>): a run between each two plugs along it; null when a plug
     /// belongs nowhere (the machine is not wired).
     /// </summary>
-    public static CableJob? JobFor(Cable cable, float radius, Func<Connector, (Vector3 Point, Vector3 Normal)> pointOf)
+    public static CableJob? JobFor(Cable cable, float radius, Func<Connector, (Vector3 Point, Vector3 Normal)> pointOf, float exitLength = GridRouter.PlugExitLength)
     {
         ArgumentNullException.ThrowIfNull(cable);
         ArgumentNullException.ThrowIfNull(pointOf);
@@ -45,6 +45,6 @@ public static class CablePlace
             legs.Add(new CableLeg(places[index - 1].Point, places[index - 1].Normal, places[index].Point, places[index].Normal));
         }
 
-        return new CableJob(cable.Id, legs, radius);
+        return new CableJob(cable.Id, legs, radius, exitLength);
     }
 }

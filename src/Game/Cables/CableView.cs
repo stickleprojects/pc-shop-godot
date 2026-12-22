@@ -217,7 +217,7 @@ public partial class CableView : Node
     }
 
     // The jobs of the layout: every cable that belongs on the parts fitted, plugged in or not.
-    private IReadOnlyList<CableJob> Jobs() => CableLayout.Jobs(_chassis!.Cables, _chassis.ConnectorOwners, cable => TypeOf(cable).ClearanceRadius, _space!.PointOf);
+    private IReadOnlyList<CableJob> Jobs() => CableLayout.Jobs(_chassis!.Cables, _chassis.ConnectorOwners, TypeOf, _space!.PointOf);
 
     // What the layout follows from: the parts fitted and the cables that belong on them.
     private string Key() => $"{_space!.FittedKey()}:{string.Join(',', Jobs().Select(job => job.CableId))}";

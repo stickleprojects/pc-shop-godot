@@ -14,7 +14,8 @@ public sealed record CableLeg(Vector3 From, Vector3 FromNormal, Vector3 To, Vect
 /// <param name="CableId">The cable's id.</param>
 /// <param name="Legs">The runs, in order along the cable; each starts where the one before ended.</param>
 /// <param name="Radius">Half the width of the clearance the cable needs, in metres.</param>
-public sealed record CableJob(string CableId, IReadOnlyList<CableLeg> Legs, float Radius);
+/// <param name="ExitLength">How far the cable runs straight out of each of its plugs, in metres (<see cref="CableType.ExitLength"/>).</param>
+public sealed record CableJob(string CableId, IReadOnlyList<CableLeg> Legs, float Radius, float ExitLength = GridRouter.PlugExitLength);
 
 /// <summary>
 /// What a worker is given to lay (change 0038, R8): the cables to lay, in the order they are asked for, and the world they go through. Plain immutable data, so it can be handed to
