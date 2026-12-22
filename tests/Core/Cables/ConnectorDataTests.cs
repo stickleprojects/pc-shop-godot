@@ -17,7 +17,7 @@ public class ConnectorDataTests
         new PartCatalogue(_ => $$"""{"name": "X", "fits": "isa", "connectors": {{connectors}}}""").Find("base/drive-controller/x");
 
     private static string Entry(string id = "a", string kind = "k", string point = "connector.a", string extra = "") =>
-        $$"""[{"id": "{{id}}", "kind": "{{kind}}", "point": "{{point}}"{{extra}}}]""";
+        $$"""[{"id": "{{id}}", "kind": "{{kind}}", "point": "{{point}}", "label": "L"{{extra}}}]""";
 
     [Fact]
     public void The_board_has_p8_and_p9_with_the_rails_each_carries()
@@ -83,7 +83,7 @@ public class ConnectorDataTests
     {
         var part = Read(Entry(extra: ", \"role\": \"source\", \"rails\": [\"+5V\"]")).Value;
 
-        Assert.Equal(new ConnectorSpec("a", "k", "connector.a", true, ["+5V"]).Id, part.Connectors.Single().Id);
+        Assert.Equal(new ConnectorSpec("a", "k", "connector.a", true, ["+5V"], "L").Id, part.Connectors.Single().Id);
         Assert.True(part.Connectors.Single().IsSource);
         Assert.Equal(["+5V"], part.Connectors.Single().Rails);
         Assert.False(Read(Entry(extra: ", \"role\": \"sink\"")).Value.Connectors.Single().IsSource);
@@ -91,13 +91,13 @@ public class ConnectorDataTests
 
     [Theory]
     [InlineData("""[{"id": "a", "kind": "k", "point": "slot.a"}]""", "connector.")]
-    [InlineData("""[{"id": "a", "kind": "k", "point": "connector.a"}, {"id": "a", "kind": "k", "point": "connector.b"}]""", "connectors[1].id")]
-    [InlineData("""[{"id": "a", "kind": "k", "point": "connector.a"}, {"id": "b", "kind": "k", "point": "connector.a"}]""", "connectors[1].point")]
-    [InlineData("""[{"id": "a", "kind": "k", "point": "connector.a", "role": "host"}]""", "connectors[0].role")]
-    [InlineData("""[{"id": "a", "kind": "k", "point": "connector.a", "rails": ["+3V"]}]""", "+3V")]
-    [InlineData("""[{"id": "a", "kind": "k"}]""", "connectors[0].point")]
-    [InlineData("""[{"id": "a", "point": "connector.a"}]""", "connectors[0].kind")]
-    [InlineData("""[{"id": "a", "kind": "k", "point": "connector.a", "colour": "red"}]""", "connectors[0].colour")]
+    [InlineData("""[{"id": "a", "label": "L", "kind": "k", "point": "connector.a"}, {"id": "a", "label": "L", "kind": "k", "point": "connector.b"}]""", "connectors[1].id")]
+    [InlineData("""[{"id": "a", "label": "L", "kind": "k", "point": "connector.a"}, {"id": "b", "label": "L", "kind": "k", "point": "connector.a"}]""", "connectors[1].point")]
+    [InlineData("""[{"id": "a", "label": "L", "kind": "k", "point": "connector.a", "role": "host"}]""", "connectors[0].role")]
+    [InlineData("""[{"id": "a", "label": "L", "kind": "k", "point": "connector.a", "rails": ["+3V"]}]""", "+3V")]
+    [InlineData("""[{"id": "a", "label": "L", "kind": "k"}]""", "connectors[0].point")]
+    [InlineData("""[{"id": "a", "label": "L", "point": "connector.a"}]""", "connectors[0].kind")]
+    [InlineData("""[{"id": "a", "label": "L", "kind": "k", "point": "connector.a", "colour": "red"}]""", "connectors[0].colour")]
     [InlineData("""[]""", "connectors")]
     public void A_bad_connector_is_refused_naming_the_part_and_the_key(string connectors, string key)
     {
@@ -130,4 +130,31 @@ public class ConnectorDataTests
     {
         Assert.Empty(LibraryChecks.SlotProblems(TestParts.Shipped));
     }
+
+    // Kieron, 22 Dec 2026: "we should have tooltips on the connectors": the part and what plugs in there.
+    [Theory]
+    [InlineData("base/motherboard/mb386", "p8", "Board: P8")]
+    [InlineData("base/motherboard/mb386", "p9", "Board: P9")]
+    [InlineData("base/floppy-drive/fd35", "drive_power", "Floppy drive: power")]
+    [InlineData("base/floppy-drive/fd35", "floppy_ribbon", "Floppy drive: ribbon")]
+    [InlineData("base/hard-disk/hd40", "drive_power", "Hard disk: power")]
+    [InlineData("base/hard-disk/hd40", "disk_ribbon", "Hard disk: ribbon")]
+    [InlineData("base/drive-controller/dc16", "disk_ribbon", "Controller card: hard disk ribbon")]
+    [InlineData("base/drive-controller/dc16", "floppy_ribbon", "Controller card: floppy ribbon")]
+    [InlineData("base/power-supply/abc1", "p8", "Power supply: P8")]
+    public void Every_shipped_connector_says_its_part_and_what_plugs_in_there(string part, string id, string label) =>
+        Assert.Equal(label, Shipped(part).Connectors.Single(connector => connector.Id == id).LabelFor(isNeeded: true));
+
+    [Fact]
+    public void A_supply_outlet_no_cable_belongs_to_reads_as_spare_and_one_with_a_cable_names_the_supply()
+    {
+        var outlet = Shipped("base/power-supply/abc1").Connectors.Single(connector => connector.Id == "drive_power_2");
+
+        Assert.Equal("Spare drive power", outlet.LabelFor(isNeeded: false));
+        Assert.Equal("Power supply: drive power", outlet.LabelFor(isNeeded: true));
+    }
+
+    [Fact]
+    public void A_connector_with_no_label_is_refused_naming_the_key() =>
+        Assert.Contains("label", Read("""[{"id": "a", "kind": "k", "point": "connector.a"}]""").Error, System.StringComparison.Ordinal);
 }

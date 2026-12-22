@@ -14,11 +14,13 @@
   "connectors": [
     {
       "id": "floppy_ribbon",
+      "label": "Floppy drive: ribbon",
       "kind": "floppy-ribbon",
       "point": "connector.floppy_ribbon"
     },
     {
       "id": "drive_power",
+      "label": "Floppy drive: power",
       "kind": "drive-power-berg",
       "point": "connector.drive_power",
       "rails": [

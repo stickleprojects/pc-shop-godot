@@ -18,11 +18,13 @@
   "connectors": [
     {
       "id": "disk_ribbon",
+      "label": "Hard disk: ribbon",
       "kind": "disk-ribbon",
       "point": "connector.disk_ribbon"
     },
     {
       "id": "drive_power",
+      "label": "Hard disk: power",
       "kind": "drive-power-molex",
       "point": "connector.drive_power",
       "rails": [

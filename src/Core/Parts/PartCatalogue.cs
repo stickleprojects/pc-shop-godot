@@ -25,6 +25,8 @@ public sealed class PartCatalogue
     private const string NodeKey = "node";
     private const string RemovableKey = "removable";
     private const string ConnectorsKey = "connectors";
+    private const string LabelKey = "label";
+    private const string SpareLabelKey = "spareLabel";
     private const string IdKey = "id";
     private const string KindKey = "kind";
     private const string RoleKey = "role";
@@ -126,7 +128,8 @@ public sealed class PartCatalogue
                 throw new ShopDataException($"'{entry.Where(RailsKey)}' names '{unknown}', which is not a rail the game knows: use {string.Join(", ", PartPower.Rails)}");
             }
 
-            connectors.Add(new ConnectorSpec(connectorId, entry.Text(KindKey), point, role == SourceRole, rails));
+            var spare = entry.Has(SpareLabelKey) ? entry.Text(SpareLabelKey) : null;
+            connectors.Add(new ConnectorSpec(connectorId, entry.Text(KindKey), point, role == SourceRole, rails, entry.Text(LabelKey), spare));
             entry.End();
         }
 

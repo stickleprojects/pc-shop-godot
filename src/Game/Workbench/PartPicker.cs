@@ -95,6 +95,9 @@ public partial class PartPicker : Node
     /// <summary>Where the pointer is in the frame while a part is held, or null before it has moved (the hand view passes it on: the picker sees no input then).</summary>
     public Vector2? HeldPointer { get; set; }
 
+    /// <summary>The cables, whose connectors are named under the pointer with the cable tool; null when the machine has none.</summary>
+    public CableView? Cables { get; set; }
+
     /// <summary>The named part under the pointer (its labelled node), or null.</summary>
     public Node3D? HoveredPart { get; private set; }
 
@@ -286,7 +289,21 @@ public partial class PartPicker : Node
                     return;
                 }
 
-                (part, label) = Carried is { } carried ? CarriedName(carried) : (PickAt(pointer, out var seen), seen);
+                // a connector is named as a cable is, by the tool that works on cables; a mark is drawn on top of everything, so it comes first
+                if (free && Carried is null && NamesConnectors && ConnectorLabelAt(pointer, null, spare: false) is { } marked)
+                {
+                    HoverConnector(marked, pointer);
+                    return;
+                }
+
+                var at = Vector3.Zero;
+                (part, label) = Carried is { } carried ? CarriedName(carried) : (PickAt(pointer, out var seen, out at), seen);
+                if (free && Carried is null && NamesConnectors && (part is null || !IsCable(part)) && ConnectorLabelAt(pointer, part is null ? null : _camera.ProjectRayOrigin(pointer).DistanceTo(at), spare: true) is { } unused)
+                {
+                    HoverConnector(unused, pointer);
+                    return;
+                }
+
                 if (part is not null && !Hovers(part))
                 {
                     part = null;
@@ -312,6 +329,21 @@ public partial class PartPicker : Node
         HoveredLabel = label;
         // a cable is highlighted by its own shape: the outline's boxes would take in what lies beside it
         _outlines.SetHighlight(IsCable(part) ? null : part);
+        _hud.ShowLabel(label, pointer);
+    }
+
+    private bool NamesConnectors => Cables is not null && ToolUse.Hovers(_hud!.Toolbar.State.Selected, ThingKind.Cable, ready: true);
+
+    private string? ConnectorLabelAt(Vector2 pointer, float? surface, bool spare) => Cables!.ConnectorLabel(_camera!.ProjectRayOrigin(pointer), _camera.ProjectRayNormal(pointer), surface, spare);
+
+    // A connector has no model of its own to tint or outline: its name alone is shown, beside the pointer.
+    private void HoverConnector(string label, Vector2 pointer)
+    {
+        Unhighlight();
+        HoveredPart = null;
+        HoveredLabel = label;
+        _outlines!.SetHighlight(null);
+        _hud!.Bin.Highlighted = false;
         _hud.ShowLabel(label, pointer);
     }
 

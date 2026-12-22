@@ -15,7 +15,7 @@ public class ConnectorBindingTests
         public IReadOnlyList<Connector> Connectors { get; } = connectors;
     }
 
-    private static ConnectorSpec Spec(string id, string kind) => new(id, kind, "connector." + id, IsSource: false, []);
+    private static ConnectorSpec Spec(string id, string kind) => new(id, kind, "connector." + id, IsSource: false, [], id);
 
     private static Owner OwnerOf(params ConnectorSpec[] specs) => new([.. specs.Select(spec => spec.Make())]);
 

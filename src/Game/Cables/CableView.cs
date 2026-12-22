@@ -182,6 +182,21 @@ public partial class CableView : Node
         return ConnectorPick.Nearest(_space!.Connectors.Where(connector => !connector.IsPluggedIn).Select(connector => new ConnectorCandidate(connector, ConnectorPick.FromRay(_space.PointOf(connector).Point, from, along, surface))), reach);
     }
 
+    /// <summary>
+    /// What the pointer reads on the empty connector of a fitted part that its ray means, or null. With <paramref name="spare"/> false it is a connector a cable belongs to, under its mark (drawn through the
+    /// parts); with true a connector no cable belongs to, which has no mark, so that what lies in front of it, at <paramref name="surface"/> along the ray, hides it. Null with the cover on.
+    /// </summary>
+    public string? ConnectorLabel(Vector3 origin, Vector3 direction, float? surface, bool spare)
+    {
+        if (!_root!.Visible)
+        {
+            return null;
+        }
+
+        var fitted = _chassis!.ConnectorOwners.SelectMany(owner => owner.Connectors).ToHashSet();
+        return ConnectorAt(origin, direction, surface, MarkReach) is { } connector && connector.IsNeeded != spare && fitted.Contains(connector) ? _space!.LabelOf(connector) : null;
+    }
+
     // The wiring changed: the cables' own work on the main thread (their placeholders, the request, the pump) is timed, the one cost of cables a frame can feel (the routing is on the worker).
     private void RefreshTimed()
     {

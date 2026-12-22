@@ -13,7 +13,7 @@ public class OwnersTests
 {
     private const int Megabytes = 40;
     private const int Kilobytes = 1440;
-    private static readonly ConnectorSpec[] Specs = [new("header", "k", "connector.header", true, [])];
+    private static readonly ConnectorSpec[] Specs = [new("header", "k", "connector.header", true, [], "Header")];
 
     private static HardDisk Disk(IReadOnlyList<ConnectorSpec>? specs = null, int megabytes = Megabytes, UnitId? unit = null) => new(megabytes, specs) { Unit = unit ?? Own };
 

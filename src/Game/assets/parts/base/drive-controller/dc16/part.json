@@ -4,12 +4,14 @@
   "connectors": [
     {
       "id": "disk_ribbon",
+      "label": "Controller card: hard disk ribbon",
       "kind": "disk-ribbon",
       "point": "connector.disk_ribbon",
       "role": "source"
     },
     {
       "id": "floppy_ribbon",
+      "label": "Controller card: floppy ribbon",
       "kind": "floppy-ribbon",
       "point": "connector.floppy_ribbon",
       "role": "source"

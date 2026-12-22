@@ -245,6 +245,7 @@ public partial class Bench : Node3D
         var view = new CableView { Name = "CableView" };
         AddChild(view);
         view.Setup(_turntable!, _assembly!, Shop, Cabling.Types, picker, new BoxRunShape());
+        picker.Cables = view;
         var mouse = new CableMouse { Name = "CableMouse" };
         AddChild(mouse);
         mouse.Setup(view, picker, hud);

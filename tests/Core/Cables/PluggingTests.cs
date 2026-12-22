@@ -102,7 +102,7 @@ public class PluggingTests
     [Fact]
     public void A_card_with_a_cable_plugged_in_is_not_pulled_until_the_cable_is_out()
     {
-        var machine = TestMachines.Of(new PcShop.Core.Parts.DriveControllerCard([new ConnectorSpec("header", "k", "connector.header", true, [])]) { Unit = TestMachines.NewUnit() });
+        var machine = TestMachines.Of(new PcShop.Core.Parts.DriveControllerCard([new ConnectorSpec("header", "k", "connector.header", true, [], "Header")]) { Unit = TestMachines.NewUnit() });
         machine.Unscrew();
         var card = (PcShop.Core.Parts.DriveControllerCard)machine.SlotCard()!; // the board holds its own copy of the card, with connectors of its own
         var plug = new Cable("c", "C", ["k", "k"]).SourcePlug;

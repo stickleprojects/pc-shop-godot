@@ -30,6 +30,7 @@ public sealed class CableSpace
 
     private readonly Core.Chassis.Chassis _chassis;
     private readonly Dictionary<Connector, (Vector3 Point, Vector3 Normal)> _points = new();
+    private readonly Dictionary<Connector, ConnectorSpec> _specs = new();
     private readonly List<Seat> _seats = [];
     private readonly Aabb _bounds;
 
@@ -67,6 +68,7 @@ public sealed class CableSpace
             {
                 var point = ToFrame(frame, OwnPoint(parts[index], Core.Parts.ModelNames.ToGodotName(spec.Point), part.Id));
                 _points[connector] = (point.Origin, point.Basis.Y.Normalized());
+                _specs[connector] = spec;
             }
         }
 
@@ -93,6 +95,9 @@ public sealed class CableSpace
 
     /// <summary>Where <paramref name="connector"/> is in the frame, and the way a plug in it points out of its part.</summary>
     public (Vector3 Point, Vector3 Normal) PointOf(Connector connector) => _points[connector];
+
+    /// <summary>What the pointer reads on <paramref name="connector"/>.</summary>
+    public string LabelOf(Connector connector) => _specs[connector].LabelFor(connector.IsNeeded);
 
     /// <summary>The boxes, in the frame, of every mesh of every part that is fitted: what the cables go round.</summary>
     public IReadOnlyList<Aabb> PartBoxes() => [.. _seats.Where(IsFitted).SelectMany(seat => seat.Boxes)];
