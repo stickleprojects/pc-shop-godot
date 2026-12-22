@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using PcShop.Core.Bios;
 using PcShop.Core.Boot;
+using PcShop.Core.Cables;
 using PcShop.Core.Parts;
+using PcShop.Domain.Cables;
 using PcShop.Domain.Chassis;
 using PcShop.Domain.Parts;
 
@@ -99,6 +102,7 @@ public sealed class Machine
     /// </summary>
     public Refusal? TryPull(string connector, out IIsaCard? card)
     {
+        card = null;
         var refusal = Chassis.TakeOut(Chassis.IsaPlace(connector), out var part);
         card = part as IIsaCard;
         return refusal;
@@ -141,4 +145,20 @@ public sealed class Machine
     private void RaiseChanged() => Changed?.Invoke();
 
     private void RaiseChecked(PostResult result) => Checked?.Invoke(result);
+
+    /// <summary>Removes <paramref name="cable"/> whole with the Cable tool (change 0038): every plug comes out. Refused with the power on. A cable that is out already: nothing changes.</summary>
+    public Refusal? TryRemoveCable(Cable cable)
+    {
+        ArgumentNullException.ThrowIfNull(cable);
+        if (IsPoweredOn)
+        {
+            return Refusal.PowerMustBeOff;
+        }
+
+        Chassis.RemoveCable(cable);
+        return null;
+    }
+
+    /// <summary>Connects with the Cable tool the cable that belongs to <paramref name="connector"/>, plugged in at every end. Refused with the power on, and with <see cref="Refusal.NoCableHere"/> when no cable belongs to the connector.</summary>
+    public Refusal? TryConnect(Connector connector) => IsPoweredOn ? Refusal.PowerMustBeOff : Chassis.Connect(connector);
 }

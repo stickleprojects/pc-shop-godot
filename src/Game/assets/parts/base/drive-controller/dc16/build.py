@@ -12,6 +12,7 @@ This file only runs inside Blender.
 
 from __future__ import annotations
 
+import math
 import os
 import sys
 
@@ -35,6 +36,12 @@ BRACKET_THICK = 0.006
 FINGERS = 18  # gold edge fingers on each face, in two runs with the ISA gap between
 FINGER_REACH = 0.010
 FINGER_PITCH = 0.0042
+# Where the ribbons plug in (change 0038): the middle of each header's outer face. A point's own up axis (+Z) points the way its cable leaves: out of the card's component face, +x,
+# a quarter turn about y.
+DISK_HEADER = (0.0098, -0.012, 0.075)
+FLOPPY_HEADER = (0.0098, 0.030, 0.052)
+OUT_OF_FACE = (0.0, math.pi / 2, 0.0)
+
 SCREW_Z = 0.080  # the bracket screw's height above the card origin, near the bracket's top: the same as the graphics card's (vga16)
 
 
@@ -83,11 +90,18 @@ def build_controller() -> bpy.types.Object:
     card = b.finish("drive_controller_card", "Drive controller card")
     bracket = br.finish("controller_bracket")
     bracket.parent = card
+    _add_connector_points(card)
     add_empty("screw.bracket", (bx, BRACKET_FACE, SCREW_Z), card)
     # viewable in the hand view (a part taken from the bin's list comes up there), chip side (+x) to the player, a quarter turn about the upright axis like the graphics card
     card["hand.view"] = CARD_HAND_VIEW
     card["label.close"] = "Drive controller card"
     return card
+
+
+def _add_connector_points(card: bpy.types.Object) -> None:
+    """The connector points of the card's part.json (`connectors`): the named empties the game places the plugs at. Nothing here draws."""
+    add_empty("connector.disk_ribbon", DISK_HEADER, card, OUT_OF_FACE)
+    add_empty("connector.floppy_ribbon", FLOPPY_HEADER, card, OUT_OF_FACE)
 
 
 def main(out_dir: str) -> None:

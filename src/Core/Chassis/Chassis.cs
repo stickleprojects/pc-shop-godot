@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PcShop.Core.Boot;
+using PcShop.Core.Cables;
 using PcShop.Core.Parts;
 using PcShop.Domain.Boot;
+using PcShop.Domain.Cables;
 using PcShop.Domain.Chassis;
 using PcShop.Domain.Parts;
 
@@ -93,6 +95,21 @@ public sealed class Chassis : IChassis, IPart
 
     /// <summary>Raised after the switch or the mains changes.</summary>
     public event Action? PowerChanged;
+
+    /// <summary>Raised after a cable is plugged in or pulled out (change 0038).</summary>
+    public event Action? WiringChanged;
+
+    /// <summary>The machine's cables, in the order of their types; none until <see cref="Wire"/> gives it some, and none in a machine at a hint level without cables.</summary>
+    public IReadOnlyList<Cable> Cables { get; private set; } = [];
+
+    /// <summary>Every part of the chassis that owns connectors, in the order the cables are shared out: the supply, the board, the cards on it, the hard disks, the floppy drives.</summary>
+    public IReadOnlyList<IConnectorOwner> ConnectorOwners =>
+    [
+        .. PowerSupply is null ? [] : new[] { PowerSupply },
+        .. Motherboard is null ? [] : new IConnectorOwner[] { Motherboard }.Concat(Motherboard.Cards.OfType<IConnectorOwner>()),
+        .. HardDisks,
+        .. FloppyDrives,
+    ];
 
     /// <inheritdoc/>
     public required UnitId Unit { get; init; }
@@ -199,6 +216,81 @@ public sealed class Chassis : IChassis, IPart
 
             return true;
         }
+    }
+
+    /// <summary>
+    /// Gives the machine the cables its parts' connectors call for (<see cref="MachineWiring.Build"/>), the ones <paramref name="loose"/> names with every plug out and the rest plugged in;
+    /// from then every connector needs its plug. A chassis is wired once, and a chassis never wired has no cables and needs none: a fitted part counts as connected, as before.
+    /// </summary>
+    public void Wire(IReadOnlyList<CableType> types, IReadOnlyCollection<string> loose)
+    {
+        if (Cables.Count > 0)
+        {
+            throw new InvalidOperationException("the chassis is wired already");
+        }
+
+        Cables = MachineWiring.Build(ConnectorOwners, types, loose);
+    }
+
+    /// <summary>Removes <paramref name="cable"/> whole (change 0038): every plug comes out. A cable that is out already: nothing changes.</summary>
+    public void RemoveCable(Cable cable)
+    {
+        ArgumentNullException.ThrowIfNull(cable);
+        Own(cable);
+        if (cable.Plugs.Any(plug => plug.IsPluggedIn))
+        {
+            foreach (var plug in cable.Plugs)
+            {
+                plug.Unplug();
+            }
+
+            RaiseWiringChanged();
+        }
+    }
+
+    /// <summary>
+    /// Connects the cable that belongs to <paramref name="connector"/> (change 0038): every plug that is out goes into the connector it belongs in. Refused with <see cref="Refusal.NoCableHere"/> when
+    /// no cable belongs to the connector (the supply's spare outlet); a connector that holds a plug already changes nothing.
+    /// </summary>
+    public Refusal? Connect(Connector connector)
+    {
+        ArgumentNullException.ThrowIfNull(connector);
+        var cable = Cables.FirstOrDefault(entry => entry.Plugs.Any(plug => plug.Home == connector));
+        if (cable is null)
+        {
+            return Refusal.NoCableHere;
+        }
+
+        if (connector.IsPluggedIn)
+        {
+            return null;
+        }
+
+        foreach (var plug in cable.Plugs.Where(plug => !plug.IsPluggedIn))
+        {
+            if (plug.TryPlugIn(plug.Home!) is { } refusal)
+            {
+                throw new InvalidOperationException($"the cable '{cable.Id}' does not go back in '{plug.Home!.Id}': {refusal.Reason()}");
+            }
+        }
+
+        RaiseWiringChanged();
+        return null;
+    }
+
+    private void Own(Cable cable)
+    {
+        if (!Cables.Contains(cable))
+        {
+            throw new ArgumentException($"the cable '{cable.Id}' is not in this chassis", nameof(cable));
+        }
+    }
+
+    // The board hears first, as it does of power, so that whoever listens to the chassis finds the board in step.
+    private void RaiseWiringChanged()
+    {
+        Motherboard?.OnWiringChanged();
+        WiringChanged?.Invoke();
     }
 
     /// <summary>Gives the chassis the bracket screw, in, of the card the machine came with at <paramref name="connector"/>; a connector has one.</summary>
@@ -403,6 +495,11 @@ public sealed class Chassis : IChassis, IPart
             return Refusal.PowerMustBeOff;
         }
 
+        if (place != DeskPlace && HasCableIn(PartAt(place)))
+        {
+            return Refusal.CablesPlugged;
+        }
+
         if (place == DeskPlace)
         {
             return TakeOffDesk(out part);
@@ -415,6 +512,11 @@ public sealed class Chassis : IChassis, IPart
 
         return place.Takes == Motherboard.IsaTakes ? TakeOutCard(place, out part) : TakeOutDrive(place, out part);
     }
+
+    // A cable is in the part, or in a drive the cage holds: what comes out takes its contents with it, and no cable comes out by hand.
+    private static bool HasCableIn(IPart? part) =>
+        part is IConnectorOwner { Connectors: var held } && held.Any(connector => connector.IsPluggedIn)
+        || part is DriveCage cage && cage.Held.Any(HasCableIn);
 
     // The processor, the memory and the fan stay on what they are fitted to (R11): their sockets are the board's and the supply's own.
     private bool StaysOnParent(Place place) =>

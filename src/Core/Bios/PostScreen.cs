@@ -18,6 +18,7 @@ namespace PcShop.Core.Bios;
 /// <param name="ControllerLineIndex">Where the drive controller card's line is in <paramref name="Lines"/>, or null when the script has none; the screen leaves it out while the machine has no controller card (R12).</param>
 /// <param name="LineOwners">The drive each line is the line of, by its hidden id, one entry for each of <paramref name="Lines"/> (null for a line that is no drive's); the screen leaves a drive's line out while that drive is not fitted (R12). Null means no line has an owner.</param>
 /// <param name="DiskLineCount">How many hard disk lines there are, from <paramref name="DiskLineIndex"/> on.</param>
+/// <param name="DriveLines">Each drive's line in <paramref name="Lines"/>, with the line it shows instead when the machine does not find the drive (change 0038); none for a script made without them.</param>
 public sealed record PostScript(
     int MemoryKb,
     double CountSeconds,
@@ -28,7 +29,37 @@ public sealed record PostScript(
     int? DiskLineIndex = null,
     int? ControllerLineIndex = null,
     IReadOnlyList<UnitId?>? LineOwners = null,
-    int DiskLineCount = 0);
+    int DiskLineCount = 0,
+    IReadOnlyList<DriveLine>? DriveLines = null)
+{
+    /// <summary>
+    /// The script for the machine as it is now (change 0038): each drive that is fitted and that the machine does not find (<see cref="HardDisk.IsFound"/>, <see cref="FloppyDrive.IsFound"/>) has its own
+    /// line say so, and every other line is as it was. <paramref name="disks"/> and <paramref name="floppies"/> are the drives the machine has now; a drive that is not among them has no line shown (R12), so none is changed.
+    /// </summary>
+    public PostScript For(IReadOnlyList<HardDisk> disks, IReadOnlyList<FloppyDrive> floppies)
+    {
+        ArgumentNullException.ThrowIfNull(disks);
+        ArgumentNullException.ThrowIfNull(floppies);
+        var lines = Lines.ToList();
+        foreach (var drive in DriveLines ?? [])
+        {
+            var found = drive.IsFloppy ? floppies.FirstOrDefault(candidate => candidate.Unit == drive.Owner)?.IsFound : disks.FirstOrDefault(candidate => candidate.Unit == drive.Owner)?.IsFound;
+            if (found == false)
+            {
+                lines[drive.Index] = drive.NotFound;
+            }
+        }
+
+        return this with { Lines = lines };
+    }
+}
+
+/// <summary>One drive's line of the POST screen, and the line that replaces it when the machine does not find the drive.</summary>
+/// <param name="Index">Where the drive's line is in the script's lines.</param>
+/// <param name="IsFloppy">True for a floppy drive, false for a hard disk.</param>
+/// <param name="Owner">The drive's hidden id: the drive the line belongs to, wherever it is in the machine's list.</param>
+/// <param name="NotFound">The line shown when the machine does not find the drive.</param>
+public sealed record DriveLine(int Index, bool IsFloppy, UnitId Owner, string NotFound);
 
 /// <summary>What the monitor shows <c>t</c> seconds after a good boot: the memory count rising, then the lines, then the prompt.</summary>
 public sealed class PostScreen
@@ -47,6 +78,12 @@ public sealed class PostScreen
 
     /// <summary>Where a floppy drive's size goes in the floppy line, in kilobytes.</summary>
     public const string FloppyKilobytesPlaceholder = "{floppyKb}";
+
+    /// <summary>The disk line shown for a hard disk the machine does not find, when the data gives none.</summary>
+    public const string DefaultDiskNotFound = "Fixed disk {disk} ... not found";
+
+    /// <summary>The floppy line shown for a floppy drive the machine does not find, when the data gives none.</summary>
+    public const string DefaultFloppyNotFound = "Floppy drive {floppy} ... not found";
 
     /// <summary>How long the hard disk LED stays lit, then dark, while the machine reads the disk, in seconds.</summary>
     public const double DiskFlickerSeconds = 0.1;
@@ -135,6 +172,20 @@ public sealed class PostScreen
         return floppyLine
             .Replace(FloppyPlaceholder, index.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace(FloppyKilobytesPlaceholder, drive.Kilobytes.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    /// <summary>The not-found line of a hard disk, with its number put in; <paramref name="notFoundLine"/> holds <see cref="DiskPlaceholder"/>.</summary>
+    public static string DiskNotFoundLine(string notFoundLine, int index)
+    {
+        ArgumentNullException.ThrowIfNull(notFoundLine);
+        return notFoundLine.Replace(DiskPlaceholder, index.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    /// <summary>The not-found line of a floppy drive, with its number put in; <paramref name="notFoundLine"/> holds <see cref="FloppyPlaceholder"/>.</summary>
+    public static string FloppyNotFoundLine(string notFoundLine, int index)
+    {
+        ArgumentNullException.ThrowIfNull(notFoundLine);
+        return notFoundLine.Replace(FloppyPlaceholder, index.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     /// <summary>The disk line filled in for the drive at <paramref name="index"/> in the machine's drive list.</summary>

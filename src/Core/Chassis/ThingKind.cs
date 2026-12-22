@@ -22,11 +22,14 @@ public sealed class ThingKind
     /// <summary>A card, in the slot, on the rest place or in the box, moved by hand.</summary>
     public static readonly ThingKind Card = new(nameof(Card), Tool.Hand);
 
-    /// <summary>The power switch: every tool works on it.</summary>
-    public static readonly ThingKind PowerSwitch = new(nameof(PowerSwitch), Enum.GetValues<Tool>());
+    /// <summary>The power switch: the hand and the screwdriver work on it; the Cable tool acts on cables only (Kieron, 21 Dec 2026).</summary>
+    public static readonly ThingKind PowerSwitch = new(nameof(PowerSwitch), [Tool.Hand, Tool.Screwdriver]);
 
     /// <summary>The mains cable, coiled on the bench or plugged in at the back, pulled and plugged by hand.</summary>
     public static readonly ThingKind MainsCable = new(nameof(MainsCable), Tool.Hand);
+
+    /// <summary>A cable (change 0038): a click on it with the Cable tool removes it. Only that tool works on it, and it is never taken into the hand view.</summary>
+    public static readonly ThingKind Cable = new(nameof(Cable), Tool.Cable);
 
     /// <summary>The bin, a card is dropped on by hand.</summary>
     public static readonly ThingKind Bin = new(nameof(Bin), Tool.Hand);
@@ -44,7 +47,7 @@ public sealed class ThingKind
     }
 
     /// <summary>Every kind there is.</summary>
-    public static IReadOnlyList<ThingKind> All { get; } = new[] { Screw, ScrewHole, Cover, Card, PowerSwitch, MainsCable, Bin, PartsBox, Dressing };
+    public static IReadOnlyList<ThingKind> All { get; } = new[] { Screw, ScrewHole, Cover, Card, PowerSwitch, MainsCable, Cable, Bin, PartsBox, Dressing };
 
     /// <summary>The kind's name, for messages.</summary>
     public string Name { get; }

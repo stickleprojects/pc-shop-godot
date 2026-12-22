@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using PcShop.Core.Cables;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 
@@ -23,6 +24,15 @@ public sealed class PartCatalogue
     private const string PiecesKey = "pieces";
     private const string NodeKey = "node";
     private const string RemovableKey = "removable";
+    private const string ConnectorsKey = "connectors";
+    private const string LabelKey = "label";
+    private const string SpareLabelKey = "spareLabel";
+    private const string IdKey = "id";
+    private const string KindKey = "kind";
+    private const string RoleKey = "role";
+    private const string RailsKey = "rails";
+    private const string SourceRole = "source";
+    private const string SinkRole = "sink";
     private const string ScrewsKey = "screws";
     private const string InTheWayKey = "inTheWay";
 
@@ -66,10 +76,11 @@ public sealed class PartCatalogue
             var slots = json.Has(SlotsKey) ? ReadSlots(json, SlotsKey, []) : [];
             var pieces = json.Has(PiecesKey) ? ReadPieces(json, id, slots) : [];
             var power = json.Has(PowerKey) ? PartPower.Read(json.Object(PowerKey)) : null;
+            var connectors = json.Has(ConnectorsKey) ? ReadConnectors(json) : [];
             var screws = json.Has(ScrewsKey) ? json.PositiveWholeNumber(ScrewsKey) : 0;
             var inTheWay = json.Has(InTheWayKey) ? json.TextsMayBeEmpty(InTheWayKey) : null;
             json.End();
-            return ModelDataResult<Part>.Ok(new Part(id, name, fits, facts, [.. slots, .. pieces.SelectMany(piece => piece.Slots)], price, words, power, pieces.Count > 0 ? pieces : null, screws, inTheWay));
+            return ModelDataResult<Part>.Ok(new Part(id, name, fits, facts, [.. slots, .. pieces.SelectMany(piece => piece.Slots)], price, words, power, pieces.Count > 0 ? pieces : null, screws, inTheWay, connectors.Count > 0 ? connectors : null));
         }
         catch (ShopDataException e)
         {
@@ -79,6 +90,50 @@ public sealed class PartCatalogue
         {
             return ModelDataResult<Part>.Fail($"{id}: the part's data is not valid JSON: {e.Message}");
         }
+    }
+
+    // The connectors in the list at 'connectors': each an id (used once), the kind of plug it takes, the point named in the model where the plug goes, whether it feeds its cable
+    // (role 'source'; 'sink', the default, takes what the cable carries) and the power rails it carries into the part, if any.
+    private static List<ConnectorSpec> ReadConnectors(ShopJson json)
+    {
+        var connectors = new List<ConnectorSpec>();
+        foreach (var entry in json.Objects(ConnectorsKey))
+        {
+            var connectorId = entry.Text(IdKey);
+            if (connectors.Any(connector => connector.Id == connectorId))
+            {
+                throw new ShopDataException($"'{entry.Where(IdKey)}' names '{connectorId}' twice");
+            }
+
+            var point = entry.Text(PointKey);
+            if (!point.StartsWith(ConnectorSpec.PointPrefix, StringComparison.Ordinal))
+            {
+                throw new ShopDataException($"'{entry.Where(PointKey)}' is not a connector: a connector's point starts with '{ConnectorSpec.PointPrefix}'");
+            }
+
+            if (connectors.Any(connector => connector.Point == point))
+            {
+                throw new ShopDataException($"'{entry.Where(PointKey)}' names '{point}' twice");
+            }
+
+            var role = entry.Has(RoleKey) ? entry.Text(RoleKey) : SinkRole;
+            if (role is not (SourceRole or SinkRole))
+            {
+                throw new ShopDataException($"'{entry.Where(RoleKey)}' must be '{SourceRole}' or '{SinkRole}'");
+            }
+
+            var rails = entry.Has(RailsKey) ? entry.Texts(RailsKey) : [];
+            if (rails.FirstOrDefault(rail => !PartPower.Rails.Contains(rail)) is { } unknown)
+            {
+                throw new ShopDataException($"'{entry.Where(RailsKey)}' names '{unknown}', which is not a rail the game knows: use {string.Join(", ", PartPower.Rails)}");
+            }
+
+            var spare = entry.Has(SpareLabelKey) ? entry.Text(SpareLabelKey) : null;
+            connectors.Add(new ConnectorSpec(connectorId, entry.Text(KindKey), point, role == SourceRole, rails, entry.Text(LabelKey), spare));
+            entry.End();
+        }
+
+        return connectors;
     }
 
     // The part's pieces, each a labelled node of its own model with its own name and, if it holds any part, its slots (a socket does; a chip or a connector drawn as a piece of its own, so that its box is its own, has none). A piece is not removable yet: the key is there so that it can be one later.

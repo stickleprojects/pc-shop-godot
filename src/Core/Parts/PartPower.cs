@@ -18,7 +18,7 @@ public sealed record PowerFigure(double Amps, string Source);
 public sealed record PartPower(IReadOnlyDictionary<string, PowerFigure> Draws, IReadOnlyDictionary<string, PowerFigure> Supplies)
 {
     /// <summary>The rails a figure can be given for, by name, in the order a power supply lists them.</summary>
-    public static IReadOnlyList<string> Rails { get; } = ["+5V", "+12V", "-5V", "-12V"];
+    public static IReadOnlyList<string> Rails => Domain.Cables.PowerRails.All;
 
     private const string DrawsKey = "draws";
     private const string SuppliesKey = "supplies";

@@ -1,4 +1,5 @@
 using Godot;
+using PcShop.Presentation;
 
 namespace PcShop.Tests.Support;
 
@@ -31,4 +32,7 @@ public static class TestFrames
     /// presented what they drew.
     /// </summary>
     public const int CaptureFrames = SettleFrames + 1;
+
+    /// <summary>Frames let pass after a scene is loaded before anything in it is waited for against a time limit: the picker's load frames, and one more.</summary>
+    public const int LoadFrames = PrimeCountdown.Frames + 1;
 }

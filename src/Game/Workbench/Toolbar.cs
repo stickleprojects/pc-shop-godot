@@ -5,8 +5,8 @@ using PcShop.Core.Chassis;
 namespace PcShop.Game.Workbench;
 
 /// <summary>
-/// The tool bar at the top left (R11): the empty hand and one button per tool, and the <see cref="ToolState"/> they set. Pressing the
-/// screwdriver button chooses the screwdriver (pressing it again puts it back); pressing the hand button puts any tool back. The button
+/// The tool bar at the top left (R11): the empty hand and one button per tool (the screwdriver, and the cable tool of change 0038), and the <see cref="ToolState"/> they set. Pressing a
+/// tool's button chooses it (pressing it again puts it back); pressing the hand button puts any tool back. The button
 /// of the tool in hand shows pressed, and the mouse cursor is the tool's picture while it is in hand (Kieron, playtesting M5, 15 Dec 2026:
 /// "change the mouse icon to a screwdriver and add another button to deselect the screwdriver (perhaps an empty hand)").
 /// </summary>
@@ -18,10 +18,14 @@ public partial class Toolbar : PanelContainer
     private const int TipRow = 14;
     private const string CursorPath = "res://assets/ui/cursor_screwdriver.png";
 
+    /// <summary>The cable tool's cursor (change 0038; tools/make_cursors.py), drawn like the screwdriver's: its front corner at the screwdriver's tip.</summary>
+    public const string PlugCursorPath = "res://assets/ui/cursor_plug.png";
+
     private static readonly Vector2 ScrewdriverHotSpot = new((TipColumn * CursorScale) + 1, (TipRow * CursorScale) + 1);
 
     private Button? _screwdriver;
     private Button? _hand;
+    private Button? _cable;
     private Vector2? _rightPressAt;
 
     /// <summary>Which tool is in hand.</summary>
@@ -29,6 +33,9 @@ public partial class Toolbar : PanelContainer
 
     /// <summary>The screwdriver's button.</summary>
     public Button ScrewdriverButton => _screwdriver ??= GetNode<Button>("%ScrewdriverButton");
+
+    /// <summary>The cable tool's button (change 0038).</summary>
+    public Button CableButton => _cable ??= GetNode<Button>("%CableButton");
 
     /// <summary>The empty hand's button, which puts any tool back.</summary>
     public Button HandButton => _hand ??= GetNode<Button>("%HandButton");
@@ -42,6 +49,7 @@ public partial class Toolbar : PanelContainer
     public override void _Ready()
     {
         ScrewdriverButton.Toggled += pressed => State.Select(pressed ? Tool.Screwdriver : Tool.Hand);
+        CableButton.Toggled += pressed => State.Select(pressed ? Tool.Cable : Tool.Hand);
         HandButton.Pressed += PutToolDown;
         State.Changed += tool =>
         {
@@ -93,12 +101,18 @@ public partial class Toolbar : PanelContainer
     private void ShowSelected()
     {
         ScrewdriverButton.SetPressedNoSignal(State.Selected == Tool.Screwdriver);
+        CableButton.SetPressedNoSignal(State.Selected == Tool.Cable);
         HandButton.SetPressedNoSignal(State.Selected == Tool.Hand);
     }
 
     private void ApplyCursor(Tool tool)
     {
-        CursorTexture = tool == Tool.Screwdriver ? GD.Load<Texture2D>(CursorPath) : null;
+        CursorTexture = tool switch
+        {
+            Tool.Screwdriver => GD.Load<Texture2D>(CursorPath),
+            Tool.Cable => GD.Load<Texture2D>(PlugCursorPath),
+            _ => null,
+        };
         CursorHotSpot = CursorTexture is null ? Vector2.Zero : ScrewdriverHotSpot;
         Input.SetCustomMouseCursor(CursorTexture, Input.CursorShape.Arrow, CursorHotSpot);
     }

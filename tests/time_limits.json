@@ -46,5 +46,13 @@
       "measured_seconds": 13,
       "reason": "0036 M3: a play now also gives the power supply (4) and the board (6) their screws and lists what is in the board's way, and the case and the board are parts with ids: 23 screws a play instead of 13. 200000 plays took 12.2 to 13.8 s under make coverage (laptop, through heavy, load average about 6 from other sessions), against 8 s before M3. The loops in Chassis.AllScrewsIn replace LINQ. Limit is 1.5 times the instrumented time."
     }
+  ],
+  "cable_routing": [
+    {
+      "date": "2026-12-21",
+      "limit_seconds": 10,
+      "measured_seconds": 1.8,
+      "reason": "Measured: laying all nine cables of the stress machine (the first job's machine with a second hard disk and a graphics card with two power leads) took 0.45 to 1.8 s on the laptop in three runs while other sessions shared it, and giving up on a boxed-in plug (the worst single case: the search widens to the whole case) 0.2 to 0.5 s (RoutingTimeTests, change 0038 M2). Routing runs off the main thread, so this is a wait for the player, not a stutter. The limit is 5.5 times the slowest run, for a slower CI machine and coverlet's instrumentation. To be tightened once CI has measured it."
+    }
   ]
 }

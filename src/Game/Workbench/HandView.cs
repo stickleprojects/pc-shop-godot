@@ -213,6 +213,12 @@ public partial class HandView : Node
             return;
         }
 
+        // a cable is never taken in the hand: a click on it starts a plug or an unplug (CableMouse)
+        if (Things.KindOf(part) == ThingKind.Cable)
+        {
+            return;
+        }
+
         // only the tool that works on the thing picks it up (the hand, for a card)
         if (!ToolUse.Acts(_hud!.Toolbar.State.Selected, Things.KindOf(part)))
         {

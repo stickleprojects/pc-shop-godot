@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PcShop.Core.Bios;
 using PcShop.Domain.Bios;
+using PcShop.Domain.Cables;
 using PcShop.Domain.Chassis;
 using PcShop.Domain.Parts;
 
@@ -14,7 +15,7 @@ namespace PcShop.Core.Parts;
 /// What the checks found stays here: whether the monitor has a picture, and whether the machine has booted since a card was last pulled or fitted. The chassis
 /// holds the board, and <see cref="Machine"/> only forwards its results and events.
 /// </summary>
-public sealed class Motherboard : IMotherboard, IPart
+public sealed class Motherboard : IMotherboard, IPart, IConnectorOwner
 {
     /// <summary>The kind of slot a motherboard fits, as its data names it.</summary>
     public const string SlotKind = "motherboard";
@@ -54,10 +55,11 @@ public sealed class Motherboard : IMotherboard, IPart
 
         StartUpSeconds = startUpSeconds;
         _layout = layout;
+        Connectors = Cables.ConnectorSpec.MakeAll(layout.Connectors);
         _isa = new Dictionary<string, IsaSlot>(layout.IsaConnectors.Count, StringComparer.Ordinal);
         foreach (var connector in layout.IsaConnectors)
         {
-            var slot = layout.Cards.TryGetValue(connector, out var card) ? IsaSlot.WithFitted(card) : new IsaSlot();
+            var slot = layout.Cards.TryGetValue(connector, out var card) ? IsaSlot.WithFitted(card.Fresh()) : new IsaSlot();
             slot.Changed += OnCardChanged;
             _isa.Add(connector, slot);
         }
@@ -83,6 +85,82 @@ public sealed class Motherboard : IMotherboard, IPart
 
     /// <inheritdoc/>
     public IReadOnlyList<string> Sockets => _layout.SocketNames;
+
+    /// <summary>The board's power connectors, P8 and P9 on the shipped board, where the supply's leads plug in (change 0038).</summary>
+    public IReadOnlyList<Connector> Connectors { get; }
+
+    /// <summary>True when every power connector of the board holds a live plug (P8 and P9 on the shipped board), or the board has none (a machine without cables).</summary>
+    public bool HasBothLeads
+    {
+        get
+        {
+            // a loop and no LINQ here and in Supplies: the power-on checks ask at every boot, and the engine's speed test plays hundreds of thousands
+            for (var index = 0; index < Connectors.Count; index++)
+            {
+                if (Connectors[index] is { Rails.Count: > 0, IsLive: false })
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Rails => [.. PowerRails.All.Where(Supplies)];
+
+    // True when a live power connector carries the rail into the board, or the board has no power connectors (a machine without cables) and the rail is one a supply has.
+    private bool Supplies(string rail)
+    {
+        var hasPowerConnectors = false;
+        for (var index = 0; index < Connectors.Count; index++)
+        {
+            var connector = Connectors[index];
+            if (connector.Rails.Count > 0)
+            {
+                hasPowerConnectors = true;
+                if (connector.IsLive && Has(connector.Rails, rail))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return !hasPowerConnectors && Has(PowerRails.All, rail);
+    }
+
+    private static bool Has(IReadOnlyList<string> rails, string rail)
+    {
+        for (var index = 0; index < rails.Count; index++)
+        {
+            if (rails[index] == rail)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The cards on the board's connectors, in the order of the connectors.</summary>
+    public IEnumerable<IIsaCard> Cards => _isa.Values.Select(slot => slot.Card).OfType<IIsaCard>();
+
+    /// <inheritdoc/>
+    public bool Feeds(IIsaCard card)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        var draws = card.Rails;
+        for (var index = 0; index < draws.Count; index++)
+        {
+            if (!Supplies(draws[index]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>True while a drive controller card is on one of the board's connectors; the start-up text has its line only then (R12).</summary>
     public bool HasDriveController => _isa.Values.Any(slot => slot.Card is DriveControllerCard);
@@ -134,12 +212,19 @@ public sealed class Motherboard : IMotherboard, IPart
             throw new ArgumentOutOfRangeException(nameof(stage), stage, "a stage the board does not know");
         }
 
+        // a board without both its power leads in does not start, whatever is on it (Kieron, 21 Dec 2026: "a base requirement on the mobo to have both rails powered"); a card the board
+        // does not feed with every rail it draws gives no answer (R5)
+        if (stage == PostStage.Power && !HasBothLeads)
+        {
+            return StageAnswer.Dead;
+        }
+
         var any = false;
         var passes = true;
         var shows = false;
         foreach (var slot in _isa.Values)
         {
-            if (slot.Card?.AnswerAt(stage) is { } answer)
+            if (slot.Card is { } card && Feeds(card) && card.AnswerAt(stage) is { } answer)
             {
                 any = true;
                 passes &= answer.Passes;
@@ -228,6 +313,9 @@ public sealed class Motherboard : IMotherboard, IPart
 
     /// <summary>Lifts the card off <paramref name="connector"/>; refuses with <see cref="Refusal.SlotEmpty"/> when it holds none.</summary>
     internal Refusal? TryRemove(string connector, out IIsaCard? card) => SlotAt(connector).TryRemove(out card);
+
+    /// <summary>A cable was plugged in or pulled out: what the machine has booted with is not what it has now, as when a card is pulled or fitted.</summary>
+    internal void OnWiringChanged() => OnCardChanged();
 
     /// <summary>A drive or a cage was taken out or fitted: what the machine had found no longer holds (the same as for a card), so it has not booted or shown a picture since the change.</summary>
     internal void ForgetResults()

@@ -32,6 +32,7 @@ public partial class PowerLights : Node
     private Machine? _machine;
     private SoundPlayer? _sound;
     private PostScreen? _post;
+    private PostScript? _script;
     private double? _sinceBoot;
 
     /// <summary>The power LED's mesh.</summary>
@@ -51,7 +52,8 @@ public partial class PowerLights : Node
         ArgumentNullException.ThrowIfNull(caseModel);
         _sound = sound;
         _machine = machine ?? throw new ArgumentNullException(nameof(machine));
-        _post = new PostScreen(script, () => machine.Chassis.Motherboard?.HasDriveController ?? false, machine.Chassis.IsFitted);
+        _script = script;
+        _post = ScreenOf(machine, script.For(machine.Chassis.HardDisks, machine.Chassis.FloppyDrives));
         PowerLed = Lamp(caseModel, PowerLedName);
         DiskLed = Lamp(caseModel, DiskLedName);
         machine.Changed += Show;
@@ -84,7 +86,12 @@ public partial class PowerLights : Node
         PaintDisk();
     }
 
-    private void StartDisk(PostResult result) => _sinceBoot = result.Boots ? 0 : null;
+    // Each start-up reads the drives the machine finds now (change 0038): the disk LED flickers as that script's reading goes.
+    private void StartDisk(PostResult result)
+    {
+        _post = ScreenOf(_machine!, _script!.For(_machine!.Chassis.HardDisks, _machine.Chassis.FloppyDrives));
+        _sinceBoot = result.Boots ? 0 : null;
+    }
 
     private void PaintDisk() => Paint(DiskLed, _sinceBoot is { } seconds && _post!.DiskLedLitAt(seconds) ? Green : Dark);
 
@@ -100,4 +107,8 @@ public partial class PowerLights : Node
         PaintDisk();
         _sound!.SetFan(signs.FanWhirrs);
     }
+
+    // The screen of the script for the machine: a card or drive that is not fitted has no line (change 0036).
+    private static PostScreen ScreenOf(Machine machine, PostScript script) =>
+        new(script, () => machine.Chassis.Motherboard?.HasDriveController ?? false, machine.Chassis.IsFitted);
 }

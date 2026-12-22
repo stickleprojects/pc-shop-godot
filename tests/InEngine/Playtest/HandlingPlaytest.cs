@@ -121,6 +121,7 @@ public class HandlingPlaytest
     public async Task At_hint_level_1_no_slot_lights_and_the_list_is_in_the_bins_order_but_a_refused_drop_still_says_why()
     {
         using var level = CareerSettingsPath.Use(CareerSettingsPath.LevelOne);
+        using var noCables = CableLevel.Off();
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         var bench = BenchOf(runner);
         var outlines = Nodes.Find<Outlines>(runner, "Outlines");

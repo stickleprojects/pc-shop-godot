@@ -15,6 +15,7 @@ This file only runs inside Blender.
 
 from __future__ import annotations
 
+import math
 import os
 import sys
 
@@ -142,10 +143,15 @@ def _keyboard_connector(b: Builder) -> None:
     b.cylinder_y((-0.19, 0.1855, TOP + 0.010), 0.0075, 0.024, 8, "case_dark")
 
 
+POWER_BLOCK_HEIGHT = 0.014  # how high the two white power blocks stand above the plate (_power_connectors)
+POWER_BLOCK_X = 0.205  # the middle of the two blocks, along the right edge
+POWER_BLOCK_WIDTH = 0.012  # across a block (x)
+
+
 def _power_connectors(b: Builder) -> None:
     """Two white blocks side by side along the right edge, with their pins."""
     for i in range(2):
-        b.box((0.205, 0.00 + i * 0.045, TOP + 0.007), (0.012, 0.040, 0.014), "silk", ("-z",))
+        b.box((POWER_BLOCK_X, 0.00 + i * 0.045, TOP + POWER_BLOCK_HEIGHT / 2), (POWER_BLOCK_WIDTH, 0.040, POWER_BLOCK_HEIGHT), "silk", ("-z",))
         for j in range(6):
             b.box((0.205, -0.015 + i * 0.045 + j * 0.006, TOP + 0.0145), (0.003, 0.003, 0.003), "gold", ("-z",))
 
@@ -178,6 +184,18 @@ DETAILS = [
 ]
 
 
+# The turn about y that takes up (+Z) to the board's inside (-X): the plug goes into the side of its block, facing the board's middle. The blocks stand under the power supply's
+# edge, so a plug facing up would meet the supply's underside (the second block lies wholly under it).
+INTO_THE_BOARD = (0.0, -math.pi / 2, 0.0)
+
+
+def _add_connector_points(board: bpy.types.Object) -> None:
+    """The connector points of the board's part.json (`connectors`): the named empties the game places the plugs at, in the middle of the inner side of each of the two power blocks
+    (`_power_connectors`), turned to face the board's middle (the cable leaves sideways: the blocks stand under the power supply). Nothing here draws."""
+    for name, row in (("connector.p8", 0), ("connector.p9", 1)):
+        add_empty(name, (POWER_BLOCK_X - POWER_BLOCK_WIDTH / 2 - CENTRE[0], row * 0.045 - CENTRE[1], TOP + POWER_BLOCK_HEIGHT / 2 - CENTRE[2]), board, INTO_THE_BOARD)
+
+
 def build_motherboard() -> bpy.types.Object:
     """The plate and its pieces, moved from the case's frame into the part's own: origin at the middle of the plate, up axis up."""
     into_part = Matrix.Translation(Vector(CENTRE)).inverted()
@@ -202,6 +220,7 @@ def build_motherboard() -> bpy.types.Object:
     for i in range(MEMORY_COUNT):
         z = TOP + MEMORY_SOCKET[2] - MEMORY_SEAT - CENTRE[2]
         add_empty(f"slot.memory.{i + 1}", (MEMORY_X - CENTRE[0], MEMORY_Y0 + i * MEMORY_PITCH - CENTRE[1], z), board)
+    _add_connector_points(board)
     for index, (x, y) in enumerate(FIX_SCREWS, start=1):
         add_screw_point(f"screw.fix.{index:02d}", (x, y, TOP), (0.0, 0.0, 1.0), into_part, board)
     return board

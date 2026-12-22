@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using PcShop.Controller;
 using PcShop.Core.Chassis;
 using PcShop.Core.Parts;
+using PcShop.Game.Cables;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
 using PcShop.Game.Parts;
@@ -48,6 +50,7 @@ public partial class PartPicker : Node
     private readonly Dictionary<ulong, (Node3D? Part, string? Label)> _named = new();
     private readonly List<MeshInstance3D> _highlighted = new();
     private StandardMaterial3D? _tint;
+    private Material? _cableHighlight;
     private Bench? _bench;
     private CameraRig? _camera;
     private Hud? _hud;
@@ -91,6 +94,9 @@ public partial class PartPicker : Node
 
     /// <summary>Where the pointer is in the frame while a part is held, or null before it has moved (the hand view passes it on: the picker sees no input then).</summary>
     public Vector2? HeldPointer { get; set; }
+
+    /// <summary>The cables, whose connectors are named under the pointer with the cable tool; null when the machine has none.</summary>
+    public CableView? Cables { get; set; }
 
     /// <summary>The named part under the pointer (its labelled node), or null.</summary>
     public Node3D? HoveredPart { get; private set; }
@@ -283,7 +289,21 @@ public partial class PartPicker : Node
                     return;
                 }
 
-                (part, label) = Carried is { } carried ? CarriedName(carried) : (PickAt(pointer, out var seen), seen);
+                // a connector is named as a cable is, by the tool that works on cables; a mark is drawn on top of everything, so it comes first
+                if (free && Carried is null && NamesConnectors && ConnectorLabelAt(pointer, null, spare: false) is { } marked)
+                {
+                    HoverConnector(marked, pointer);
+                    return;
+                }
+
+                var at = Vector3.Zero;
+                (part, label) = Carried is { } carried ? CarriedName(carried) : (PickAt(pointer, out var seen, out at), seen);
+                if (free && Carried is null && NamesConnectors && (part is null || !IsCable(part)) && ConnectorLabelAt(pointer, part is null ? null : _camera.ProjectRayOrigin(pointer).DistanceTo(at), spare: true) is { } unused)
+                {
+                    HoverConnector(unused, pointer);
+                    return;
+                }
+
                 if (part is not null && !Hovers(part))
                 {
                     part = null;
@@ -307,7 +327,23 @@ public partial class PartPicker : Node
 
         HoveredPart = part;
         HoveredLabel = label;
-        _outlines.SetHighlight(part);
+        // a cable is highlighted by its own shape: the outline's boxes would take in what lies beside it
+        _outlines.SetHighlight(IsCable(part) ? null : part);
+        _hud.ShowLabel(label, pointer);
+    }
+
+    private bool NamesConnectors => Cables is not null && ToolUse.Hovers(_hud!.Toolbar.State.Selected, ThingKind.Cable, ready: true);
+
+    private string? ConnectorLabelAt(Vector2 pointer, float? surface, bool spare) => Cables!.ConnectorLabel(_camera!.ProjectRayOrigin(pointer), _camera.ProjectRayNormal(pointer), surface, spare);
+
+    // A connector has no model of its own to tint or outline: its name alone is shown, beside the pointer.
+    private void HoverConnector(string label, Vector2 pointer)
+    {
+        Unhighlight();
+        HoveredPart = null;
+        HoveredLabel = label;
+        _outlines!.SetHighlight(null);
+        _hud!.Bin.Highlighted = false;
         _hud.ShowLabel(label, pointer);
     }
 
@@ -452,9 +488,16 @@ public partial class PartPicker : Node
     }
 
     /// <summary>The named part the eye sees at the frame position <paramref name="at"/>, or null; its name in <paramref name="label"/>.</summary>
-    public Node3D? PickAt(Vector2 at, out string? label)
+    public Node3D? PickAt(Vector2 at, out string? label) => PickAt(at, out label, out _);
+
+    /// <summary>The named part the eye sees at the frame position <paramref name="at"/>, or null; its name in <paramref name="label"/> and the world point of the surface the pointer is on in <paramref name="point"/>.</summary>
+    public Node3D? PickAt(Vector2 at, out string? label, out Vector3 point) => PickAt(at, out label, out point, null);
+
+    /// <summary>As the form with a point, leaving out every part for which <paramref name="ignore"/> is true (the cables, when the surface behind them is wanted).</summary>
+    public Node3D? PickAt(Vector2 at, out string? label, out Vector3 point, Func<Node3D, bool>? ignore)
     {
         label = null;
+        point = Vector3.Zero;
         var origin = _camera!.ProjectRayOrigin(at);
         var direction = _camera.ProjectRayNormal(at);
         var hits = new List<PartHit>();
@@ -462,6 +505,11 @@ public partial class PartPicker : Node
         foreach (var mesh in Meshes())
         {
             if (!mesh.IsVisibleInTree())
+            {
+                continue;
+            }
+
+            if (ignore is not null && NamedOf(mesh).Part is { } named && ignore(named))
             {
                 continue;
             }
@@ -481,6 +529,7 @@ public partial class PartPicker : Node
         }
 
         label = chosen.Label;
+        point = origin + (direction * (float)chosen.Distance);
         return NamedOf(met[chosen.Id]).Part;
     }
 
@@ -575,14 +624,17 @@ public partial class PartPicker : Node
         AlbedoColor = HighlightTint,
     };
 
+    private static bool IsCable(Node part) => Things.KindOf(part) == ThingKind.Cable;
+
     private void Highlight(Node3D part)
     {
         Unhighlight();
-        _tint ??= NewTint();
-        _highlighted.AddRange(OwnMeshes(part));
+        var cable = IsCable(part);
+        var material = cable ? _cableHighlight ??= CableHighlight.NewMaterial() : _tint ??= NewTint();
+        _highlighted.AddRange(OwnMeshes(part).Where(mesh => !mesh.HasMeta(BoxRunShape.PickKey)));
         foreach (var mesh in _highlighted)
         {
-            mesh.MaterialOverlay = _tint;
+            mesh.MaterialOverlay = material;
         }
     }
 

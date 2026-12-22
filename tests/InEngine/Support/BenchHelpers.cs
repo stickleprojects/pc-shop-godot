@@ -43,6 +43,9 @@ public static class BenchHelpers
     /// <summary>The turn that brings the next side of the case into view.</summary>
     public const float SideTurnDegrees = CircleDegrees / SidesOfCase;
 
+    // Half of the turn from one side to the next: the looks between the sides.
+    private const float HalfASide = 0.5f;
+
     /// <summary>The vertices of one triangle in a mesh's face list.</summary>
     public const int VerticesPerTriangle = 3;
 
@@ -315,16 +318,25 @@ public static class BenchHelpers
     /// <returns>A point the eye sees the part at.</returns>
     public static async Task<Vector2?> ShowPart(ISceneRunner runner, Node3D part)
     {
-        // the starting view and a look after each turn all the way round the case
+        // the starting view and a look after each turn all the way round the case; then the same again from half way between those, for a part whose one
+        // quarter view a panel of the HUD covers (a low hint level's parts bin covered a screw hole's), as a player turns the case to any angle
         var looks = SidesOfCase + 1;
-        for (var turn = 0; turn < looks; turn++)
+        foreach (var offset in new[] { 0f, SideTurnDegrees * HalfASide })
         {
-            if (PointOn(runner, part) is { } at)
+            if (offset != 0)
             {
-                return at;
+                await TurnBy(runner, offset);
             }
 
-            await TurnBy(runner, SideTurnDegrees);
+            for (var turn = 0; turn < looks; turn++)
+            {
+                if (PointOn(runner, part) is { } at)
+                {
+                    return at;
+                }
+
+                await TurnBy(runner, SideTurnDegrees);
+            }
         }
 
         return null;
@@ -422,6 +434,9 @@ public static class BenchHelpers
     /// <returns>The task that ends once the tray holds every screw.</returns>
     public static async Task TakeScrewsOut(ISceneRunner runner)
     {
+        // a scene just loaded draws its first frames slowly (every shader compiles, seconds on a software renderer with no shader cache), so they are
+        // let pass by count first: the timed wait below would else give up inside one of them
+        await runner.SimulateFrames(TestFrames.LoadFrames);
         foreach (var screw in Screws(runner))
         {
             var view = Nodes.ScrewViewOf(screw);
@@ -444,5 +459,11 @@ public static class BenchHelpers
     public static async Task ChooseHand(ISceneRunner runner)
     {
         await Click(runner, HudOf(runner).Toolbar.HandButton);
+    }
+
+    /// <summary>Chooses the Cable tool by clicking its button (change 0038).</summary>
+    public static async Task ChooseCable(ISceneRunner runner)
+    {
+        await Click(runner, HudOf(runner).Toolbar.CableButton);
     }
 }

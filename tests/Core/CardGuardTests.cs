@@ -23,6 +23,22 @@ public class CardGuardTests
         return chassis;
     }
 
+    // Change 0038, playtest row B4: the Cable tool acts on cables only, so a press on a card or the cover says nothing.
+    [Theory]
+    [InlineData(CarryOrigin.Slot, CoverOff)]
+    [InlineData(CarryOrigin.Rest, CoverOn)]
+    [InlineData(CarryOrigin.Box, CoverOff)]
+    public void The_cable_tool_says_nothing_about_a_card(CarryOrigin origin, bool coverOff) =>
+        Assert.Null(CardGuard.GuardPress(origin, Tool.Cable, ChassisWithCover(coverOff)));
+
+    [Fact]
+    public void Only_a_tool_that_neither_moves_the_cover_nor_works_on_cables_is_told_to_pick_the_hand()
+    {
+        Assert.Null(CoverGuard.GuardPress(Tool.Hand));
+        Assert.Null(CoverGuard.GuardPress(Tool.Cable));
+        Assert.Equal(Refusal.HandForCover, CoverGuard.GuardPress(Tool.Screwdriver));
+    }
+
     [Theory]
     [InlineData(CarryOrigin.Rest, CoverOff)]
     [InlineData(CarryOrigin.Rest, CoverOn)]
@@ -55,7 +71,7 @@ public class CardGuardTests
     public void The_hand_is_the_only_tool_that_moves_a_card()
     {
         Assert.All(System.Enum.GetValues<Tool>(), tool =>
-            Assert.Equal(ToolUse.Acts(tool, ThingKind.Card), CardGuard.GuardPress(CarryOrigin.Rest, tool, ChassisWithCover(CoverOn)) is null));
+            Assert.Equal(ToolUse.Acts(tool, ThingKind.Card) || tool == Tool.Cable, CardGuard.GuardPress(CarryOrigin.Rest, tool, ChassisWithCover(CoverOn)) is null));
     }
 
     [Fact]

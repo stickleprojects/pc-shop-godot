@@ -26,6 +26,12 @@ public partial class MessageLine : PanelContainer
     /// <summary>Shows <paramref name="text"/>, a message that is not one of the refusals.</summary>
     public void ShowText(string text) => _state.Show(text);
 
+    /// <summary>The text now on the line, empty when none is shown.</summary>
+    public string Current => _state.Text;
+
+    /// <summary>Takes the message away at once.</summary>
+    public void Clear() => _state.Clear();
+
     private void Refresh()
     {
         Text.Text = _state.Text;

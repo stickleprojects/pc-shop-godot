@@ -138,7 +138,7 @@ Target: 3 Jan 2027
 | [0035-adopt-before-build](../changes/0035-adopt-before-build/) | Production-quality code, written only where it adds value (ADR 0006) | ✅ done |
 | [0036-take-out-and-refit](../changes/0036-take-out-and-refit/) | Take the major parts out and refit them, by hand | ✅ done |
 | [0037-ci-records-its-timings](../changes/0037-ci-records-its-timings/) | CI records the time of each group, step and slowest test where it can be read, with a history across runs | planned |
-| [0038-cables](../changes/0038-cables/) | Cables: P8/P9, drive power and the drive ribbons, plugged in by hand, with the board's own power rails | planned |
+| [0038-cables](../changes/0038-cables/) | Cables: P8/P9, drive power and the drive ribbons, removed and connected with the Cable tool, with the board's own power rails | ✅ done |
 | [0039-recognisable-parts-follow-up](../changes/0039-recognisable-parts-follow-up/) | Memory, the drive controller card, the drive cage and the hard disk redrawn, and the CPU better shown, until the five pass the unchanged check | planned |
 | [0040-playtest-throttle](../changes/0040-playtest-throttle/) | Watch the playtest suite in a window at a speed you choose, with an on-screen panel to change the speed, pause and step | planned |
 

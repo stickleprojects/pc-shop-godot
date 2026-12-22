@@ -47,6 +47,18 @@ public enum Refusal
     /// <summary>The chassis has no motherboard, so there is no connector to work on.</summary>
     NoMotherboard,
 
+    /// <summary>The plug goes in a connector of another kind (P8 on P9's connector).</summary>
+    PlugWrongKind,
+
+    /// <summary>The connector already holds a plug.</summary>
+    ConnectorTaken,
+
+    /// <summary>No cable goes in this connector (the supply's spare outlet).</summary>
+    NoCableHere,
+
+    /// <summary>The card still has a cable plugged in, and has to have it unplugged before it is pulled.</summary>
+    CablesPlugged,
+
     /// <summary>The slot is of another kind than the part fits (<c>SlotFit</c> says so).</summary>
     WrongKind,
 
@@ -86,6 +98,10 @@ public static class Refusals
         Refusal.MustComeOutFirst => "it has to come out first",
         Refusal.NotScrewedIn => "that's not screwed in",
         Refusal.NoMotherboard => "there is no motherboard",
+        Refusal.PlugWrongKind => "that plug does not fit this connector",
+        Refusal.ConnectorTaken => "the connector already has a plug in it",
+        Refusal.NoCableHere => "no cable goes here",
+        Refusal.CablesPlugged => "unplug its cables first",
         Refusal.WrongKind => "that part does not fit that kind of slot",
         Refusal.ScrewIn => "a screw is still in",
         Refusal.NoHolder => "there is nothing to hold it there",

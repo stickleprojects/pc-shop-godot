@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using PcShop.Domain.Bios;
 
 namespace PcShop.Domain.Parts;
@@ -8,6 +9,12 @@ namespace PcShop.Domain.Parts;
 /// </summary>
 public interface IIsaCard : IPart
 {
+    /// <summary>The power rails the card draws from the board (<c>+5V</c>): a board that is not fed with one of them starves the card (change 0038). None for a card that draws none.</summary>
+    IReadOnlyList<string> Rails { get; }
+
+    /// <summary>A card like this one for another machine: a card that owns connectors has its own, all empty; one that owns none can be shared.</summary>
+    IIsaCard Fresh();
+
     /// <summary>True when a fault shows on the card itself: it is drawn scorched.</summary>
     bool LooksBurnt { get; }
 

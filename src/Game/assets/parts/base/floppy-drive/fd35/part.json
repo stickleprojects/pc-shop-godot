@@ -10,5 +10,23 @@
         "source": "TEAC FD-235HF-C929/C940/C991 Micro Floppy Disk Drive Specification, Rev. A, Table 7.1-1: +5V single supply, read or write operation, typical 0.30 A (standby 8 mA, seek 0.56 to 0.60 A, spindle start 0.62 A; +12V not required); https://hxc2001.com/download/datasheet/floppy/thirdparty/Teac/FD-235HF-C9xx.pdf"
       }
     }
-  }
+  },
+  "connectors": [
+    {
+      "id": "floppy_ribbon",
+      "label": "Floppy drive: ribbon",
+      "kind": "floppy-ribbon",
+      "point": "connector.floppy_ribbon"
+    },
+    {
+      "id": "drive_power",
+      "label": "Floppy drive: power",
+      "kind": "drive-power-berg",
+      "point": "connector.drive_power",
+      "rails": [
+        "+5V",
+        "+12V"
+      ]
+    }
+  ]
 }

@@ -1,0 +1,104 @@
+{
+  "case": { "position": [0, 0, 0], "size": [0.5, 0.2, 0.4] },
+  "scenarios": {
+    "open": {
+      "parts": [],
+      "cables": [
+        { "name": "straight run", "from": [0.05, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.40, 0.1, 0.2], "toNormal": [-1, 0, 0], "radius": 0.003 }
+      ]
+    },
+    "wall": {
+      "parts": [ { "position": [0.2, 0, 0], "size": [0.02, 0.2, 0.3] } ],
+      "cables": [
+        { "name": "round the wall", "from": [0.05, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.40, 0.1, 0.2], "toNormal": [-1, 0, 0], "radius": 0.003 }
+      ]
+    },
+    "boxed-in": {
+      "parts": [
+        { "position": [0.34, 0.04, 0.14], "size": [0.12, 0.12, 0.01] },
+        { "position": [0.34, 0.04, 0.25], "size": [0.12, 0.12, 0.01] },
+        { "position": [0.34, 0.04, 0.14], "size": [0.01, 0.12, 0.12] },
+        { "position": [0.45, 0.04, 0.14], "size": [0.01, 0.12, 0.12] },
+        { "position": [0.34, 0.04, 0.14], "size": [0.12, 0.01, 0.12] },
+        { "position": [0.34, 0.15, 0.14], "size": [0.12, 0.01, 0.12] }
+      ],
+      "cables": [
+        { "name": "to a plug in a closed box", "from": [0.05, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.40, 0.1, 0.2], "toNormal": [0, 1, 0], "radius": 0.003 }
+      ]
+    },
+    "boxed-in-and-free": {
+      "extends": "boxed-in",
+      "parts": [],
+      "cables": [
+        { "name": "in the open", "from": [0.05, 0.1, 0.05], "fromNormal": [1, 0, 0], "to": [0.2, 0.1, 0.05], "toNormal": [-1, 0, 0], "radius": 0.003 }
+      ]
+    },
+    "beside": {
+      "parts": [],
+      "cables": [
+        { "name": "first", "from": [0.05, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.40, 0.1, 0.2], "toNormal": [-1, 0, 0], "radius": 0.003 },
+        { "name": "second, a finger's width over", "from": [0.05, 0.1, 0.215], "fromNormal": [1, 0, 0], "to": [0.40, 0.1, 0.215], "toNormal": [-1, 0, 0], "radius": 0.003 }
+      ]
+    },
+    "one-hole": {
+      "parts": [],
+      "cables": [
+        { "name": "first", "from": [0.05, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.40, 0.05, 0.1], "toNormal": [0, 1, 0], "radius": 0.003 },
+        { "name": "second, out of the same hole", "from": [0.05, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.40, 0.05, 0.3], "toNormal": [0, 1, 0], "radius": 0.003 }
+      ]
+    },
+    "end-on-a-cable": {
+      "parts": [],
+      "cables": [
+        { "name": "first", "from": [0.05, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.40, 0.1, 0.2], "toNormal": [-1, 0, 0], "radius": 0.003 },
+        { "name": "second, its plug lies on the first", "from": [0.05, 0.05, 0.1], "fromNormal": [1, 0, 0], "to": [0.20, 0.125, 0.2], "toNormal": [0, -1, 0], "radius": 0.003 }
+      ]
+    },
+    "across-the-case": {
+      "parts": [
+        { "position": [0.1, 0, 0.05], "size": [0.05, 0.15, 0.3] },
+        { "position": [0.25, 0, 0], "size": [0.05, 0.15, 0.3] }
+      ],
+      "cables": [
+        { "name": "end to end of the case", "from": [0.02, 0.1, 0.2], "fromNormal": [1, 0, 0], "to": [0.48, 0.1, 0.2], "toNormal": [-1, 0, 0], "radius": 0.003 }
+      ]
+    },
+    "side-by-side": {
+      "parts": [ { "position": [0.1, 0, 0.05], "size": [0.2, 0.01, 0.2] } ],
+      "cables": [
+        { "name": "far plug", "from": [0.2, 0.012, 0.15], "fromNormal": [0, 1, 0], "to": [0.45, 0.1, 0.15], "toNormal": [-1, 0, 0], "radius": 0.003 },
+        { "name": "near plug", "from": [0.218, 0.012, 0.15], "fromNormal": [0, 1, 0], "to": [0.45, 0.1, 0.165], "toNormal": [-1, 0, 0], "radius": 0.003 }
+      ]
+    },
+    "first-job": {
+      "parts": [
+        { "name": "board", "position": [0.02, 0.02, 0.02], "size": [0.30, 0.01, 0.36] },
+        { "name": "power supply", "position": [0.36, 0.08, 0.02], "size": [0.12, 0.10, 0.14] },
+        { "name": "hard disk", "position": [0.36, 0.07, 0.26], "size": [0.12, 0.06, 0.12] },
+        { "name": "floppy drive", "position": [0.36, 0.14, 0.26], "size": [0.12, 0.04, 0.12] },
+        { "name": "drive controller card", "position": [0.20, 0.03, 0.10], "size": [0.01, 0.08, 0.17] }
+      ],
+      "cables": [
+        { "name": "P9", "from": [0.42, 0.13, 0.16], "fromNormal": [0, 0, 1], "to": [0.30, 0.035, 0.13], "toNormal": [0, 1, 0], "radius": 0.0035 },
+        { "name": "P8", "from": [0.42, 0.13, 0.16], "fromNormal": [0, 0, 1], "to": [0.30, 0.035, 0.10], "toNormal": [0, 1, 0], "radius": 0.0035 },
+        { "name": "drive lead, to the hard disk", "from": [0.42, 0.13, 0.16], "fromNormal": [0, 0, 1], "to": [0.43, 0.10, 0.26], "toNormal": [0, 0, -1], "radius": 0.0025 },
+        { "name": "drive lead, on to the floppy drive", "from": [0.43, 0.10, 0.26], "fromNormal": [0, 0, -1], "to": [0.43, 0.16, 0.26], "toNormal": [0, 0, -1], "radius": 0.0025 },
+        { "name": "floppy ribbon", "from": [0.21, 0.10, 0.14], "fromNormal": [1, 0, 0], "to": [0.37, 0.16, 0.26], "toNormal": [0, 0, -1], "radius": 0.0045 },
+        { "name": "hard disk ribbon", "from": [0.21, 0.075, 0.20], "fromNormal": [1, 0, 0], "to": [0.37, 0.10, 0.26], "toNormal": [0, 0, -1], "radius": 0.0045 }
+      ]
+    },
+    "stress": {
+      "extends": "first-job",
+      "parts": [
+        { "name": "second hard disk, under the first", "position": [0.36, 0.01, 0.26], "size": [0.12, 0.06, 0.12] },
+        { "name": "graphics card", "position": [0.10, 0.03, 0.05], "size": [0.01, 0.09, 0.20] }
+      ],
+      "cables": [
+        { "name": "second hard disk power lead", "from": [0.42, 0.13, 0.16], "fromNormal": [0, 0, 1], "to": [0.43, 0.04, 0.26], "toNormal": [0, 0, -1], "radius": 0.0025 },
+        { "name": "second hard disk ribbon", "from": [0.21, 0.06, 0.17], "fromNormal": [1, 0, 0], "to": [0.37, 0.04, 0.26], "toNormal": [0, 0, -1], "radius": 0.0045 },
+        { "name": "graphics card power lead B", "from": [0.42, 0.13, 0.16], "fromNormal": [0, 0, 1], "to": [0.105, 0.12, 0.19], "toNormal": [0, 1, 0], "radius": 0.0025 },
+        { "name": "graphics card power lead A", "from": [0.42, 0.13, 0.16], "fromNormal": [0, 0, 1], "to": [0.105, 0.12, 0.15], "toNormal": [0, 1, 0], "radius": 0.0025 }
+      ]
+    }
+  }
+}

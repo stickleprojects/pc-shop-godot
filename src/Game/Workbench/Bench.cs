@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using PcShop.Core.Audio;
+using PcShop.Core.Cables;
 using PcShop.Core.Chassis;
 using PcShop.Core.Jobs;
 using PcShop.Core.Parts;
 using PcShop.Game.Audio;
 using PcShop.Game.Bios;
 using PcShop.Game.Boot;
+using PcShop.Game.Cables;
 using PcShop.Game.Peripherals;
 using PcShop.Game.Chassis;
 using PcShop.Game.Display;
@@ -79,6 +81,15 @@ public partial class Bench : Node3D
     /// </summary>
     [Export]
     public bool AcceptOnReady { get; set; }
+
+    /// <summary>The cable settings and the types of cable the shop was opened with (change 0038): at the default hint level the machine has none.</summary>
+    public Cabling Cabling { get; private set; } = Cabling.None;
+
+    /// <summary>The cables drawn in the machine, or null at a hint level without cables.</summary>
+    public CableView? Cables => GetNodeOrNull<CableView>("CableView");
+
+    /// <summary>The mouse on the cables, or null at a hint level without cables.</summary>
+    public CableMouse? CableClicks => GetNodeOrNull<CableMouse>("CableMouse");
 
     /// <summary>The first job's state: the money, the stock, the job and the machine.</summary>
     public Shop Shop { get; private set; } = null!;
@@ -209,6 +220,7 @@ public partial class Bench : Node3D
         Power.Setup(picker, hud, Shop.Machine.Chassis);
         Mains.Setup(picker, hud);
         SetUpCards(picker, hud, screwdriver);
+        SetUpCables(picker, hud);
         // The release smoke test (tools/release/smoke.sh) starts the exported game and passes only when it sees this line.
         GD.Print(ReadyLine);
     }
@@ -219,6 +231,24 @@ public partial class Bench : Node3D
         void Apply() => Sound.SetFanLevel(FanLevel.Decibels(Shop.Data, CoverControl.State.IsClosed));
         CoverControl.State.Changed += Apply;
         Apply();
+    }
+
+    // The cables (change 0038), only when the machine has any at this hint level. The mouse is added last, so it sees the input before the other nodes of the bench.
+    private void SetUpCables(PartPicker picker, Hud hud)
+    {
+        if (Shop.Machine.Chassis.Cables.Count == 0)
+        {
+            return;
+        }
+
+        hud.Toolbar.CableButton.Visible = true; // the Cable tool is on the bar only where the machine has cables
+        var view = new CableView { Name = "CableView" };
+        AddChild(view);
+        view.Setup(_turntable!, _assembly!, Shop, Cabling.Types, picker, new BoxRunShape());
+        picker.Cables = view;
+        var mouse = new CableMouse { Name = "CableMouse" };
+        AddChild(mouse);
+        mouse.Setup(view, picker, hud);
     }
 
     // The cards. The bracket screw is the chassis's own, so turning it is all there is to it.
@@ -321,7 +351,8 @@ public partial class Bench : Node3D
         var travel = ReadTravel(cover).Value;
 
         var hold = HoldSeconds();
-        Shop = Shop.Open(data, travel, screws.Count, hold);
+        Cabling = CableLoader.Load(ShopLoader.LoadCareerSettings().HintLevel);
+        Shop = Shop.Open(data, travel, screws.Count, hold, Cabling);
         var chassis = Shop.Machine.Chassis;
         hud.Setup(Shop);
         _slotCard = _assembly!.Card;

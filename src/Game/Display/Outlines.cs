@@ -75,7 +75,7 @@ public partial class Outlines : Node
             SetVisible(!_dragging());
         }
 
-        if (Highlighted is not null && IsInstanceValid(Highlighted))
+        if (Highlighted is not null && IsInScene(Highlighted))
         {
             // The case turns, so the part's transform changes from frame to frame.
             ApplyHighlightBox(EnsureMaterial(), Highlighted);
@@ -88,7 +88,7 @@ public partial class Outlines : Node
     /// <summary>True when the world point <paramref name="world"/> lies inside one of the boxes the hovered part's edges are drawn in (the shader adds a small margin to each).</summary>
     public bool Claims(Vector3 world)
     {
-        if (Highlighted is null || !IsInstanceValid(Highlighted))
+        if (Highlighted is null || !IsInScene(Highlighted))
         {
             return false;
         }
@@ -108,6 +108,9 @@ public partial class Outlines : Node
             ApplyHighlightBox(material, part);
         }
     }
+
+    // A part under the pointer can leave the scene before the picker hears of it (a cable removed by the click), and reading where it is then is an engine error.
+    private static bool IsInScene(Node3D part) => IsInstanceValid(part) && part.IsInsideTree();
 
     // The part's boxes in its own space (one per mesh of its own, at most MaxBoxes), and the transform into that
     // space; the shader colours the edge pixels that lie inside any of them.

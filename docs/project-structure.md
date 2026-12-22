@@ -121,6 +121,7 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Domain.Parts` | `src/Domain/Parts` | base classes and interfaces for a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Domain.Checks` | `src/Domain/Checks` | base classes and interfaces for the machine check: rules, fit, collisions, sizes, problems and notes |
 | `PcShop.Domain.Chassis` | `src/Domain/Chassis` | base classes and interfaces for the case, cover, screws and the assembled `Machine` |
+| `PcShop.Domain.Cables` | `src/Domain/Cables` | base classes and interfaces for the machine's cables: a connector, a cable with its plugs, and the part that owns connectors |
 | `PcShop.Domain.Boot` | `src/Domain/Boot` | base classes and interfaces for the hardware level of power on: power, fans, lights, and invoking the BIOS |
 | `PcShop.Domain.Bios` | `src/Domain/Bios` | base classes and interfaces for what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen |
 | `PcShop.Domain.Jobs` | `src/Domain/Jobs` | base classes and interfaces for tickets, criteria, hand back, shop, stock, money |
@@ -128,6 +129,7 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Core.Parts` | `src/Core/Parts` | a part, its kinds, catalogue, data, models, slots and faults (card, supply, drives) |
 | `PcShop.Core.Checks` | `src/Core/Checks` | the machine check: rules, fit, collisions, sizes, problems and notes |
 | `PcShop.Core.Chassis` | `src/Core/Chassis` | the case, cover, screws and the assembled `Machine` |
+| `PcShop.Core.Cables` | `src/Core/Cables` | the machine's cables: the connectors a part's data gives, the types of cable, the cables a machine has for its parts' connectors, and what a plug is dropped on |
 | `PcShop.Core.Boot` | `src/Core/Boot` | the hardware level of power on: power, fans, lights, and invoking the BIOS |
 | `PcShop.Core.Bios` | `src/Core/Bios` | what the BIOS does once the hardware invokes it: POST, POST codes, beep codes, the text on the machine's screen |
 | `PcShop.Core.Jobs` | `src/Core/Jobs` | tickets, criteria, hand back, shop, stock, money |
@@ -136,6 +138,7 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Game.Audio` | `src/Game/Audio` | Godot wiring only: sound playback |
 | `PcShop.Game.Parts` | `src/Game/Parts` | Godot wiring only: the nodes that show and hold parts |
 | `PcShop.Game.Checks` | `src/Game/Checks` | Godot wiring only: showing the machine check's results |
+| `PcShop.Game.Cables` | `src/Game/Cables` | Godot wiring only: the cables drawn in the machine and the mouse on them (change 0038) |
 | `PcShop.Game.Chassis` | `src/Game/Chassis` | Godot wiring only: the case, cover, screw, power switch, mains cable and case LED nodes |
 | `PcShop.Game.Boot` | `src/Game/Boot` | Godot wiring only: only what drives start-up over time |
 | `PcShop.Game.Bios` | `src/Game/Bios` | Godot wiring only: whatever of the BIOS's side is left once the monitor moves out |
@@ -143,6 +146,7 @@ A file's namespace matches its folder. `tests/Core/NamespaceTests.cs` checks thi
 | `PcShop.Game.Jobs` | `src/Game/Jobs` | Godot wiring only: the ticket, shop, stock and money panels |
 | `PcShop.Game.Workbench` | `src/Game/Workbench` | Godot wiring only: the player's input wired to the controller: picking up, carrying, turning, zoom, tools, camera, and the screw tray |
 | `PcShop.Game.Display` | `src/Game/Display` | Godot wiring only: views, look, window, labels and frame rate, wired to the presentation |
+| `PcShop.Tests.Cables` | `tests/InEngine/Cables` | in-engine suites for the cables in the machine |
 | `PcShop.Tests.Audio` | `tests/InEngine/Audio` | in-engine suites for sound playback |
 | `PcShop.Tests.Parts` | `tests/InEngine/Parts` | in-engine suites for the nodes that show and hold parts |
 | `PcShop.Tests.Checks` | `tests/InEngine/Checks` | in-engine suites for showing the machine check's results |
