@@ -134,6 +134,23 @@ public class PluggingTests
         Assert.NotEqual(Refusal.CablesPlugged, chassis.TakeOut(place, out _));
     }
 
+    // Playtest, 22 Dec 2026: the cage came out with the cabled disk in it, for only the part at the place was asked.
+    [Fact]
+    public void A_cage_holding_a_drive_with_a_cable_plugged_in_is_refused_until_that_drive_s_cables_are_removed()
+    {
+        var machine = Open();
+        var chassis = machine.Chassis;
+        var place = chassis.FittedPlaces().Single(fitted => chassis.PartAt(fitted) is PcShop.Core.Parts.DriveCage);
+        Assert.Contains(((PcShop.Core.Parts.DriveCage)chassis.PartAt(place)!).Held, part => part is PcShop.Core.Parts.HardDisk);
+
+        Assert.Equal(Refusal.CablesPlugged, chassis.TakeOut(place, out var part));
+        Assert.Null(part);
+        Remove(machine, "drive-power");
+        Assert.Equal(Refusal.CablesPlugged, chassis.TakeOut(place, out _));
+        Remove(machine, "disk-ribbon");
+        Assert.NotEqual(Refusal.CablesPlugged, chassis.TakeOut(place, out _));
+    }
+
     [Fact]
     public void No_call_path_takes_a_cable_into_the_hand_or_the_parts_box()
     {
