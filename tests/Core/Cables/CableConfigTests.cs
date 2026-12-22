@@ -48,6 +48,7 @@ public class CableConfigTests
     [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": -1}]}""", "cables[0].thickness")]
     [InlineData("""{"cables": [{"id": "", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004}]}""", "cables[0]")]
     [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004}, {"id": "a", "name": "B", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004}]}""", "cables[1].id")]
+    [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004, "plugWidth": 0}]}""", "cables[0].plugWidth")]
     [InlineData("""{"cables": []}""", "cables")]
     [InlineData("""{"cables": [null]}""", "cables[0]")]
     [InlineData("""{"cables": [{"id": "a", "name": "A", "plugKind": "k", "plugs": 2, "width": 0.004, "thickness": 0.004, "shade": "red"}]}""", "shade")]

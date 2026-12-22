@@ -154,6 +154,8 @@ None.
 - M3 (Kieron, 21 Dec 2026: "you cant disconnect the psu-end of psu connectors on a real psu - our disconnect can be done for the data cables tho"): plan R1/R3 amended: the plugs at the supply end of the power leads (P8, P9, the drive lead) are fixed (`fixedSource` in `cables.json`, `Plug.IsFixed`, refused by `Machine.TryUnplug` with `Refusal.PlugFixed`); wrong-way and modular supplies stay out of scope. Only the board end, the hard disk end and the floppy middle plug come out; the ribbons come out at both ends. Engineer decides: no.
 - M3 (Kieron's playthrough, 21 Dec 2026): a drop on a connector the plug does not fit is refused with its reason and the plug rests by its own connector (it was put down beside the other block with "put down at the nearest clear spot" in place of the reason, which read as "connected on the side"); a put-down spot's rise must be clear along its whole length (`CableRoom.IsColumnClear`), not only at its end. Engineer decides: yes.
 
+- Kieron, 22 Dec 2026: the ribbons are drawn at the size the routing assumed: `width` 0.009 (was 0.018), clearance is the true half width (`RibbonClearanceShare` removed), so the radius (4.5 mm) and every route are unchanged; the ribbon plug blocks keep their size through the new optional `plugWidth` (0.0234) in `cables.json`. Engineer decides: no.
+
 ## Flaky tests
 
 None.

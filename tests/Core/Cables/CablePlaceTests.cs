@@ -76,15 +76,14 @@ public class CablePlaceTests
     }
 
     [Theory]
-    [InlineData("p8", false)]
-    [InlineData("drive-power", false)]
-    [InlineData("disk-ribbon", true)]
-    [InlineData("floppy-ribbon", true)]
-    public void A_ribbon_needs_a_share_of_its_width_and_a_lead_half_of_it(string id, bool ribbon)
+    [InlineData("p8")]
+    [InlineData("drive-power")]
+    [InlineData("disk-ribbon")]
+    [InlineData("floppy-ribbon")]
+    public void A_cable_needs_half_its_width_each_side(string id)
     {
         var type = CableTestData.Types.Single(type => type.Id == id);
 
-        Assert.Equal(ribbon, type.IsRibbon);
-        Assert.Equal((float)(type.Width * (ribbon ? CableType.RibbonClearanceShare : HalfWidth)), type.ClearanceRadius, Tolerance);
+        Assert.Equal((float)(type.Width * HalfWidth), type.ClearanceRadius, Tolerance);
     }
 }

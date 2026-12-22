@@ -27,7 +27,7 @@ public partial class CableView : Node
     /// <summary>The meta key of a cable's node that holds its cable's id.</summary>
     public const string IdKey = "cable_id";
 
-    // A plug is drawn as a block this much wider than its cable, this thick and this long along the way it points; it is never smaller than a lead's plug.
+    // A plug is drawn as a block this much wider than its cable (unless its type says how wide), this thick and this long along the way it points; it is never smaller than a lead's plug.
     private const double MicrosecondsPerMillisecond = 1000;
 
     private const float PlugWidthFactor = 1.3f;
@@ -349,7 +349,7 @@ public partial class CableView : Node
 
     private void AddPlugs(Node3D node, Cable cable, CableType type)
     {
-        var size = new Vector3(Mathf.Max((float)type.Width * PlugWidthFactor, LeastPlugWidth), Mathf.Max((float)type.Thickness * PlugThicknessFactor, LeastPlugThickness), PlugLength);
+        var size = new Vector3(Mathf.Max((float)(type.PlugWidth ?? type.Width * PlugWidthFactor), LeastPlugWidth), Mathf.Max((float)type.Thickness * PlugThicknessFactor, LeastPlugThickness), PlugLength);
         foreach (var plug in cable.Plugs)
         {
             if (CablePlace.Of(plug, _space!.PointOf) is not { } place)

@@ -36,6 +36,9 @@ public sealed record CableTypeConfig
 
     /// <summary>The cable's colour as <c>#rrggbb</c>; left out, the game draws it in its default.</summary>
     public string? Colour { get; init; }
+
+    /// <summary>How wide the block of a plug is drawn, in metres; left out, the game works it out from <c>width</c>.</summary>
+    public double? PlugWidth { get; init; }
 }
 
 /// <summary>What <c>data/cables.json</c> holds: the types of cable the machine can have (change 0038), in the order their cables are made.</summary>
@@ -100,6 +103,11 @@ public sealed partial record CablesConfig
                 return Fail($"'{where}.thickness' must be more than 0");
             }
 
+            if (entry.PlugWidth is { } plug && (!(plug > 0) || !double.IsFinite(plug)))
+            {
+                return Fail($"'{where}.plugWidth' must be more than 0");
+            }
+
             if (entry.Colour is not null && !ColourPattern().IsMatch(entry.Colour))
             {
                 return Fail($"'{where}.colour' must be a colour as #rrggbb");
@@ -110,7 +118,7 @@ public sealed partial record CablesConfig
                 return Fail($"'{where}.farPlugKinds' must name a kind for each plug after the source end: {entry.Plugs - 1}");
             }
 
-            types.Add(new CableType(entry.Id, entry.Name, entry.PlugKind, entry.Plugs, entry.Width, entry.Thickness, entry.Colour, entry.FarPlugKinds));
+            types.Add(new CableType(entry.Id, entry.Name, entry.PlugKind, entry.Plugs, entry.Width, entry.Thickness, entry.Colour, entry.FarPlugKinds, entry.PlugWidth));
         }
 
         return types.Count > 0 ? ModelDataResult<IReadOnlyList<CableType>>.Ok(types) : Fail("'cables' must hold at least one type");

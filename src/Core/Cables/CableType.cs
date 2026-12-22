@@ -15,7 +15,8 @@ namespace PcShop.Core.Cables;
 /// <param name="Thickness">How thick the cable is, in metres: as <paramref name="Width"/> for a round lead, 1 mm or less for a ribbon.</param>
 /// <param name="Colour">The cable's colour as <c>#rrggbb</c>, or null for the game's default (the drawing's own).</param>
 /// <param name="FarPlugKinds">The kinds of the plugs after the source end, one for each, when they differ from <paramref name="PlugKind"/> (a drive power lead's Molex plug for a hard disk and Berg plug for a floppy); null when every plug is of <paramref name="PlugKind"/>.</param>
-public sealed record CableType(string Id, string Name, string PlugKind, int Plugs, double Width, double Thickness, string? Colour = null, IReadOnlyList<string>? FarPlugKinds = null)
+/// <param name="PlugWidth">How wide the block of a plug is drawn, in metres, or null for the game's default (worked out from <paramref name="Width"/>): a ribbon's plug is far wider than the ribbon.</param>
+public sealed record CableType(string Id, string Name, string PlugKind, int Plugs, double Width, double Thickness, string? Colour = null, IReadOnlyList<string>? FarPlugKinds = null, double? PlugWidth = null)
 {
     /// <summary>How many connectors that take the cable (not its source) one cable of the type serves.</summary>
     public int Serves => Plugs - 1;
@@ -23,18 +24,9 @@ public sealed record CableType(string Id, string Name, string PlugKind, int Plug
     /// <summary>The kind of each plug after the source end, in order along the cable.</summary>
     public IReadOnlyList<string> FarKinds => FarPlugKinds ?? [.. Enumerable.Repeat(PlugKind, Serves)];
 
-    /// <summary>The share of a ribbon's width its clearance reaches each side of its centre line: a ribbon lies flat, so it needs far less than half its width.</summary>
-    public const double RibbonClearanceShare = 0.25;
-
-    // A cable is a round lead when it is thicker than this share of its width.
-    private const double RoundLeadShare = 0.5;
-
-    // A round lead's radius is half its width.
+    // A cable needs half its width each side of its centre line.
     private const double HalfWidth = 0.5;
 
-    /// <summary>True for a flat ribbon, which is much wider than it is thick.</summary>
-    public bool IsRibbon => Thickness < Width * RoundLeadShare;
-
-    /// <summary>Half the width of the room the cable needs along its run, in metres: a round lead's radius, a share of a ribbon's width.</summary>
-    public float ClearanceRadius => (float)(Width * (IsRibbon ? RibbonClearanceShare : HalfWidth));
+    /// <summary>Half the width of the room the cable needs along its run, in metres: half its width.</summary>
+    public float ClearanceRadius => (float)(Width * HalfWidth);
 }
