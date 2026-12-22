@@ -217,4 +217,46 @@ public sealed class MachineCheckToolTests : IDisposable
         Assert.Contains("Without --job only the parts are checked", output, StringComparison.Ordinal);
         Assert.Contains("--shipped-parts", output, StringComparison.Ordinal);
     }
+
+    // Change 0038, R10 (Kieron, 22 Dec 2026: "m4 needs to report missing cable as an error").
+    private string JobWithUnplugged(string cable)
+    {
+        Directory.CreateDirectory(_temp);
+        var job = Path.Combine(_temp, "job.json");
+        File.WriteAllText(job, File.ReadAllText(FirstJob).Replace("\"mainsPluggedIn\": true,", $"\"mainsPluggedIn\": true, \"unplugged\": [\"{cable}\"],", StringComparison.Ordinal));
+        return job;
+    }
+
+    [Fact]
+    public void An_unplugged_cable_is_an_error_at_a_cable_level_and_not_at_the_default_level()
+    {
+        var job = JobWithUnplugged("p9");
+
+        var cables = Run("--rules", Rules, "--parts", Shipped, "--job", job, "--hint-level", "1");
+        var without = Run("--rules", Rules, "--parts", Shipped, "--job", job);
+
+        Assert.Equal(Failed, cables.Exit);
+        Assert.Contains("error: p9 (P9 board power lead) is unplugged", cables.Out, StringComparison.Ordinal);
+        Assert.Equal(0, without.Exit);
+        Assert.DoesNotContain("unplugged", without.Out, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_shipped_first_job_wired_whole_passes_at_a_cable_level() =>
+        Assert.Equal(0, Run("--rules", Rules, "--shipped-parts", Shipped, "--job", FirstJob, "--hint-level", "1").Exit);
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("11")]
+    public void A_hint_level_outside_the_range_is_unreadable(string level) =>
+        Assert.Equal(Unreadable, Run("--rules", Rules, "--parts", Shipped, "--hint-level", level).Exit);
+
+    [Fact]
+    public void A_job_that_unplugs_a_cable_the_machine_does_not_have_is_unreadable()
+    {
+        var (exit, _, error) = Run("--rules", Rules, "--parts", Shipped, "--job", JobWithUnplugged("sound"), "--hint-level", "1");
+
+        Assert.Equal(Unreadable, exit);
+        Assert.Contains("'sound'", error, StringComparison.Ordinal);
+    }
 }
