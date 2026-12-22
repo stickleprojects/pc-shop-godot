@@ -105,6 +105,7 @@ Target: 3 Jan 2027
 - A part's figures are checked for plausibility by a rule any caller can ask, for any part library ([adjustment 0029](roadmap/adjustments/0029-part-figure-plausibility.md)).
 - Process tooling: code is written by hand only where it adds value, with libraries for solved problems ([adjustment 0030](roadmap/adjustments/0030-adopt-before-build.md)).
 - Process tooling: CI records the time of each group and step, and of the slowest tests, where it can be read without the log, with a history across runs ([adjustment 0031](roadmap/adjustments/0031-ci-timings.md)).
+- Process tooling: the feature playtest suite can be watched in a window at a chosen speed, with an on-screen panel to change the speed, pause and step ([adjustment 0033](roadmap/adjustments/0033-playtest-throttle.md)).
 
 **Exit criteria**
 - [ ] The motherboard, power supply, drive cage, drives and cards are separate parts, each recognisable at 640×480 and named on hover.
@@ -139,6 +140,7 @@ Target: 3 Jan 2027
 | [0037-ci-records-its-timings](../changes/0037-ci-records-its-timings/) | CI records the time of each group, step and slowest test where it can be read, with a history across runs | planned |
 | [0038-cables](../changes/0038-cables/) | Cables: P8/P9, drive power and the drive ribbons, plugged in by hand, with the board's own power rails | planned |
 | [0039-recognisable-parts-follow-up](../changes/0039-recognisable-parts-follow-up/) | Memory, the drive controller card, the drive cage and the hard disk redrawn, and the CPU better shown, until the five pass the unchanged check | planned |
+| [0040-playtest-throttle](../changes/0040-playtest-throttle/) | Watch the playtest suite in a window at a speed you choose, with an on-screen panel to change the speed, pause and step | planned |
 
 ## M4: Power and diagnosis · `draft`
 
