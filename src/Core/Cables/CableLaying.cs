@@ -12,8 +12,8 @@ namespace PcShop.Core.Cables;
 /// </summary>
 public static class CableLaying
 {
-    /// <summary>The most orders tried before the best layout found is given: each costs a laying of every cable.</summary>
-    public const int MostOrders = 12;
+    /// <summary>The most arrangements tried before the best layout found is given: each costs a laying of every cable.</summary>
+    public const int MostArrangements = 12;
 
     /// <summary>The results for the jobs of <paramref name="work"/>, in the order of its jobs.</summary>
     public static IReadOnlyList<LaidJob> Lay(ICableRouter router, CableWork work)
@@ -25,10 +25,10 @@ public static class CableLaying
         var seen = new HashSet<string> { string.Join(',', first) };
         waiting.Enqueue(first);
         List<LaidJob>? best = null;
-        for (var tried = 0; tried < MostOrders && waiting.Count > 0; tried++)
+        for (var tried = 0; tried < MostArrangements && waiting.Count > 0; tried++)
         {
-            var order = waiting.Dequeue();
-            var results = Attempt(router, work, order);
+            var arrangement = waiting.Dequeue();
+            var results = Attempt(router, work, arrangement);
             if (best is null || results.Count(job => job.Found) > best.Count(job => job.Found))
             {
                 best = results;
@@ -42,7 +42,7 @@ public static class CableLaying
             // each cable that found no room is tried first, ahead of the others in the order just tried
             foreach (var failed in Enumerable.Range(0, results.Count).Where(index => !results[index].Found))
             {
-                var next = order.Where(index => index != failed).Prepend(failed).ToList();
+                var next = arrangement.Where(index => index != failed).Prepend(failed).ToList();
                 if (seen.Add(string.Join(',', next)))
                 {
                     waiting.Enqueue(next);
@@ -53,15 +53,15 @@ public static class CableLaying
         return best ?? [];
     }
 
-    private static List<LaidJob> Attempt(ICableRouter router, CableWork work, IReadOnlyList<int> order)
+    private static List<LaidJob> Attempt(ICableRouter router, CableWork work, IReadOnlyList<int> arrangement)
     {
         var laid = work.Laid.ToList();
         var results = new LaidJob[work.Jobs.Count];
-        foreach (var index in order)
+        foreach (var index in arrangement)
         {
             var job = work.Jobs[index];
             // the runs out of the plugs of the cables still to lay are kept clear, as if laid: a lead laid across one would close that plug's way out, whatever order is tried
-            var waiting = order.Where(other => other != index && results[other] is null).SelectMany(other => ExitRuns(work.Jobs[other]));
+            var waiting = arrangement.Where(other => other != index && results[other] is null).SelectMany(other => ExitRuns(work.Jobs[other]));
             var result = LayJob(router, work, job, [.. laid, .. waiting]);
             results[index] = result;
             if (result.Path is { } path)
