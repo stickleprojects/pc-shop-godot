@@ -434,6 +434,9 @@ public static class BenchHelpers
     /// <returns>The task that ends once the tray holds every screw.</returns>
     public static async Task TakeScrewsOut(ISceneRunner runner)
     {
+        // a scene just loaded draws its first frames slowly (every shader compiles, seconds on a software renderer with no shader cache), so they are
+        // let pass by count first: the timed wait below would else give up inside one of them
+        await runner.SimulateFrames(TestFrames.LoadFrames);
         foreach (var screw in Screws(runner))
         {
             var view = Nodes.ScrewViewOf(screw);
