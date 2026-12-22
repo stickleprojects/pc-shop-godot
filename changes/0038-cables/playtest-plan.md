@@ -14,8 +14,8 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 | # | Do | You should see | Message line |
 |---|---|---|---|
 | A1 | Look inside the open case. | Five cables: P8, P9, the drive power lead, the floppy ribbon, the hard disk ribbon, each plugged in at every end, none through a part or the case. Ribbons off-white; P8 red, P9 black, the lead yellow. | empty |
-| A2 | Hover each cable. | A label naming it, the cable tinted. | empty (the name is the hover label) |
-| A3 | Look at each bend of both ribbons from above and from the side. | Each bends only across its thickness, with no flat turn on its face and no purple. | empty |
+| A2 | Hover each cable. | A label naming it; that cable alone lights up, in its own shape (no other cable, screw or part). | empty (the name is the hover label) |
+| A3 | Look at each bend and each end of both ribbons from above and from the side. | Each bends only across its thickness, with no flat turn on its face and no purple. At every plug the ribbon leaves flat along the header before it twists or turns. The runs are straight, with no stair-steps (curves come later). | empty |
 
 ## B. Remove a cable
 
@@ -56,7 +56,7 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 
 | # | Do | You should see |
 |---|---|---|
-| E1 | Hover an empty hard disk power connector, then the floppy's. | **Not built:** a mark has no hover label; the kinds are told apart by which cable comes back and by the connector's name in the model. Not tested. |
+| E1 | Remove the drive lead; hover the empty hard disk power connector, then the floppy's. Hover other empty connectors and the supply's unused outlet. | A label by the pointer: "Hard disk: power", "Floppy drive: power", "Board: P8", "Spare drive power" and so on. With the hand, no label. |
 | E2 | Clicking either brings back the one drive lead, never a second cable. | One lead, whole. |
 
 ## G. A part with a cable in it

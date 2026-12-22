@@ -62,6 +62,8 @@ None.
   - A plug left loose or floating (`CablePlace.LooseLift`). (The job key `machine.unplugged` is KEPT, Kieron, 21 Dec 2026: "keep the job": a job can start with a cable missing and the player puts it back with the Cable tool.)
   - A click on a cable with the hand: the hand no longer acts on cables; the Cable tool does.
   - The wrong-way-round mistakes were already future work (spec, Out of scope).
+  - R7, curved routes (M5's curved pair): deferred. Kieron, 22 Dec 2026: "straighten the steps for now, curves later".
+  - R10 / AC10, the part bench listing a part's cables and state: deferred. Kieron, 22 Dec 2026: "m4 needs to report missing cable as an error, part bench can come later".
 - **Goal:** the cables are drawn and plugged by mouse at a cable level; none at level 10.
 - **Plan steps:** 8–9
 - **Acceptance criteria:** AC3, AC4, AC7 (engine, frame test), AC8 (frame test, no frame over 50 ms), AC9 (engine), AC11
@@ -106,7 +108,7 @@ None.
 
 - **Amended 21 Dec 2026:** holds what it held (an unplugged, that is removed, cable is a machine-check error; the part bench lists a part's cables and state). Not started.
 
-- **Status:** todo
+- **Status:** the machine-check half done (22 Dec 2026: `UnpluggedCables`, `MachineCheck --hint-level`, `make check-machines` at level 1); the part bench half deferred (see the descope list)
 - **Goal:** an unplugged cable is a machine-check error at a cable level, and the part bench report lists a part's cables and state.
 - **Plan steps:** 10
 - **Acceptance criteria:** AC10
@@ -158,6 +160,10 @@ None.
 
 - Kieron, 22 Dec 2026 (stable layout): cables are no longer laid one among those already laid; all are laid together where they belong (`CableLayout`), unplugged ones reserved, only when the parts fitted change (plan amendment, spec R8). Before: up to 40.2 mm of movement over 26 remove/add sequences; after: 0.0 mm. Also fixed: in the real game the cables were first laid while the job was still offered, with the case hidden, so round no parts (33 part hits). Engineer decides: no.
 - A replacement part of another model is not read for its boxes (the job's own parts are what is laid round), and a cable stays wired to the connectors of the part it was wired to. Engineer decides: yes.
+
+## Second playtest, 22 Dec 2026
+
+Highlight by the cable's own shape; straight runs; flat ribbon ends; connector tooltips; the machine-check half of M4. Tests: `CableHighlightFramesTest` (frames), `RibbonEndTest`, `ConnectorTooltipTest`, `UnpluggedCableCheckTests`, `MachineCheckToolTests`, `GridRouterTests`, `CablePiecesTests`, `ConnectorDataTests`.
 
 ## Flaky tests
 

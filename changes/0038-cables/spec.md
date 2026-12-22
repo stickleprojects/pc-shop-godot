@@ -39,6 +39,14 @@ The machine gets cables: the P8 and P9 board power leads, the drive power leads,
 - AC12 (R12): The frame rate measured with `make fps` is 60 or better in the machine view with every cable in place.
 - AC13 (R13): A core test finds the cable faults raised only through the owning part's own answer and the power-on checks in their stated order, per rail; review of the diff confirms no outside code inspects a part's fault.
 
+## Amendment, 22 Dec 2026: Kieron's second playtest
+
+- **Highlight (R7):** Kieron: "hover over the floppy ribbon and it hilights a chunk of the floppy power cable too", "hard disk ribbon highlights screw on the hard disk case too". A hovered cable is highlighted by its own shape and nothing else.
+- **Ribbon ends (R7):** Kieron: "twisting is fine for the routing, but look at floppy ribbon its vertical as it nears the floppy to fold at rightangles". A ribbon leaves and arrives at each plug flat, its width along the connector's long side, for a short straight stretch; twists and sideways turns are farther back. A plug's straight exit is cut short where a part stands in front of it.
+- **Straight runs (R7, R8):** Kieron: "other cabling has rightangle steps too", then "straighten the steps for now, curves later". A route runs straight wherever the direct run is clear of parts, the case and the other cables. Curved routes are deferred.
+- **Connector names (R3):** Kieron: "we should have tooltips on the connectors" (wording accepted: "looks good"). With the Cable tool, hovering an empty connector names the part and what plugs in there ("Floppy drive: power", "Hard disk: ribbon", "Board: P8"); the supply's unused outlet reads "Spare drive power". No trade names (Molex, Berg).
+- **Machine check (R10, AC10):** Kieron: "m4 needs to report missing cable as an error, part bench can come later". The machine check reports an unplugged cable as an error at a cable level; the part bench half of R10 and AC10 is deferred.
+
 ## Product owner decisions
 
 Kieron, 21 Dec 2026, after the first playtest failed (an amendment, SDLC_BUILD_AMENDS_PLAN on):

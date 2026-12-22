@@ -42,6 +42,10 @@ Kieron: "we dont need a new intent, we keep the cables the only bit we drop is t
 
 Kieron, 22 Dec 2026: relayout may move all cables if needed, but adding one must not keep changing the layout, and removing and adding it must give the same layout. `CableLayout` (Core) gives the jobs of every cable that belongs on a fitted part, plugged in or not, in the machine's order; `CableView` lays them together from nothing (no cable is "already laid") only when the parts fitted change, and draws the plugged ones. `CableSpace` reads the connectors, part boxes and case bounds once, from the transforms below the turntable, so neither its turn nor a hidden case (job not yet accepted) changes the input. This replaces the laying of one cable among those laid described above.
 
+## Amendment, 22 Dec 2026: the second playtest
+
+Kieron's words are in spec.md under the same date. A hovered cable is highlighted by a material on its own meshes (`CableHighlight`), not by the outline pass's boxes. `GridRouter` straightens the grid path after the search and cuts a plug's exit short of a part; a ribbon asks for a longer exit and `CablePieces` keeps its first and last stretch flat. Connector labels are data (`label`, `spareLabel` in `part.json`). The machine check takes `--hint-level` (`UnpluggedCables`). Step 10's part bench half and M5's curves are deferred.
+
 ## Steps
 
 One PR per milestone; each leaves the first job playing at the default level. Plain file moves into 0031's layout come first, in their own commits, for any file a milestone edits.
