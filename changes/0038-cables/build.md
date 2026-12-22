@@ -146,7 +146,7 @@ None.
 
 ## Engine speed, 22 Dec 2026
 
-CI failed `EngineSpeedTests` (22 s against 20) at 24a6a314: a play had become about twice as slow as on main (32 us against 15 us), 9 us of it the LINQ and lists behind `Motherboard.Feeds` at every boot and 6 us the connectors and drive copies at every shop opening. Loops in `Motherboard`, `ConnectorSpec.MakeAll` and `IConnectorOwner`, and no drive list copied when the case has bays; the limit is unchanged. After the fix, run alone under `make coverage`'s instrumentation a run of the test took 12 s (main 10 s, before 15 s). In the whole instrumented suite it takes far longer (38 s on the loaded laptop), because the new routing suites run beside it and take the cores; `RoutingTimeTests` fails there the same way (18 s against 10) and passes alone (2.2 s).
+CI failed `EngineSpeedTests` (22 s against 20) at 24a6a314: a play had become about twice as slow as on main (32 us against 15 us), 9 us of it the LINQ and lists behind `Motherboard.Feeds` at every boot and 6 us the connectors and drive copies at every shop opening. Loops in `Motherboard`, `ConnectorSpec.MakeAll` and `IConnectorOwner`, and no drive list copied when the case has bays; the limit is unchanged. After the fix, run alone under `make coverage`'s instrumentation a run of the test took 12 s (main 10 s, before 15 s). Run beside the routing suites it takes far longer (38 s on the loaded laptop), and `RoutingTimeTests` fails the same way (18 s against 10). Both timing suites are therefore in one xUnit collection with parallel running off (`tests/Core/TimingSuites.cs`): each is timed on its own, with no other suite taking the cores, also in the whole instrumented suite. No limit changed.
 
 ## Session log
 

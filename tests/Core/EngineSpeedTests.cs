@@ -13,6 +13,7 @@ namespace PcShop.Core.Tests;
 /// many times over, and the time it takes stays inside the limit in tests/time_limits.json (key <c>engine_speed</c>).
 /// With a deliberate delay added to the work, the same check fails and says the time and the limit.
 /// </summary>
+[Collection(TimingSuites.Name)]
 public class EngineSpeedTests
 {
     private const string LimitKey = "engine_speed";

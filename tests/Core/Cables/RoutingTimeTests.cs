@@ -8,6 +8,7 @@ using Xunit.Abstractions;
 namespace PcShop.Core.Tests;
 
 /// <summary>Routing runs off the main thread, but it must still be quick enough to finish while the player looks: the worst case stays inside the limit in tests/time_limits.json (key <c>cable_routing</c>).</summary>
+[Collection(TimingSuites.Name)]
 public class RoutingTimeTests(ITestOutputHelper output)
 {
     private const string LimitKey = "cable_routing";
