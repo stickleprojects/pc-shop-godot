@@ -149,6 +149,21 @@ public class CableToolScenarioTest
         AssertThat(Message(runner)).IsEqual(string.Empty);
     }
 
+    // Playtest, 22 Dec 2026: removing the cable under the pointer left the outline reading a node that was out of the scene, and the engine logged an error every time.
+    [TestCase]
+    public async Task B1_removing_the_cable_under_the_pointer_raises_no_engine_error()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await Start(runner);
+        using var errors = EngineErrors.Watch();
+
+        await Remove(runner, "p8");
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+
+        AssertThat(errors.Seen.ToArray()).IsEmpty();
+    }
+
     [TestCase]
     public async Task B2_every_other_cable_goes_whole_when_clicked_and_none_is_left_in_the_air()
     {
