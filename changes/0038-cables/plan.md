@@ -112,8 +112,8 @@ New tests go in `tests/Core/Cables` and `tests/InEngine/Cables`; any new time li
 - Hint level: `cable_settings.json` holds the level until 0036 M4 builds `CareerSettings`; two places must not both hold it, so the move is part of whichever lands second.
 - Architecture decision needed: the first worker thread (no ADR). Tech lead verdict: no ADR now, rules recorded here. The worker stays inside `CableLayer` (`src/Controller`): request and result are immutable value records; one request at a time; results are applied on the main thread only; no Godot node or engine object is touched off the main thread; a pending result is dropped when the machine changes. A second area needing a thread gets an ADR first. ADR 0001: no trigger met (no Godot type added), provided the routing tests keep `make test` inside its limit. ADR 0004's trigger "a second device on one kind of connection" is met in part, since a lead or ribbon serves two drives through its middle plug: the plan follows ADR 0004 rules 1 and 3 (no branching on a part's kind; plugs match by connector kind) and adds no `IIdeDevice` until the migration change.
 
-## Descopes
+Amended 21 Dec 2026 (Kieron): holding, dropping, floating plug ends, the "Holding" line, the drop messages and the wrong-way symptoms are dropped from this change by the spec amendment (see build.md, M3).
 
-- **Amended 21 Dec 2026 (Kieron):** holding, dropping, floating plug ends, the "Holding" line, the drop messages and the wrong-way symptoms are dropped from this change (see build.md, Descope: needs approval).
+## Descopes
 
 - Human check: look at the frame test's picture of the cables at 640×480 (attached to the code PR) and judge whether they are readable, for both pairs, because "readable" is a judgement of the look that no test can make. Approved: Kieron, 21 Dec 2026 (spec: "chose 'numbers plus your eye' for the cable look").

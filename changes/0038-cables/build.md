@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage` (in `make check`, run once before the PR; milestones run only the filtered suites below); Domain, Core, Controller, Presentation, analyzer and tools: 90% lines, 80% branches each
 - **First demo:** after M3: with `hintLevel` set below 5 (`hintThreshold` in `cable_settings.json`) in `src/Game/data/career_settings.json` (shipped 10; never commit the change), `make play` shows the first job's cables, and the Cable tool removes and connects them (M1 gave a core-only first step: a lead left out stops a drive being found)
 - **Locked tests:** none
-- **Status:** built and in PR #239, 22 Dec 2026, with three items not delivered and waiting for Kieron (the part bench half of M4, the curved routing of M5, the `make fps` run for AC12; *Descope: needs approval* under M3 and M5)
+- **Status:** PR open (#239), 22 Dec 2026: built, with three items not delivered and waiting for Kieron (the part bench half of M4, the curved routing of M5, the `make fps` run for AC12; *Descope: needs approval* under M3 and M5)
 - **Approved:** Kieron, 2026-12-21
 
 ## Questions before approval
@@ -78,7 +78,7 @@ None.
 ### M4. The machine check and the part bench
 
 - **Amended 21 Dec 2026:** holds what it held (an unplugged, that is removed, cable is a machine-check error; the part bench lists a part's cables and state).
-- **Status:** the machine-check half done (22 Dec 2026: `UnpluggedCables`, `MachineCheck --hint-level`, `make check-machines` at level 1); the part bench half is not built and waits for Kieron (M3, *Descope: needs approval*)
+- **Status:** in progress: the machine-check half done (22 Dec 2026: `UnpluggedCables`, `MachineCheck --hint-level`, `make check-machines` at level 1); the part bench half is not built and waits for Kieron (M3, *Descope: needs approval*)
 - **Goal:** an unplugged cable is a machine-check error at a cable level, and the part bench report lists a part's cables and state.
 - **Plan steps:** 10
 - **Acceptance criteria:** AC10
@@ -93,7 +93,7 @@ None.
 
 - **Amended 21 Dec 2026:** holds what it held (the curved pair, the gate, `make fps`, the one full `make check`, the verifier, the PR text with its `## Assumptions`). The curved pair and its gate are deferred (see the descope list). `make fps` with every cable in (AC12) is still to run, on the laptop with Kieron's OK for the window.
 
-- **Status:** curves deferred (not built, waiting for Kieron). `make fps` with every cable in (AC12) is still to run, on the laptop with Kieron's OK for the window. The PR (#239) is open; CI runs the full check.
+- **Status:** todo: curves deferred (not built, waiting for Kieron). `make fps` with every cable in (AC12) is still to run, on the laptop with Kieron's OK for the window. The PR (#239) is open; CI runs the full check.
 - **Goal:** `SmoothedRouter` and `TubeShape` behind the `routing` switch, the gate run, the default chosen, the docs finished and the PR opened.
 - **Plan steps:** 11–12
 - **Acceptance criteria:** AC7 (both routers), AC12
@@ -146,7 +146,7 @@ None.
 
 ## Engine speed, 22 Dec 2026
 
-CI failed `EngineSpeedTests` (22 s against 20) at 24a6a314: a play had become about twice as slow as on main (32 us against 15 us), 9 us of it the LINQ and lists behind `Motherboard.Feeds` at every boot and 6 us the connectors and drive copies at every shop opening. Loops in `Motherboard`, `ConnectorSpec.MakeAll` and `IConnectorOwner`, and no drive list copied when the case has bays; the limit is unchanged.
+CI failed `EngineSpeedTests` (22 s against 20) at 24a6a314: a play had become about twice as slow as on main (32 us against 15 us), 9 us of it the LINQ and lists behind `Motherboard.Feeds` at every boot and 6 us the connectors and drive copies at every shop opening. Loops in `Motherboard`, `ConnectorSpec.MakeAll` and `IConnectorOwner`, and no drive list copied when the case has bays; the limit is unchanged. After the fix, run alone under `make coverage`'s instrumentation a run of the test took 12 s (main 10 s, before 15 s). In the whole instrumented suite it takes far longer (38 s on the loaded laptop), because the new routing suites run beside it and take the cores; `RoutingTimeTests` fails there the same way (18 s against 10) and passes alone (2.2 s).
 
 ## Session log
 
