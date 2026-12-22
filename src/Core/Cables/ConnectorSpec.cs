@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using PcShop.Domain.Cables;
 
 namespace PcShop.Core.Cables;
@@ -24,5 +23,20 @@ public sealed record ConnectorSpec(string Id, string Kind, string Point, bool Is
     public Connector Make() => new(Id, Kind, IsSource, Rails);
 
     /// <summary>A new, empty connector for each of <paramref name="specs"/>, in order; none for null.</summary>
-    public static IReadOnlyList<Connector> MakeAll(IReadOnlyList<ConnectorSpec>? specs) => [.. (specs ?? []).Select(spec => spec.Make())];
+    public static IReadOnlyList<Connector> MakeAll(IReadOnlyList<ConnectorSpec>? specs)
+    {
+        if (specs is null || specs.Count == 0)
+        {
+            return [];
+        }
+
+        // a loop and no LINQ: every shop makes the connectors of its parts, and the engine's speed test opens hundreds of thousands
+        var made = new Connector[specs.Count];
+        for (var index = 0; index < made.Length; index++)
+        {
+            made[index] = specs[index].Make();
+        }
+
+        return made;
+    }
 }

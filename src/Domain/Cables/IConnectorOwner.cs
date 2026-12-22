@@ -10,5 +10,20 @@ public interface IConnectorOwner
     IReadOnlyList<Connector> Connectors { get; }
 
     /// <summary>True when every connector of the part does what it is for (<see cref="Connector.IsLive"/>): with its cables plugged in at every end it needs, or with no cables in the machine.</summary>
-    bool IsPluggedIn => Connectors.All(connector => connector.IsLive);
+    bool IsPluggedIn
+    {
+        get
+        {
+            // a loop and no LINQ: asked at every boot (the engine's speed test)
+            for (var index = 0; index < Connectors.Count; index++)
+            {
+                if (!Connectors[index].IsLive)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
 }

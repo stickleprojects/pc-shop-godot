@@ -54,11 +54,4 @@ public sealed class Connector
 
     /// <summary>Says the machine has a cable for this connector, so that it has to hold a plug to be live.</summary>
     public void Need() => IsNeeded = true;
-
-    /// <summary>The power rails the live ones of <paramref name="connectors"/> carry: the rails the part that owns them is fed with.</summary>
-    public static IReadOnlyList<string> LiveRails(IEnumerable<Connector> connectors)
-    {
-        ArgumentNullException.ThrowIfNull(connectors);
-        return [.. connectors.Where(connector => connector.IsLive).SelectMany(connector => connector.Rails).Distinct()];
-    }
 }

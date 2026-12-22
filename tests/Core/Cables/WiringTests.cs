@@ -170,6 +170,5 @@ public class WiringTests
     {
         Assert.Throws<ArgumentException>(() => new Connector("", "k", false));
         Assert.Throws<ArgumentException>(() => new Connector("c", "", false));
-        Assert.Throws<ArgumentNullException>(() => Connector.LiveRails(null!));
     }
 }

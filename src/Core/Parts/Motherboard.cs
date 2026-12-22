@@ -90,16 +90,57 @@ public sealed class Motherboard : IMotherboard, IPart, IConnectorOwner
     public IReadOnlyList<Connector> Connectors { get; }
 
     /// <summary>True when every power connector of the board holds a live plug (P8 and P9 on the shipped board), or the board has none (a machine without cables).</summary>
-    public bool HasBothLeads => Connectors.Where(connector => connector.Rails.Count > 0).All(connector => connector.IsLive);
-
-    /// <inheritdoc/>
-    public IReadOnlyList<string> Rails
+    public bool HasBothLeads
     {
         get
         {
-            var power = Connectors.Where(connector => connector.Rails.Count > 0).ToList();
-            return power.Count == 0 ? PowerRails.All : Connector.LiveRails(power);
+            // a loop and no LINQ here and in Supplies: the power-on checks ask at every boot, and the engine's speed test plays hundreds of thousands
+            for (var index = 0; index < Connectors.Count; index++)
+            {
+                if (Connectors[index] is { Rails.Count: > 0, IsLive: false })
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> Rails => [.. PowerRails.All.Where(Supplies)];
+
+    // True when a live power connector carries the rail into the board, or the board has no power connectors (a machine without cables) and the rail is one a supply has.
+    private bool Supplies(string rail)
+    {
+        var hasPowerConnectors = false;
+        for (var index = 0; index < Connectors.Count; index++)
+        {
+            var connector = Connectors[index];
+            if (connector.Rails.Count > 0)
+            {
+                hasPowerConnectors = true;
+                if (connector.IsLive && Has(connector.Rails, rail))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return !hasPowerConnectors && Has(PowerRails.All, rail);
+    }
+
+    private static bool Has(IReadOnlyList<string> rails, string rail)
+    {
+        for (var index = 0; index < rails.Count; index++)
+        {
+            if (rails[index] == rail)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The cards on the board's connectors, in the order of the connectors.</summary>
@@ -109,8 +150,16 @@ public sealed class Motherboard : IMotherboard, IPart, IConnectorOwner
     public bool Feeds(IIsaCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        var rails = Rails;
-        return card.Rails.All(rails.Contains);
+        var draws = card.Rails;
+        for (var index = 0; index < draws.Count; index++)
+        {
+            if (!Supplies(draws[index]))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>True while a drive controller card is on one of the board's connectors; the start-up text has its line only then (R12).</summary>

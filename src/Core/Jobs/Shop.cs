@@ -35,7 +35,7 @@ public sealed class Shop
         var supply = data.Parts.HasPowerSupply ? NewSupply(data, supplyPart, ids) : null;
         var board = data.Parts.Board is null ? null : new Motherboard(data.Parts.Board, data.Machine.StartUpSeconds) { Unit = ids.Next(), ModelId = boardPart?.Id ?? Motherboard.ModelOfShipped, Fits = boardPart?.Fits ?? Motherboard.SlotKind };
         // each machine has drives of its own: what is plugged in them is its own
-        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, [.. data.Parts.Drives.Select(drive => drive.Fresh())], [.. data.Parts.Floppies.Select(drive => drive.Fresh())], data.Parts.Bays?.Select(bay => bay with { Part = FreshPart(bay.Part) }).ToList())
+        var chassis = new Chassis.Chassis(coverTravel, coverScrews, holdSeconds, supply, board, data.Parts.Bays is null ? [.. data.Parts.Drives.Select(drive => drive.Fresh())] : null, data.Parts.Bays is null ? [.. data.Parts.Floppies.Select(drive => drive.Fresh())] : null, data.Parts.Bays?.Select(bay => bay with { Part = FreshPart(bay.Part) }).ToList())
         {
             Unit = ids.Next(),
             ModelId = casePart?.Id ?? Chassis.Chassis.ModelOfShipped,
