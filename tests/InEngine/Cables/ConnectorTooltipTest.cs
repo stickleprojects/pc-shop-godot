@@ -20,21 +20,12 @@ public class ConnectorTooltipTest
 
     private static Cable CableById(ISceneRunner runner, string id) => BenchOf(runner).Shop.Machine.Chassis.Cables.Single(cable => cable.Id == id);
 
-    private static async Task Hover(ISceneRunner runner, Vector2 at)
-    {
-        runner.SimulateMouseMove(at);
-        await runner.AwaitInputProcessed();
-        await runner.SimulateFrames(TestFrames.SettleFrames);
-    }
-
-    private static string Shown(ISceneRunner runner) => HudOf(runner).LabelVisible ? HudOf(runner).LabelText.Text : string.Empty;
-
     // The label shown when the pointer rests where the connector is drawn.
     private static async Task<string> LabelOn(ISceneRunner runner, Connector connector)
     {
         var at = await ShowFrom(runner, () => PointAtConnector(runner, connector)) ?? throw new System.InvalidOperationException($"no view shows {connector.Id}");
         await Hover(runner, at);
-        return Shown(runner);
+        return ShownLabel(runner);
     }
 
     [TestCase]
@@ -93,7 +84,7 @@ public class ConnectorTooltipTest
         }) ?? throw new System.InvalidOperationException("no view shows the spare outlet");
         await Hover(runner, at);
 
-        AssertThat(Shown(runner)).IsEqual("Spare drive power");
+        AssertThat(ShownLabel(runner)).IsEqual("Spare drive power");
     }
 
     [TestCase]

@@ -25,6 +25,8 @@ public class CableToolScenarioTest
     private const string PowerMustBeOff = "the power must be off";
     private const string NoCableHere = "no cable goes here";
     private const int DrivesOfTheFirstJob = 2;
+    // Chosen, not derived: the two views of row A3 (turn, tilt in degrees, zoom steps): from above and close, and from a side.
+    private static readonly (double Turn, double Tilt, int Zoom)[] AboveAndSide = [(0, 50, 2), (60, 25, 1)];
     private static readonly string[] CableIds = ["p8", "p9", "drive-power", "floppy-ribbon", "disk-ribbon"];
 
     private static Cable CableById(ISceneRunner runner, string id) => BenchOf(runner).Shop.Machine.Chassis.Cables.Single(cable => cable.Id == id);
@@ -111,6 +113,27 @@ public class CableToolScenarioTest
         }
     }
 
+    [TestCase]
+    public async Task A3_from_above_and_from_the_side_both_ribbons_are_drawn_and_the_line_is_empty()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await Start(runner);
+
+        foreach (var (turn, tilt, zoom) in AboveAndSide)
+        {
+            await FrameHelpers.LookFrom(runner, turn, tilt, zoom);
+            foreach (var id in new[] { "disk-ribbon", "floppy-ribbon" })
+            {
+                AssertThat(ViewOf(runner).Nodes.TryGetValue(id, out var node) && MeshesOf(node).Any(mesh => mesh.IsVisibleInTree()))
+                    .OverrideFailureMessage($"{id} is not drawn at turn {turn}, tilt {tilt}").IsTrue();
+            }
+
+            AssertThat(Message(runner)).IsEqual(string.Empty);
+            await FrameHelpers.LookBack(runner, turn, tilt, zoom);
+        }
+    }
+
     // B
 
     [TestCase]
@@ -146,6 +169,7 @@ public class CableToolScenarioTest
         AssertThat(CableById(runner, "p8").Plugs.Any(plug => plug.IsPluggedIn)).OverrideFailureMessage("a plug of p8 is still in, the supply end too").IsFalse();
         AssertThat(ViewOf(runner).Nodes.ContainsKey("p8")).OverrideFailureMessage("p8 is still drawn").IsFalse();
         AssertThat(ViewOf(runner).Marks.ContainsKey(HomeOf(runner, "p8", 1))).OverrideFailureMessage("its board block shows no mark").IsTrue();
+        AssertThat(HandViewOf(runner).IsOpen).OverrideFailureMessage("the removing click opened the hand view").IsFalse();
         AssertThat(Message(runner)).IsEqual(string.Empty);
     }
 
@@ -279,8 +303,10 @@ public class CableToolScenarioTest
         {
             var home = HomeOf(runner, id, 1);
             await Remove(runner, id);
+            AssertThat(HandViewOf(runner).IsOpen).OverrideFailureMessage($"removing {id} opened the hand view").IsFalse();
             await ClickConnector(runner, home);
             AssertThat(IsIn(runner, id)).OverrideFailureMessage($"{id} did not come back: '{Message(runner)}'").IsTrue();
+            AssertThat(HandViewOf(runner).IsOpen).OverrideFailureMessage($"adding {id} opened the hand view").IsFalse();
             AssertThat(Message(runner)).IsEqual(string.Empty);
             await AssertLaidClean(runner, $"{id} back");
         }

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using GdUnit4;
 using Godot;
+using PcShop.Domain.Cables;
 using PcShop.Game.Cables;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
@@ -82,19 +83,60 @@ public class CablePickTest
     }
 
     [TestCase]
-    public async Task A_click_a_few_pixels_off_a_thin_lead_still_names_the_cable_and_hover_names_it_by_label()
+    public async Task A_click_a_few_pixels_off_a_thin_lead_names_the_cable_by_label_and_removes_it_whole()
     {
         using var level = CableLevel.On();
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await CablesShown(runner);
+        await ChooseCable(runner);
         var view = ViewOf(runner);
-        var picker = PickerOf(runner);
-        var cable = BenchOf(runner).Shop.Machine.Chassis.Cables.First(candidate => candidate.Id == "drive-power");
-        var at = await ShowFrom(runner, () => PointOnCable(runner, cable)) ?? throw new System.InvalidOperationException("no view shows the cable");
+        var cable = CableById(runner, "drive-power");
+        var on = await ShowFrom(runner, () => PointOnCable(runner, cable)) ?? throw new System.InvalidOperationException("no view shows the cable");
+        var at = on + new Vector2(NearMiss, 0);
+        if (CableAt(runner, at) is null)
+        {
+            at = on - new Vector2(NearMiss, 0);
+        }
 
-        var named = picker.PickAt(at + new Vector2(NearMiss, 0), out var label) ?? picker.PickAt(at + new Vector2(-NearMiss, 0), out label);
+        await Hover(runner, at);
+        AssertThat(CableAt(runner, at) == cable).OverrideFailureMessage("a click beside the cable did not name it").IsTrue();
+        AssertThat(ShownLabel(runner)).IsEqual(cable.Name);
 
-        AssertThat(named is not null && view.CableOf(named) == cable).OverrideFailureMessage("a click beside the cable did not name it").IsTrue();
-        AssertThat(label).IsEqual(cable.Name);
+        await ClickAt(runner, at);
+
+        AssertThat(cable.Plugs.Any(plug => plug.IsPluggedIn)).OverrideFailureMessage("the click beside the cable did not remove it whole").IsFalse();
+        AssertThat(view.Nodes.ContainsKey(cable.Id)).OverrideFailureMessage("the removed cable is still drawn").IsFalse();
     }
+
+    // AC7 (Kieron, 21 Dec 2026): P8 and P9 look alike and lie side by side, so landing on either counts, as long as the label names the one picked and the click removes that one.
+    [TestCase]
+    public async Task Hovering_P8_or_P9_labels_one_of_the_two_and_the_click_removes_the_one_the_label_names()
+    {
+        foreach (var aim in new[] { "p8", "p9" })
+        {
+            using var level = CableLevel.On();
+            using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+            await CablesShown(runner);
+            await ChooseCable(runner);
+            var pair = new[] { CableById(runner, "p8"), CableById(runner, "p9") };
+            var aimed = CableById(runner, aim);
+            var at = await ShowFrom(runner, () => PointOnCable(runner, aimed)) ?? throw new System.InvalidOperationException($"no view shows the cable {aim}");
+
+            await Hover(runner, at);
+            var label = ShownLabel(runner);
+            var named = pair.SingleOrDefault(candidate => candidate.Name == label);
+            AssertThat(named).OverrideFailureMessage($"hovering {aim} showed the label '{label}'").IsNotNull();
+            AssertThat(CableAt(runner, at) == named).OverrideFailureMessage($"hovering {aim}: the label names {label}, the picker another cable").IsTrue();
+
+            await ClickAt(runner, at);
+
+            AssertThat(named!.Plugs.Any(plug => plug.IsPluggedIn)).OverrideFailureMessage($"aiming at {aim}: {named.Id}, the one the label named, was not removed").IsFalse();
+            var other = pair.Single(candidate => candidate != named);
+            AssertThat(other.IsPluggedAtEveryEnd).OverrideFailureMessage($"aiming at {aim}: {other.Id} was removed too").IsTrue();
+        }
+    }
+
+    private static Cable CableById(ISceneRunner runner, string id) => BenchOf(runner).Shop.Machine.Chassis.Cables.Single(cable => cable.Id == id);
+
+    private static Cable? CableAt(ISceneRunner runner, Vector2 at) => PickerOf(runner).PickAt(at, out _) is { } node ? ViewOf(runner).CableOf(node) : null;
 }

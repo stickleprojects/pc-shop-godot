@@ -114,6 +114,17 @@ public static class CableHelpers
         return null;
     }
 
+    /// <summary>Moves the mouse to <paramref name="at"/> and lets the game settle, as a player resting the pointer there.</summary>
+    public static async Task Hover(ISceneRunner runner, Vector2 at)
+    {
+        runner.SimulateMouseMove(at);
+        await runner.AwaitInputProcessed();
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+    }
+
+    /// <summary>The label shown beside the pointer now, or empty.</summary>
+    public static string ShownLabel(ISceneRunner runner) => HudOf(runner).LabelVisible ? HudOf(runner).LabelText.Text : string.Empty;
+
     /// <summary>Presses and lets go of the left button at <paramref name="at"/>, the pointer having arrived there first, and lets the game settle.</summary>
     public static async Task ClickAt(ISceneRunner runner, Vector2 at)
     {

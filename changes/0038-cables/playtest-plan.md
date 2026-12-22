@@ -15,7 +15,7 @@ For Kieron, and for the developer before every hand-back. Every row says what to
 |---|---|---|---|
 | A1 | Look inside the open case. | Five cables: P8, P9, the drive power lead, the floppy ribbon, the hard disk ribbon, each plugged in at every end, none through a part or the case. Ribbons off-white; P8 red, P9 black, the lead yellow. | empty |
 | A2 | Hover each cable. | A label naming it; that cable alone lights up, in its own shape (no other cable, screw or part). | empty (the name is the hover label) |
-| A3 | Look at each bend and each end of both ribbons from above and from the side. | Each bends only across its thickness, with no flat turn on its face and no purple. At every plug the ribbon leaves flat along the header before it twists or turns. The runs are straight, with no stair-steps (curves come later). | empty |
+| A3 | Look at each bend and each end of both ribbons from above and from the side. | Each bends only across its thickness, with no flat turn on its face and no purple. At every plug the ribbon leaves flat along the header before it twists or turns. The runs are straight, with no stair-steps (curves come later). (`CableToolScenarioTest`, A3, shows only that both ribbons are drawn from above and from the side and the line is empty; the bends and ends are for the eye and `RibbonEndTest`.) | empty |
 
 ## B. Remove a cable
 
