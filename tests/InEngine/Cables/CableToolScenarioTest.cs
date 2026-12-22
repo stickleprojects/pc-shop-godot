@@ -504,6 +504,10 @@ public class CableToolScenarioTest
         var body = Nodes.Find<Node3D>(bench.Assembly.Drives.Single(drive => drive.Place == cage).Node, "drive_cage");
         var from = await ShowPart(runner, body) ?? throw new System.InvalidOperationException("the cage cannot be seen");
 
+        var before = Routes(runner);
+        var homes = CableIds.ToDictionary(id => id, id => HomeOf(runner, id, 1));
+        var taken = chassis.PartAt(cage)!;
+
         await CardHelpers.LiftCard(runner, from);
 
         AssertThat(Message(runner)).IsEqual("unplug its cables first");
@@ -519,6 +523,68 @@ public class CableToolScenarioTest
         await CardHelpers.DragCard(runner, again, CardHelpers.BoxPoint(runner));
 
         AssertThat(chassis.PartAt(cage)).OverrideFailureMessage($"the cage stayed in: '{Message(runner)}'").IsNull();
+        await AssertLaidClean(runner, "cage out");
+
+        // the same parts again give the same layout
+        if (HandViewOf(runner).IsOpen)
+        {
+            await CardHelpers.PutDownHeldPart(runner);
+        }
+
+        await ChooseHand(runner);
+        await CardHelpers.DragBoxPartTo(runner, 0, "drive_cage", CardHelpers.OnSlotPlaneOver(runner, "slot.bay_525_upper"));
+        AssertThat(chassis.PartAt(cage)).OverrideFailureMessage($"the cage did not go back: '{Message(runner)}'").IsSame(taken);
+        await ChooseCable(runner);
+        await ClickConnector(runner, homes["drive-power"]);
+        await ClickConnector(runner, homes["disk-ribbon"]);
+        await Settled(runner);
+        AssertThat(Routes(runner)).OverrideFailureMessage("the layout with the cage back is not the one it had").IsEqual(before);
+    }
+
+    // Kieron, 22 Dec 2026: "the cable layout stable and never random". Every route of the machine as text, so that two layouts compare.
+    private static string[] Routes(ISceneRunner runner) => [.. ViewOf(runner).Laid.OrderBy(entry => entry.Key).Select(entry => $"{entry.Key} {string.Join(' ', entry.Value.Path)}")];
+
+    [TestCase]
+    public async Task S1_removing_and_adding_cables_by_mouse_in_any_order_leaves_every_cable_where_it_was()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await Start(runner);
+        var before = Routes(runner);
+        var homes = CableIds.ToDictionary(id => id, id => HomeOf(runner, id, 1));
+
+        foreach (var id in CableIds)
+        {
+            await Remove(runner, id);
+            await ClickConnector(runner, homes[id]);
+            await Settled(runner);
+            AssertThat(Routes(runner)).OverrideFailureMessage($"a cable moved when {id} was removed and added again").IsEqual(before);
+        }
+
+        foreach (var id in CableIds)
+        {
+            await Remove(runner, id);
+        }
+
+        foreach (var id in CableIds.Reverse())
+        {
+            await ClickConnector(runner, homes[id]);
+        }
+
+        await Settled(runner);
+        AssertThat(Routes(runner)).OverrideFailureMessage("a cable moved when all were removed and added again in the other order").IsEqual(before);
+    }
+
+    [TestCase]
+    public async Task S2_cables_laid_while_the_job_is_still_offered_go_round_the_parts()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(GameScene, TestClock.Fast);
+        await Settled(runner);
+        await AcceptJob(runner);
+        await CablesShown(runner);
+
+        await AssertLaidClean(runner, "laid before the job was accepted");
     }
 
     // E

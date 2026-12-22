@@ -15,9 +15,9 @@ namespace PcShop.Game.Cables;
 
 /// <summary>
 /// The cables drawn in the machine (change 0038, R7, R8, R9): a node for each cable of the chassis, between its plugs, laid when it is plugged or pulled and drawn with the shape the settings choose.
-/// A cable that is connected is shown at once as a straight line between its plugs, and replaced by its route when the worker has laid it (<see cref="CableLayer"/>); a cable that is removed is not drawn; the cables already laid
-/// never move. A cable no route can be found for, among those laid, brings all of them to be laid again in an order that works, and one that still has none is left as the straight line, named in the log.
-/// The cables show only with the cover off.
+/// Every cable is laid together where it belongs, plugged in or removed, in the machine's fixed order (<see cref="CableLayout"/>, on the worker: <see cref="CableLayer"/>), and only the plugged ones are
+/// drawn: removing or connecting one moves no other, and the same parts give the same layout. The layout is laid again only when the parts fitted change; until it has come a connected cable it has
+/// no route for is a straight line between its plugs. A cable no route can be found for is left as the straight line, named in the log. The cables show only with the cover off.
 /// </summary>
 public partial class CableView : Node
 {
@@ -75,8 +75,9 @@ public partial class CableView : Node
     private PartPicker? _picker;
     private readonly Dictionary<string, Node3D> _nodes = new();
     private readonly Dictionary<string, LaidCable> _laid = new();
-    private readonly Dictionary<string, string> _drawn = new();
-    private readonly Dictionary<string, string> _line = new();
+    private readonly HashSet<string> _lines = new();
+    private Dictionary<string, LaidCable> _layout = new();
+    private string? _layoutKey;
     private readonly Dictionary<Connector, MeshInstance3D> _marks = new();
     private Dictionary<Connector, int> _index = new();
     private bool _requested;
@@ -99,8 +100,8 @@ public partial class CableView : Node
     /// <summary>Every cable's node, by cable id.</summary>
     public IReadOnlyDictionary<string, Node3D> Nodes => _nodes;
 
-    /// <summary>True once every cable has its route, or the line it is left as when none was found, and nothing waits to be laid.</summary>
-    public bool IsSettled => _layer is not null && !_requested && !_layer.IsBusy && _chassis!.Cables.All(cable => _drawn.TryGetValue(cable.Id, out var signature) && signature == Signature(cable));
+    /// <summary>True once the layout for the parts fitted is laid and drawn, and nothing waits to be laid.</summary>
+    public bool IsSettled => _layer is not null && !_requested && !_layer.IsBusy && _layoutKey == Key();
 
     /// <summary>The longest, in milliseconds, the cables' own work took on the main thread in one go (a wiring change or one frame's pump): the part of a frame's time the cables cost.</summary>
     public double LongestMainThread { get; private set; }
@@ -123,6 +124,7 @@ public partial class CableView : Node
         _root = new Node3D { Name = "Cables" };
         frame.AddChild(_root);
         _chassis.WiringChanged += RefreshTimed;
+        _chassis.PartsChanged += RefreshTimed;
         Refresh();
     }
 
@@ -131,6 +133,7 @@ public partial class CableView : Node
         if (_chassis is not null)
         {
             _chassis.WiringChanged -= RefreshTimed;
+            _chassis.PartsChanged -= RefreshTimed;
         }
 
         _layer?.Cancel();
@@ -179,9 +182,6 @@ public partial class CableView : Node
         return ConnectorPick.Nearest(_space!.Connectors.Where(connector => !connector.IsPluggedIn).Select(connector => new ConnectorCandidate(connector, ConnectorPick.FromRay(_space.PointOf(connector).Point, from, along, surface))), reach);
     }
 
-    // What a cable is as it stands: which connector each plug is in, or "-" for a cable that is removed (any plug out), which decides whether it is laid as it is drawn.
-    private string Signature(Cable cable) => cable.IsPluggedAtEveryEnd ? string.Join('|', cable.Plugs.Select(plug => _index[plug.In!].ToString(System.Globalization.CultureInfo.InvariantCulture))) : "-";
-
     // The wiring changed: the cables' own work on the main thread (their placeholders, the request, the pump) is timed, the one cost of cables a frame can feel (the routing is on the worker).
     private void RefreshTimed()
     {
@@ -190,7 +190,7 @@ public partial class CableView : Node
         LongestMainThread = Math.Max(LongestMainThread, (Time.GetTicksUsec() - started) / MicrosecondsPerMillisecond);
     }
 
-    // The wiring changed (or the cables are new): every cable that is not as it is drawn gets its straight line now, and a request to lay it.
+    // The wiring or the parts changed (or the cables are new): the cables are shown as they are plugged at once, and laid again when the layout is not the one for the parts fitted.
     private void Refresh()
     {
         if (_layer is null)
@@ -199,31 +199,55 @@ public partial class CableView : Node
         }
 
         ShowMarks();
-        var changed = _chassis!.Cables.Where(cable => !_drawn.TryGetValue(cable.Id, out var signature) || signature != Signature(cable)).ToList();
-        foreach (var cable in changed.Where(cable => !_line.TryGetValue(cable.Id, out var signature) || signature != Signature(cable)))
-        {
-            _laid.Remove(cable.Id);
-            if (cable.IsPluggedAtEveryEnd)
-            {
-                DrawLine(cable);
-            }
-            else
-            {
-                Erase(cable);
-            }
-        }
-
-        if (changed.Count == 0 || _requested)
+        Show();
+        if (_requested || Key() == _layoutKey)
         {
             return;
         }
 
         _requested = true;
-        var sent = new List<(Cable Cable, string Signature)>();
-        _layer.Request(() => WorkFor(changed, sent, everything: false), results => Apply(results, sent, everything: false));
+        var key = string.Empty;
+        _layer.Request(
+            () =>
+            {
+                key = Key();
+                return new CableWork(Jobs(), _space!.PartBoxes(), [], _space.Bounds());
+            },
+            results => Apply(results, key));
     }
 
-    // A removed cable is not drawn: its node goes, and it is as drawn as it will be until it is connected again.
+    // The jobs of the layout: every cable that belongs on the parts fitted, plugged in or not.
+    private IReadOnlyList<CableJob> Jobs() => CableLayout.Jobs(_chassis!.Cables, _chassis.ConnectorOwners, cable => TypeOf(cable).ClearanceRadius, _space!.PointOf);
+
+    // What the layout follows from: the parts fitted and the cables that belong on them.
+    private string Key() => $"{_space!.FittedKey()}:{string.Join(',', Jobs().Select(job => job.CableId))}";
+
+    // Each cable that is plugged in is drawn along its route, or as a straight line while it has none; a removed cable is not drawn.
+    private void Show()
+    {
+        foreach (var cable in _chassis!.Cables)
+        {
+            if (!cable.IsPluggedAtEveryEnd)
+            {
+                Erase(cable);
+            }
+            else if (_layout.TryGetValue(cable.Id, out var route))
+            {
+                if (!_nodes.ContainsKey(cable.Id) || !_laid.TryGetValue(cable.Id, out var drawn) || !drawn.Path.SequenceEqual(route.Path))
+                {
+                    Draw(cable, route.Path);
+                }
+
+                _laid[cable.Id] = route;
+            }
+            else if (!_lines.Contains(cable.Id))
+            {
+                DrawLine(cable);
+            }
+        }
+    }
+
+    // A removed cable is not drawn: its node goes, and its route stays in the layout for when it is connected again.
     private void Erase(Cable cable)
     {
         if (_nodes.Remove(cable.Id, out var old))
@@ -232,70 +256,24 @@ public partial class CableView : Node
             old.QueueFree();
         }
 
-        _drawn[cable.Id] = Signature(cable);
-        _line.Remove(cable.Id);
+        _laid.Remove(cable.Id);
+        _lines.Remove(cable.Id);
     }
 
-    // The jobs for the cables, built on the main thread when the request's turn comes: what is laid already stays where it is.
-    private CableWork WorkFor(IReadOnlyList<Cable> cables, List<(Cable, string)> sent, bool everything)
-    {
-        var jobs = new List<CableJob>();
-        foreach (var cable in cables)
-        {
-            if (cable.IsPluggedAtEveryEnd && CablePlace.JobFor(cable, TypeOf(cable).ClearanceRadius, _space!.PointOf) is { } job)
-            {
-                jobs.Add(job);
-                sent.Add((cable, Signature(cable)));
-            }
-            else
-            {
-                // a removed cable has no place to lie: it is not drawn
-                Erase(cable);
-            }
-        }
-
-        var among = everything ? [] : _laid.Where(entry => cables.All(cable => cable.Id != entry.Key)).Select(entry => entry.Value).ToList();
-        return new CableWork(jobs, _space!.PartBoxes(), among, _space.Bounds());
-    }
-
-    private void Apply(IReadOnlyList<LaidJob> results, List<(Cable Cable, string Signature)> sent, bool everything)
+    private void Apply(IReadOnlyList<LaidJob> results, string key)
     {
         _requested = false;
-        var failed = new List<LaidJob>();
-        foreach (var (job, (cable, signature)) in results.Zip(sent))
+        _layoutKey = key;
+        _layout = results.Where(job => job.Path is not null).ToDictionary(job => job.CableId, job => new LaidCable(job.Path!, job.Radius));
+        Unrouted = results.Where(job => job.Path is null).ToDictionary(job => job.CableId, job => job.Reason);
+        foreach (var (id, reason) in Unrouted)
         {
-            if (job.Path is { } path)
-            {
-                _laid[cable.Id] = new LaidCable(path, job.Radius);
-                Unrouted = Unrouted.Where(entry => entry.Key != cable.Id).ToDictionary(entry => entry.Key, entry => entry.Value);
-                Draw(cable, path, signature);
-            }
-            else
-            {
-                failed.Add(job);
-            }
+            GD.PushWarning($"cables: no route for '{_chassis!.Cables.First(cable => cable.Id == id).Name}': {reason}; it is drawn as a straight line");
+            _laid.Remove(id);
+            _lines.Remove(id);
         }
 
-        if (failed.Count > 0 && !everything)
-        {
-            // the cables that are laid never move, so a cable that finds no room among them is laid again with all the others, in an order that works
-            _requested = true;
-            var all = _chassis!.Cables.ToList();
-            var sentAll = new List<(Cable Cable, string Signature)>();
-            _laid.Clear();
-            _layer!.Request(() => WorkFor(all, sentAll, everything: true), again => Apply(again, sentAll, everything: true));
-            return;
-        }
-
-        foreach (var job in failed)
-        {
-            var cable = _chassis!.Cables.First(entry => entry.Id == job.CableId);
-            Unrouted = new Dictionary<string, string>(Unrouted) { [cable.Id] = job.Reason };
-            GD.PushWarning($"cables: no route for '{cable.Name}': {job.Reason}; it is drawn as a straight line");
-            _drawn[cable.Id] = Signature(cable);
-        }
-
-        // a cable may have been connected or removed while the worker laid: those cables are laid again
+        // a part may have been fitted or removed while the worker laid: the cables are laid again then
         Refresh();
     }
 
@@ -303,10 +281,11 @@ public partial class CableView : Node
     private void DrawLine(Cable cable)
     {
         var places = cable.Plugs.Select(plug => CablePlace.Of(plug, _space!.PointOf)).Where(place => place is not null).Select(place => place!.Value.Point).ToList();
-        Draw(cable, places, Signature(cable), placeholder: true);
+        _laid.Remove(cable.Id);
+        Draw(cable, places, placeholder: true);
     }
 
-    private void Draw(Cable cable, IReadOnlyList<Vector3> path, string signature, bool placeholder = false)
+    private void Draw(Cable cable, IReadOnlyList<Vector3> path, bool placeholder = false)
     {
         if (_nodes.Remove(cable.Id, out var old))
         {
@@ -333,12 +312,11 @@ public partial class CableView : Node
         _nodes[cable.Id] = node;
         if (placeholder)
         {
-            _line[cable.Id] = signature;
+            _lines.Add(cable.Id);
         }
         else
         {
-            _drawn[cable.Id] = signature;
-            _line.Remove(cable.Id);
+            _lines.Remove(cable.Id);
         }
 
         _picker?.Learn(node);

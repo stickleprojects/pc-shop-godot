@@ -10,7 +10,7 @@ namespace PcShop.Controller;
 
 /// <summary>
 /// Lays cables off the main thread (change 0038, R8; the plan's rules for the first worker thread). A request is asked for on the main thread, built there from the cables as they are then,
-/// routed on one worker, and applied on the main thread by <see cref="Pump"/>, which the game calls every frame. One request runs at a time, because each depends on the cables before it;
+/// routed on one worker, and applied on the main thread by <see cref="Pump"/>, which the game calls every frame. One request runs at a time, so that each is applied before the next is built;
 /// the others wait their turn, and are built only when it comes. The worker is given plain immutable data (<see cref="CableWork"/>) and touches no node and no engine object. A result of a request
 /// made before <see cref="Cancel"/> is dropped, so a machine that has changed is never drawn with cables laid for the old one.
 /// </summary>
