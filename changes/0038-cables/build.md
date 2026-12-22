@@ -156,6 +156,9 @@ None.
 
 - Kieron, 22 Dec 2026: the ribbons are drawn at the size the routing assumed: `width` 0.009 (was 0.018), clearance is the true half width (`RibbonClearanceShare` removed), so the radius (4.5 mm) and every route are unchanged; the ribbon plug blocks keep their size through the new optional `plugWidth` (0.0234) in `cables.json`. Engineer decides: no.
 
+- Kieron, 22 Dec 2026 (stable layout): cables are no longer laid one among those already laid; all are laid together where they belong (`CableLayout`), unplugged ones reserved, only when the parts fitted change (plan amendment, spec R8). Before: up to 40.2 mm of movement over 26 remove/add sequences; after: 0.0 mm. Also fixed: in the real game the cables were first laid while the job was still offered, with the case hidden, so round no parts (33 part hits). Engineer decides: no.
+- A replacement part of another model is not read for its boxes (the job's own parts are what is laid round), and a cable stays wired to the connectors of the part it was wired to. Engineer decides: yes.
+
 ## Flaky tests
 
 None.

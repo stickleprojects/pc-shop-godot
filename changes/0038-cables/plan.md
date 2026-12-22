@@ -38,6 +38,10 @@ Kieron: "we dont need a new intent, we keep the cables the only bit we drop is t
 - **`machine.unplugged` is kept** (Kieron, 21 Dec 2026: "keep the job"): a job can start with a cable missing (not drawn, its connectors empty), and the player puts it back with the Cable tool; its core handling and tests stay.
 - **M4 and M5 are unchanged:** M4 the machine check and part bench (an unplugged cable is an error), M5 the curved pair and the gate, with the finish; the machine check and bench rows describe a removed cable instead of a loose plug.
 
+## Amendment, 22 Dec 2026: one stable layout
+
+Kieron, 22 Dec 2026: relayout may move all cables if needed, but adding one must not keep changing the layout, and removing and adding it must give the same layout. `CableLayout` (Core) gives the jobs of every cable that belongs on a fitted part, plugged in or not, in the machine's order; `CableView` lays them together from nothing (no cable is "already laid") only when the parts fitted change, and draws the plugged ones. `CableSpace` reads the connectors, part boxes and case bounds once, from the transforms below the turntable, so neither its turn nor a hidden case (job not yet accepted) changes the input. This replaces the laying of one cable among those laid described above.
+
 ## Steps
 
 One PR per milestone; each leaves the first job playing at the default level. Plain file moves into 0031's layout come first, in their own commits, for any file a milestone edits.
