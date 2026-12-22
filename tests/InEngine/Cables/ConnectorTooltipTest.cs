@@ -94,6 +94,7 @@ public class ConnectorTooltipTest
         using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
         await CablesShown(runner);
         await ChooseCable(runner);
+        AssertThat(HudOf(runner).Toolbar.CableButton.TooltipText).IsEqual("Cable");
         var p8 = CableById(runner, "p8");
         await ClickCable(runner, p8);
         AssertThat(await LabelOn(runner, p8.Plugs[1].Home!)).IsEqual("Board: P8");
