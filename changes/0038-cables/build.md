@@ -6,7 +6,7 @@
 - **Coverage:** `make coverage` (in `make check`, run once before the PR; milestones run only the filtered suites below); Domain, Core, Controller, Presentation, analyzer and tools: 90% lines, 80% branches each
 - **First demo:** after M3: with `hintLevel` set below 5 (`hintThreshold` in `cable_settings.json`) in `src/Game/data/career_settings.json` (shipped 10; never commit the change), `make play` shows the first job's cables, and the Cable tool removes and connects them (M1 gave a core-only first step: a lead left out stops a drive being found)
 - **Locked tests:** none
-- **Status:** PR open (#239), 22 Dec 2026: built, with three items not delivered and waiting for Kieron (the part bench half of M4, the curved routing of M5, the `make fps` run for AC12; *Descope: needs approval* under M3 and M5)
+- **Status:** PR open (#239), 22 Dec 2026: built, with two items not delivered and waiting for Kieron (the part bench half of M4, the curved routing of M5; *Descope: needs approval* under M3 and M5)
 - **Approved:** Kieron, 2026-12-21
 
 ## Questions before approval
@@ -91,9 +91,9 @@ None.
 
 ### M5. The curved pair, with its gate; finish
 
-- **Amended 21 Dec 2026:** holds what it held (the curved pair, the gate, `make fps`, the one full `make check`, the verifier, the PR text with its `## Assumptions`). The curved pair and its gate are deferred (see the descope list). `make fps` with every cable in (AC12) is still to run, on the laptop with Kieron's OK for the window.
+- **Amended 21 Dec 2026:** holds what it held (the curved pair, the gate, `make fps`, the one full `make check`, the verifier, the PR text with its `## Assumptions`). The curved pair and its gate are deferred (see the descope list). `make fps` with the cables in (AC12) has run (result below).
 
-- **Status:** todo: curves deferred (not built, waiting for Kieron). `make fps` with every cable in (AC12) is still to run, on the laptop with Kieron's OK for the window. The PR (#239) is open; CI runs the full check.
+- **Status:** todo: curves deferred (not built, waiting for Kieron). `make fps`, cover off, hint level 1: 134/118/123/111 fps average (1280x960, held, 1920x1024, held), slowest frames 29.2/10.9/26.6/11.4 ms; without cables 160/123/143/112 fps, slowest 16.1/11.1/13.8/15.5 ms. The PR (#239) is open; CI runs the full check.
 - **Goal:** `SmoothedRouter` and `TubeShape` behind the `routing` switch, the gate run, the default chosen, the docs finished and the PR opened.
 - **Plan steps:** 11–12
 - **Acceptance criteria:** AC7 (both routers), AC12
@@ -135,6 +135,8 @@ Entries about held or loose plugs, `TryPlug`/`TryUnplug`, the fixed supply end a
 
 - Kieron, 22 Dec 2026 (stable layout): cables are no longer laid one among those already laid; all are laid together where they belong (`CableLayout`), unplugged ones reserved, only when the parts fitted change (plan amendment, spec R8). Before: up to 40.2 mm of movement over 26 remove/add sequences; after: 0.0 mm. Also fixed: in the real game the cables were first laid while the job was still offered, with the case hidden, so round no parts (33 part hits). Engineer decides: no.
 - A replacement part of another model is not read for its boxes (the job's own parts are what is laid round), and a cable stays wired to the connectors of the part it was wired to. Engineer decides: yes.
+- Verifier: cables are wired to the parts present when the shop opens, so a different unit with connectors fitted later counts as connected with no cable. The game offers no such spare today: the only stock item is the video card (no connectors), and the parts box holds only parts taken out of this machine. Engineer decides: yes.
+- Spec R3 says the Cable tool has a key "like the other tools": no tool has a key in the code (no input map or button shortcut; the only keys read are Esc, F3, the held-part keys and the part bench's), so none was added; the button has the tooltip "Cable". Engineer decides: no.
 
 ## Second playtest, 22 Dec 2026
 
