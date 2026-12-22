@@ -31,6 +31,7 @@ public class GridRouterTests
     private const float SlimRadius = 0.002f;
     private const float StraightGive = 0.008f;
     private const float CornerRounding = 0.006f;
+    private const float WallAt = 0.031f;
 
     private static List<Vector3> Lay(RouterWorld world, string cable, IReadOnlyList<LaidCable>? laid = null)
     {
@@ -79,6 +80,20 @@ public class GridRouterTests
 
         AssertStraightOut(path, from, Vector3.Back, exit);
         AssertStraightOut([.. Enumerable.Reverse(path)], to, Vector3.Up, exit);
+    }
+
+    [Fact]
+    public void A_part_close_in_front_of_a_plug_cuts_a_long_exit_short_of_it()
+    {
+        var world = RouterWorld.Load("open");
+        var from = world.Bounds.GetCenter() - (Aslant * Half);
+        var to = world.Bounds.GetCenter() + (Aslant * Half);
+        // a wall a finger's width in front of the first plug, farther than a lead's exit and nearer than a ribbon's
+        var wall = new Aabb(from + new Vector3(WallAt, -Aslant.Y, -Aslant.Z), new Vector3(SlimRadius, Aslant.Y + Aslant.Y, Aslant.Z + Aslant.Z));
+
+        var path = Router.Route(new CableRequest(from, Vector3.Right, to, Vector3.Up, SlimRadius, [wall], [], world.Bounds, GridRouter.RibbonExitLength)).Path!;
+
+        Assert.All(path, point => Assert.False(wall.HasPoint(point), $"{point} is in the wall"));
     }
 
     // Every sample within the exit length of the end, less the rounding of the first corner, lies on the line out of the plug.

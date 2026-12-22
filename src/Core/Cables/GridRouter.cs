@@ -36,7 +36,7 @@ public sealed class GridRouter : ICableRouter
     /// <summary>The plug's straight run out of its part before the search begins, so that a lead leaves square.</summary>
     public const float PlugExitLength = 0.025f;
 
-    /// <summary>A ribbon's straight run out of its plug: long enough for its flat end (<see cref="CablePieces.FlatEnd"/>) and, past that, room to twist before it first turns.</summary>
+    /// <summary>A ribbon's straight run out of its plug where there is room for it: long enough for its flat end (<see cref="CablePieces.FlatEnd"/>) and, past that, room to twist before it first turns.</summary>
     public const float RibbonExitLength = 0.035f;
 
     // How far from a corner the rounding starts; and the share of the shorter neighbouring run it may use, so two rounded corners never overlap.
@@ -71,6 +71,9 @@ public sealed class GridRouter : ICableRouter
     private const float ClearSample = 0.25f;
     private const float RoundingSlack = 0.001f;
 
+    // The step, in metres, in which a longer exit is tried against the parts.
+    private const float ExitStep = 0.0005f;
+
     // The centre of a cell is half a cell from its corner.
     private const float CellCentre = 0.5f;
 
@@ -102,13 +105,27 @@ public sealed class GridRouter : ICableRouter
         return last;
     }
 
+    // How far the cable runs straight out of a plug: what is asked for, cut short where a part stands in the way, but never below a lead's own exit. A part whose box, with its clearance, holds the
+    // plug itself is the plug's own and does not count.
+    private static float ExitLength(CableRequest request, Vector3 plug, Vector3 normal)
+    {
+        var inTheWay = request.Parts.Select(part => part.Grow(request.Radius + PartClearance)).Where(part => !part.HasPoint(plug)).ToList();
+        var length = PlugExitLength;
+        while (length < request.ExitLength && !inTheWay.Any(part => part.HasPoint(plug + (normal * Math.Min(length + ExitStep, request.ExitLength)))))
+        {
+            length = Math.Min(length + ExitStep, request.ExitLength);
+        }
+
+        return length;
+    }
+
     private static RouteResult Search(CableRequest request, float searchMargin)
     {
         var from = request.From;
         var to = request.To;
         var radius = request.Radius;
-        var exit = from + (request.FromNormal * request.ExitLength);
-        var entry = to + (request.ToNormal * request.ExitLength);
+        var exit = from + (request.FromNormal * ExitLength(request, from, request.FromNormal));
+        var entry = to + (request.ToNormal * ExitLength(request, to, request.ToNormal));
         var box = new Aabb(from, Vector3.Zero).Expand(to).Expand(exit).Expand(entry).Grow(searchMargin).Intersection(request.Bounds);
         if (box.Size.X <= 0 || box.Size.Y <= 0 || box.Size.Z <= 0)
         {

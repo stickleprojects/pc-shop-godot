@@ -18,6 +18,9 @@ public static class CablePieces
     /// <summary>How far, in metres, a drawn stretch may lie from the route it follows: inside the router's clearance from a part beyond a lead's radius.</summary>
     public const float Tolerance = 0.0015f;
 
+    /// <summary>How much of a ribbon at each plug lies flat, along the way the plug points with its width along the connector's long side, before it may twist or turn (Kieron, 22 Dec 2026: "its vertical as it nears the floppy to fold at rightangles").</summary>
+    public const float FlatEnd = 0.018f;
+
     private const float SteepRun = 0.95f;
 
     // Two runs whose directions differ by less than this (the length of their cross product, about 3 degrees) are one straight run, with no bend axis.
@@ -44,11 +47,11 @@ public static class CablePieces
 
     /// <summary>
     /// The pieces of a flat ribbon along <paramref name="path"/>, whose ends lie across <paramref name="startAcross"/> and <paramref name="endAcross"/> (the plug blocks' widths). Its width lies along the
-    /// axis of each bend; between bends it twists from the one to the next.
+    /// axis of each bend; between bends it twists from the one to the next. Its first and last <see cref="FlatEnd"/> lie flat across the plug's width.
     /// </summary>
     public static IReadOnlyList<CablePiece> Ribbon(IReadOnlyList<Vector3> path, Vector3 startAcross, Vector3 endAcross)
     {
-        var corners = Corners(path);
+        var (corners, flatStart, flatEnd) = RibbonCorners(path);
         var pieces = new List<CablePiece>();
         if (corners.Count <= 1)
         {
@@ -65,6 +68,16 @@ public static class CablePieces
 
         axes[0] = startAcross;
         axes[runs.Count] = endAcross;
+        // the flat end's far side: the width is still the plug's there, so that the stretch from the plug has no twist
+        if (flatStart)
+        {
+            axes[1] = startAcross;
+        }
+
+        if (flatEnd)
+        {
+            axes[runs.Count - 1] = endAcross;
+        }
         var before = (Vector3?)null;
         for (var run = 0; run < runs.Count; run++)
         {
@@ -93,6 +106,42 @@ public static class CablePieces
         }
 
         return pieces;
+    }
+
+    // The corners of a ribbon: as a lead's, with a corner kept where each flat end stops, whether or not the route turns there; true for each end that has one (a route too short for both has none).
+    private static (List<Vector3> Corners, bool FlatStart, bool FlatEnd) RibbonCorners(IReadOnlyList<Vector3> path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (path.Count == 0 || CableCheck.Length(path) <= FlatEnd + FlatEnd)
+        {
+            return (Corners(path), false, false);
+        }
+
+        var (head, rest) = Cut(path, FlatEnd);
+        var (tail, middle) = Cut([.. rest.Reverse()], FlatEnd);
+        var corners = new List<Vector3> { head[0], head[^1] };
+        corners.AddRange(Corners([.. middle.Reverse()]).Skip(1));
+        corners.Add(tail[0]);
+        return (corners, true, true);
+    }
+
+    // The route cut at the distance along it: what comes before the cut and what comes after, each ending or starting at the cut.
+    private static (IReadOnlyList<Vector3> Before, IReadOnlyList<Vector3> After) Cut(IReadOnlyList<Vector3> path, float at)
+    {
+        var walked = 0f;
+        for (var index = 1; index < path.Count; index++)
+        {
+            var step = path[index - 1].DistanceTo(path[index]);
+            if (step > 0 && walked + step >= at)
+            {
+                var cut = path[index - 1].Lerp(path[index], (at - walked) / step);
+                return ([.. path.Take(index), cut], [cut, .. path.Skip(index)]);
+            }
+
+            walked += step;
+        }
+
+        return (path, [path[^1]]);
     }
 
     // The corners of the route: the points of it that a straight stretch between neighbours would stray more than the tolerance from.

@@ -34,6 +34,9 @@ public class CableRoutingTest
     private const float StressLeadRadius = 0.0025f;
     private const float StressRibbonRadius = 0.0045f;
 
+    // The career's hint level of the fixture: below the threshold, so the loader reads the types of cable.
+    private const int CableTestLevel = 1;
+
     private static CableReport Check(CableView view) =>
         CableCheck.Evaluate([.. view.Laid.Values], view.Space.PartBoxes(), view.Space.Bounds());
 
@@ -124,11 +127,17 @@ public class CableRoutingTest
             Job("graphics card lead 2", space.PointOf(supply[1]), (cardTop + (Vector3.Back * CardPlugSpacing), Vector3.Up), StressLeadRadius),
         };
 
-        var work = new CableWork(jobs, parts, [.. view.Laid.Values], space.Bounds());
+        // the machine's own cables are laid again with the phantom parts there, as the game would lay them once those were fitted
+        var types = CableLoader.Load(CableTestLevel).Types;
+        var own = CableLaying.Lay(new GridRouter(), new CableWork(CableLayout.Jobs(chassis.Cables, chassis.ConnectorOwners, cable => types.First(type => type.PlugKind == cable.Plugs[0].Kind), space.PointOf), parts, [], space.Bounds()));
+        AssertThat(own.All(job => job.Found)).OverrideFailureMessage("not found: " + string.Join("; ", own.Where(job => !job.Found).Select(job => $"{job.CableId}: {job.Reason}"))).IsTrue();
+        List<LaidCable> ownLaid = [.. own.Select(job => new LaidCable(job.Path!, job.Radius))];
+
+        var work = new CableWork(jobs, parts, ownLaid, space.Bounds());
         var results = CableLaying.Lay(new GridRouter(), work);
 
         AssertThat(results.All(job => job.Found)).OverrideFailureMessage("not found: " + string.Join("; ", results.Where(job => !job.Found).Select(job => $"{job.CableId}: {job.Reason}"))).IsTrue();
-        var report = CableCheck.Evaluate([.. view.Laid.Values, .. results.Select(job => new LaidCable(job.Path!, job.Radius))], parts, space.Bounds());
+        var report = CableCheck.Evaluate([.. ownLaid, .. results.Select(job => new LaidCable(job.Path!, job.Radius))], parts, space.Bounds());
         AssertThat(report.IsClean).OverrideFailureMessage($"the stress machine does not check clean: {report}").IsTrue();
         await Task.CompletedTask;
     }

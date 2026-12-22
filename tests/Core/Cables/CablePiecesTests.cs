@@ -121,4 +121,38 @@ public class CablePiecesTests
 
         AssertRibbonKeepsItsFolds(CablePieces.Ribbon(path, CablePieces.PlugAcross(Vector3.Right), CablePieces.PlugAcross(Vector3.Up)), "an S of two turns");
     }
+
+    // Kieron, 22 Dec 2026: "look at floppy ribbon its vertical as it nears the floppy to fold at rightangles". The router's route: straight out of each plug, then a sideways turn at once.
+    [Fact]
+    public void A_ribbon_leaves_and_arrives_at_its_plugs_flat_with_its_twists_and_turns_farther_back()
+    {
+        // out of a plug that points along X, a sideways turn, a run, and into a plug that points along Z
+        var exit = new Vector3(GridRouter.RibbonExitLength, 0, 0);
+        var turn = exit + new Vector3(0, Climb, 0);
+        var plug = turn + new Vector3(Run, 0, GridRouter.RibbonExitLength);
+        var path = Polyline(Vector3.Zero, exit, turn, turn + new Vector3(Run, 0, 0), plug);
+        var (startAcross, endAcross) = (CablePieces.PlugAcross(Vector3.Right), CablePieces.PlugAcross(Vector3.Back));
+
+        var pieces = CablePieces.Ribbon(path, startAcross, endAcross);
+
+        AssertFlatEnd(pieces[0], Vector3.Zero, Vector3.Right, startAcross);
+        AssertFlatEnd(new CablePiece(pieces[^1].To, pieces[^1].From, pieces[^1].Across), plug, -(plug - (turn + new Vector3(Run, 0, 0))).Normalized(), endAcross);
+        AssertRibbonKeepsItsFolds(pieces, "a flat-ended ribbon");
+    }
+
+    private static void AssertFlatEnd(CablePiece end, Vector3 plug, Vector3 away, Vector3 across)
+    {
+        Assert.True(end.From.DistanceTo(plug) < RightAngleTolerance, $"the piece starts at {end.From}, not at the plug");
+        Assert.True((end.To - end.From).Normalized().Dot(away) > AlongBendAxis, $"the end runs {(end.To - end.From).Normalized()}, not {away}");
+        Assert.True(end.From.DistanceTo(end.To) >= CablePieces.FlatEnd - RightAngleTolerance * RightAngleTolerance, "the flat end is too short");
+        Assert.True(Math.Abs(end.Across.Dot(across)) > 1 - RightAngleTolerance * RightAngleTolerance, $"the end's width lies along {end.Across}, not the plug's {across}");
+    }
+
+    [Fact]
+    public void A_ribbon_too_short_for_two_flat_ends_is_still_drawn()
+    {
+        var path = Polyline(Vector3.Zero, new Vector3(CablePieces.FlatEnd, 0, 0));
+
+        Assert.NotEmpty(CablePieces.Ribbon(path, Vector3.Back, Vector3.Back));
+    }
 }
