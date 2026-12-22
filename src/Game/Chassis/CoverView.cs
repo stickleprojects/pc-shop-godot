@@ -142,9 +142,14 @@ public partial class CoverView : Node
         }
 
         GetViewport().SetInputAsHandled();
-        if (!ToolUse.Acts(_hud!.Toolbar.State.Selected, ThingKind.Cover))
+        var tool = _hud!.Toolbar.State.Selected;
+        if (!ToolUse.Acts(tool, ThingKind.Cover))
         {
-            _hud.Message.ShowRefusal(Refusal.HandForCover);
+            if (CoverGuard.GuardPress(tool) is { } refusal)
+            {
+                _hud.Message.ShowRefusal(refusal);
+            }
+
             return;
         }
 

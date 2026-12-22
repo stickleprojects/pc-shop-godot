@@ -10,10 +10,11 @@ public static class CardGuard
     /// <summary>
     /// What a press on a card says when a tool is in hand (a card is not moved with a tool), or null when it says nothing:
     /// with the hands empty there is nothing to refuse, and a slot card with the cover on is left to the screwdriver's own "cover must be off".
+    /// The tool that works on cables says nothing about a card (change 0038, R3: it acts on cables only).
     /// </summary>
     public static Refusal? GuardPress(CarryOrigin origin, Tool tool, IChassis chassis)
     {
-        if (ToolUse.Acts(tool, ThingKind.Card))
+        if (ToolUse.Acts(tool, ThingKind.Card) || ToolUse.Acts(tool, ThingKind.Cable))
         {
             return null;
         }

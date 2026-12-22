@@ -5,6 +5,7 @@ using GdUnit4;
 using Godot;
 using PcShop.Core.Bios;
 using PcShop.Core.Cables;
+using PcShop.Core.Chassis;
 using PcShop.Domain.Cables;
 using PcShop.Tests.Support;
 using static GdUnit4.Assertions;
@@ -202,6 +203,51 @@ public class CableToolScenarioTest
         }
 
         AssertThat(BenchOf(runner).Shop.Machine.Chassis.Screws.Select(s => s.IsOut).ToList()).OverrideFailureMessage("a screw changed").IsEqual(screwsBefore);
+        AssertThat(Message(runner)).IsEqual(string.Empty);
+    }
+
+    [TestCase]
+    public async Task B4_the_cable_tool_dragging_a_card_moves_nothing_and_says_nothing()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        var bench = BenchOf(runner);
+        await CablesShown(runner);
+        await StartAt.BracketScrewOut(runner);
+        var from = await CardHelpers.ShowCard(runner, bench.SlotCard) ?? throw new System.InvalidOperationException("the card cannot be seen");
+        await ChooseCable(runner);
+
+        await CardHelpers.DragCard(runner, from, CardHelpers.BinPoint(runner));
+
+        AssertThat(bench.Shop.Machine.SlotState()).IsEqual(SlotState.Seated);
+        AssertThat(bench.SlotCard.Visible).IsTrue();
+        AssertThat(bench.CarriedCard.Visible).IsFalse();
+        foreach (var id in CableIds)
+        {
+            AssertThat(IsIn(runner, id)).OverrideFailureMessage($"{id} changed").IsTrue();
+        }
+
+        AssertThat(Message(runner)).IsEqual(string.Empty);
+    }
+
+    [TestCase]
+    public async Task B4_the_cable_tool_dragging_the_cover_moves_nothing_and_says_nothing()
+    {
+        using var level = CableLevel.On();
+        using var runner = SceneRunners.Load(MainScene, TestClock.Fast);
+        await runner.SimulateFrames(TestFrames.CaptureFrames);
+        var cover = CoverHelpers.CoverOf(runner);
+        await TurnBy(runner, SideTurnDegrees);
+        var at = await ShowScrew(runner, cover.Cover) ?? throw new System.InvalidOperationException("the cover cannot be seen");
+        await TakeScrewsOut(runner);
+        await ChooseCable(runner);
+
+        await CoverHelpers.DragCover(runner, at, CoverHelpers.PastTheEnd(cover));
+        await runner.SimulateFrames(TestFrames.SettleFrames);
+
+        AssertThat(cover.State.IsClosed).IsTrue();
+        AssertThat(cover.State.Position).IsEqual(0.0);
+        AssertThat(cover.Dragging).IsFalse();
         AssertThat(Message(runner)).IsEqual(string.Empty);
     }
 
